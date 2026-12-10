@@ -8,24 +8,27 @@ import java.time.LocalDateTime
 
 class DebugLogFormatTest {
 
+    private fun tt(level: Char, tag: String, msg: String) = "11-06 14:22:02.123  1234  1250 $level ${tag.padEnd(8)}: $msg"
+
     @Test
     fun `banjir AudioEffect command dan getParameter dibuang`() {
-        assertTrue(DebugLogFormat.isNoise("11-06 14:22:02.123 D/AudioEffect( 1234): command() cmdCode = 65536"))
-        assertTrue(DebugLogFormat.isNoise("11-06 14:22:02.123 V/AudioEffect( 1234): commandExecuted() status 0"))
-        assertTrue(DebugLogFormat.isNoise("11-06 14:22:02.123 V/AudioEffect( 1234): getParameter: param: 1, param2: 2"))
+        assertTrue(DebugLogFormat.isNoise(tt('D', "AudioEffect", "command() cmdCode = 65536")))
+        assertTrue(DebugLogFormat.isNoise(tt('V', "AudioEffect", "commandExecuted() status 0")))
+        assertTrue(DebugLogFormat.isNoise(tt('V', "AudioEffect", "getParameter: param: 1, param2: 2")))
     }
 
     @Test
     fun `derau UI sistem dibuang`() {
-        assertTrue(DebugLogFormat.isNoise("11-06 14:22:02.123 D/VRI[MainActivity](12345): draw"))
-        assertTrue(DebugLogFormat.isNoise("11-06 14:22:02.123 D/DecorView( 1234): onWindowFocusChanged"))
+        assertTrue(DebugLogFormat.isNoise(tt('D', "VRI[MainActivity]", "draw")))
+        assertTrue(DebugLogFormat.isNoise(tt('D', "DecorView", "onWindowFocusChanged")))
     }
 
     @Test
     fun `baris bermakna tetap dipertahankan`() {
-        assertFalse(DebugLogFormat.isNoise("11-06 14:22:02.123 W/AudioEffect( 1234): setParameter(): param 3"))
-        assertFalse(DebugLogFormat.isNoise("11-06 14:22:02.123 E/AndroidRuntime( 1234): FATAL EXCEPTION: main"))
-        assertFalse(DebugLogFormat.isNoise("11-06 14:22:02.123 W/EqualizerController( 1234): attach gagal"))
+        assertFalse(DebugLogFormat.isNoise(tt('W', "AudioEffect", "setParameter(): param 3")))
+        assertFalse(DebugLogFormat.isNoise(tt('E', "AndroidRuntime", "FATAL EXCEPTION: main")))
+        assertFalse(DebugLogFormat.isNoise(tt('W', "EqualizerController", "attach gagal")))
+        assertFalse(DebugLogFormat.isNoise(tt('D', "DecorViewX", "bukan tag derau")))
         assertFalse(DebugLogFormat.isNoise("baris tanpa timestamp logcat"))
     }
 
@@ -38,28 +41,15 @@ class DebugLogFormatTest {
     }
 
     @Test
-    fun `laporan mempertahankan baris logcat PALING BARU dan menaruh logcat paling akhir`() {
+    fun `laporan memuat header lalu daftar isi lalu bagian bernomor`() {
         val report = DebugLogFormat.buildReport(
             header = listOf("H1", "H2"),
-            sections = listOf("S1\n"),
-            logLines = listOf("log-1", "log-2", "log-3", "log-4", "log-5"),
-            maxLines = 3
+            sections = listOf(DebugLogFormat.Section("S1", "isi satu\n"), DebugLogFormat.Section("S2", "isi dua\n"))
         )
 
-        assertTrue(report.startsWith("H1\nH2\nS1\n"))
-        assertTrue(report.contains("(3 baris terakhir)"))
-        assertTrue(report.contains("log-3\nlog-4\nlog-5\n"))
-        assertFalse(report.contains("log-1"))
-        assertFalse(report.contains("log-2"))
-        assertTrue(report.indexOf("S1") < report.indexOf("---- logcat SONIX"))
-    }
-
-    @Test
-    fun `laporan dengan logcat kosong memberi petunjuk`() {
-        val report = DebugLogFormat.buildReport(listOf("H"), emptyList(), emptyList(), 10)
-
-        assertTrue(report.contains("(0 baris terakhir)"))
-        assertTrue(report.contains("(kosong:"))
+        assertTrue(report.startsWith("H1\nH2\n\nDAFTAR ISI"))
+        assertTrue(report.contains("==== [1] S1 ====\nisi satu\n"))
+        assertTrue(report.indexOf("==== [1] S1") < report.indexOf("==== [2] S2"))
     }
 
     @Test

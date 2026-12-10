@@ -1,5 +1,22 @@
 # Changelog
 
+## Batch 733 — Ekspor Logcat v2 (triase + temuan + snapshot + lipat duplikat) dan README diciutkan
+
+- Input user: `AudioPlayer-1.11.43-run705.zip` + "1. Readme project kepanjangan. Cari cara untuk menciutkan nya 2. Refactor mekanisme pengumpulan logcat agar: premium, actionable, dan lebih useful untuk sarana debugging!!". Tanpa laporan CI/log baru.
+
+- (A) README: 131 KB -> ±44 KB. Akar bobot: blockquote "belum diverifikasi" di puncak (51 KB, duplikat `PROJECT_STATE.md`), catatan per batch 543-632 di § Testing (26 KB, duplikat `CHANGELOG.md`), dan bullet Fitur v1 bergaya changelog (satu bullet sampai 4,6 KB). Semua teks yang dipindah/diciutkan disimpan UTUH di `docs/archive/README_ARCHIVE.md` (§ A-D); README tinggal ringkasan 5 baris status + bullet fitur ringkas. Struktur judul/daftar isi README tidak berubah.
+
+- (B) Ekspor logcat (`AppLogger.exportDebugLogToDocuments`) -> laporan v2:
+  - `util/LogTriage.kt` (BARU, murni JVM): `Collector` membaca SATU aliran `logcat -d -v threadtime` (sebelumnya `-v time`, tanpa pid/tid): uraikan baris, buang derau, lipat baris identik beruntun ("diulang N× lagi (terakhir ...)"), hitung statistik atas SELURUH buffer (level, sesi per pid + penanda proses saat ekspor, cakupan waktu), kelompokkan temuan (11 aturan bertanda tangan: crash, ANR, crash native, OOM, FGS ditolak, Binder, galat ExoPlayer, underrun, Choreographer `Skipped N frames` [maks], `Davey!` [maks], StrictMode + semua W/E/F lain per (level, tag, pesan ternormalisasi); baris lanjutan stack trace tak menjadi temuan sendiri), simpan cuplikan konteks kemunculan PERTAMA untuk temuan KRITIS/ERROR (bukti tak hilang walau keluar dari ekor), ekor 10.000 baris + W/E/F yang terdorong keluar (maks 400).
+  - `util/DebugLogFormat.kt`: rangka laporan baru = header (+ sidik jari build, patch keamanan, debuggable/release) -> DAFTAR ISI dengan nomor baris banner yang dihitung (dites menunjuk tepat) -> [1] TRIASE (status KRITIS/PERHATIAN/OK/KOSONG/GAGAL, cakupan, hitung baca/derau/duplikat, sesi proses, temuan + petunjuk + kunci `cari`, konteks) -> snapshot perangkat -> efek audio -> log diagnostik -> dumpsys -> W/E/F lebih lama dari ekor -> logcat. Banner dalam lama (`---- logcat SONIX`, `---- log diagnostik aplikasi`, `---- efek audio tersedia`) dipertahankan. Penyaring derau kini bekerja pada tag/pesan terurai (perilaku sama).
+  - `util/AppLogger.kt`: `collectOwnLogcat` (batas waktu 20 dtk + `exit=`/`timedOut` dicatat; galat baca logcat TIDAK lagi menggagalkan seluruh ekspor), `readDeviceSnapshot` (pid + umur proses, memori sistem/ambang/low-memory, heap Java + native, penyimpanan data, hemat daya/termal/optimasi baterai, layar/dpi/skala font, lokal/zona, ABI; tiap baris gagal-aman), `exportDebugLogToDocuments` mengembalikan `DebugExport(path, headline)`.
+  - `ui/DiagnosticLogSheet.kt`: banner hasil ekspor memuat ringkasan triase satu baris (mis. "PERHATIAN · 0 kritis · 3 error · 14 warn · cakupan 8 j 34 m"); tampil 7 dtk.
+  - Tes: `LogTriageTest` BARU (26 tes: parse, lipat, ekor + W/E/F lama, sesi, status, crash tanpa temuan generik dari stack trace, maks jank, normalisasi angka, konteks, pemformat, daftar isi tepat sasaran, batas memori) + `DebugLogFormatTest` disesuaikan (11 tes); 37/37 LULUS dgn kompiler Kotlin lokal (2.0.21, JUnit 4.13.2).
+
+- (C) Justifikasi >5 file (kontrak data): `AppLogger.exportDebugLogToDocuments` berubah `String?` -> `DebugExport?` (satu pemanggil: `DiagnosticLogSheet`) dan kontrak baru `LogTriage.Result` dipakai `DebugLogFormat` + `AppLogger`; 6 file = 2 BARU (`LogTriage.kt`, `LogTriageTest.kt`) + 4 diubah.
+
+- (D) NOT VERIFIED: kompilasi Android (`AppLogger.kt`, `DiagnosticLogSheet.kt`: `PowerManager.currentThermalStatus`, `Debug.getNativeHeapAllocatedSize`, `Process.getStartElapsedRealtime`, `StatFs`), detekt/SpotBugs/lint/ArchUnit, dan perilaku di perangkat (format `threadtime` di Android 16, batas waktu logcat, banner 2 baris). PREDIKSI CI: Tes 479 (453 + 26), ArchUnit 7, detekt 0, SpotBugs 0, lint 0, Kotlin 0.
+
 ## Batch 732 — Info Lagu: handle sheet BERFUNGSI (tarik ke bawah / ketuk = tutup) tanpa menggerakkan sheet
 
 - Input user: `Screen_Recording_20261123_164347.mp4` (13,5 dtk, 720x1624, 60 fps = 812 frame) + `sonix_debug_20261123_164417.txt` (v731 = 1.11.42 build 592) + teks "sekarang flickering nya pindah ke handle. mana cuman pajangan doang lagi si handle nya!!". Tanpa laporan CI v731 (NOT VERIFIED; APK v731 terpasang di perangkat = kompilasi build lolos).

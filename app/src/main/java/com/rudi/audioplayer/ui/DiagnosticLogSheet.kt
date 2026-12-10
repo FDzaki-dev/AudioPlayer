@@ -111,7 +111,7 @@ fun DiagnosticLogSheet(onDismiss: () -> Unit, onInfoMessage: (String) -> Unit) {
     var debugExport by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
     LaunchedEffect(debugExport) {
         if (debugExport != null) {
-            delay(4000)
+            delay(7000)
             debugExport = null
         }
     }
@@ -202,18 +202,18 @@ fun DiagnosticLogSheet(onDismiss: () -> Unit, onInfoMessage: (String) -> Unit) {
             onClick = {
                 debugExporting = true
                 scope.launch(Dispatchers.IO) {
-                    val path = AppLogger.exportDebugLogToDocuments(context)
+                    val export = AppLogger.exportDebugLogToDocuments(context)
                     withContext(Dispatchers.Main) {
                         debugExporting = false
                         haptic.performHapticFeedback(
-                            if (path != null) HapticFeedbackType.TextHandleMove else HapticFeedbackType.LongPress
+                            if (export != null) HapticFeedbackType.TextHandleMove else HapticFeedbackType.LongPress
                         )
-                        debugExport = if (path != null) {
-                            Pair(true, "Tersimpan di $path")
+                        debugExport = if (export != null) {
+                            Pair(true, "Tersimpan di ${export.path}\n${export.headline}")
                         } else {
                             Pair(false, "Gagal menyimpan log debug")
                         }
-                        onInfoMessage(if (path != null) "Log debug disimpan ke $path" else "Gagal menyimpan log debug")
+                        onInfoMessage(if (export != null) "Log debug disimpan ke ${export.path}" else "Gagal menyimpan log debug")
                     }
                 }
             },

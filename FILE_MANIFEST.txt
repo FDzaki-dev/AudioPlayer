@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 733: + app/src/main/java/com/rudi/audioplayer/util/LogTriage.kt + app/src/test/java/com/rudi/audioplayer/util/LogTriageTest.kt + docs/archive/README_ARCHIVE.md (ekspor logcat v2: triase/temuan/snapshot; util/DebugLogFormat.kt, util/AppLogger.kt, ui/DiagnosticLogSheet.kt, test util/DebugLogFormatTest.kt diubah; README.md diciutkan) — 281->284.
 # Batch 732: + app/src/main/java/com/rudi/audioplayer/ui/SheetDragHandle.kt + app/src/test/java/com/rudi/audioplayer/ui/DragDismissTrackerTest.kt (handle sheet Info Lagu berfungsi: tarik/ketuk = tutup; ui/SongInfoSheet.kt diubah) — 279->281.
 # Batch 731: 0 berkas baru (ui/SongInfoSheet.kt diubah: sheet Info Lagu tak bisa ditarik, SheetFlingGuard dihapus; test ui/SongInfoFormatTest.kt tak diubah) — 279 tetap.
 # Batch 730: 0 berkas baru (ui/SongInfoSheet.kt + test ui/SongInfoFormatTest.kt diubah: gestur daftar tak lagi menggeser sheet Info Lagu — sisa gulir + sisa fling ditelan seluruhnya) — 279 tetap.
@@ -330,6 +331,7 @@ app/src/main/java/com/rudi/audioplayer/util/ChangeGate.kt
 app/src/main/java/com/rudi/audioplayer/util/DebugLogFormat.kt
 app/src/main/java/com/rudi/audioplayer/util/DumpsysCollector.kt
 app/src/main/java/com/rudi/audioplayer/util/LogOrder.kt
+app/src/main/java/com/rudi/audioplayer/util/LogTriage.kt
 app/src/main/java/com/rudi/audioplayer/util/PowerProbe.kt
 app/src/main/java/com/rudi/audioplayer/util/RecentsGuard.kt
 app/src/main/java/com/rudi/audioplayer/util/SafeGuard.kt
@@ -429,6 +431,7 @@ app/src/test/java/com/rudi/audioplayer/util/ChangeGateTest.kt
 app/src/test/java/com/rudi/audioplayer/util/DebugLogFormatTest.kt
 app/src/test/java/com/rudi/audioplayer/util/DumpsysFormatTest.kt
 app/src/test/java/com/rudi/audioplayer/util/LogOrderTest.kt
+app/src/test/java/com/rudi/audioplayer/util/LogTriageTest.kt
 app/src/test/java/com/rudi/audioplayer/util/ShizukuInstallOutputTest.kt
 app/src/test/java/com/rudi/audioplayer/util/StartupKindTest.kt
 app/src/test/java/com/rudi/audioplayer/util/ThumbnailMemoTest.kt
@@ -447,6 +450,7 @@ docs/archive/ARCHIVED_ROADMAP_15_FITUR_OFFLINE.md
 docs/archive/LIQUID_GLASS_BLUR_ENGINE_DESIGN.md
 docs/archive/MANUAL_QA_CHECKLIST.md
 docs/archive/PROJECT_STATE_ARCHIVE.md
+docs/archive/README_ARCHIVE.md
 docs/archive/ROADMAP_LIQUID_GLASS_REDESIGN.md
 gradle.properties
 settings.gradle.kts

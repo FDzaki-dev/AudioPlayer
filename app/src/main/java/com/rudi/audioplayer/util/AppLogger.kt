@@ -5,10 +5,15 @@ import android.app.ApplicationExitInfo
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.media.audiofx.AudioEffect
 import android.net.Uri
 import android.os.Build
+import android.os.Debug
 import android.os.Environment
+import android.os.PowerManager
+import android.os.StatFs
+import android.os.SystemClock
 import android.provider.MediaStore
 import android.util.Log
 import androidx.core.content.pm.PackageInfoCompat
@@ -22,7 +27,10 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 import java.util.UUID
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Local-only diagnostic log. Every entry is written to a single file in this app's private
@@ -347,6 +355,8 @@ object AppLogger {
     // ---------------------------------------------------------------------------------------------
 
     private const val MAX_DEBUG_EXPORTS = 10
+    private const val LOGCAT_TIMEOUT_MS = 20_000L
+    private const val LOGCAT_EXIT_WAIT_MS = 2_000L
     // Folder SENGAJA dipisah dari `.../logs` (crash_*/log_*): pembaca crash di bawah memfilter folder itu.
     private val DEBUG_LOG_RELATIVE_PATH = "${Environment.DIRECTORY_DOCUMENTS}/AudioPlayer/debug"
     private val DEBUG_HEADER_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss Z", Locale.ROOT)
@@ -427,23 +437,35 @@ object AppLogger {
         }
     }
 
-    /** Ekspor satu berkas "debug" lengkap ke `Documents/AudioPlayer/debug/` (MediaStore, tanpa izin storage): header
-     *  perangkat/versi, daftar efek audio perangkat, log diagnostik aplikasi, dan logcat MILIK APLIKASI SENDIRI
-     *  (boleh dibaca tanpa izin `READ_LOGS`) dengan derau disaring ([DebugLogFormat.isNoise]). Satu tombol, tanpa
-     *  adb/PC. Batch 627: bila izin DUMP sudah diberikan, ikut memuat keluaran `dumpsys` per centang ([DumpsysCollector]). Blocking (proses `logcat` + tulis berkas): panggil dari `Dispatchers.IO`.
-     *  Return jalur tampilan berkas, atau null bila gagal (tak pernah melempar). */
-    fun exportDebugLogToDocuments(context: Context): String? {
+    /** Hasil ekspor debug: [path] tampilan berkas, [headline] ringkasan triase satu baris untuk banner UI. */
+    data class DebugExport(val path: String, val headline: String)
+
+    /** Ekspor satu berkas "debug" lengkap ke `Documents/AudioPlayer/debug/` (MediaStore, tanpa izin storage). Batch 733 = laporan v2
+     *  ([DebugLogFormat.buildReport]): header, daftar isi bernomor-baris, TRIASE logcat ([LogTriage]: status, sesi proses, temuan
+     *  + petunjuk + cuplikan konteks), snapshot perangkat, efek audio, log diagnostik aplikasi, dumpsys (bila izin DUMP/Shizuku ada,
+     *  [DumpsysCollector]), W/E/F yang terdorong keluar dari ekor, lalu logcat MILIK APLIKASI SENDIRI (tanpa izin `READ_LOGS`,
+     *  derau disaring, baris identik beruntun dilipat). Logcat dibaca PALING AKHIR agar memuat log dumpsys/ekspor itu sendiri; gagal
+     *  baca logcat tidak lagi menggagalkan ekspor (status TRIASE memuat alasannya). Blocking: panggil dari `Dispatchers.IO`.
+     *  Return null bila gagal menulis berkas (tak pernah melempar). */
+    fun exportDebugLogToDocuments(context: Context): DebugExport? {
         val appContext = context.applicationContext
         return runCatching {
-            val report = DebugLogFormat.buildReport(
-                header = buildDebugHeader(appContext),
-                sections = listOf(
-                    readAvailableEffects(),
-                    DebugLogFormat.buildDiagnosticSection(readLog(), DebugLogFormat.DIAGNOSTIC_MAX_LINES)
-                ) + runCatching { DumpsysCollector.collectSections(appContext) }.getOrDefault(emptyList()),
-                logLines = readOwnLogcat(),
-                maxLines = DebugLogFormat.MAX_LINES
-            )
+            val header = buildDebugHeader(appContext)
+            val snapshot = readDeviceSnapshot(appContext)
+            val effects = readAvailableEffects()
+            val diagnostic = DebugLogFormat.buildDiagnosticSection(readLog(), DebugLogFormat.DIAGNOSTIC_MAX_LINES)
+            val dumpsys = runCatching { DumpsysCollector.collectSections(appContext) }.getOrDefault(emptyList())
+            val logcat = collectOwnLogcat()
+            val sections = buildList {
+                add(DebugLogFormat.Section("TRIASE", DebugLogFormat.buildTriageSection(logcat)))
+                add(DebugLogFormat.Section("SNAPSHOT PERANGKAT", DebugLogFormat.buildSnapshotSection(snapshot)))
+                add(DebugLogFormat.Section("EFEK AUDIO", effects))
+                add(DebugLogFormat.Section("LOG DIAGNOSTIK APLIKASI", diagnostic))
+                if (dumpsys.isNotEmpty()) add(DebugLogFormat.Section("DUMPSYS", dumpsys.joinToString("")))
+                DebugLogFormat.buildOlderSection(logcat)?.let { add(DebugLogFormat.Section("W/E/F LEBIH LAMA DARI EKOR", it)) }
+                add(DebugLogFormat.Section("LOGCAT", DebugLogFormat.buildLogcatSection(logcat)))
+            }
+            val report = DebugLogFormat.buildReport(header, sections)
             val fileName = DebugLogFormat.fileName(LocalDateTime.now())
             val values = ContentValues().apply {
                 put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
@@ -459,7 +481,7 @@ object AppLogger {
                 return@runCatching null
             }
             runCatching { enforceDebugLogRetention(appContext) }
-            "$DEBUG_LOG_RELATIVE_PATH/$fileName"
+            DebugExport("$DEBUG_LOG_RELATIVE_PATH/$fileName", DebugLogFormat.headline(logcat))
         }.getOrElse { error ->
             e("AppLogger", "Ekspor log debug gagal", error)
             null
@@ -471,13 +493,58 @@ object AppLogger {
             val info = context.packageManager.getPackageInfo(context.packageName, 0)
             "${info.versionName} (${PackageInfoCompat.getLongVersionCode(info)})"
         }.getOrDefault("unknown")
+        val debuggable = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
         return listOf(
-            "SONIX debug log",
+            "SONIX debug log (laporan v2)",
             "waktu: ${ZonedDateTime.now().format(DEBUG_HEADER_TIME)}",
-            "versi aplikasi: $versionInfo",
-            "perangkat: ${Build.MANUFACTURER} ${Build.MODEL} (Android ${Build.VERSION.RELEASE}, API ${Build.VERSION.SDK_INT})",
-            "catatan: baris banjir AudioEffect command()/commandExecuted()/getParameter dan derau UI (VRI, DecorView, dst.) disaring"
+            "versi aplikasi: $versionInfo (${if (debuggable) "debuggable" else "release"})",
+            "perangkat: ${Build.MANUFACTURER} ${Build.MODEL} (Android ${Build.VERSION.RELEASE}, API ${Build.VERSION.SDK_INT}, " +
+                "patch keamanan ${Build.VERSION.SECURITY_PATCH})",
+            "build: ${Build.FINGERPRINT}",
+            "catatan: baris banjir AudioEffect command()/commandExecuted()/getParameter dan derau UI (VRI, DecorView, dst.) disaring; " +
+                "baris identik beruntun dilipat; mulai dari bagian [1] TRIASE"
         )
+    }
+
+    /** Keadaan perangkat/proses SAAT ekspor (bukti memori, termal, hemat daya, penyimpanan, layar). Tiap baris gagal-aman. */
+    private fun readDeviceSnapshot(context: Context): List<String> {
+        val rows = ArrayList<String>()
+        fun row(label: String, value: () -> String) {
+            rows.add(DebugLogFormat.snapshotLine(label, runCatching(value).getOrElse { "(gagal: ${it.javaClass.simpleName})" }))
+        }
+        row("proses") {
+            val uptime = SystemClock.elapsedRealtime() - android.os.Process.getStartElapsedRealtime()
+            "pid=${android.os.Process.myPid()} | hidup ${DebugLogFormat.formatDuration(uptime)} sejak proses dimulai"
+        }
+        row("memori sistem") {
+            val manager = context.getSystemService(ActivityManager::class.java)
+            val info = ActivityManager.MemoryInfo()
+            manager?.getMemoryInfo(info)
+            "bebas ${DebugLogFormat.formatBytes(info.availMem)} dari ${DebugLogFormat.formatBytes(info.totalMem)} | " +
+                "ambang rendah ${DebugLogFormat.formatBytes(info.threshold)} | memori rendah=${if (info.lowMemory) "YA" else "tidak"}"
+        }
+        row("heap app") {
+            val rt = Runtime.getRuntime()
+            "java ${DebugLogFormat.formatBytes(rt.totalMemory() - rt.freeMemory())} dari maks ${DebugLogFormat.formatBytes(rt.maxMemory())} | " +
+                "native ${DebugLogFormat.formatBytes(Debug.getNativeHeapAllocatedSize())}"
+        }
+        row("penyimpanan data") {
+            val stat = StatFs(Environment.getDataDirectory().path)
+            "bebas ${DebugLogFormat.formatBytes(stat.availableBytes)} dari ${DebugLogFormat.formatBytes(stat.totalBytes)}"
+        }
+        row("daya") {
+            val power = context.getSystemService(PowerManager::class.java)
+            "hemat daya=${if (power?.isPowerSaveMode == true) "YA" else "tidak"} | " +
+                "termal=${DebugLogFormat.thermalName(power?.currentThermalStatus ?: -1)} | " +
+                "bebas optimasi baterai=${if (power?.isIgnoringBatteryOptimizations(context.packageName) == true) "ya" else "tidak"}"
+        }
+        row("layar & tampilan") {
+            val metrics = context.resources.displayMetrics
+            "${metrics.widthPixels}x${metrics.heightPixels} px @ ${metrics.densityDpi} dpi | skala font ${context.resources.configuration.fontScale}"
+        }
+        row("lokal & zona") { "${Locale.getDefault().toLanguageTag()} | ${TimeZone.getDefault().id}" }
+        row("ABI") { Build.SUPPORTED_ABIS.joinToString(", ") }
+        return rows
     }
 
     /** `AudioEffect.queryEffects()` (API publik, tanpa izin): SEMUA efek yang dilaporkan perangkat. Gagal aman:
@@ -498,24 +565,42 @@ object AppLogger {
         DebugLogFormat.buildEffectsSection(null, "${ex.javaClass.simpleName}: ${ex.message.orEmpty()}")
     }
 
-    /** `logcat -d` berhenti sendiri setelah mencetak buffer (tak menggantung). TANPA `-t`: derau disaring SAMBIL
-     *  membaca dan hanya [DebugLogFormat.MAX_LINES] baris BERMAKNA terakhir yang disimpan. */
-    private fun readOwnLogcat(): List<String> {
-        val process = ProcessBuilder("logcat", "-d", "-v", "time").redirectErrorStream(true).start()
-        return try {
-            val kept = ArrayDeque<String>()
-            process.inputStream.bufferedReader().use { reader ->
-                reader.forEachLine { line ->
-                    if (!DebugLogFormat.isNoise(line)) {
-                        if (kept.size >= DebugLogFormat.MAX_LINES) kept.removeFirst()
-                        kept.addLast(line)
-                    }
+    /** `logcat -d -v threadtime` (pid + tid per baris) berhenti sendiri setelah mencetak buffer; batas waktu [LOGCAT_TIMEOUT_MS]
+     *  menjaga ekspor tak menggantung. Satu aliran dibaca [LogTriage.Collector] (derau dibuang, duplikat dilipat, temuan dihitung
+     *  atas SELURUH buffer, ekor [DebugLogFormat.MAX_LINES] baris). Tak pernah melempar: galat dicatat di [LogTriage.Source]. */
+    private fun collectOwnLogcat(): LogTriage.Result {
+        val collector = LogTriage.Collector(DebugLogFormat.MAX_LINES, DebugLogFormat::isNoiseEntry, android.os.Process.myPid())
+        val timedOut = AtomicBoolean(false)
+        val source = try {
+            val process = ProcessBuilder("logcat", "-d", "-v", "threadtime").redirectErrorStream(true).start()
+            val watchdog = Thread({
+                try {
+                    Thread.sleep(LOGCAT_TIMEOUT_MS)
+                    timedOut.set(true)
+                    process.destroy()
+                } catch (ignored: InterruptedException) {
+                    // Selesai tepat waktu: pengawas dibatalkan.
                 }
+            }, "logcat-timeout").apply { isDaemon = true }
+            watchdog.start()
+            try {
+                process.inputStream.bufferedReader().use { reader -> reader.forEachLine(collector::accept) }
+                val exited = runCatching { process.waitFor(LOGCAT_EXIT_WAIT_MS, TimeUnit.MILLISECONDS) }.getOrDefault(false)
+                LogTriage.Source(
+                    exitCode = if (exited) runCatching { process.exitValue() }.getOrNull() else null,
+                    timedOut = timedOut.get()
+                )
+            } finally {
+                watchdog.interrupt()
+                process.destroy()
             }
-            kept.toList()
-        } finally {
-            process.destroy()
+        } catch (ex: Exception) {
+            LogTriage.Source(
+                timedOut = timedOut.get(),
+                error = if (timedOut.get()) null else "${ex.javaClass.simpleName}: ${ex.message.orEmpty()}"
+            )
         }
+        return collector.finish(source)
     }
 
     /** Simpan [MAX_DEBUG_EXPORTS] berkas debug terbaru saja (pola sama retensi log/crash di atas). */
