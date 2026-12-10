@@ -80,6 +80,15 @@ jobs:
 
       # 1. Tiga invocation Gradle TERPISAH (kegagalan satu tak menjatuhkan yang lain). Exit code disimpan ke
       #    berkas; langkah ini SELALU sukses.
+      # Batch 737 — pengukuran waktu compile (lihat catatan di build.yml): laporan build Kotlin + `--profile` pada 4 invocation di bawah.
+      - name: Aktifkan pengukuran waktu compile
+        run: |
+          mkdir -p "$HOME/.gradle" "$GITHUB_WORKSPACE/waktu-compile/kotlin-build-report"
+          {
+            echo "kotlin.build.report.output=file"
+            echo "kotlin.build.report.file.output_dir=$GITHUB_WORKSPACE/waktu-compile/kotlin-build-report"
+          } >> "$HOME/.gradle/gradle.properties"
+
       - name: ArchUnit + tes unit + SpotBugs + detekt/lint (NON-BLOCKING)
         id: analysis
         continue-on-error: true
@@ -88,6 +97,8 @@ jobs:
           SONIX_ARCH_REPORT: "1"
         run: |
           set +e
+          SECONDS=0
+          : > waktu-langkah.txt
           # Batch 720 — run #146: SpotBugs/detekt/lint NOT VERIFIED karena runner gagal mengunduh dependensi (`Could not find
           # kotlin-stdlib:2.0.21`, `detekt-cli:1.23.8`, plugin ksp 2.3.10 `was not found`; semua repositori sekaligus = gangguan
           # jaringan runner, BUKAN kode: tes 416 + ArchUnit di run yang sama lulus). Sebelumnya SpotBugs TANPA ulang sama sekali dan
@@ -119,22 +130,45 @@ jobs:
             rm -f "$log.try"
             RETRY_ATTEMPTS=$attempt
           }
-          gradle testReleaseUnitTest --tests "com.rudi.audioplayer.ArchitectureTest" --no-daemon --no-build-cache > gradle-arch.log 2>&1
+          gradle testReleaseUnitTest --tests "com.rudi.audioplayer.ArchitectureTest" --no-daemon --no-build-cache --profile > gradle-arch.log 2>&1
           echo "ARCH_EXIT=$?" > gradle-exit.txt
-          gradle testReleaseUnitTest --continue --no-daemon --no-build-cache > gradle-tests.log 2>&1
+          echo "ARCH_DETIK=$SECONDS" >> waktu-langkah.txt
+          gradle testReleaseUnitTest --continue --no-daemon --no-build-cache --profile > gradle-tests.log 2>&1
           echo "TESTS_EXIT=$?" >> gradle-exit.txt
-          run_retry gradle-spotbugs.log app/build/reports/spotbugs/spotbugs.sarif SpotBugs gradle spotbugsRelease -Psonix.spotbugs=true --no-daemon --build-cache
+          echo "TESTS_DETIK=$SECONDS" >> waktu-langkah.txt
+          run_retry gradle-spotbugs.log app/build/reports/spotbugs/spotbugs.sarif SpotBugs gradle spotbugsRelease -Psonix.spotbugs=true --no-daemon --build-cache --profile
           echo "SPOTBUGS_EXIT=$RETRY_RC" >> gradle-exit.txt
+          echo "SPOTBUGS_DETIK=$SECONDS" >> waktu-langkah.txt
           [ "$RETRY_ATTEMPTS" -gt 1 ] && echo "SPOTBUGS_RETRY=$((RETRY_ATTEMPTS - 1))" >> gradle-exit.txt
           # Batch 697 — run #123: `Could not find ...detekt-cli:1.23.8`; Batch 720: ulang kini lewat `run_retry` (lihat atas).
-          run_retry gradle-static.log app/build/reports/detekt/detekt.xml detekt/lint gradle detekt lintDebug --continue --no-daemon --no-build-cache
+          run_retry gradle-static.log app/build/reports/detekt/detekt.xml detekt/lint gradle detekt lintDebug --continue --no-daemon --no-build-cache --profile
           STATIC_RC=$RETRY_RC
+          echo "DETEKT_LINT_DETIK=$SECONDS" >> waktu-langkah.txt
           [ "$RETRY_ATTEMPTS" -gt 1 ] && echo "STATIC_RETRY=$((RETRY_ATTEMPTS - 1))" >> gradle-exit.txt
           echo "STATIC_EXIT=$STATIC_RC" >> gradle-exit.txt
           cat gradle-exit.txt
           exit 0
 
       # 2. Rakit laporan ringkas. Status tiap alat HANYA dari berkas laporan yang benar-benar ada.
+      - name: Ringkas waktu compile
+        if: always()
+        continue-on-error: true
+        run: |
+          python3 scripts/ci_timing_summary.py --out waktu-compile --label "android-artifact.yml (ArchUnit, tes, SpotBugs, detekt/lint)" \
+            --steps waktu-langkah.txt --log gradle-arch.log --log gradle-tests.log --log gradle-spotbugs.log --log gradle-static.log \
+            --profile-dir build/reports/profile --profile-dir app/build/reports/profile --kotlin-dir waktu-compile/kotlin-build-report
+          { echo '### Waktu compile'; echo '```'; head -45 waktu-compile/ringkasan-waktu-compile.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload artifact waktu compile
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v6
+        with:
+          name: waktu-compile_analisis_run${{ github.run_number }}
+          path: waktu-compile/
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Create Compact Report for Claude
         id: report
         if: always()

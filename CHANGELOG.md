@@ -1,5 +1,12 @@
 # Changelog
 
+## Batch 737 — Perbaikan kompilasi v736 + artifact waktu compile (BELUM verified)
+
+- Input user: `log_fail_709.zip` + "Sekalian tambahkan artifact khusus pengukuran waktu compile!!".
+- FIX: `util/HighRefreshMode.kt` memakai `preferredMinDisplayRefreshRate` (API tersembunyi) -> `Unresolved reference`; dibuang, tinggal `preferredDisplayModeId` + `preferredRefreshRate`.
+- BARU: artifact `waktu-compile_build_run<N>` (build.yml) dan `waktu-compile_analisis_run<N>` (android-artifact.yml): `--profile` Gradle, laporan build Kotlin, jam dinding per langkah, `ringkasan-waktu-compile.txt` (`scripts/ci_timing_summary.py`); ringkasan juga tampil di Step Summary. Retensi 7 hari; tak memengaruhi hasil build (`continue-on-error`).
+- NOT VERIFIED: build/tes v737; parser profile HTML (diuji data sintetis); properti `kotlin.build.report.*`.
+
 ## Batch 736 — Refresh rate tinggi tetap setelah buka kunci + cache CI (BELUM verified)
 
 - Input user: CI run #162 + "Unlock diatas 60hz mentok di tab biometrik doang. Setelah itu balik ke 60hz" + "Kompilasi build CI kelamaan. Tambahkan cache!!".

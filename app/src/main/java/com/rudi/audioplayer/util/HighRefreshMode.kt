@@ -31,7 +31,7 @@ import kotlin.math.abs
  * Batch 736 — laporan user: \"hanya naik di layar biometrik, setelah itu balik 60 Hz\". Hint View saya di Batch 735 dipasang di `onResume`,
  * SEBELUM `AndroidComposeView` ada (komposisi dibuat saat jendela attach) -> tak pernah menyentuh View yang menggambar; dan Compose
  * hanya memberi suara frame rate saat layer BERGERAK/berubah ukuran, TIDAK saat alpha/scale (transisi). Perbaikan: (1) petunjuk
- * jendela diperluas (`preferredRefreshRate` + `preferredMinDisplayRefreshRate` selain `preferredDisplayModeId`) dan DIPASANG ULANG
+ * jendela diperluas (`preferredRefreshRate` selain `preferredDisplayModeId`) dan DIPASANG ULANG
  * saat fokus kembali + setelah buka kunci; (2) `Modifier.preferredFrameRate(High)` di root Compose (MainActivity) memberi suara HIGH
  * pada SETIAP layer yang tergambar; (3) [ModeWatcher] mencatat tiap perubahan mode layar (bukti kapan turun ke 60 Hz).
  *
@@ -90,14 +90,13 @@ object HighRefreshMode {
             val target = if (enabled && current != null) pickPeak(current, modes) else null
             val wantedId = target?.id ?: NO_PREFERENCE
             val wantedRate = target?.refreshRate ?: 0f
-            // Tiga petunjuk berbeda (mode persis, laju render, batas bawah laju layar): ROM yang mengabaikan satu jalur sering
-            // masih menghormati yang lain; nilainya SALING SELARAS (satu mode puncak) jadi tak ada konflik antar suara.
-            if (attrs.preferredDisplayModeId != wantedId || attrs.preferredRefreshRate != wantedRate ||
-                attrs.preferredMinDisplayRefreshRate != wantedRate
-            ) {
+            // Dua petunjuk berbeda (mode persis + laju render): ROM yang mengabaikan satu jalur sering masih menghormati yang lain;
+            // nilainya SALING SELARAS (satu mode puncak) jadi tak ada konflik antar suara. Batch 737 — log_fail_709: Batch 736 juga
+            // memakai `preferredMinDisplayRefreshRate`, ternyata API TERSEMBUNYI (tak ada di SDK publik; current.txt AOSP tak memuatnya)
+            // -> `Unresolved reference`. Dibuang; hanya field publik `preferredDisplayModeId` + `preferredRefreshRate`.
+            if (attrs.preferredDisplayModeId != wantedId || attrs.preferredRefreshRate != wantedRate) {
                 attrs.preferredDisplayModeId = wantedId
                 attrs.preferredRefreshRate = wantedRate
-                attrs.preferredMinDisplayRefreshRate = wantedRate
                 window.attributes = attrs
             }
             hintViewTree(window.decorView, enabled, VIEW_HINT_DEPTH)

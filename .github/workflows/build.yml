@@ -121,6 +121,17 @@ jobs:
           echo "Resolved version: $VERSION_NAME (commit $SHORT_SHA, run ${{ github.run_number }})"
 
       # ═══════════════════════ 3. BUILD & TEST ═══════════════════════
+      # Batch 737 — user: "tambahkan artifact khusus pengukuran waktu compile". Properti Kotlin dipasang di gradle.properties USER (bukan
+      # proyek): laporan build Kotlin (`kotlin.build.report.output=file`) per task + `--profile` Gradle di langkah build; hasilnya
+      # diringkas `scripts/ci_timing_summary.py` dan diunggah sebagai artifact `waktu-compile_build_run<N>` (tak memengaruhi hasil build).
+      - name: Aktifkan pengukuran waktu compile
+        run: |
+          mkdir -p "$HOME/.gradle" "$GITHUB_WORKSPACE/waktu-compile/kotlin-build-report"
+          {
+            echo "kotlin.build.report.output=file"
+            echo "kotlin.build.report.file.output_dir=$GITHUB_WORKSPACE/waktu-compile/kotlin-build-report"
+          } >> "$HOME/.gradle/gradle.properties"
+
       - name: Test + Build Release APK
         # Batch 62 — dulu 2 invocation Gradle terpisah (testDebugUnitTest, lalu
         # assembleRelease di step lain) = 2x fase configuration project penuh (parsing
@@ -155,8 +166,9 @@ jobs:
           # Batch 653/654 — `Problems reading data from Binary store` (processReleaseResources, releaseCompileClasspath): pola ini
           # ikut diulang SEKALI, TAPI di run 625 dan 626 (kedua percobaan) galat IDENTIK = deterministik, bukan transien; yang
           # berubah hanya Gradle 8.14.3 -> 8.14.4, maka Batch 654 mengembalikannya ke 8.14.3 (retry dibiarkan, tidak berbahaya).
+          SECONDS=0
           for attempt in 1 2; do
-            gradle testReleaseUnitTest assembleRelease --no-daemon --build-cache 2>&1 | tee build-output.log && break
+            gradle testReleaseUnitTest assembleRelease --no-daemon --build-cache --profile 2>&1 | tee build-output.log && break
             if [ "$attempt" -lt 2 ] && grep -qE "Read timed out|Connect timed out|Could not GET|Could not download|Connection reset|Premature end of Content-Length|Remote host terminated|Problems reading data from Binary store" build-output.log; then
               echo "::warning::Kegagalan jaringan saat mengunduh dependency (percobaan $attempt) - mengulang sekali"
               cp build-output.log build-output-attempt1.log
@@ -165,6 +177,26 @@ jobs:
               exit 1
             fi
           done
+          echo "GRADLE_RELEASE_DETIK=$SECONDS" > waktu-langkah.txt
+
+      - name: Ringkas waktu compile
+        if: always()
+        continue-on-error: true
+        run: |
+          python3 scripts/ci_timing_summary.py --out waktu-compile --label "build.yml (testReleaseUnitTest + assembleRelease)" \
+            --steps waktu-langkah.txt --log build-output.log --log build-output-attempt1.log \
+            --profile-dir build/reports/profile --profile-dir app/build/reports/profile --kotlin-dir waktu-compile/kotlin-build-report
+          { echo '### Waktu compile'; echo '```'; head -45 waktu-compile/ringkasan-waktu-compile.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload artifact waktu compile
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v6
+        with:
+          name: waktu-compile_build_run${{ github.run_number }}
+          path: waktu-compile/
+          if-no-files-found: ignore
+          retention-days: 7
 
       # ═══════════════════════ 4. PACKAGE & RELEASE ═══════════════════════
       - name: Rename APK to match version
