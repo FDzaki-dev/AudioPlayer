@@ -1,5 +1,14 @@
 # Changelog
 
+## Batch 734 — Tab khusus ekspor logcat (tanpa bungkus laporan)
+
+- Input user: `SONIX_v733.zip` + dua log perangkat + "Nothing big change ... Saya mau nya dibikin tab khusus ekspor logcat sendiri, tidak membungkus!!".
+- Log Diagnostik kini 3 tab: `Logcat` (default) | `Log` | `Izin dumpsys`.
+- Tab `Logcat` (`ui/LogcatExportPanel.kt`, BARU): "Ekspor Logcat" menulis keluaran `logcat -d -v threadtime` apa adanya (dialirkan, tanpa header/triase/dumpsys/penyaringan) ke `Documents/AudioPlayer/debug/sonix_logcat_<waktu>.txt`; "Ekspor Laporan Lengkap" = laporan v2 Batch 733 tanpa perubahan isi.
+- Tombol ekspor dicabut dari footer bersama; "Simpan Log"/"Hapus" hanya tampil di tab `Log`. Hasil ekspor tidak lagi hilang sendiri setelah 7 detik.
+- `AppLogger`: `exportRawLogcatToDocuments` + `streamLogcat` (dipakai juga laporan lengkap). `DebugLogFormat`: nama berkas, alasan gagal, ringkasan mentah (+3 tes).
+- NOT VERIFIED: build, tes, analisis statis, perangkat.
+
 ## Batch 733 — Ekspor Logcat v2 (triase + temuan + snapshot + lipat duplikat) dan README diciutkan
 
 - Input user: `AudioPlayer-1.11.43-run705.zip` + "1. Readme project kepanjangan. Cari cara untuk menciutkan nya 2. Refactor mekanisme pengumpulan logcat agar: premium, actionable, dan lebih useful untuk sarana debugging!!". Tanpa laporan CI/log baru.

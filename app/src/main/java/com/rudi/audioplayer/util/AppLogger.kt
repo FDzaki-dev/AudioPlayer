@@ -488,6 +488,61 @@ object AppLogger {
         }
     }
 
+    /** Hasil ekspor logcat mentah: berkas tersimpan, atau alasan gagal apa adanya. */
+    sealed interface RawLogcatExport {
+        data class Saved(val path: String, val summary: String) : RawLogcatExport
+        data class Failed(val reason: String) : RawLogcatExport
+    }
+
+    /** Batch 734 — ekspor logcat BERDIRI SENDIRI ke `Documents/AudioPlayer/debug/`: isi berkas = keluaran
+     *  `logcat -d -v threadtime` apa adanya, tanpa header, triase, dumpsys, penyaringan, atau pelipatan. Dialirkan
+     *  baris per baris (buffered), tidak dimuat utuh ke memori. Berkas tanpa isi / gagal baca dihapus lagi.
+     *  Blocking: panggil dari `Dispatchers.IO`. Tak pernah melempar. */
+    fun exportRawLogcatToDocuments(context: Context): RawLogcatExport {
+        val appContext = context.applicationContext
+        val resolver = appContext.contentResolver
+        var created: Uri? = null
+        return try {
+            val fileName = DebugLogFormat.rawFileName(LocalDateTime.now())
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
+                put(MediaStore.MediaColumns.MIME_TYPE, "text/plain")
+                put(MediaStore.MediaColumns.RELATIVE_PATH, DEBUG_LOG_RELATIVE_PATH)
+            }
+            val uri = resolver.insert(MediaStore.Files.getContentUri("external"), values)
+                ?: return RawLogcatExport.Failed("MediaStore menolak membuat berkas")
+            created = uri
+            val stream = resolver.openOutputStream(uri)
+            if (stream == null) {
+                runCatching { resolver.delete(uri, null, null) }
+                return RawLogcatExport.Failed("berkas tujuan tidak bisa dibuka")
+            }
+            var lines = 0
+            var bytes = 0L
+            val source = stream.buffered().use { out ->
+                streamLogcat { line ->
+                    val data = line.toByteArray(Charsets.UTF_8)
+                    out.write(data)
+                    out.write('\n'.code)
+                    lines++
+                    bytes += data.size + 1
+                }
+            }
+            val problem = DebugLogFormat.rawProblem(source, lines)
+            if (problem != null) {
+                runCatching { resolver.delete(uri, null, null) }
+                RawLogcatExport.Failed(problem)
+            } else {
+                runCatching { enforceDebugLogRetention(appContext, DebugLogFormat.RAW_FILE_PREFIX) }
+                RawLogcatExport.Saved("$DEBUG_LOG_RELATIVE_PATH/$fileName", DebugLogFormat.rawSummary(source, lines, bytes))
+            }
+        } catch (ex: Exception) {
+            created?.let { uri -> runCatching { resolver.delete(uri, null, null) } }
+            e("AppLogger", "Ekspor logcat mentah gagal", ex)
+            RawLogcatExport.Failed("${ex.javaClass.simpleName}: ${ex.message.orEmpty()}")
+        }
+    }
+
     private fun buildDebugHeader(context: Context): List<String> {
         val versionInfo = runCatching {
             val info = context.packageManager.getPackageInfo(context.packageName, 0)
@@ -565,13 +620,20 @@ object AppLogger {
         DebugLogFormat.buildEffectsSection(null, "${ex.javaClass.simpleName}: ${ex.message.orEmpty()}")
     }
 
-    /** `logcat -d -v threadtime` (pid + tid per baris) berhenti sendiri setelah mencetak buffer; batas waktu [LOGCAT_TIMEOUT_MS]
-     *  menjaga ekspor tak menggantung. Satu aliran dibaca [LogTriage.Collector] (derau dibuang, duplikat dilipat, temuan dihitung
-     *  atas SELURUH buffer, ekor [DebugLogFormat.MAX_LINES] baris). Tak pernah melempar: galat dicatat di [LogTriage.Source]. */
+    /** Satu aliran logcat dibaca [LogTriage.Collector] (derau dibuang, duplikat dilipat, temuan dihitung atas SELURUH
+     *  buffer, ekor [DebugLogFormat.MAX_LINES] baris) untuk laporan lengkap. */
     private fun collectOwnLogcat(): LogTriage.Result {
         val collector = LogTriage.Collector(DebugLogFormat.MAX_LINES, DebugLogFormat::isNoiseEntry, android.os.Process.myPid())
+        val source = streamLogcat(collector::accept)
+        return collector.finish(source)
+    }
+
+    /** `logcat -d -v threadtime` (pid + tid per baris) berhenti sendiri setelah mencetak buffer; batas waktu [LOGCAT_TIMEOUT_MS]
+     *  menjaga ekspor tak menggantung. Tiap baris diteruskan ke [onLine]. Tak pernah melempar: galat (termasuk dari
+     *  [onLine]) dicatat di [LogTriage.Source]. */
+    private fun streamLogcat(onLine: (String) -> Unit): LogTriage.Source {
         val timedOut = AtomicBoolean(false)
-        val source = try {
+        return try {
             val process = ProcessBuilder("logcat", "-d", "-v", "threadtime").redirectErrorStream(true).start()
             val watchdog = Thread({
                 try {
@@ -584,7 +646,7 @@ object AppLogger {
             }, "logcat-timeout").apply { isDaemon = true }
             watchdog.start()
             try {
-                process.inputStream.bufferedReader().use { reader -> reader.forEachLine(collector::accept) }
+                process.inputStream.bufferedReader().use { reader -> reader.forEachLine(onLine) }
                 val exited = runCatching { process.waitFor(LOGCAT_EXIT_WAIT_MS, TimeUnit.MILLISECONDS) }.getOrDefault(false)
                 LogTriage.Source(
                     exitCode = if (exited) runCatching { process.exitValue() }.getOrNull() else null,
@@ -600,16 +662,15 @@ object AppLogger {
                 error = if (timedOut.get()) null else "${ex.javaClass.simpleName}: ${ex.message.orEmpty()}"
             )
         }
-        return collector.finish(source)
     }
 
-    /** Simpan [MAX_DEBUG_EXPORTS] berkas debug terbaru saja (pola sama retensi log/crash di atas). */
-    private fun enforceDebugLogRetention(context: Context) {
+    /** Simpan [MAX_DEBUG_EXPORTS] berkas terbaru per [prefix] saja (pola sama retensi log/crash di atas). */
+    private fun enforceDebugLogRetention(context: Context, prefix: String = DebugLogFormat.FILE_PREFIX) {
         val resolver = context.contentResolver
         val collection = MediaStore.Files.getContentUri("external")
         val projection = arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DATE_ADDED)
         val selection = "${MediaStore.MediaColumns.RELATIVE_PATH} = ? AND ${MediaStore.MediaColumns.DISPLAY_NAME} LIKE ?"
-        val selectionArgs = arrayOf("$DEBUG_LOG_RELATIVE_PATH/", "${DebugLogFormat.FILE_PREFIX}%.txt")
+        val selectionArgs = arrayOf("$DEBUG_LOG_RELATIVE_PATH/", "$prefix%.txt")
         val ids = mutableListOf<Long>()
         resolver.query(collection, projection, selection, selectionArgs, "${MediaStore.MediaColumns.DATE_ADDED} DESC")?.use { cursor ->
             val idCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)

@@ -106,13 +106,32 @@ fun DiagnosticLogSheet(onDismiss: () -> Unit, onInfoMessage: (String) -> Unit) {
         crashUnseen = unseen
     }
 
-    // Batch 603 — ekspor logcat debug (DiagnosticLogSheet sudah punya banner inline karena Snackbar tertutup sheet).
-    var debugExporting by remember { mutableStateOf(false) }
-    var debugExport by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
-    LaunchedEffect(debugExport) {
-        if (debugExport != null) {
-            delay(7000)
-            debugExport = null
+    // Batch 734 — state ekspor dipegang di sheet (bukan di tab) supaya tak hilang saat pindah tab di tengah ekspor; hasil
+    // terakhir bertahan (rememberSaveable, tak lenyap sendiri) sampai ekspor berikutnya. Banner inline karena Snackbar
+    // tertutup sheet.
+    var exportRunning by remember { mutableStateOf<LogcatExportKind?>(null) }
+    var exportSucceeded by rememberSaveable { mutableStateOf(true) }
+    var exportMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    val runExport: (LogcatExportKind) -> Unit = { kind ->
+        exportRunning = kind
+        exportMessage = null
+        scope.launch {
+            val (ok, text) = withContext(Dispatchers.IO) {
+                when (kind) {
+                    LogcatExportKind.RAW -> when (val result = AppLogger.exportRawLogcatToDocuments(context)) {
+                        is AppLogger.RawLogcatExport.Saved -> true to "Tersimpan di ${result.path}\n${result.summary}"
+                        is AppLogger.RawLogcatExport.Failed -> false to "Gagal mengekspor logcat\n${result.reason}"
+                    }
+                    LogcatExportKind.REPORT -> AppLogger.exportDebugLogToDocuments(context)
+                        ?.let { true to "Tersimpan di ${it.path}\n${it.headline}" }
+                        ?: (false to "Gagal menyimpan laporan lengkap")
+                }
+            }
+            exportRunning = null
+            exportSucceeded = ok
+            exportMessage = text
+            haptic.performHapticFeedback(if (ok) HapticFeedbackType.TextHandleMove else HapticFeedbackType.LongPress)
+            onInfoMessage(text.substringBefore('\n'))
         }
     }
 
@@ -122,12 +141,12 @@ fun DiagnosticLogSheet(onDismiss: () -> Unit, onInfoMessage: (String) -> Unit) {
     // sekarang panel punya DASAR OPAK (`colorScheme.surface`) di bawah kaca (rim/tint/kedalaman tema tetap digambar di atasnya).
     // (2) Dua tombol `weight(1f)` berdampingan: label "Repack ke Dokumen" terlalu panjang untuk setengah lebar -> patah per
     // huruf ("Dokume/n") dan tombol pil memanjang jadi oval raksasa; sekarang label pendek ("Simpan Log"), `maxLines = 1`,
-    // tinggi seragam 48dp, tombol utama "Ekspor Logcat Debug" penuh lebar di atas. (3) Isi log tanpa wadah menempel ke tombol;
+    // tinggi seragam 48dp (tombol ekspor sejak Batch 734 pindah ke tab Logcat). (3) Isi log tanpa wadah menempel ke tombol;
     // sekarang di kotak berlekuk sendiri (tinggi dibatasi, bisa scroll) dengan waktu + tingkat (WARN/ERROR/FATAL) berwarna.
     // Logika (muat IO, ekspor, hapus, crash terakhir, banner) TIDAK diubah. Catatan lama (Batch 321/340/465): sheet tetap
     // `containerColor = Transparent` (jendela Haze), `.frostedGlass()` setelah `.fillMaxWidth()`, log tetap LazyColumn per baris.
-    // Batch 627 — tab: 0 = Log, 1 = Izin dumpsys (rememberSaveable: tahan rotasi).
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    // Batch 627/734 — tab: Logcat (ekspor, default) | Log | Izin dumpsys (rememberSaveable: tahan rotasi).
+    var tab by rememberSaveable { mutableIntStateOf(TAB_LOGCAT) }
     val panelShape = MaterialTheme.shapes.large
     // Batch 631 — LANDSCAPE (screen recording user, 2 temuan): (1) sheet tak selebar layar (batas `sheetMaxWidth` bawaan
     // 640dp) -> `Dp.Unspecified`; (2) header (judul + keterangan + kartu crash + tab) + 3 tombol MEMAKAN seluruh tinggi layar
@@ -189,116 +208,83 @@ fun DiagnosticLogSheet(onDismiss: () -> Unit, onInfoMessage: (String) -> Unit) {
     }
 
     val bodyContent: @Composable (Modifier) -> Unit = { bodyModifier ->
-        if (tab == 0) {
-            DiagnosticLogBox(modifier = bodyModifier, isLoading = isLoadingLog, logText = logText)
-        } else {
-            DumpsysPermissionPanel(modifier = bodyModifier)
+        when (tab) {
+            TAB_LOGCAT -> LogcatExportPanel(
+                modifier = bodyModifier,
+                running = exportRunning,
+                succeeded = exportSucceeded,
+                message = exportMessage,
+                onExport = runExport
+            )
+            TAB_LOG -> DiagnosticLogBox(modifier = bodyModifier, isLoading = isLoadingLog, logText = logText)
+            else -> DumpsysPermissionPanel(modifier = bodyModifier)
         }
     }
 
     val actionsContent: @Composable () -> Unit = {
-        Spacer(modifier = Modifier.height(16.dp))
-        Button(
-            onClick = {
-                debugExporting = true
-                scope.launch(Dispatchers.IO) {
-                    val export = AppLogger.exportDebugLogToDocuments(context)
-                    withContext(Dispatchers.Main) {
-                        debugExporting = false
-                        haptic.performHapticFeedback(
-                            if (export != null) HapticFeedbackType.TextHandleMove else HapticFeedbackType.LongPress
-                        )
-                        debugExport = if (export != null) {
-                            Pair(true, "Tersimpan di ${export.path}\n${export.headline}")
-                        } else {
-                            Pair(false, "Gagal menyimpan log debug")
+        if (tab == TAB_LOG) {
+            Spacer(modifier = Modifier.height(16.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = {
+                        scope.launch(Dispatchers.IO) {
+                            val ok = AppLogger.exportLogToDocuments(context)
+                            withContext(Dispatchers.Main) {
+                                haptic.performHapticFeedback(
+                                    if (ok) HapticFeedbackType.TextHandleMove else HapticFeedbackType.LongPress
+                                )
+                                exportResult = ok
+                                onInfoMessage(
+                                    if (ok) "Log disimpan ke Documents/AudioPlayer/logs"
+                                    else "Gagal menyimpan log (perlu Android 10+)"
+                                )
+                            }
                         }
-                        onInfoMessage(if (export != null) "Log debug disimpan ke ${export.path}" else "Gagal menyimpan log debug")
-                    }
+                    },
+                    enabled = logText.isNotBlank(),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                ) {
+                    Icon(Icons.Default.Archive, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Simpan Log", maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-            },
-            enabled = !debugExporting,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-        ) {
-            Icon(Icons.Default.BugReport, contentDescription = null)
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(if (debugExporting) "Membaca logcat…" else "Ekspor Logcat Debug", maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(
-                onClick = {
-                    scope.launch(Dispatchers.IO) {
-                        val ok = AppLogger.exportLogToDocuments(context)
-                        withContext(Dispatchers.Main) {
-                            haptic.performHapticFeedback(
-                                if (ok) HapticFeedbackType.TextHandleMove else HapticFeedbackType.LongPress
-                            )
-                            exportResult = ok
-                            onInfoMessage(
-                                if (ok) "Log disimpan ke Documents/AudioPlayer/logs"
-                                else "Gagal menyimpan log (perlu Android 10+)"
-                            )
+                OutlinedButton(
+                    onClick = {
+                        scope.launch(Dispatchers.IO) {
+                            AppLogger.clearLog()
+                            withContext(Dispatchers.Main) {
+                                logText = ""
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onInfoMessage("Log diagnostik dihapus")
+                            }
                         }
-                    }
-                },
-                enabled = logText.isNotBlank(),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 48.dp)
-            ) {
-                Icon(Icons.Default.Archive, contentDescription = null)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Simpan Log", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    },
+                    enabled = logText.isNotBlank(),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                ) {
+                    Icon(Icons.Default.DeleteOutline, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Hapus", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
-            OutlinedButton(
-                onClick = {
-                    scope.launch(Dispatchers.IO) {
-                        AppLogger.clearLog()
-                        withContext(Dispatchers.Main) {
-                            logText = ""
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onInfoMessage("Log diagnostik dihapus")
-                        }
-                    }
-                },
-                enabled = logText.isNotBlank(),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 48.dp)
-            ) {
-                Icon(Icons.Default.DeleteOutline, contentDescription = null)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Hapus", maxLines = 1, overflow = TextOverflow.Ellipsis)
+
+            exportResult?.let { ok ->
+                Spacer(modifier = Modifier.height(12.dp))
+                ResultBanner(
+                    style = ResultBannerStyle.Solid,
+                    // Batch 228 — Iconography 3/7 (samakan visual weight icon sejenis).
+                    icon = if (ok) Icons.Default.CheckCircle else Icons.Default.Error,
+                    text = if (ok) "Tersimpan di Documents/AudioPlayer/logs" else "Gagal menyimpan (perlu Android 10 ke atas)",
+                    containerColor = if (ok) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer,
+                    contentColor = if (ok) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onErrorContainer
+                )
             }
-        }
-
-        debugExport?.let { (ok, text) ->
-            Spacer(modifier = Modifier.height(12.dp))
-            ResultBanner(
-                style = ResultBannerStyle.Solid,
-                icon = if (ok) Icons.Default.CheckCircle else Icons.Default.Error,
-                text = text,
-                containerColor = if (ok) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer,
-                contentColor = if (ok) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onErrorContainer
-            )
-        }
-
-        exportResult?.let { ok ->
-            Spacer(modifier = Modifier.height(12.dp))
-            ResultBanner(
-                style = ResultBannerStyle.Solid,
-                // Batch 228 — Iconography 3/7 (samakan visual weight icon sejenis).
-                icon = if (ok) Icons.Default.CheckCircle else Icons.Default.Error,
-                text = if (ok) "Tersimpan di Documents/AudioPlayer/logs" else "Gagal menyimpan (perlu Android 10 ke atas)",
-                containerColor = if (ok) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer,
-                contentColor = if (ok) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onErrorContainer
-            )
         }
     }
 
@@ -313,7 +299,7 @@ fun DiagnosticLogSheet(onDismiss: () -> Unit, onInfoMessage: (String) -> Unit) {
         // `heightIn(max = 560.dp)` + kotak isi `weight(1f, fill = false)` (membungkus konten) -> sheet hanya ~setengah tinggi
         // layar. Sekarang `fillMaxHeight()` (= tinggi maksimum yang diberikan sheet; pola sama AdvancedControlsSheet Batch 554,
         // insets status/navigasi tetap ditangani `ModalBottomSheet`) dan kotak log / panel Izin dumpsys `weight(1f)` mengisi
-        // sisa ruang, sehingga tombol Ekspor/Simpan/Hapus tetap menempel di bawah dan area log/centang selapang mungkin.
+        // sisa ruang, sehingga tombol Simpan/Hapus (tab Log; Batch 734) tetap di bawah dan area isi selapang mungkin.
         // Logika, state (`tab` rememberSaveable), dan isi TIDAK diubah.
         Column(
             modifier = Modifier
@@ -433,10 +419,13 @@ private fun LogLine(line: String) {
     }
 }
 
-/** Batch 627 — pemilih tab sederhana (Log | Izin dumpsys); sengaja bukan TabRow bawaan agar tak menambah peringatan deprecated. */
+private const val TAB_LOGCAT = 0
+private const val TAB_LOG = 1
+
+/** Batch 627/734 — pemilih tab sederhana (Logcat | Log | Izin dumpsys); sengaja bukan TabRow bawaan agar tak menambah peringatan deprecated. */
 @Composable
 private fun DiagnosticTabs(selected: Int, onSelect: (Int) -> Unit) {
-    val titles = listOf("Log", "Izin dumpsys")
+    val titles = listOf("Logcat", "Log", "Izin dumpsys")
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         titles.forEachIndexed { index, title ->
             val isSelected = index == selected
@@ -475,7 +464,7 @@ private class DumpsysPanelState(
 /**
  * Batch 627/628 — tab "Izin dumpsys": status akses (izin DUMP langsung atau Shizuku) + uji dumpsys nyata (centang hijau /
  * silang merah), tombol Shizuku (buka, izinkan, beri izin DUMP), perintah adb cadangan (bisa disalin), dan centang per
- * bagian dumpsys yang ikut "Ekspor Logcat Debug" (default semua ON, tersimpan). Semua pembacaan (izin, Shizuku, uji
+ * bagian dumpsys yang ikut laporan lengkap di tab Logcat (default semua ON, tersimpan). Semua pembacaan (izin, Shizuku, uji
  * proses, prefs) di Dispatchers.IO; tak ada yang dikirim ke mana pun.
  */
 @Composable
@@ -549,7 +538,7 @@ private fun DumpsysPermissionPanel(modifier: Modifier) {
     ) {
         Text("Izin dumpsys", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
         Text(
-            "Dengan akses dumpsys, \"Ekspor Logcat Debug\" ikut memuat keluaran dumpsys (Recents, sesi media, audio, notifikasi, " +
+            "Dengan akses dumpsys, \"Laporan lengkap\" di tab Logcat ikut memuat keluaran dumpsys (Recents, sesi media, audio, notifikasi, " +
                 "widget, memori, dst.) sehingga log jauh lebih lengkap. Akses didapat lewat Shizuku (disarankan) atau izin DUMP " +
                 "lewat adb. Tanpa keduanya, ekspor tetap berjalan seperti biasa.",
             style = MaterialTheme.typography.bodySmall,

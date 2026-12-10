@@ -28,6 +28,9 @@ internal object DebugLogFormat {
     /** Awalan nama berkas; folder `debug/` sengaja dipisah dari `logs/` (log crash) agar pembaca crash tak keliru. */
     const val FILE_PREFIX = "sonix_debug_"
 
+    /** Awalan berkas logcat mentah (tanpa pembungkus laporan); retensinya terpisah dari [FILE_PREFIX]. */
+    const val RAW_FILE_PREFIX = "sonix_logcat_"
+
     private val FILE_STAMP: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss", Locale.ROOT)
 
     /** Banjir capture Visualizer (`command() ... cmdCode = 65536` ~10x/dtk) dan balasannya `commandExecuted()`,
@@ -50,6 +53,28 @@ internal object DebugLogFormat {
 
     /** `sonix_debug_yyyyMMdd_HHmmss.txt` — mudah diurutkan dan dikenali di File Manager. */
     fun fileName(time: LocalDateTime): String = "$FILE_PREFIX${time.format(FILE_STAMP)}.txt"
+
+    /** `sonix_logcat_yyyyMMdd_HHmmss.txt`. */
+    fun rawFileName(time: LocalDateTime): String = "$RAW_FILE_PREFIX${time.format(FILE_STAMP)}.txt"
+
+    /** Alasan ekspor mentah dianggap gagal; null = berkas layak disimpan. */
+    fun rawProblem(source: LogTriage.Source, lines: Int): String? = when {
+        source.error != null -> "logcat gagal dibaca: ${source.error}"
+        lines > 0 -> null
+        source.timedOut -> "logcat melewati batas waktu tanpa keluaran"
+        else -> "logcat tidak menghasilkan baris (exit=${source.exitCode ?: "?"})"
+    }
+
+    /** Ringkasan satu baris berkas mentah untuk banner UI. */
+    fun rawSummary(source: LogTriage.Source, lines: Int, bytes: Long): String {
+        val exit = source.exitCode
+        val note = when {
+            source.timedOut -> " · SEBAGIAN (batas waktu)"
+            exit != null && exit != 0 -> " · exit=$exit"
+            else -> ""
+        }
+        return "${grouped(lines)} baris · ${formatBytes(bytes)}$note"
+    }
 
     // ---------------------------------------------------------------------------------------------
     // Pemformat kecil (deterministik, tanpa Locale: 1.234 = pemisah ribuan titik, desimal koma).

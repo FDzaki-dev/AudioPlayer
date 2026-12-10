@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 734: + app/src/main/java/com/rudi/audioplayer/ui/LogcatExportPanel.kt (tab Logcat tersendiri; ui/DiagnosticLogSheet.kt, util/AppLogger.kt, util/DebugLogFormat.kt, test util/DebugLogFormatTest.kt diubah) — 284->285.
 # Batch 733: + app/src/main/java/com/rudi/audioplayer/util/LogTriage.kt + app/src/test/java/com/rudi/audioplayer/util/LogTriageTest.kt + docs/archive/README_ARCHIVE.md (ekspor logcat v2: triase/temuan/snapshot; util/DebugLogFormat.kt, util/AppLogger.kt, ui/DiagnosticLogSheet.kt, test util/DebugLogFormatTest.kt diubah; README.md diciutkan) — 281->284.
 # Batch 732: + app/src/main/java/com/rudi/audioplayer/ui/SheetDragHandle.kt + app/src/test/java/com/rudi/audioplayer/ui/DragDismissTrackerTest.kt (handle sheet Info Lagu berfungsi: tarik/ketuk = tutup; ui/SongInfoSheet.kt diubah) — 279->281.
 # Batch 731: 0 berkas baru (ui/SongInfoSheet.kt diubah: sheet Info Lagu tak bisa ditarik, SheetFlingGuard dihapus; test ui/SongInfoFormatTest.kt tak diubah) — 279 tetap.
@@ -281,6 +282,7 @@ app/src/main/java/com/rudi/audioplayer/ui/LibrarySearch.kt
 app/src/main/java/com/rudi/audioplayer/ui/LibrarySearchIndex.kt
 app/src/main/java/com/rudi/audioplayer/ui/LibrarySortBar.kt
 app/src/main/java/com/rudi/audioplayer/ui/LockScreen.kt
+app/src/main/java/com/rudi/audioplayer/ui/LogcatExportPanel.kt
 app/src/main/java/com/rudi/audioplayer/ui/LyricsSheet.kt
 app/src/main/java/com/rudi/audioplayer/ui/lyrics/LyricsView.kt
 app/src/main/java/com/rudi/audioplayer/ui/lyrics/LyricsViewModel.kt

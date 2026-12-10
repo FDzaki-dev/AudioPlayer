@@ -100,4 +100,40 @@ class DebugLogFormatTest {
     fun `batas baris logcat tetap wajar agar berkas mudah dikirim`() {
         assertTrue(DebugLogFormat.MAX_LINES in 1_000..20_000)
     }
+
+    @Test
+    fun `nama berkas logcat mentah memakai awalan terpisah dari laporan`() {
+        assertEquals(
+            "sonix_logcat_20261107_090503.txt",
+            DebugLogFormat.rawFileName(LocalDateTime.of(2026, 11, 7, 9, 5, 3))
+        )
+        assertFalse(DebugLogFormat.RAW_FILE_PREFIX.startsWith(DebugLogFormat.FILE_PREFIX))
+    }
+
+    @Test
+    fun `logcat mentah gagal bila galat atau tanpa baris`() {
+        assertEquals(
+            "logcat gagal dibaca: IOException: x",
+            DebugLogFormat.rawProblem(LogTriage.Source(error = "IOException: x"), 10)
+        )
+        assertEquals(
+            "logcat tidak menghasilkan baris (exit=0)",
+            DebugLogFormat.rawProblem(LogTriage.Source(exitCode = 0), 0)
+        )
+        assertEquals(
+            "logcat melewati batas waktu tanpa keluaran",
+            DebugLogFormat.rawProblem(LogTriage.Source(timedOut = true), 0)
+        )
+        assertEquals(null, DebugLogFormat.rawProblem(LogTriage.Source(exitCode = 0), 1))
+    }
+
+    @Test
+    fun `ringkasan logcat mentah menandai hasil sebagian dan exit bukan nol`() {
+        assertEquals("1.234 baris · 2 KB", DebugLogFormat.rawSummary(LogTriage.Source(exitCode = 0), 1234, 2048))
+        assertEquals(
+            "5 baris · 10 B · SEBAGIAN (batas waktu)",
+            DebugLogFormat.rawSummary(LogTriage.Source(exitCode = 143, timedOut = true), 5, 10)
+        )
+        assertEquals("5 baris · 10 B · exit=1", DebugLogFormat.rawSummary(LogTriage.Source(exitCode = 1), 5, 10))
+    }
 }
