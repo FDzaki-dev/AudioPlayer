@@ -11,6 +11,9 @@ import kotlin.math.ceil
  * dari sampel durasi frame yang sama bisa dihitung rate tertinggi yang masih dipenuhi (fraksi frame telat <= [MAX_MISS_FRACTION]).
  * [Governor] menurunkan batas rate cepat (2 jendela berturut-turut) dan menaikkannya lambat (4 jendela + jeda), satu langkah sekali,
  * supaya irama stabil dan tidak berpindah-pindah mode layar.
+ *
+ * Batch 739 — [Governor] menahan batas bila rate terendah pun gagal (frame lambat di rate mana pun) dan [FrameMonitor] tak memutuskan
+ * selama masa tenang ([quietUntilMs]) setelah proses/resume mulai.
  */
 object FramePacer {
     /** Jumlah frame per jendela keputusan (~0,5-1 dtk frame aktif). */
@@ -20,6 +23,16 @@ object FramePacer {
     private const val DOWN_WINDOWS = 2
     private const val UP_WINDOWS = 4
     private const val UP_COOLDOWN_MS = 20_000L
+
+    /** Batch 739 — frame cold start/JIT bukan bukti kemampuan rate: tak ada keputusan sampai sekian ms sejak PROSES mulai. */
+    const val PROCESS_GRACE_MS = 10_000L
+
+    /** Batch 739 — frame pertama setelah kembali ke depan (relayout, gambar ulang) juga tak dipakai memutuskan. */
+    const val RESUME_GRACE_MS = 1_500L
+
+    /** Batas akhir masa tenang (jam `elapsedRealtime`): yang lebih akhir antara masa tenang proses dan masa tenang resume. */
+    fun quietUntilMs(processStartMs: Long, resumeNowMs: Long): Long =
+        maxOf(processStartMs + PROCESS_GRACE_MS, resumeNowMs + RESUME_GRACE_MS)
 
     /** Fraksi frame yang melewati anggaran 1000/[rateHz] ms. */
     fun missFraction(durationsMs: List<Float>, rateHz: Float): Float {
@@ -58,6 +71,13 @@ object FramePacer {
         /** Beri satu jendela durasi frame; kembalikan batas baru bila berubah, selain itu `null`. */
         fun onWindow(durationsMs: List<Float>, nowMs: Long): Float? {
             if (rates.size < 2 || durationsMs.isEmpty()) return null
+            // Batch 739 — log v738: jendela cold start (p90 114,8 ms, telat@60=30%) menurunkan layar 144 -> 60 Hz. Bila rate TERENDAH
+            // pun gagal, frame lambat di rate mana pun: menurunkan rate tak menolong dan bukan bukti kemampuan -> tahan batas.
+            if (missFraction(durationsMs, rates.last()) > MAX_MISS_FRACTION) {
+                downStreak = 0
+                upStreak = 0
+                return null
+            }
             val best = recommend(durationsMs, rates)
             return when {
                 best < capHz - RATE_EPSILON -> {

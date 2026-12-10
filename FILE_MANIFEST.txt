@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 739: 0 berkas baru (util/FramePacer.kt, util/FrameMonitor.kt, test util/FramePacerTest.kt diubah: cold start tak menurunkan layar, rentetan FrameStats selalu tercatat) — 291 tetap.
 # Batch 738: + app/src/main/java/com/rudi/audioplayer/util/FramePacer.kt + util/FrameMonitor.kt + app/src/test/java/com/rudi/audioplayer/util/FramePacerTest.kt (pengukur frame + batas rate otomatis; util/HighRefreshMode.kt, MainActivity.kt, HighRefreshModeTest.kt diubah) — 288->291.
 # Batch 737: + scripts/ci_timing_summary.py (ringkasan waktu compile utk artifact `waktu-compile_*`; .github/workflows/build.yml + android-artifact.yml diubah; util/HighRefreshMode.kt diperbaiki) — 287->288.
 # Batch 736: 0 berkas baru (MainActivity.kt, util/HighRefreshMode.kt, .github/workflows/android-artifact.yml diubah) — 287.

@@ -17,6 +17,11 @@ import kotlin.math.round
  *     kolom `terikat=` menunjuk tahap penghambat nyata (CPU UI / RenderThread / GPU) untuk perbaikan berikutnya.
  *  2. [FramePacer.Governor] memilih rate tertinggi yang SANGGUP dijaga UI (lihat FramePacer) dan melapor lewat [onCap] di thread utama.
  * Frame pertama setelah jendela tampil (`FIRST_DRAW_FRAME`) dibuang dari sampel. Tidak ada pekerjaan saat UI diam (tak ada frame).
+ *
+ * Batch 739 — log v738 (perangkat nyata): (1) jendela keputusan pertama = frame COLD START (p90 114,8 ms, 2,2 dtk setelah proses mulai)
+ * langsung menurunkan layar 144 -> 60 Hz -> kini tak ada keputusan selama masa tenang ([FramePacer.quietUntilMs]); (2) 0 baris rentetan
+ * `terikat=` di logcat walau berkali-kali gulir: rentetan hanya ditutup bila TAK ADA frame 700 ms, padahal frame terus mengalir
+ * (animasi kontinu) -> kini juga ditutup saat penuh ([MAX_BURST_FRAMES]), dicatat paling sering sekali per [FULL_LOG_GAP_MS].
  */
 class FrameMonitor(
     private val activity: Activity,
@@ -32,10 +37,15 @@ class FrameMonitor(
     @Volatile
     private var governor: FramePacer.Governor? = null
 
+    // Batas akhir masa tenang (jam elapsedRealtime): ditulis di thread utama (`start`), dibaca di thread worker.
+    @Volatile
+    private var quietUntilMs = 0L
+
     // Hanya disentuh di thread worker.
     private val burst = ArrayList<Sample>()
     private val decisionWindow = ArrayList<Float>()
-    private val flushBurst = Runnable { flush() }
+    private var lastFullLogMs = 0L
+    private val flushBurst = Runnable { flush(END_GAP) }
 
     private val listener = Window.OnFrameMetricsAvailableListener { _, metrics, dropped -> onFrame(metrics, dropped) }
 
@@ -44,11 +54,21 @@ class FrameMonitor(
         if (worker != null) return
         runCatching {
             if (governor == null) governor = FramePacer.Governor(ratesProvider())
+            val now = SystemClock.elapsedRealtime()
+            quietUntilMs = FramePacer.quietUntilMs(Process.getStartElapsedRealtime(), now)
             val thread = HandlerThread("FrameMonitor", Process.THREAD_PRIORITY_BACKGROUND).also { it.start() }
             val h = Handler(thread.looper)
             worker = thread
             handler = h
             activity.window.addOnFrameMetricsAvailableListener(listener, h)
+            // AppLogger.w menulis berkas sinkron: lewat thread worker, bukan thread utama.
+            h.post {
+                AppLogger.w(
+                    TAG,
+                    "Pengukur frame aktif: tertinggi=${governor?.topHz ?: 0f}Hz batas=${governor?.capHz ?: 0f}Hz " +
+                        "tenang_sisa=${maxOf(0L, quietUntilMs - now)}ms sejak_proses_mulai=${now - Process.getStartElapsedRealtime()}ms"
+                )
+            }
         }
     }
 
@@ -56,7 +76,7 @@ class FrameMonitor(
     fun stop() {
         val thread = worker ?: return
         runCatching { activity.window.removeOnFrameMetricsAvailableListener(listener) }
-        handler?.post { flush() }
+        handler?.post { flush(END_STOP) }
         thread.quitSafely()
         worker = null
         handler = null
@@ -72,13 +92,30 @@ class FrameMonitor(
         val render = ms(metrics, FrameMetrics.SYNC_DURATION) + ms(metrics, FrameMetrics.COMMAND_ISSUE_DURATION) +
             ms(metrics, FrameMetrics.SWAP_BUFFERS_DURATION)
         burst.add(Sample(total, ui, render, ms(metrics, FrameMetrics.GPU_DURATION)))
-        // Frame yang dijatuhkan pemanggil (callback terlambat) dihitung sebagai frame sangat telat pada jendela keputusan.
-        decisionWindow.add(if (dropped > 0) maxOf(total, DROPPED_PENALTY_MS) else total)
+        // Batch 739 — masa tenang (cold start/JIT, relayout resume): frame dicatat di rentetan (diagnosis) tetapi TAK masuk jendela keputusan.
+        if (SystemClock.elapsedRealtime() < quietUntilMs) {
+            decisionWindow.clear()
+        } else {
+            // Frame yang dijatuhkan pemanggil (callback terlambat) dihitung sebagai frame sangat telat pada jendela keputusan.
+            decisionWindow.add(if (dropped > 0) maxOf(total, DROPPED_PENALTY_MS) else total)
+        }
         handler?.let {
             it.removeCallbacks(flushBurst)
             it.postDelayed(flushBurst, BURST_GAP_MS)
         }
+        if (burst.size >= MAX_BURST_FRAMES) flushFull()
         if (decisionWindow.size >= FramePacer.WINDOW_FRAMES) decide()
+    }
+
+    /** Frame terus mengalir tanpa jeda 700 ms: tutup rentetan karena penuh; catat paling sering sekali per [FULL_LOG_GAP_MS]. */
+    private fun flushFull() {
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastFullLogMs >= FULL_LOG_GAP_MS) {
+            lastFullLogMs = now
+            flush(END_FULL)
+        } else {
+            burst.clear()
+        }
     }
 
     private fun decide() {
@@ -92,7 +129,7 @@ class FrameMonitor(
         activity.runOnUiThread { onCap(cap) }
     }
 
-    private fun flush() {
+    private fun flush(end: String) {
         val n = burst.size
         if (n >= MIN_BURST_FRAMES) {
             val totals = burst.map { it.total }
@@ -109,11 +146,15 @@ class FrameMonitor(
                 "n=$n total p50=${f(FramePacer.percentile(totals, P50))} p90=${f(FramePacer.percentile(totals, P90))} " +
                     "p99=${f(FramePacer.percentile(totals, P99))} max=${f(totals.max())}ms | telat@120=${pct(FramePacer.missFraction(totals, HZ_120))}% " +
                     "@90=${pct(FramePacer.missFraction(totals, HZ_90))}% @60=${pct(FramePacer.missFraction(totals, HZ_60))}% | " +
-                    "p90 ui=${f(ui)} render=${f(render)} gpu=${f(gpu)}ms terikat=$bound batas=${governor?.capHz ?: 0f}Hz"
+                    "p90 ui=${f(ui)} render=${f(render)} gpu=${f(gpu)}ms terikat=$bound batas=${governor?.capHz ?: 0f}Hz " +
+                    "aktif=${activeHz()}Hz akhir=$end tenang=${if (SystemClock.elapsedRealtime() < quietUntilMs) "ya" else "tidak"}"
             )
         }
         burst.clear()
     }
+
+    /** Refresh rate mode layar saat ini (0 = tak terbaca); dibaca di thread worker, gagal apa pun = 0. */
+    private fun activeHz(): Int = runCatching { round(activity.display?.mode?.refreshRate ?: 0f).toInt() }.getOrDefault(0)
 
     private fun f(value: Float): String = (round(value * 10f) / 10f).toString()
 
@@ -124,6 +165,11 @@ class FrameMonitor(
         const val NS_PER_MS = 1_000_000f
         const val BURST_GAP_MS = 700L
         const val MIN_BURST_FRAMES = 12
+        const val MAX_BURST_FRAMES = 240
+        const val FULL_LOG_GAP_MS = 5_000L
+        const val END_GAP = "jeda"
+        const val END_FULL = "penuh"
+        const val END_STOP = "berhenti"
         const val DROPPED_PENALTY_MS = 40f
         const val P50 = 0.5f
         const val P90 = 0.9f

@@ -1,5 +1,12 @@
 # Changelog
 
+## Batch 739 — Pacing frame: cold start tak lagi menurunkan layar + rentetan FrameStats selalu tercatat (BELUM verified)
+
+- Input user: `SONIX_v738.zip` + `waktu-compile_build_run711.zip` (CI hijau, 2m 53s; R8 1m 48s) + logcat/log debug v738 dari perangkat (tanpa teks).
+- TEMUAN (log): satu `Pacing: batas rate UI -> 60.0Hz (p90=114.8ms ...)` 2,2 dtk setelah proses baru mulai = frame cold start/JIT menurunkan layar 144 -> 60 Hz; 0 baris rentetan `terikat=` walau banyak fling (frame mengalir terus -> rentetan tak pernah ditutup). ROM menyajikan 120 Hz walau diminta 144 (7/7 sampel).
+- FIX: `util/FramePacer.kt` (`Governor` menahan batas bila rate terendah pun gagal; masa tenang 10 dtk proses + 1,5 dtk resume), `util/FrameMonitor.kt` (frame masa tenang tak masuk jendela keputusan; rentetan ditutup saat penuh 240 frame, log paling sering 5 dtk sekali; baris memuat `aktif=`, `akhir=`, `tenang=`; baris `Pengukur frame aktif:` tiap start), `FramePacerTest.kt` (+3 tes = 12).
+- NOT VERIFIED: build, tes, perangkat. Risiko terbuka: puncak governor 144 vs ROM 120 (lihat PROJECT_STATE Batch 739 F).
+
 ## Batch 738 — Pacing frame otomatis: rate layar mengikuti kemampuan UI + log FrameStats (BELUM verified)
 
 - Input user: artifact `waktu-compile_build_run710` (CI hijau, build 3m 11s; R8 1m 59s = penghambat utama) + "animasi/menggulir nya sendiri kaku/patah-patah" setelah layar tak lagi terkunci 60 Hz.

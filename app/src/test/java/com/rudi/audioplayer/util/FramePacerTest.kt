@@ -82,6 +82,39 @@ class FramePacerTest {
     }
 
     @Test
+    fun `governor menahan batas bila rate terendah pun gagal`() {
+        // Log v738: jendela cold start p90 114,8 ms, telat@60=30% menurunkan 144 -> 60 Hz. Frame lambat di rate mana pun = bukan bukti rate.
+        val g = FramePacer.Governor(rates)
+        for (t in listOf(1_000L, 2_000L, 3_000L, 4_000L)) assertNull(g.onWindow(frames(30f), t))
+        assertEquals(120f, g.capHz, 0f)
+        // 8 dari 60 frame (13,3%) lambat @60 Hz (> 10%) tetap ditahan
+        assertNull(g.onWindow(frames(6f, slowEvery = 8, slowMs = 40f), 5_000L)) // 13,3% lambat @60
+        assertEquals(120f, g.capHz, 0f)
+    }
+
+    @Test
+    fun `jendela tertahan mereset hitungan turun`() {
+        val g = FramePacer.Governor(rates)
+        assertNull(g.onWindow(frames(15f), 1_000L)) // hitungan turun = 1
+        assertNull(g.onWindow(frames(30f), 2_000L)) // tertahan -> reset
+        assertNull(g.onWindow(frames(15f), 3_000L)) // mulai lagi dari 1, belum turun
+        assertEquals(120f, g.capHz, 0f)
+        assertEquals(60f, g.onWindow(frames(15f), 4_000L)) // dua berturut-turut -> turun
+    }
+
+    @Test
+    fun `masa tenang mengikuti yang lebih akhir antara proses dan resume`() {
+        // proses baru mulai (t=0), resume pada 3 dtk: tunggu sampai 10 dtk sejak proses mulai
+        assertEquals(FramePacer.PROCESS_GRACE_MS, FramePacer.quietUntilMs(0L, 3_000L))
+        // proses sudah lama, resume pada 60 dtk: hanya masa tenang resume
+        assertEquals(60_000L + FramePacer.RESUME_GRACE_MS, FramePacer.quietUntilMs(0L, 60_000L))
+        // batas tepat: resume + masa tenang resume = proses + masa tenang proses
+        val start = 5_000L
+        val now = start + FramePacer.PROCESS_GRACE_MS - FramePacer.RESUME_GRACE_MS
+        assertEquals(start + FramePacer.PROCESS_GRACE_MS, FramePacer.quietUntilMs(start, now))
+    }
+
+    @Test
     fun `governor satu rate saja tak pernah berubah`() {
         val g = FramePacer.Governor(listOf(60f))
         assertNull(g.onWindow(frames(30f), 1_000L))
