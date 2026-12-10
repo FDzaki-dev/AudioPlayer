@@ -8,6 +8,8 @@ import android.content.SharedPreferences
  * dimatikan tanpa kompilasi ulang saat debugging regresi:
  *  - Scheduling Dinamis (Batch 671/672): flag `ExoPlayer.Builder`, dibaca saat player dibangun -> berlaku setelah app dimulai ulang.
  *  - Audio Offload (Batch 672): berlaku LIVE; PlaybackService memantau [registerOnChange] lalu memanggil ulang applyAudioOffload.
+ *  - Refresh Rate Tinggi (Batch 735, default ON): berlaku LIVE; MainActivity memantau [registerOnChange] lalu memanggil ulang
+ *    util/HighRefreshMode (minta mode layar tertinggi selama Activity tampil).
  */
 class PowerSavingStore(context: Context) {
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -30,6 +32,16 @@ class PowerSavingStore(context: Context) {
         prefs.edit().putBoolean(KEY_DUCK_ON_TRANSIENT_FOCUS, enabled).apply()
     }
 
+    /**
+     * Batch 735 — transisi/gulir terasa terkunci 60 Hz karena ROM hanya menaikkan layar ke 120 Hz saat disentuh: selama Activity
+     * tampil, jendela meminta mode layar refresh rate tertinggi (lihat util/HighRefreshMode.kt). Matikan bila baterai terasa boros.
+     */
+    fun isHighRefresh(): Boolean = prefs.getBoolean(KEY_HIGH_REFRESH, true)
+
+    fun setHighRefresh(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_HIGH_REFRESH, enabled).apply()
+    }
+
     fun isAudioOffload(): Boolean = prefs.getBoolean(KEY_AUDIO_OFFLOAD, true)
 
     fun setAudioOffload(enabled: Boolean) {
@@ -50,5 +62,6 @@ class PowerSavingStore(context: Context) {
         private const val KEY_DYNAMIC_SCHEDULING = "dynamic_scheduling"
         const val KEY_AUDIO_OFFLOAD = "audio_offload"
         const val KEY_DUCK_ON_TRANSIENT_FOCUS = "duck_on_transient_focus"
+        const val KEY_HIGH_REFRESH = "high_refresh"
     }
 }

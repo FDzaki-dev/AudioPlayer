@@ -1,5 +1,14 @@
 # Changelog
 
+## Batch 735 — Refresh rate tinggi: gulir + transisi tidak turun ke 60 Hz (BELUM verified)
+
+- Input user: `SONIX_v734.zip` + CI run #161 (hijau) + `sonix_logcat_20261210_113308.txt` + "Transition dan menggulir terasa keset seperti di lock 60hz. Perbaiki segera!!".
+- AKAR (dugaan kuat dari riwayat + kode): ROM Infinix menaikkan layar ke 120 Hz hanya saat disentuh; fling dan transisi tanpa sentuhan jatuh ke 60 Hz; aplikasi tak pernah meminta refresh rate.
+- `util/HighRefreshMode.kt` (BARU): selama Activity tampil, jendela meminta mode layar ber-refresh-rate tertinggi pada resolusi sama (`preferredDisplayModeId`; berlaku juga untuk sheet/dialog di atasnya), hanya bila perpindahan mulus (`alternativeRefreshRates`); API 35+ juga `View.requestedFrameRate` HIGH pada pohon View. Hanya petunjuk: pengaturan refresh rate pengguna, hemat daya, dan thermal tetap menang.
+- Saklar `Pengaturan Putar > Tampilan (Eksperimen) > Refresh Rate Tinggi` (default ON, berlaku langsung; `PowerSavingStore`, `NowPlayingDialogs`); `MainActivity` memasang di `onResume`, pendengar saklar dilepas di `onPause`.
+- Log baru: `Refresh rate tinggi: saklar=.. aktif=.. dipilih=.. mode_tersedia=[..]` + `1500ms kemudian aktif=..` (bukti efek).
+- `HighRefreshModeTest` (9 tes; port Python 9/9). NOT VERIFIED: build, tes, analisis statis, perangkat.
+
 ## Batch 734 — Tab khusus ekspor logcat (tanpa bungkus laporan)
 
 - Input user: `SONIX_v733.zip` + dua log perangkat + "Nothing big change ... Saya mau nya dibikin tab khusus ekspor logcat sendiri, tidak membungkus!!".

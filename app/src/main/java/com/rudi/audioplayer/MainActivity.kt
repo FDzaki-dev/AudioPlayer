@@ -2,6 +2,7 @@ package com.rudi.audioplayer
 
 import android.Manifest
 import android.content.Intent
+import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -135,6 +136,8 @@ import androidx.navigation.compose.rememberNavController
 import com.rudi.audioplayer.bubble.FloatingBubbleService
 import com.rudi.audioplayer.playback.PlayerViewModel
 import com.rudi.audioplayer.data.LastTabStore
+import com.rudi.audioplayer.data.PowerSavingStore
+import com.rudi.audioplayer.util.HighRefreshMode
 import com.rudi.audioplayer.util.RecentsGuard
 import com.rudi.audioplayer.util.StartupTrace
 import com.rudi.audioplayer.ui.HomeScreen
@@ -290,11 +293,31 @@ class MainActivity : FragmentActivity() {
         hasWindowFocus = hasFocus
     }
 
+    // Batch 735 — transisi + gulir terasa terkunci 60 Hz: ROM hanya menaikkan layar ke 120 Hz selama jari menyentuh, fling dan
+    // transisi tanpa sentuhan jatuh ke 60 Hz. Selama Activity tampil, jendela meminta mode layar refresh rate tertinggi (lihat
+    // util/HighRefreshMode.kt). Saklar (Pengaturan Putar > Refresh Rate Tinggi) berlaku LIVE lewat pendengar ini; referensi kuat
+    // karena SharedPreferences hanya menyimpan pendengar secara lemah; hidup hanya selama onResume..onPause.
+    private val powerSavingStore by lazy(LazyThreadSafetyMode.NONE) { PowerSavingStore(this) }
+    private val highRefreshListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == PowerSavingStore.KEY_HIGH_REFRESH) applyHighRefresh()
+    }
+
+    private fun applyHighRefresh() {
+        HighRefreshMode.apply(this, powerSavingStore.isHighRefresh())
+    }
+
+    override fun onPause() {
+        super.onPause()
+        powerSavingStore.unregisterOnChange(highRefreshListener)
+    }
+
     override fun onResume() {
         super.onResume()
         // Batch 623 — task baru/dibuka ulang (mis. dari launcher saat musik main) ikut status "exclude from recents"
         // terkini; juga membersihkan tanda basi dari proses yang sudah mati. Lihat util/RecentsGuard.kt.
         RecentsGuard.reapply(this)
+        powerSavingStore.registerOnChange(highRefreshListener)
+        applyHighRefresh() // Batch 735
     }
 
     override fun onStop() {

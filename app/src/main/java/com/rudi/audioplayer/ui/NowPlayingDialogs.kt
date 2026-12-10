@@ -218,6 +218,7 @@ private fun PowerSavingSection() {
     var dynamicScheduling by remember { mutableStateOf(store.isDynamicScheduling()) }
     var audioOffload by remember { mutableStateOf(store.isAudioOffload()) }
     var duckFocus by remember { mutableStateOf(store.isDuckOnTransientFocus()) }
+    var highRefresh by remember { mutableStateOf(store.isHighRefresh()) }
     Text(
         "Hemat Daya (Eksperimen)",
         style = MaterialTheme.typography.labelSmall,
@@ -258,6 +259,23 @@ private fun PowerSavingSection() {
         onCheckedChange = {
             duckFocus = it
             store.setDuckOnTransientFocus(it)
+        }
+    )
+    // Batch 735 — Refresh Rate Tinggi: lihat util/HighRefreshMode.kt (MainActivity memantau store, berlaku langsung).
+    Spacer(modifier = Modifier.height(12.dp))
+    Text(
+        "Tampilan (Eksperimen)",
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.secondary
+    )
+    Spacer(modifier = Modifier.height(4.dp))
+    PowerSavingRow(
+        title = "Refresh Rate Tinggi",
+        subtitle = "Minta layar memakai refresh rate tertinggi (mis. 120 Hz) selama aplikasi dibuka, agar gulir dan transisi tidak turun ke 60 Hz. Berlaku langsung. Matikan bila baterai terasa boros",
+        checked = highRefresh,
+        onCheckedChange = {
+            highRefresh = it
+            store.setHighRefresh(it)
         }
     )
 }
