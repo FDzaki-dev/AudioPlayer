@@ -11,6 +11,7 @@ import android.view.ViewGroup
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.thread
 import kotlin.math.abs
+import kotlin.math.round
 
 /**
  * Batch 735 — transisi + gulir terasa "terkunci 60 Hz" di layar 120 Hz (Infinix X6855, Android 16).
@@ -61,12 +62,26 @@ object HighRefreshMode {
      * `null` = tak ada yang perlu diminta (mis. satu-satunya mode seamless adalah mode aktif yang BUKAN refresh rate tertinggi —
      * meminta mode itu justru mengunci layar ke rate yang lebih rendah).
      */
-    fun pickPeak(current: ModeInfo, supported: List<ModeInfo>): ModeInfo? {
+    fun pickPeak(current: ModeInfo, supported: List<ModeInfo>, maxRateHz: Float = Float.MAX_VALUE): ModeInfo? {
         val sameSize = supported.filter { it.width == current.width && it.height == current.height }
-        val ordered = (sameSize + current).distinctBy { it.id }.sortedByDescending { it.refreshRate }
+        // Batch 738 — [maxRateHz] = batas dari FramePacer (UI tak sanggup menjaga rate lebih tinggi): hanya mode <= batas yang dipertimbangkan.
+        val ordered = (sameSize + current).distinctBy { it.id }
+            .filter { it.refreshRate <= maxRateHz + RATE_EPSILON }
+            .sortedByDescending { it.refreshRate }
         val best = ordered.firstOrNull { it.id == current.id || isSeamless(current, it) } ?: return null
         val peakRate = ordered.first().refreshRate
         return if (best.id == current.id && best.refreshRate < peakRate - RATE_EPSILON) null else best
+    }
+
+    /** Rate unik (dibulatkan, menurun) mode layar pada resolusi aktif; masukan [FramePacer.Governor]. Kosong bila layar tak terbaca. */
+    fun rates(activity: Activity): List<Float> {
+        val display = activity.displayOrNull() ?: return emptyList()
+        val current = display.mode
+        return display.supportedModes
+            .filter { it.physicalWidth == current.physicalWidth && it.physicalHeight == current.physicalHeight }
+            .map { round(it.refreshRate) }
+            .distinct()
+            .sortedDescending()
     }
 
     /** Mulus bila salah satu sisi melaporkan sisi lain sebagai alternatif; kedua sisi tanpa laporan = anggap aman. */
@@ -80,14 +95,15 @@ object HighRefreshMode {
      * Pasang/cabut permintaan refresh rate tinggi pada jendela [activity]. Dipanggil dari thread utama (`onResume` dan saat saklar
      * berubah). Gagal apa pun = tak ada efek (petunjuk saja), tidak pernah melempar.
      */
-    fun apply(activity: Activity, enabled: Boolean, reason: String = "onResume") {
+    fun apply(activity: Activity, enabled: Boolean, reason: String = "onResume", capHz: Float = 0f) {
         runCatching {
             val window = activity.window
             val attrs = window.attributes
             val display = activity.displayOrNull()
             val modes = display?.supportedModes?.map { it.toInfo() }.orEmpty()
             val current = display?.mode?.toInfo()
-            val target = if (enabled && current != null) pickPeak(current, modes) else null
+            val maxRate = if (capHz > 0f) capHz else Float.MAX_VALUE
+            val target = if (enabled && current != null) pickPeak(current, modes, maxRate) else null
             val wantedId = target?.id ?: NO_PREFERENCE
             val wantedRate = target?.refreshRate ?: 0f
             // Dua petunjuk berbeda (mode persis + laju render): ROM yang mengabaikan satu jalur sering masih menghormati yang lain;
@@ -99,7 +115,8 @@ object HighRefreshMode {
                 attrs.preferredRefreshRate = wantedRate
                 window.attributes = attrs
             }
-            hintViewTree(window.decorView, enabled, VIEW_HINT_DEPTH)
+            // Kategori HIGH hanya bila tak ada batas pacing (batas < rate puncak = UI tak sanggup; jangan dorong ROM ke rate lebih tinggi).
+            hintViewTree(window.decorView, enabled && capHz <= 0f, VIEW_HINT_DEPTH)
             logDecision(activity, enabled, current, target, modes, reason)
         }.onFailure { logAsync("Gagal memasang refresh rate tinggi: ${it.javaClass.simpleName}: ${it.message}") }
     }

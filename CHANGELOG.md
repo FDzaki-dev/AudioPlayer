@@ -1,5 +1,12 @@
 # Changelog
 
+## Batch 738 — Pacing frame otomatis: rate layar mengikuti kemampuan UI + log FrameStats (BELUM verified)
+
+- Input user: artifact `waktu-compile_build_run710` (CI hijau, build 3m 11s; R8 1m 59s = penghambat utama) + "animasi/menggulir nya sendiri kaku/patah-patah" setelah layar tak lagi terkunci 60 Hz.
+- AKAR (hipotesis): anggaran frame 120 Hz = 8,3 ms; UI neumorphic 10-14 ms/frame tampak mulus di 60 Hz tetapi telat melewati vsync di 120 Hz.
+- BARU: `FramePacer` (logika murni + `Governor`), `FrameMonitor` (`FrameMetrics` di thread latar; log `FrameStats` per rentetan frame + `Pacing:`), `HighRefreshMode.pickPeak(maxRateHz)`/`rates()`/`apply(capHz)`; `MainActivity` memasang monitor di `onResume`..`onPause`. Saklar Refresh Rate Tinggi MATI = tanpa pacing.
+- Tes: `FramePacerTest` (9) + 2 tes batas di `HighRefreshModeTest`. NOT VERIFIED: build, tes, perangkat.
+
 ## Batch 737 — Perbaikan kompilasi v736 + artifact waktu compile (BELUM verified)
 
 - Input user: `log_fail_709.zip` + "Sekalian tambahkan artifact khusus pengukuran waktu compile!!".

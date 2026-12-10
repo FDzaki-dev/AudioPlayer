@@ -77,4 +77,21 @@ class HighRefreshModeTest {
         assertTrue(HighRefreshMode.isSeamless(m60, m120))
         assertFalse(HighRefreshMode.isSeamless(mode(1, 60f, listOf(90f)), mode(3, 120f, listOf(48f))))
     }
+
+    @Test
+    fun `batas rate memilih mode tertinggi di bawah batas`() {
+        val m60 = mode(1, 60f, listOf(90f, 120f))
+        val m90 = mode(2, 90f, listOf(60f, 120f))
+        val m120 = mode(3, 120f, listOf(60f, 90f))
+        assertEquals(m90, HighRefreshMode.pickPeak(m120, listOf(m60, m90, m120), 90f))
+        assertEquals(m60, HighRefreshMode.pickPeak(m120, listOf(m60, m90, m120), 60f))
+        assertEquals(m120, HighRefreshMode.pickPeak(m60, listOf(m60, m90, m120), 120f))
+    }
+
+    @Test
+    fun `batas di bawah semua mode mengembalikan null`() {
+        val m60 = mode(1, 60f)
+        val m120 = mode(3, 120f)
+        assertNull(HighRefreshMode.pickPeak(m120, listOf(m60, m120), 30f))
+    }
 }

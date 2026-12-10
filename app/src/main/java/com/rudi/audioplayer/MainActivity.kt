@@ -139,6 +139,7 @@ import com.rudi.audioplayer.bubble.FloatingBubbleService
 import com.rudi.audioplayer.playback.PlayerViewModel
 import com.rudi.audioplayer.data.LastTabStore
 import com.rudi.audioplayer.data.PowerSavingStore
+import com.rudi.audioplayer.util.FrameMonitor
 import com.rudi.audioplayer.util.HighRefreshMode
 import com.rudi.audioplayer.util.RecentsGuard
 import com.rudi.audioplayer.util.StartupTrace
@@ -311,15 +312,32 @@ class MainActivity : FragmentActivity() {
     private var highRefreshOn by mutableStateOf(true)
     private val modeWatcher by lazy(LazyThreadSafetyMode.NONE) { HighRefreshMode.ModeWatcher(this) }
 
+    // Batch 738 — batas rate dari pengukur frame (0 = tanpa batas). Dibaca/ditulis di thread utama saja.
+    private var pacingCapHz = 0f
+    private val frameMonitor by lazy(LazyThreadSafetyMode.NONE) {
+        FrameMonitor(
+            activity = this,
+            governorEnabled = { powerSavingStore.isHighRefresh() },
+            ratesProvider = { HighRefreshMode.rates(this) }
+        ) { cap ->
+            val top = HighRefreshMode.rates(this).firstOrNull() ?: 0f
+            pacingCapHz = if (cap >= top - 0.5f) 0f else cap
+            applyHighRefresh("pacing")
+        }
+    }
+
     private fun applyHighRefresh(reason: String = "onResume") {
-        highRefreshOn = powerSavingStore.isHighRefresh()
-        HighRefreshMode.apply(this, highRefreshOn, reason)
+        val enabled = powerSavingStore.isHighRefresh()
+        // Suara HIGH Compose hanya bila saklar ON DAN tak ada batas pacing (UI sanggup menjaga rate puncak).
+        highRefreshOn = enabled && pacingCapHz <= 0f
+        HighRefreshMode.apply(this, enabled, reason, pacingCapHz)
     }
 
     override fun onPause() {
         super.onPause()
         powerSavingStore.unregisterOnChange(highRefreshListener)
         modeWatcher.stop()
+        frameMonitor.stop()
     }
 
     override fun onResume() {
@@ -329,6 +347,7 @@ class MainActivity : FragmentActivity() {
         RecentsGuard.reapply(this)
         powerSavingStore.registerOnChange(highRefreshListener)
         modeWatcher.start()
+        frameMonitor.start() // Batch 738
         applyHighRefresh("onResume") // Batch 735
     }
 
