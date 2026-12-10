@@ -109,6 +109,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.FrameRateCategory
 import androidx.compose.ui.Modifier
 // Batch 555 — impor `drawWithContent`/`drawBehind` DIHAPUS: pill tab-bar (Batch 446/448) dan garis catch-light
 // (Batch 40) tak lagi digambar di sini; depth bilah tab = `neuTrough()` + `neuSlidingKey()` (ui/theme/TactileDepth.kt).
@@ -116,6 +117,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.preferredFrameRate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.runtime.SideEffect
@@ -291,6 +293,8 @@ class MainActivity : FragmentActivity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         hasWindowFocus = hasFocus
+        // Batch 736 — fokus kembali (mis. prompt biometrik tertutup): pasang ulang petunjuk refresh rate (no-op bila sudah sama).
+        if (hasFocus) applyHighRefresh("fokus")
     }
 
     // Batch 735 — transisi + gulir terasa terkunci 60 Hz: ROM hanya menaikkan layar ke 120 Hz selama jari menyentuh, fling dan
@@ -299,16 +303,23 @@ class MainActivity : FragmentActivity() {
     // karena SharedPreferences hanya menyimpan pendengar secara lemah; hidup hanya selama onResume..onPause.
     private val powerSavingStore by lazy(LazyThreadSafetyMode.NONE) { PowerSavingStore(this) }
     private val highRefreshListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == PowerSavingStore.KEY_HIGH_REFRESH) applyHighRefresh()
+        if (key == PowerSavingStore.KEY_HIGH_REFRESH) applyHighRefresh("saklar")
     }
 
-    private fun applyHighRefresh() {
-        HighRefreshMode.apply(this, powerSavingStore.isHighRefresh())
+    // Batch 736 — status saklar sebagai state Compose: root Surface memasang `Modifier.preferredFrameRate(High)` (suara HIGH pada
+    // setiap layer yang tergambar, termasuk transisi alpha/scale yang tak memberi suara sendiri); berlaku LIVE saat saklar diubah.
+    private var highRefreshOn by mutableStateOf(true)
+    private val modeWatcher by lazy(LazyThreadSafetyMode.NONE) { HighRefreshMode.ModeWatcher(this) }
+
+    private fun applyHighRefresh(reason: String = "onResume") {
+        highRefreshOn = powerSavingStore.isHighRefresh()
+        HighRefreshMode.apply(this, highRefreshOn, reason)
     }
 
     override fun onPause() {
         super.onPause()
         powerSavingStore.unregisterOnChange(highRefreshListener)
+        modeWatcher.stop()
     }
 
     override fun onResume() {
@@ -317,7 +328,8 @@ class MainActivity : FragmentActivity() {
         // terkini; juga membersihkan tanda basi dari proses yang sudah mati. Lihat util/RecentsGuard.kt.
         RecentsGuard.reapply(this)
         powerSavingStore.registerOnChange(highRefreshListener)
-        applyHighRefresh() // Batch 735
+        modeWatcher.start()
+        applyHighRefresh("onResume") // Batch 735
     }
 
     override fun onStop() {
@@ -634,11 +646,17 @@ class MainActivity : FragmentActivity() {
                         // — sebelumnya (Batch 306-307) fungsinya ada tapi tampilan tetap flat.
                         .then(
                             if (appThemeIdentity == ThemeIdentity.AURORA) Modifier.auroraGlow() else Modifier
+                        )
+                        // Batch 736 — refresh rate tinggi untuk SEMUA layer root (gulir + transisi), bukan hanya saat jari menyentuh.
+                        .then(
+                            if (highRefreshOn) Modifier.preferredFrameRate(FrameRateCategory.High) else Modifier
                         ),
                     color = if (identityRootBrush != null) Color.Transparent else MaterialTheme.colorScheme.background,
                     contentColor = MaterialTheme.colorScheme.onBackground
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
+                        // Batch 736 — setelah buka kunci komposisi berganti total (LockScreen -> AppNavHost): pasang ulang petunjuk.
+                        LaunchedEffect(needsUnlock) { applyHighRefresh("komposisi/buka-kunci") }
                         // Batch 656 — latar kosmos tema Space: anak PERTAMA Box = tergambar di belakang semua layar
                         // (Scaffold dibuat transparan khusus Space di AppNavHost). Tema lain: 0 perubahan.
                         if (appThemeIdentity == ThemeIdentity.SPACE) SpaceCosmosBackdrop()

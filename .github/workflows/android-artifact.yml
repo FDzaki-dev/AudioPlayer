@@ -34,7 +34,7 @@ name: Android CI Artifact for Claude
 #    laporan tesnya, BUKAN grep nama kelas di log (grep itu memberi "lulus" palsu bila tes tak sempat jalan).
 #  - ArchUnit + SpotBugs memakai varian release; detekt + lintDebug (task sama seperti dulu di build.yml) varian debug.
 #  - upload-artifact@v4 (contoh memakai `actions/allowed-actions/upload-artifact`, yang tidak ada).
-#  - Pemicu: push `main` + manual (selaras build.yml); `cache-read-only`: cache Gradle hanya ditulis build.yml.
+#  - Pemicu: push `main` + manual (selaras build.yml); cache Gradle: ditulis juga oleh job ini (Batch 736; lihat langkah Setup Gradle).
 
 on:
   push:
@@ -65,11 +65,18 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      # Batch 736 — user: "Kompilasi build CI kelamaan. Tambahkan cache!!". Run #162: SpotBugs/detekt/lint NOT VERIFIED karena
+      # unduhan dependensi ke Maven Central kena `429 Too Many Requests` (detekt-cli, kotlin-stdlib, plugin ksp, groovy, ...) dan
+      # 2 alat x 3 percobaan (jeda 45 + 90 dtk) menghabiskan menit tanpa hasil. Akar: `cache-read-only: true` (Batch 570: "cache hanya
+      # ditulis build.yml") — tetapi build.yml TIDAK pernah me-resolve detekt/SpotBugs/lint, jadi dependensi itu tak ada di cache
+      # mana pun dan diunduh ulang tiap run. Kini job ini MENULIS cache Gradle-nya sendiri (default setup-gradle: tulis hanya di
+      # cabang default `main`, baca di cabang lain); run berikutnya memulihkan detekt-cli/SpotBugs/lint + transform AGP dari cache,
+      # tanpa unduhan jaringan. Run PERTAMA setelah perubahan ini masih bisa kena 429 (cache kosong) — ulang manual satu kali
+      # (workflow_dispatch) sampai cache terisi. Balik: kembalikan `cache-read-only: true`.
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: 8.14.3
-          cache-read-only: true
 
       # 1. Tiga invocation Gradle TERPISAH (kegagalan satu tak menjatuhkan yang lain). Exit code disimpan ke
       #    berkas; langkah ini SELALU sukses.

@@ -1,7 +1,10 @@
 package com.rudi.audioplayer.util
 
 import android.app.Activity
+import android.hardware.display.DisplayManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.view.Display
 import android.view.View
 import android.view.ViewGroup
@@ -24,6 +27,13 @@ import kotlin.math.abs
  * Di Android 15+ (API 35) kategori HIGH juga dipasang pada pohon View jendela (`View.requestedFrameRate`) sebagai jalur kedua.
  * Keduanya HANYA petunjuk: pengaturan refresh rate pengguna (mis. "Standar 60 Hz"), mode hemat daya, dan thermal tetap menang;
  * tak ada efek di perangkat yang tak mendukung. Saklar: Pengaturan Putar > Refresh Rate Tinggi (`PowerSavingStore`).
+ *
+ * Batch 736 — laporan user: \"hanya naik di layar biometrik, setelah itu balik 60 Hz\". Hint View saya di Batch 735 dipasang di `onResume`,
+ * SEBELUM `AndroidComposeView` ada (komposisi dibuat saat jendela attach) -> tak pernah menyentuh View yang menggambar; dan Compose
+ * hanya memberi suara frame rate saat layer BERGERAK/berubah ukuran, TIDAK saat alpha/scale (transisi). Perbaikan: (1) petunjuk
+ * jendela diperluas (`preferredRefreshRate` + `preferredMinDisplayRefreshRate` selain `preferredDisplayModeId`) dan DIPASANG ULANG
+ * saat fokus kembali + setelah buka kunci; (2) `Modifier.preferredFrameRate(High)` di root Compose (MainActivity) memberi suara HIGH
+ * pada SETIAP layer yang tergambar; (3) [ModeWatcher] mencatat tiap perubahan mode layar (bukti kapan turun ke 60 Hz).
  *
  * Murni JVM: [pickPeak] (diuji `HighRefreshModeTest`). Bagian Android: [apply].
  */
@@ -70,7 +80,7 @@ object HighRefreshMode {
      * Pasang/cabut permintaan refresh rate tinggi pada jendela [activity]. Dipanggil dari thread utama (`onResume` dan saat saklar
      * berubah). Gagal apa pun = tak ada efek (petunjuk saja), tidak pernah melempar.
      */
-    fun apply(activity: Activity, enabled: Boolean) {
+    fun apply(activity: Activity, enabled: Boolean, reason: String = "onResume") {
         runCatching {
             val window = activity.window
             val attrs = window.attributes
@@ -79,19 +89,61 @@ object HighRefreshMode {
             val current = display?.mode?.toInfo()
             val target = if (enabled && current != null) pickPeak(current, modes) else null
             val wantedId = target?.id ?: NO_PREFERENCE
-            if (attrs.preferredDisplayModeId != wantedId) {
+            val wantedRate = target?.refreshRate ?: 0f
+            // Tiga petunjuk berbeda (mode persis, laju render, batas bawah laju layar): ROM yang mengabaikan satu jalur sering
+            // masih menghormati yang lain; nilainya SALING SELARAS (satu mode puncak) jadi tak ada konflik antar suara.
+            if (attrs.preferredDisplayModeId != wantedId || attrs.preferredRefreshRate != wantedRate ||
+                attrs.preferredMinDisplayRefreshRate != wantedRate
+            ) {
                 attrs.preferredDisplayModeId = wantedId
+                attrs.preferredRefreshRate = wantedRate
+                attrs.preferredMinDisplayRefreshRate = wantedRate
                 window.attributes = attrs
             }
             hintViewTree(window.decorView, enabled, VIEW_HINT_DEPTH)
-            logDecision(activity, enabled, current, target, modes)
+            logDecision(activity, enabled, current, target, modes, reason)
         }.onFailure { logAsync("Gagal memasang refresh rate tinggi: ${it.javaClass.simpleName}: ${it.message}") }
     }
 
-    // `Context.getDisplay()` melempar bila konteks tak terkait layar; bungkus supaya tipe hasil pasti nullable.
-    private fun Activity.displayOrNull(): Display? = runCatching { display }.getOrNull()
+    /**
+     * Mencatat SETIAP perubahan mode layar selama Activity di depan (`onResume`..`onPause`): bukti kapan layar turun ke 60 Hz
+     * relatif terhadap buka kunci / transisi / gulir. Satu instance per Activity; semua callback di thread utama.
+     */
+    class ModeWatcher(private val activity: Activity) {
+        private var lastRate = 0f
+        private val listener = object : DisplayManager.DisplayListener {
+            override fun onDisplayAdded(displayId: Int) = Unit
+            override fun onDisplayRemoved(displayId: Int) = Unit
+            override fun onDisplayChanged(displayId: Int) = report(displayId)
+        }
 
-    private fun Display.Mode.toInfo(): ModeInfo =
+        fun start() {
+            runCatching {
+                lastRate = 0f
+                activity.getSystemService(DisplayManager::class.java)
+                    ?.registerDisplayListener(listener, Handler(Looper.getMainLooper()))
+            }
+        }
+
+        fun stop() {
+            runCatching { activity.getSystemService(DisplayManager::class.java)?.unregisterDisplayListener(listener) }
+        }
+
+        // `with(HighRefreshMode)`: pembantu di bawah adalah fungsi ekstensi anggota object (butuh penerima eksplisit dari kelas bersarang).
+        private fun report(displayId: Int) = with(HighRefreshMode) {
+            val display = activity.displayOrNull() ?: return@with
+            if (display.displayId != displayId) return@with
+            val mode = display.mode.toInfo()
+            if (mode.refreshRate == lastRate) return@with
+            lastRate = mode.refreshRate
+            logAsync("Mode layar berubah: aktif=${mode.describe()} fokus=${activity.hasWindowFocus()}")
+        }
+    }
+
+    // `Context.getDisplay()` melempar bila konteks tak terkait layar; bungkus supaya tipe hasil pasti nullable.
+    internal fun Activity.displayOrNull(): Display? = runCatching { display }.getOrNull()
+
+    internal fun Display.Mode.toInfo(): ModeInfo =
         ModeInfo(modeId, physicalWidth, physicalHeight, refreshRate, alternativeRefreshRates.toList())
 
     /** API 35+: kategori HIGH pada tiap View (ViewGroup TIDAK meneruskannya ke child — pola sama dgn bubble, Batch 667). */
@@ -103,24 +155,30 @@ object HighRefreshMode {
         for (i in 0 until view.childCount) hintViewTree(view.getChildAt(i), high, depth - 1)
     }
 
-    private fun logDecision(activity: Activity, enabled: Boolean, current: ModeInfo?, target: ModeInfo?, modes: List<ModeInfo>) {
+    private fun logDecision(
+        activity: Activity,
+        enabled: Boolean,
+        current: ModeInfo?,
+        target: ModeInfo?,
+        modes: List<ModeInfo>,
+        reason: String
+    ) {
         val summary = "saklar=${if (enabled) "AKTIF" else "MATI"} aktif=${current.describe()} dipilih=${target.describe()} " +
             "mode_tersedia=[${modes.joinToString("; ") { it.describe() }}]"
-        if (lastDecisionLog.getAndSet(summary) == summary) return
-        logAsync("Refresh rate tinggi: $summary")
+        if (lastDecisionLog.getAndSet(summary) != summary) logAsync("Refresh rate tinggi [$reason]: $summary")
         if (!enabled || target == null) return
         // Bukti di log berikutnya: bila PIN bekerja, mode AKTIF setelah jeda singkat = mode dipilih walau layar sedang diam.
         activity.window.decorView.postDelayed({
             val now = activity.displayOrNull()?.mode?.toInfo()
-            logAsync("Refresh rate tinggi: ${VERIFY_DELAY_MS}ms kemudian aktif=${now.describe()} (dipilih=${target.describe()})")
+            logAsync("Refresh rate tinggi [$reason]: ${VERIFY_DELAY_MS}ms kemudian aktif=${now.describe()} (dipilih=${target.describe()})")
         }, VERIFY_DELAY_MS)
     }
 
-    private fun ModeInfo?.describe(): String =
+    internal fun ModeInfo?.describe(): String =
         if (this == null) "-" else "#$id ${width}x$height@${refreshRate}Hz alt=$alternativeRates"
 
     // AppLogger.w menulis berkas SINKRON di thread pemanggil (Batch 679) -> jangan dari thread utama.
-    private fun logAsync(message: String) {
+    internal fun logAsync(message: String) {
         thread(name = "HighRefreshLog", isDaemon = true) { AppLogger.w(TAG, message) }
     }
 }

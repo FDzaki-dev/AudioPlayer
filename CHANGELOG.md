@@ -1,5 +1,12 @@
 # Changelog
 
+## Batch 736 — Refresh rate tinggi tetap setelah buka kunci + cache CI (BELUM verified)
+
+- Input user: CI run #162 + "Unlock diatas 60hz mentok di tab biometrik doang. Setelah itu balik ke 60hz" + "Kompilasi build CI kelamaan. Tambahkan cache!!".
+- AKAR #1: hint View v735 dipasang sebelum `AndroidComposeView` ada, dan Compose tak memberi suara frame rate pada transisi alpha/scale. Perbaikan: `Modifier.preferredFrameRate(FrameRateCategory.High)` di root Surface (LIVE mengikuti saklar), petunjuk jendela ditambah `preferredRefreshRate` + `preferredMinDisplayRefreshRate`, dipasang ulang saat fokus kembali dan setelah buka kunci, `ModeWatcher` mencatat tiap perubahan mode layar (`Mode layar berubah:`).
+- AKAR #2: `android-artifact.yml` `cache-read-only: true` -> detekt-cli/SpotBugs/lint/ksp diunduh ulang tiap run dan kena 429 Maven Central (run #162: 3 alat NOT VERIFIED). Kini job menulis cache Gradle-nya sendiri.
+- Berkas: MainActivity.kt, util/HighRefreshMode.kt, .github/workflows/android-artifact.yml. NOT VERIFIED: build, tes, perangkat.
+
 ## Batch 735 — Refresh rate tinggi: gulir + transisi tidak turun ke 60 Hz (BELUM verified)
 
 - Input user: `SONIX_v734.zip` + CI run #161 (hijau) + `sonix_logcat_20261210_113308.txt` + "Transition dan menggulir terasa keset seperti di lock 60hz. Perbaiki segera!!".
