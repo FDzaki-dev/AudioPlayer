@@ -1,5 +1,13 @@
 # Changelog
 
+## Batch 741 — Library: muat sampul tak lagi membanjiri gulir cepat + teks app kembali terbaca (BELUM verified)
+
+- Input user: `SONIX_v740.zip` + `sonix_debug_20261211_135217.txt` — "tab Library masih jank saat scroll cepat dan memuat sampul gambar musik" + "text app keseluruhan terlalu kecil untuk dilihat".
+- TEMUAN (log v740, Infinix X6855 / Android 16, 440 dpi, font sistem 1.15): 0 FATAL/ANR; Governor v740 bekerja (`Dekor: level -> ringan` 13:51:32; gpu p90 8,5-18 ms vs 18-31 ms di v739). Di jendela pertama gulir Library (13:51:09) `terikat=UI` ui p90 23,1 ms, p99 161 ms, bersamaan dengan 14 baris `Probe artwork` (13:51:07-12). 94 baris probe lintas sesi: 76 `embeddedPicture: null` (lagu tanpa sampul), 18 = 3 lagu `.opus` (audio/ogg) bersampul JPEG 720x720 yang `ImageDecoder` bisa decode tetapi `loadThumbnail` gagal (sampulnya tak tampil; TIDAK diubah di batch ini).
+- AKAR (dari kode): `AudioArtFetcher` selalu minta 512x512 px untuk baris 48dp (~119 px), semua permintaan jalan bersamaan dan tak bisa dibatalkan (`loadThumbnail` blocking), lagu tanpa sampul mengulang IPC + decoder + exception tiap baris masuk lagi, plus probe diagnostik `MediaMetadataRetriever` di jalur panas; tiap sampul baru memulai pemudaran 200 ms; `rowBoundsInRoot` menulis peta snapshot tiap frame gulir. Teks: Batch 724 memangkas teks dua kali (kepadatan x0,90 DAN font sistem dibatasi 1,0) = 0,90x ukuran desain.
+- FIX (6 berkas): `util/AudioArtFetcher.kt` (ukuran minta = ukuran tampilan via `ArtThumbSize`, gerbang 3 paralel `Semaphore` yang ikut batal saat baris keluar layar, `CancellationSignal`, cache lagu tanpa sampul `MissingArtCache` TTL 10 mnt, jalur cepat URI MediaStore tanpa IPC `getType`, probe dicabut dari jalur ini), `ui/Utils.kt` (`AlbumArt(crossfade)`), `ui/LibraryLists.kt` (`crossfade = false` di baris lagu + grid album; `rowBoundsInRoot` = `HashMap`), `ui/theme/UiScale.kt` (`MAX_FONT_SCALE` 1.0 -> 1.15: teks efektif 0,90 -> 1,035x desain; kotak `dp` tetap x0,90), tes `UiScaleTest.kt` (+1) dan `AudioArtFetcherTest.kt` BARU (7).
+- NOT VERIFIED: build, tes, efek di perangkat.
+
 ## Batch 740 — Jank GPU: latar kosmos + blur layar penuh dibuang dari jalur gambar per frame, pengaman berlapis (BELUM verified)
 
 - Input user: `SONIX_v739.zip` + `sonix_debug_20261211_074450.txt` — "masih tidak mulus, perbaiki sampai akar, tambah pengamanan berlapis".

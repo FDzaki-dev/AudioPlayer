@@ -35,9 +35,12 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
+import coil3.request.ImageRequest
+import coil3.request.crossfade
 import java.util.Locale
 
 /**
@@ -91,22 +94,34 @@ import java.util.Locale
  * so the icon renders as a normal sibling composable in the same [Box], visually identical to
  * before (both draw on top of the same tinted background, only one visible at a time). Device
  * visual verification still pending (0 compiler/device in this session) — see PROJECT_STATE.md.
+ *
+ * Batch 741 — [crossfade] (default true = perilaku lama: pemudaran 200 ms dari ImageLoader). Daftar yang digulir cepat
+ * (baris lagu, grid album di Library) memakai `crossfade = false`: tiap sampul yang baru muncul dulu memulai animasi
+ * `CrossfadePainter` 200 ms yang meng-invalidate lapisan barisnya TIAP frame, dan saat gulir cepat belasan animasi
+ * bertumpuk. Tanpa pemudaran sampul langsung tampil penuh begitu selesai dimuat.
  */
 @Composable
 fun AlbumArt(
     artworkUri: Uri?,
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Crop,
-    showIcon: Boolean = true
+    showIcon: Boolean = true,
+    crossfade: Boolean = true
 ) {
     var showFallback by remember(artworkUri) { mutableStateOf(artworkUri == null) }
+    val context = LocalContext.current
+    // Batch 741 — hanya saat pemudaran dimatikan model berupa ImageRequest (di-remember, stabil antar-rekomposisi);
+    // `crossfade = true` tetap meneruskan Uri polos persis seperti sebelumnya (durasi 200 ms dari ImageLoader tak berubah).
+    val noFadeRequest = remember(context, artworkUri, crossfade) {
+        if (crossfade || artworkUri == null) null else ImageRequest.Builder(context).data(artworkUri).crossfade(false).build()
+    }
     Box(
         modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center
     ) {
         if (artworkUri != null) {
             AsyncImage(
-                model = artworkUri,
+                model = noFadeRequest ?: artworkUri,
                 contentDescription = null,
                 contentScale = contentScale,
                 modifier = Modifier.matchParentSize(),

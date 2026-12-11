@@ -100,6 +100,7 @@ internal fun AlbumGridView(
                 ) {
                     AlbumArt(
                         artworkUri = albumSongs.first().uri,
+                        crossfade = false,
                         modifier = Modifier
                             .fillMaxWidth()
                             .aspectRatio(1f)
@@ -165,7 +166,10 @@ internal fun SongListView(
     // Batch 70 — root-coordinate bounds of every currently-composed row, refreshed as
     // LazyColumn recycles/composes items. Keyed by index (not song id) since that's what a
     // contiguous "from here to here" range is naturally expressed in.
-    val rowBoundsInRoot = remember(songs) { mutableStateMapOf<Int, ClosedFloatingPointRange<Float>>() }
+    // Batch 741 — peta biasa, BUKAN `mutableStateMapOf`: ia hanya dibaca di dalam penangan gestur (`indexAt`, onDrag), tak pernah
+    // saat komposisi, tetapi `onGloballyPositioned` tiap baris menulisnya di SETIAP frame gulir (belasan baris x tiap frame);
+    // tiap `put` pada peta snapshot membuat salinan struktur persisten + mencatat penulisan snapshot. Semua akses di thread utama.
+    val rowBoundsInRoot = remember(songs) { HashMap<Int, ClosedFloatingPointRange<Float>>() }
     var containerCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     var sweepAnchorIndex by remember { mutableStateOf<Int?>(null) }
     var sweepLastIndex by remember { mutableStateOf<Int?>(null) }
@@ -491,6 +495,8 @@ internal fun SongRow(
             }
             AlbumArt(
                 artworkUri = song.uri,
+                // Batch 741 — tanpa pemudaran 200 ms di daftar yang digulir cepat (lihat KDoc `AlbumArt`).
+                crossfade = false,
                 modifier = Modifier
                     .size(48.dp)
                     .clip(RoundedCornerShape(Radius.xxl))

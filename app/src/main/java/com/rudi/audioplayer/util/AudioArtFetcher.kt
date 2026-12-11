@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
 import android.graphics.drawable.BitmapDrawable
 import android.media.MediaMetadataRetriever
+import android.os.CancellationSignal
 import android.provider.MediaStore
 import android.util.Size
 import coil3.ImageLoader
@@ -15,9 +16,16 @@ import coil3.fetch.FetchResult
 import coil3.fetch.Fetcher
 import coil3.fetch.ImageFetchResult
 import coil3.request.Options
+import coil3.size.pxOrElse
 import coil3.toAndroidUri
 import java.io.FileNotFoundException
 import java.nio.ByteBuffer
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import coil3.Uri as CoilUri
 
 /**
@@ -55,12 +63,19 @@ import coil3.Uri as CoilUri
  */
 class AudioArtFetcher(
     private val uri: android.net.Uri,
-    private val context: Context
+    private val context: Context,
+    private val targetEdgePx: Int = ArtThumbSize.MAX_EDGE_PX
 ) : Fetcher {
 
     override suspend fun fetch(): FetchResult {
-        val bitmap = loadEmbeddedArt()
-            ?: throw FileNotFoundException("Tidak ada artwork tertanam di $uri")
+        val key = uri.toString()
+        if (MISSING_ART.isMissing(key)) throw FileNotFoundException("Tidak ada artwork tertanam di $uri")
+        // Batch 741 — pintu masuk: paling banyak [LOAD_PARALLELISM] `loadThumbnail` berjalan bersamaan. Permintaan yang
+        // MENUNGGU di sini ikut dibatalkan Coil begitu barisnya keluar layar (gulir cepat), jadi tak pernah dikerjakan.
+        val bitmap = LOAD_GATE.withPermit {
+            // Dicek ulang: permintaan lain untuk lagu yang sama bisa saja sudah gagal selama kita menunggu giliran.
+            if (MISSING_ART.isMissing(key)) null else loadEmbeddedArt(key)
+        } ?: throw FileNotFoundException("Tidak ada artwork tertanam di $uri")
         return ImageFetchResult(
             image = BitmapDrawable(context.resources, bitmap).asImage(),
             isSampled = true,
@@ -71,14 +86,33 @@ class AudioArtFetcher(
     // Batch 402: pre-Q MediaMetadataRetriever fallback removed — minSdk 31 (Batch 290)
     // guarantees API>=29 on every installable device, so that branch was unreachable dead code
     // (loadThumbnail() is the only path that has ever actually run).
-    private fun loadEmbeddedArt(): Bitmap? = try {
-        context.contentResolver.loadThumbnail(uri, Size(512, 512), null)
-    } catch (e: Exception) {
-        // Batch 621 — jalur Coil (seni sampul di layar) dulu diam-diam; lagu TANPA sampul memang melempar di sini
-        // dan itu normal (tak dicatat). Hanya kegagalan decoder (`ImageDecoder.DecodeException`) yang diprobe,
-        // 1x per URI, lewat [ArtFailureLog] (tidak mengubah hasil: tetap null).
-        ArtFailureLog.report(context, "AudioArtFetcher", uri, 512, e)
-        null
+    //
+    // Batch 741 — tiga perubahan, semuanya untuk gulir cepat di tab Library (log v740, Infinix X6855 / Android 16):
+    // (1) ukuran minta = ukuran tampilan ([ArtThumbSize.edgeFor]) bukan selalu 512 px: baris 48dp (~119 px) dulu menerima
+    //     bitmap 512x512 (1 MB, diunggah ke GPU saat pertama digambar) dan cache memori Coil cepat habis;
+    // (2) [CancellationSignal] disambung ke coroutine: baris yang sudah keluar layar membatalkan `loadThumbnail` yang sedang
+    //     jalan (dulu blocking tanpa pembatalan -> semua permintaan basi tetap dikerjakan sampai selesai);
+    // (3) lagu TANPA sampul (14 dari 14 baris pertama di log, `embeddedPicture: null`) dulu mengulang IPC + decoder +
+    //     exception tiap baris masuk komposisi lagi, ditambah probe diagnostik `ArtFailureLog.report` (MediaMetadataRetriever
+    //     pada berkas hingga 36 MB, 1x per URI sampai 24 URI) tepat di detik-detik pertama gulir. Probe sudah menjawab
+    //     pertanyaannya (lihat catatan Batch 622 + PROJECT_STATE Batch 741) dan dicabut dari jalur ini; hasil gagal kini
+    //     diingat di [MISSING_ART] (TTL [MISSING_ART_TTL_MS]) sehingga gagal berikutnya instan.
+    private suspend fun loadEmbeddedArt(key: String): Bitmap? {
+        val signal = CancellationSignal()
+        val handle = currentCoroutineContext()[Job]?.invokeOnCompletion { cause ->
+            if (cause != null) signal.cancel()
+        }
+        return try {
+            context.contentResolver.loadThumbnail(uri, Size(targetEdgePx, targetEdgePx), signal)
+        } catch (e: Exception) {
+            // Dibatalkan (baris keluar layar) BUKAN berarti lagu tanpa sampul: lempar CancellationException, jangan di-cache.
+            currentCoroutineContext().ensureActive()
+            // Lagu TANPA sampul memang melempar di sini (normal, tak dicatat).
+            MISSING_ART.markMissing(key)
+            null
+        } finally {
+            handle?.dispose()
+        }
     }
 
     /** Only claims audio URIs, so this never intercepts a real image model if one is ever added. */
@@ -86,14 +120,82 @@ class AudioArtFetcher(
         override fun create(data: CoilUri, options: Options, imageLoader: ImageLoader): Fetcher? {
             val androidUri = data.toAndroidUri()
             if (androidUri.scheme != "content") return null
+            if (!isAudioUri(androidUri)) return null
+            val requestedPx = maxOf(options.size.width.pxOrElse { 0 }, options.size.height.pxOrElse { 0 })
+            return AudioArtFetcher(androidUri, context, ArtThumbSize.edgeFor(requestedPx))
+        }
+
+        private fun isAudioUri(uri: android.net.Uri): Boolean {
+            // Batch 741 — jalur cepat: URI audio MediaStore (`content://media/<volume>/audio/media/<id>`) PASTI audio,
+            // jadi IPC `getType` per baris dilewati. Sumber lain (mis. folder kustom lewat DocumentsProvider) tetap dicek.
+            val segments = uri.pathSegments
+            if (uri.authority == MediaStore.AUTHORITY && segments.size >= 3 && segments[1] == "audio" && segments[2] == "media") {
+                return true
+            }
             val mimeType = try {
-                context.contentResolver.getType(androidUri)
+                context.contentResolver.getType(uri)
             } catch (e: Exception) {
                 null
             }
-            if (mimeType == null || !mimeType.startsWith("audio/")) return null
-            return AudioArtFetcher(androidUri, context)
+            return mimeType != null && mimeType.startsWith("audio/")
         }
+    }
+
+    private companion object {
+        /** Jumlah `loadThumbnail` yang boleh berjalan bersamaan (sisanya antre dan bisa dibatalkan). */
+        const val LOAD_PARALLELISM = 3
+
+        /** Lama lagu tanpa sampul diingat; berkas yang diubah di luar app muncul lagi sampulnya setelah ini. */
+        const val MISSING_ART_TTL_MS = 10 * 60 * 1000L
+
+        const val MISSING_ART_MAX_ENTRIES = 4096
+
+        val LOAD_GATE = Semaphore(LOAD_PARALLELISM)
+        val MISSING_ART = MissingArtCache(MISSING_ART_TTL_MS, MISSING_ART_MAX_ENTRIES)
+    }
+}
+
+/**
+ * Batch 741 — sisi bitmap sampul yang diminta ke `loadThumbnail` (fungsi murni, diuji di JVM). Ukuran tampilan dibulatkan
+ * KE ATAS ke kelipatan 64 px (min 128, maks 512): baris daftar (48dp) dan mini player (44dp) jatuh ke ember yang sama
+ * sehingga satu bitmap di cache memori Coil melayani keduanya, sedangkan tampilan besar (hero Now Playing) tetap 512 seperti
+ * sebelumnya. Ukuran tak diketahui (<= 0) = 512 (perilaku lama).
+ */
+internal object ArtThumbSize {
+    const val MIN_EDGE_PX = 128
+    const val MAX_EDGE_PX = 512
+    private const val STEP_PX = 64
+
+    fun edgeFor(requestedPx: Int): Int = when {
+        requestedPx <= 0 -> MAX_EDGE_PX
+        requestedPx >= MAX_EDGE_PX -> MAX_EDGE_PX
+        else -> (((requestedPx + STEP_PX - 1) / STEP_PX) * STEP_PX).coerceAtLeast(MIN_EDGE_PX)
+    }
+}
+
+/**
+ * Batch 741 — ingatan sementara "URI ini tidak punya sampul yang bisa dimuat" (murni, diuji di JVM dengan jam palsu).
+ * Coil tidak menyimpan kegagalan di cache memorinya, jadi tanpa ini tiap baris lagu tanpa sampul yang masuk komposisi lagi
+ * mengulang IPC ke MediaProvider + decoder + exception. Entri kedaluwarsa setelah [ttlMs] dan seluruh tabel dikosongkan bila
+ * melewati [maxEntries] (batas memori; kehilangan isi hanya berarti satu percobaan ulang).
+ */
+internal class MissingArtCache(
+    private val ttlMs: Long,
+    private val maxEntries: Int,
+    private val clock: () -> Long = System::currentTimeMillis
+) {
+    private val missingSince = ConcurrentHashMap<String, Long>()
+
+    fun isMissing(key: String): Boolean {
+        val since = missingSince[key] ?: return false
+        if (clock() - since < ttlMs) return true
+        missingSince.remove(key, since)
+        return false
+    }
+
+    fun markMissing(key: String) {
+        if (missingSince.size >= maxEntries) missingSince.clear()
+        missingSince[key] = clock()
     }
 }
 

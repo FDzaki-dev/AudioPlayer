@@ -22,9 +22,21 @@ class UiScaleTest {
     }
 
     @Test
-    fun `font sistem 115 persen dibatasi ke batas atas`() {
-        // Nilai nyata dari log v723: fontScale=1.15
-        assertEquals(UiScale.MAX_FONT_SCALE, UiScale.fontScale(1.15f), eps)
+    fun `font sistem 115 persen milik user dihormati penuh`() {
+        // Nilai nyata dari log v723 dan v740: fontScale=1.15. Batch 741: batas atas dinaikkan 1.0 -> 1.15 supaya pilihan
+        // ukuran font di perangkat tidak lagi diabaikan app (v740 membuat teks hanya 0,90x ukuran desain).
+        assertEquals(1.15f, UiScale.fontScale(1.15f), eps)
+        assertEquals(1.15f, UiScale.MAX_FONT_SCALE, eps)
+    }
+
+    @Test
+    fun `teks efektif pada font sistem 115 persen tidak lebih kecil dari ukuran desain`() {
+        // Batch 741 — keluhan "teks terlalu kecil": px per sp = kepadatan efektif x skala font. Penjaga: pada perangkat
+        // user (440 dpi = kepadatan 2.75, font 1.15) 1 sp harus >= 1 sp desain pada kepadatan asli, sedangkan kotak `dp`
+        // tetap ikut faktor kepadatan (minimalis Batch 724). Menurunkan angka di bawah ini = teks kembali mengecil.
+        val density = 2.75f
+        val perSpPx = UiScale.density(density) * UiScale.fontScale(1.15f)
+        assertTrue(perSpPx >= density)
     }
 
     @Test
