@@ -22,6 +22,10 @@ import kotlin.math.round
  * langsung menurunkan layar 144 -> 60 Hz -> kini tak ada keputusan selama masa tenang ([FramePacer.quietUntilMs]); (2) 0 baris rentetan
  * `terikat=` di logcat walau berkali-kali gulir: rentetan hanya ditutup bila TAK ADA frame 700 ms, padahal frame terus mengalir
  * (animasi kontinu) -> kini juga ditutup saat penuh ([MAX_BURST_FRAMES]), dicatat paling sering sekali per [FULL_LOG_GAP_MS].
+ *
+ * Batch 740 — log v739: `terikat=GPU` di SETIAP rentetan (gpu p90 18-31 ms, ui 3,6-6 ms). Tiap rentetan kini juga diumpan ke
+ * [DecorBudget.Governor] (jaring pengaman: rentetan GPU-berat berturut-turut menurunkan level dekorasi) dan baris FrameStats memuat
+ * `dekor=<level>` supaya log berikutnya langsung menunjukkan apakah dekorasi sedang diturunkan.
  */
 class FrameMonitor(
     private val activity: Activity,
@@ -36,6 +40,10 @@ class FrameMonitor(
 
     @Volatile
     private var governor: FramePacer.Governor? = null
+
+    // Hanya disentuh di thread worker (dibuat di `start`, level awal = level global saat ini).
+    @Volatile
+    private var decor: DecorBudget.Governor? = null
 
     // Batas akhir masa tenang (jam elapsedRealtime): ditulis di thread utama (`start`), dibaca di thread worker.
     @Volatile
@@ -54,6 +62,7 @@ class FrameMonitor(
         if (worker != null) return
         runCatching {
             if (governor == null) governor = FramePacer.Governor(ratesProvider())
+            if (decor == null) decor = DecorBudget.Governor(DecorBudget.level)
             val now = SystemClock.elapsedRealtime()
             quietUntilMs = FramePacer.quietUntilMs(Process.getStartElapsedRealtime(), now)
             val thread = HandlerThread("FrameMonitor", Process.THREAD_PRIORITY_BACKGROUND).also { it.start() }
@@ -141,14 +150,27 @@ class FrameMonitor(
                 ui -> "UI"
                 else -> "RENDER"
             }
+            val quiet = SystemClock.elapsedRealtime() < quietUntilMs
+            val newDecor = decor?.onBurst(
+                frames = n,
+                gpuBound = bound == "GPU",
+                gpuP90Ms = gpu,
+                miss60 = FramePacer.missFraction(totals, HZ_60),
+                quiet = quiet,
+                nowMs = SystemClock.elapsedRealtime()
+            )
             AppLogger.w(
                 TAG,
                 "n=$n total p50=${f(FramePacer.percentile(totals, P50))} p90=${f(FramePacer.percentile(totals, P90))} " +
                     "p99=${f(FramePacer.percentile(totals, P99))} max=${f(totals.max())}ms | telat@120=${pct(FramePacer.missFraction(totals, HZ_120))}% " +
                     "@90=${pct(FramePacer.missFraction(totals, HZ_90))}% @60=${pct(FramePacer.missFraction(totals, HZ_60))}% | " +
                     "p90 ui=${f(ui)} render=${f(render)} gpu=${f(gpu)}ms terikat=$bound batas=${governor?.capHz ?: 0f}Hz " +
-                    "aktif=${activeHz()}Hz akhir=$end tenang=${if (SystemClock.elapsedRealtime() < quietUntilMs) "ya" else "tidak"}"
+                    "aktif=${activeHz()}Hz akhir=$end tenang=${if (quiet) "ya" else "tidak"} dekor=${DecorBudget.label(decor?.level ?: DecorBudget.FULL)}"
             )
+            if (newDecor != null) {
+                AppLogger.w(TAG, "Dekor: level -> ${DecorBudget.label(newDecor)} (rentetan GPU-berat berturut-turut; gpu p90=${f(gpu)}ms)")
+                activity.runOnUiThread { DecorBudget.apply(newDecor) }
+            }
         }
         burst.clear()
     }

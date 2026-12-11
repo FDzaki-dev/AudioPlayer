@@ -1,5 +1,14 @@
 # Changelog
 
+## Batch 740 — Jank GPU: latar kosmos + blur layar penuh dibuang dari jalur gambar per frame, pengaman berlapis (BELUM verified)
+
+- Input user: `SONIX_v739.zip` + `sonix_debug_20261211_074450.txt` — "masih tidak mulus, perbaiki sampai akar, tambah pengamanan berlapis".
+- TEMUAN (log): semua rentetan `FrameStats` `terikat=GPU` (gpu p90 18-31 ms, ui 3,6-6 ms, ~44 frame/dtk walau diam, telat@60=100%); `Pacing:` tak lagi turun saat cold start (Batch 739 terbukti).
+- AKAR: `SpaceCosmos` = ~12 juta piksel gradien radial/frame + bangun ~44x/dtk (jendela digambar ulang penuh); blur RenderEffect layar penuh di Now Playing (60/80 dp) + glow hero 90 dp.
+- FIX: `SpaceCosmos.kt` (lapisan statis Offscreen + lapisan bintang terpisah, jam 100/33 ms, hanyutan nebula dihapus), `AlbumArtHero.kt` (glow gradien radial; `SoftArtBackdrop` bitmap 24 px), `NowPlayingScreen.kt` (pakai `SoftArtBackdrop`).
+- PENGAMAN: `util/DecorBudget.kt` (Governor adaptif: FULL/LITE/MINIMAL), `util/FrameMonitor.kt` (umpan Governor + `dekor=` di log), `DecorBudgetTest.kt` (7 tes + 5 penjaga pemindai sumber).
+- NOT VERIFIED: build, tes, perangkat.
+
 ## Batch 739 — Pacing frame: cold start tak lagi menurunkan layar + rentetan FrameStats selalu tercatat (BELUM verified)
 
 - Input user: `SONIX_v738.zip` + `waktu-compile_build_run711.zip` (CI hijau, 2m 53s; R8 1m 48s) + logcat/log debug v738 dari perangkat (tanpa teks).

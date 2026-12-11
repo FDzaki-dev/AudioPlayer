@@ -60,8 +60,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -73,7 +71,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
@@ -405,16 +402,14 @@ fun NowPlayingScreen(
         // project, Calm Retro dapat angkanya sendiri di sini (mengaburkan 80dp, opacity 15% —
         // jauh lebih halus dari 50% generik, sesuai nada "jauh"/subtle spec) — identitas lain
         // TIDAK disentuh, tetap 60dp/50% seperti sebelumnya.
-        val backdropBlurRadius = if (isCalmRetro) 80.dp else 60.dp
+        // Batch 740 — `.blur(60/80.dp)` layar penuh (RenderEffect dirender ulang tiap frame) = salah satu penyebab `terikat=GPU`
+        // (log v739): diganti [SoftArtBackdrop] (sampul 24 px diperbesar bilinear di lapisan perangkat keras, tanpa RenderEffect).
+        // Intensitas/alpha identik (Calm Retro 15%, lainnya 50%).
         val backdropAlpha = if (isCalmRetro) 0.15f else 0.5f
-        AlbumArt(
+        SoftArtBackdrop(
             artworkUri = song?.uri,
-            contentScale = ContentScale.Crop,
-            showIcon = false,
-            modifier = Modifier
-                .fillMaxSize()
-                .blur(backdropBlurRadius)
-                .alpha(backdropAlpha)
+            alpha = backdropAlpha,
+            modifier = Modifier.fillMaxSize()
         )
 
         // Batch 398 — `NowPlayingScreen(...)` (fungsi ini) adalah 1 badan composable BESAR

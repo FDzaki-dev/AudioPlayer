@@ -1,27 +1,36 @@
 package com.rudi.audioplayer.ui
 
+import android.content.Context
+import android.graphics.Bitmap
 import android.net.Uri
+import android.util.LruCache
+import android.util.Size as PixelSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -35,8 +44,10 @@ import com.rudi.audioplayer.ui.theme.SkeuGiltDeep
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import com.rudi.audioplayer.ui.theme.Radius
+import com.rudi.audioplayer.util.DecorBudget
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import androidx.compose.ui.draw.BlurredEdgeTreatment
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -183,14 +194,32 @@ internal fun AlbumArtHero(
         val frameInset = (artSize * 0.045f).coerceIn(8.dp, 14.dp)
         val innerShape = if (isPanelTheme) MaterialTheme.shapes.medium
         else RoundedCornerShape((heroCornerRadius - frameInset).coerceAtLeast(8.dp))
-        // Glow aksen di belakang. Batch 560 — fix: `blur()` default `BlurredEdgeTreatment.Rectangle`
-        // memotong glow keras di tepi Box -> tampak KOTAK lebih terang di belakang art (terlihat
-        // di screenshot user). `Unbounded` membiarkan blur meluruh halus keluar tepi.
+        // Glow aksen di belakang. Batch 560 — fix kotak terang (blur default `Rectangle` memotong glow di tepi Box) -> glow
+        // harus meluruh halus keluar tepi Box.
+        // Batch 740 — log v739 `terikat=GPU`: `blur(90.dp, Unbounded)` = RenderEffect Gaussian sigma ~250 px yang dirender ulang
+        // SETIAP frame Now Playing (offscreen + beberapa pass di Mali). Diganti SATU gradien radial (peluruhan Gaussian ditiru
+        // 4 stop alpha; gambar di luar batas Box diizinkan Compose, sama seperti `Unbounded`) = 1 pass tanpa lapisan offscreen.
+        // Level MINIMAL ([DecorBudget]) mematikannya sama sekali.
+        val glowOn = DecorBudget.level < DecorBudget.MINIMAL
         Box(
             modifier = Modifier
                 .size(artSize + 20.dp)
-                .blur(90.dp, BlurredEdgeTreatment.Unbounded)
-                .background(accentColor.copy(alpha = 0.38f), CircleShape)
+                .drawBehind {
+                    if (!glowOn) return@drawBehind
+                    val glowRadius = size.minDimension / 2f + 110.dp.toPx()
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            0.00f to accentColor.copy(alpha = 0.30f),
+                            0.55f to accentColor.copy(alpha = 0.20f),
+                            0.80f to accentColor.copy(alpha = 0.07f),
+                            1.00f to accentColor.copy(alpha = 0f),
+                            center = center,
+                            radius = glowRadius
+                        ),
+                        radius = glowRadius,
+                        center = center
+                    )
+                }
         )
         // Batch 562 — user: "Album hero masih kurang berasa realistic depth nya saat idle". Statis (0
         // animasi/sensor/loop: aman baterai), 4 petunjuk kedalaman TAMBAHAN di atas Batch 560:
@@ -337,4 +366,67 @@ internal fun AlbumArtHero(
             )
         }
     }
+}
+
+// Batch 740 — LATAR NOW PLAYING tanpa blur. Dulu `AlbumArt(...).blur(60.dp).alpha(0.5f)` layar penuh: RenderEffect Gaussian sigma
+// ~165 px atas bitmap 512 px yang dimuat ulang tiap frame Now Playing (log v739: `terikat=GPU`, gpu p90 18-31 ms). Kini sampul
+// diperkecil SEKALI (thread IO) ke ~24 px lewat halving bertahap (filter bilinear tiap langkah = rata-rata area, tanpa aliasing),
+// lalu ditampilkan membesar dengan filter bilinear = bidang warna lembut setara blur; digambar di lapisan perangkat keras
+// (`Offscreen`, alpha di lapisan) sehingga tiap frame hanya 1x blit. Gagal muat = hanya tint `surfaceVariant` (sama seperti
+// `AlbumArt` tanpa sampul dulu). Memo 6 entri supaya buka-tutup Now Playing tak mendekode ulang.
+private const val SOFT_SOURCE_PX = 128
+private const val SOFT_TARGET_PX = 24
+private val softBackdropMemo = LruCache<String, ImageBitmap>(6)
+
+@Composable
+internal fun SoftArtBackdrop(artworkUri: Uri?, alpha: Float, modifier: Modifier = Modifier) {
+    val appContext = LocalContext.current.applicationContext
+    val soft by produceState<ImageBitmap?>(null, artworkUri) {
+        value = if (artworkUri == null) {
+            null
+        } else {
+            withContext(Dispatchers.IO) { loadSoftBackdrop(appContext, artworkUri) }
+        }
+    }
+    val showImage = DecorBudget.level < DecorBudget.MINIMAL
+    Box(
+        modifier = modifier
+            .graphicsLayer {
+                this.alpha = alpha
+                compositingStrategy = CompositingStrategy.Offscreen
+            }
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+    ) {
+        val bitmap = soft
+        if (showImage && bitmap != null) {
+            Image(
+                bitmap = bitmap,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                filterQuality = FilterQuality.Medium,
+                modifier = Modifier.matchParentSize()
+            )
+        }
+    }
+}
+
+private fun loadSoftBackdrop(context: Context, uri: Uri): ImageBitmap? {
+    val key = uri.toString()
+    softBackdropMemo.get(key)?.let { return it }
+    val result = runCatching {
+        val thumb = context.contentResolver.loadThumbnail(uri, PixelSize(SOFT_SOURCE_PX, SOFT_SOURCE_PX), null)
+        val base = if (thumb.config == Bitmap.Config.HARDWARE) thumb.copy(Bitmap.Config.ARGB_8888, false) else thumb
+        var current: Bitmap = base ?: return@runCatching null
+        while (current.width > SOFT_TARGET_PX && current.height > SOFT_TARGET_PX) {
+            current = Bitmap.createScaledBitmap(
+                current,
+                max(SOFT_TARGET_PX, current.width / 2),
+                max(SOFT_TARGET_PX, current.height / 2),
+                true
+            )
+        }
+        current.asImageBitmap()
+    }.getOrNull()
+    if (result != null) softBackdropMemo.put(key, result)
+    return result
 }

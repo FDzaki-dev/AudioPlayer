@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 740: + app/src/main/java/com/rudi/audioplayer/util/DecorBudget.kt + app/src/test/java/com/rudi/audioplayer/util/DecorBudgetTest.kt (anggaran dekorasi adaptif + penjaga sumber; ui/theme/SpaceCosmos.kt, ui/AlbumArtHero.kt, ui/NowPlayingScreen.kt, util/FrameMonitor.kt diubah) — 291->293.
 # Batch 739: 0 berkas baru (util/FramePacer.kt, util/FrameMonitor.kt, test util/FramePacerTest.kt diubah: cold start tak menurunkan layar, rentetan FrameStats selalu tercatat) — 291 tetap.
 # Batch 738: + app/src/main/java/com/rudi/audioplayer/util/FramePacer.kt + util/FrameMonitor.kt + app/src/test/java/com/rudi/audioplayer/util/FramePacerTest.kt (pengukur frame + batas rate otomatis; util/HighRefreshMode.kt, MainActivity.kt, HighRefreshModeTest.kt diubah) — 288->291.
 # Batch 737: + scripts/ci_timing_summary.py (ringkasan waktu compile utk artifact `waktu-compile_*`; .github/workflows/build.yml + android-artifact.yml diubah; util/HighRefreshMode.kt diperbaiki) — 287->288.
@@ -336,6 +337,7 @@ app/src/main/java/com/rudi/audioplayer/util/AppLogger.kt
 app/src/main/java/com/rudi/audioplayer/util/AudioArtFetcher.kt
 app/src/main/java/com/rudi/audioplayer/util/ChangeGate.kt
 app/src/main/java/com/rudi/audioplayer/util/DebugLogFormat.kt
+app/src/main/java/com/rudi/audioplayer/util/DecorBudget.kt
 app/src/main/java/com/rudi/audioplayer/util/DumpsysCollector.kt
 app/src/main/java/com/rudi/audioplayer/util/FrameMonitor.kt
 app/src/main/java/com/rudi/audioplayer/util/FramePacer.kt
@@ -439,6 +441,7 @@ app/src/test/java/com/rudi/audioplayer/update/DownloadRetryPolicyTest.kt
 app/src/test/java/com/rudi/audioplayer/update/UpdateApkCacheTest.kt
 app/src/test/java/com/rudi/audioplayer/util/ChangeGateTest.kt
 app/src/test/java/com/rudi/audioplayer/util/DebugLogFormatTest.kt
+app/src/test/java/com/rudi/audioplayer/util/DecorBudgetTest.kt
 app/src/test/java/com/rudi/audioplayer/util/DumpsysFormatTest.kt
 app/src/test/java/com/rudi/audioplayer/util/FramePacerTest.kt
 app/src/test/java/com/rudi/audioplayer/util/HighRefreshModeTest.kt

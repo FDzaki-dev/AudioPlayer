@@ -1,6 +1,7 @@
 package com.rudi.audioplayer.ui.theme
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -11,14 +12,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
+import com.rudi.audioplayer.util.DecorBudget
 import com.rudi.audioplayer.util.PowerProbe
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
-import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.sin
@@ -34,13 +36,23 @@ import kotlin.random.Random
 // layar di atasnya; (3) jam dijepit ~30 fps (frame + jeda 16 ms), bukan 60 fps; (4) posisi bintang dibangkitkan SEKALI
 // (deterministik, `remember`); (5) 0 bitmap/blur/shader runtime. Frame clock Compose berhenti sendiri saat app di
 // latar belakang/layar mati, jadi tidak ada biaya di sana. Titik awal alpha/kecepatan = simulasi, BELUM dituning di device.
+//
+// Batch 740 — AKAR JANK (log v739, `terikat=GPU` di SETIAP rentetan gulir, gpu p90 18-31 ms, ui hanya 3,6-6 ms): butir (3) di atas
+// meleset — `delay(16)` + tunggu vsync 120 Hz = ~44 bangun/dtk, bukan 30. Tiap bangun menggambar ~12 juta piksel shader gradien
+// radial (void + 4 awan nebula berjari-jari 0,55-0,95x tinggi layar + planet + atmosfer) DAN membuat jendela digambar ulang
+// penuh, jadi seluruh layar di atasnya (kartu neumorphic, mini player) ikut dirender ulang tiap frame gulir.
+// Perbaikan: (1) lapisan STATIS (void + nebula + planet; hanyutan nebula ~3 px/dtk dihapus) di lapisan perangkat keras
+// (`CompositingStrategy.Offscreen`) = dirender SEKALI ke tekstur, tiap frame hanya 1x blit; (2) lapisan DINAMIS terpisah hanya
+// bintang + meteor (~190 gambar kecil); (3) jam 10 fps (100 ms) saat diam, 30 fps hanya selama meteor tampil (~1,5 dtk per
+// 14 dtk) — kedipan berperiode 3-9 dtk tetap halus; (4) level [DecorBudget]: FULL = kedip + meteor, LITE = bintang diam,
+// MINIMAL = tanpa halo bintang. Konsekuensi desain: 150 bintang berkelip + meteor tetap ada, hanyutan nebula tidak.
 private const val SPACE_STAR_COUNT = 150
 private const val SPACE_STAR_SEED = 656
-private const val SPACE_FRAME_GAP_MS = 16L
+private const val SPACE_IDLE_GAP_MS = 100L
+private const val SPACE_METEOR_GAP_MS = 33L
 private const val NANOS_PER_SECOND = 1_000_000_000f
 private const val TWO_PI = 6.2831855f
 private const val HALF_TURN = 3.1415927f
-private const val NEBULA_SWING_RATE = 0.07f
 private const val METEOR_PERIOD_S = 14f
 private const val METEOR_ACTIVE_FRACTION = 0.11f
 private const val STAR_TINT_WHITE = 0
@@ -79,32 +91,54 @@ private class SpaceStarField(count: Int, seed: Int) {
 fun SpaceCosmosBackdrop() {
     val stars = remember { SpaceStarField(SPACE_STAR_COUNT, SPACE_STAR_SEED) }
     val clock = remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(Unit) {
+    // Batch 740 — level dibaca di komposisi (berubah paling sering sekali per menit): FULL = animasi hidup.
+    val level = DecorBudget.level
+    val animated = level == DecorBudget.FULL
+    LaunchedEffect(animated) {
+        if (!animated) return@LaunchedEffect
         val origin = withFrameNanos { it }
         while (isActive) {
             withFrameNanos { now ->
                 clock.floatValue = (now - origin) / NANOS_PER_SECOND
                 PowerProbe.hit(PowerProbe.Hit.COSMOS_FRAME) // Batch 669 — penghitung frame untuk catcher daya
             }
-            delay(SPACE_FRAME_GAP_MS)
+            delay(if (meteorActive(clock.floatValue)) SPACE_METEOR_GAP_MS else SPACE_IDLE_GAP_MS)
         }
     }
-    Canvas(
-        modifier = Modifier
-            .fillMaxSize()
-            .graphicsLayer { clip = false }
-    ) {
-        val t = clock.floatValue
-        drawRect(
-            brush = Brush.verticalGradient(
-                colors = listOf(SpaceVoidTop, SpaceBackground, SpaceVoidBottom)
+    Box(modifier = Modifier.fillMaxSize()) {
+        // Lapisan STATIS: dirender sekali ke tekstur perangkat keras, tak pernah diinvalidasi jam animasi.
+        Canvas(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    clip = false
+                    compositingStrategy = CompositingStrategy.Offscreen
+                }
+        ) {
+            drawRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(SpaceVoidTop, SpaceBackground, SpaceVoidBottom)
+                )
             )
-        )
-        drawNebula(t)
-        drawPlanet()
-        drawStars(stars, t)
-        drawMeteor(t)
+            drawNebula()
+            drawPlanet()
+        }
+        // Lapisan DINAMIS: hanya bintang + meteor; jam dibaca DI DALAM lambda gambar (0 rekomposisi).
+        Canvas(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer { clip = false }
+        ) {
+            val t = clock.floatValue
+            drawStars(stars, t, level != DecorBudget.MINIMAL)
+            if (animated) drawMeteor(t)
+        }
     }
+}
+
+private fun meteorActive(t: Float): Boolean {
+    val cycle = t / METEOR_PERIOD_S
+    return cycle - floor(cycle) <= METEOR_ACTIVE_FRACTION
 }
 
 private fun DrawScope.drawCloud(center: Offset, radius: Float, color: Color, alpha: Float) {
@@ -124,25 +158,26 @@ private fun DrawScope.drawCloud(center: Offset, radius: Float, color: Color, alp
     )
 }
 
-private fun DrawScope.drawNebula(t: Float) {
+private fun DrawScope.drawNebula() {
     val w = size.width
     val h = size.height
     val reach = max(w, h)
-    val swing = t * NEBULA_SWING_RATE
+    // Posisi = keadaan t=0 desain Batch 656 (hanyutan sin/cos dihapus Batch 740: ~3 px/dtk, tak terlihat, tetapi memaksa
+    // gambar ulang gradien layar penuh tiap frame).
     drawCloud(
-        center = Offset(w * (0.14f + 0.07f * sin(swing)), h * (0.12f + 0.05f * cos(swing * 0.8f))),
+        center = Offset(w * 0.14f, h * 0.17f),
         radius = reach * 0.95f,
         color = SpaceNebulaIndigo,
         alpha = 0.36f
     )
     drawCloud(
-        center = Offset(w * (0.96f - 0.06f * cos(swing * 0.7f + 1.3f)), h * (0.48f + 0.06f * sin(swing * 0.9f + 0.6f))),
+        center = Offset(w * 0.944f, h * 0.514f),
         radius = reach * 0.80f,
         color = SpaceNebulaViolet,
         alpha = 0.24f
     )
     drawCloud(
-        center = Offset(w * (0.06f + 0.05f * sin(swing * 0.6f + 2.1f)), h * (0.88f + 0.04f * cos(swing + 0.4f))),
+        center = Offset(w * 0.103f, h * 0.917f),
         radius = reach * 0.75f,
         color = SpaceNebulaRose,
         alpha = 0.17f
@@ -184,7 +219,7 @@ private fun DrawScope.drawPlanet() {
     )
 }
 
-private fun DrawScope.drawStars(stars: SpaceStarField, t: Float) {
+private fun DrawScope.drawStars(stars: SpaceStarField, t: Float, halos: Boolean) {
     val w = size.width
     val h = size.height
     val unit = 1.dp.toPx()
@@ -199,7 +234,7 @@ private fun DrawScope.drawStars(stars: SpaceStarField, t: Float) {
         }
         val center = Offset(stars.x[i] * w, stars.y[i] * h)
         val radius = (0.55f + 1.25f * weight) * unit
-        if (weight > 0.72f) {
+        if (halos && weight > 0.72f) {
             drawCircle(color = color.copy(alpha = alpha * 0.16f), radius = radius * 4.2f, center = center)
         }
         drawCircle(color = color.copy(alpha = alpha), radius = radius, center = center)
