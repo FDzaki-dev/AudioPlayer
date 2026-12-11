@@ -33,6 +33,7 @@ import com.rudi.audioplayer.data.CustomFolderInfo
 import com.rudi.audioplayer.data.CustomFolderScanner
 import com.rudi.audioplayer.data.CustomFolderStore
 import com.rudi.audioplayer.data.LibraryCacheStore
+import com.rudi.audioplayer.data.LibraryFilterStore
 import com.rudi.audioplayer.data.FavoritesStore
 import com.rudi.audioplayer.data.LyricsStore
 import com.rudi.audioplayer.data.MusicRepository
@@ -769,6 +770,10 @@ class PlayerViewModel(private val appContext: Context) : ViewModel() {
         else -> "kesalahan pemutaran tidak diketahui"
     }
 
+    /** Batch 743 — pustaka tanpa lagu tersembunyi + Vault (rantai saring yang sama dengan HomeScreen/LibraryScreen). */
+    private fun visibleLibrary(): List<Song> =
+        vaultStore.apply(LibraryFilterStore(appContext).apply(_librarySongs.value))
+
     /**
      * When the queue plays through to the end with repeat off, keep the music going with
      * more songs from the library instead of falling silent — the "radio continues" feel
@@ -778,7 +783,9 @@ class PlayerViewModel(private val appContext: Context) : ViewModel() {
         if (!_radioAutoContinueEnabled.value) return
         val c = controller ?: return
         if (c.repeatMode != Player.REPEAT_MODE_OFF) return
-        val library = _librarySongs.value
+        // Batch 743 — sama seperti Beranda/Library: lagu yang disembunyikan (LibraryFilterStore) dan lagu Vault TIDAK
+        // boleh ikut terputar otomatis; `_librarySongs` adalah hasil pindai mentah (belum disaring).
+        val library = visibleLibrary()
         if (library.isEmpty()) return
 
         val queuedIds = currentQueue.map { it.id }.toSet()
@@ -1473,6 +1480,22 @@ class PlayerViewModel(private val appContext: Context) : ViewModel() {
         controller?.shuffleModeEnabled = shuffleEnabled
         playQueue(songs, index.coerceIn(0, songs.size - 1), positionMs, autoPlay = wasPlaying)
         controller?.setPlaybackSpeed(speed)
+    }
+
+    /**
+     * Batch 743 — memutar dari seksi otomatis Beranda (Baru Diputar, Paling Sering, Baru Ditambahkan, Kilas Balik, Mix
+     * artis): bukan playlist buatan, jadi antrean tidak dikurung di isi seksi (13-15 lagu) yang membuat Shuffle/Repeat
+     * mengulang lagu yang sama. [section] tetap di depan; [SECTION_QUEUE_EXTRA] lagu acak dari [library] (HARUS sudah
+     * lewat saringan tersembunyi + Vault — HomeScreen yang menyaring) ditambahkan di belakang. Mengikuti saklar "Lanjutkan
+     * Otomatis (Radio)": dimatikan = perilaku lama (antrean hanya isi seksi, berhenti saat habis).
+     */
+    fun playFromSection(section: List<Song>, index: Int, library: List<Song>) {
+        if (!_radioAutoContinueEnabled.value) {
+            playQueue(section, index)
+            return
+        }
+        val expanded = expandQueueWithLibrary(section, library, index, keyOf = { it.id })
+        playQueue(expanded.songs, expanded.startIndex)
     }
 
     fun playQueue(songs: List<Song>, startIndex: Int, startPositionMs: Long = 0L, autoPlay: Boolean = true) {

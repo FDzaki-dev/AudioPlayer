@@ -44,6 +44,8 @@ fun HomeScreen(
     loading: Boolean,
     favoriteIds: ImmutableSet<Long>,
     onSongClick: (List<Song>, Int) -> Unit,
+    // Batch 743 — seksi OTOMATIS (bukan playlist buatan): (isi seksi, indeks, pustaka tersaring) -> antrean diperluas.
+    onSectionSongClick: (List<Song>, Int, List<Song>) -> Unit,
     resumePreview: (List<Song>) -> Song?,
     onResumeClick: (List<Song>) -> Unit,
     recentSongsProvider: (List<Song>) -> List<Song>,
@@ -102,7 +104,7 @@ fun HomeScreen(
                 HomeSectionRow(
                     title = "Kilas Balik: $label",
                     songs = flashbackSongs,
-                    onSongClick = { song -> onSongClick(flashbackSongs, flashbackSongs.indexOf(song)) }
+                    onSongClick = { song -> onSectionSongClick(flashbackSongs, flashbackSongs.indexOf(song), songs) }
                 )
             }
         }
@@ -113,7 +115,7 @@ fun HomeScreen(
                 HomeSectionRow(
                     title = "Mix: $artistName",
                     songs = artistSongs,
-                    onSongClick = { song -> onSongClick(artistSongs, artistSongs.indexOf(song)) }
+                    onSongClick = { song -> onSectionSongClick(artistSongs, artistSongs.indexOf(song), songs) }
                 )
             }
         }
@@ -133,7 +135,7 @@ fun HomeScreen(
                 HomeSectionRow(
                     title = "Baru Diputar",
                     songs = recentlyPlayed,
-                    onSongClick = { song -> onSongClick(recentlyPlayed, recentlyPlayed.indexOf(song)) }
+                    onSongClick = { song -> onSectionSongClick(recentlyPlayed, recentlyPlayed.indexOf(song), songs) }
                 )
             }
         }
@@ -143,7 +145,7 @@ fun HomeScreen(
                 HomeSectionRow(
                     title = "Paling Sering Diputar",
                     songs = mostPlayed,
-                    onSongClick = { song -> onSongClick(mostPlayed, mostPlayed.indexOf(song)) }
+                    onSongClick = { song -> onSectionSongClick(mostPlayed, mostPlayed.indexOf(song), songs) }
                 )
             }
         }
@@ -153,7 +155,7 @@ fun HomeScreen(
                 HomeSectionRow(
                     title = "Baru Ditambahkan",
                     songs = recentlyAdded,
-                    onSongClick = { song -> onSongClick(recentlyAdded, recentlyAdded.indexOf(song)) }
+                    onSongClick = { song -> onSectionSongClick(recentlyAdded, recentlyAdded.indexOf(song), songs) }
                 )
             }
         }

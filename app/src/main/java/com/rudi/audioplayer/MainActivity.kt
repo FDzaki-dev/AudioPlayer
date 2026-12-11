@@ -1849,6 +1849,8 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                     loading = libraryLoading,
                     favoriteIds = favoriteIds,
                     onSongClick = { songs, index -> playerViewModel.playQueue(songs, index) },
+                    // Batch 743 — seksi otomatis Beranda: antrean diperluas dgn lagu lain dari pustaka (anti kurungan 13-15 lagu).
+                    onSectionSongClick = { section, index, library -> playerViewModel.playFromSection(section, index, library) },
                     resumePreview = { songs -> playerViewModel.peekSavedSong(songs) },
                     onResumeClick = { songs -> playerViewModel.resumeFromSaved(songs) },
                     recentSongsProvider = { songs -> playerViewModel.getRecentSongs(songs) },

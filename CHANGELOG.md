@@ -1,5 +1,20 @@
 # Changelog
 
+## Batch 743 — Antrean seksi Beranda diperluas dengan lagu pustaka agar Shuffle tidak mengulang lagu yang sama (BELUM verified)
+
+**Keluhan:** memutar lagu dari luar playlist buatan (mis. "Baru Diputar") hanya mengulang beberapa lagu yang sama; jangkauan Shuffle tidak meluas.
+
+**Akar masalah:** ketukan lagu di seksi otomatis Beranda memutar `playQueue(daftarSeksi, index)` — antrean hanya 13-15 lagu (log: `Antrean disimpan dari service: indeks=1/13`, `1/15`). Shuffle/Repeat All berputar di dalam antrean itu; Radio hanya menambah lagu saat antrean habis dengan Repeat OFF.
+
+**Perubahan:**
+- Baru: `playback/QueueExpansion.kt` — `expandQueueWithLibrary` (murni, generik): seksi tetap di depan dan berurutan, indeks ketukan tidak bergeser, + sampai 40 lagu acak dari pustaka yang bukan anggota seksi (tanpa duplikat).
+- `PlayerViewModel.playFromSection` memakainya bila saklar Radio otomatis AKTIF (MATI = perilaku lama). Seksi otomatis Beranda (Kilas Balik, Mix Artis, Baru Diputar, Paling Sering Diputar, Baru Ditambahkan) memakainya lewat parameter baru `HomeScreen.onSectionSongClick`; pustaka yang dipakai sudah tersaring Vault + lagu tersembunyi.
+- Tidak berubah: Favorit, playlist buatan, Library, Pencarian, Album/Artis (daftar kurasi/eksplisit tetap persis seperti dipilih).
+- Perbaikan sampingan: Radio `continuePlaybackIfQueueEnded()` kini memakai pustaka tersaring (`visibleLibrary()`), bukan pustaka mentah — tak lagi bisa memutar lagu tersembunyi/Vault.
+- Tes baru `QueueExpansionTest` (10).
+
+**Status:** NOT VERIFIED di CI/perangkat. Lokal: 10 tes baru lolos (JVM murni), parse sintaks 0 error.
+
 ## Batch 742 — Pengaturan: satu daftar panjang → hub kategori + 6 sub-halaman bergrup (BELUM verified)
 
 **Keluhan:** tab Pengaturan penuh sesak, campur aduk (tema, saklar, alat, keamanan, developer, versi), menumpuk ke bawah, tidak terasa premium.
