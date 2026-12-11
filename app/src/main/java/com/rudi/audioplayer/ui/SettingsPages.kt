@@ -1,0 +1,418 @@
+package com.rudi.audioplayer.ui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.FastForward
+import androidx.compose.material.icons.filled.Fingerprint
+import androidx.compose.material.icons.filled.Headphones
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.PictureInPictureAlt
+import androidx.compose.material.icons.filled.QueryStats
+import androidx.compose.material.icons.filled.Radio
+import androidx.compose.material.icons.filled.SettingsBackupRestore
+import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material.icons.filled.Vibration
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.rudi.audioplayer.BuildConfig
+import com.rudi.audioplayer.ui.theme.ThemeIdentity
+import com.rudi.audioplayer.ui.theme.ThemeMode
+import com.rudi.audioplayer.ui.theme.neuRowTile
+import com.rudi.audioplayer.ui.theme.resolveIsDark
+
+// Batch 742 — Pengaturan = HUB (daftar kategori) + 6 sub-halaman. Dulu satu LazyColumn ~20 layar-tinggi yang mencampur
+// tema, saklar pemutaran, alat, keamanan, developer, dan info versi. Kini tiap kategori punya halaman sendiri; hub hanya
+// memuat 6 baris berringkasan (nilai tema, jumlah fitur aktif, status kunci) sehingga muat satu layar tanpa gulir.
+// Logika/aksi/state TIDAK berubah: semua callback + sheet tetap dimiliki `SettingsScreen` (SettingsScreen.kt).
+
+internal enum class SettingsPage(val title: String) {
+    HUB("Pengaturan"),
+    APPEARANCE("Tampilan & Tema"),
+    PLAYBACK("Pemutaran"),
+    SECURITY("Keamanan & Privasi"),
+    LIBRARY_DATA("Perpustakaan & Data"),
+    ABOUT("Tentang & Update"),
+    DEVELOPER("Developer")
+}
+
+private const val PLAYBACK_TOGGLE_COUNT = 4
+private const val EYEBROW = "PENGATURAN"
+
+/**
+ * Tema yang selalu gelap dan mengabaikan pilihan mode (lihat `colorsFor()` di Theme.kt: `CALM_RETRO`, `AURORA`, `SPACE`
+ * memakai satu palet gelap untuk kedua mode, dan deskripsinya menyebut "selalu gelap").
+ */
+internal val ThemeIdentity.alwaysDark: Boolean
+    get() = this == ThemeIdentity.CALM_RETRO || this == ThemeIdentity.AURORA || this == ThemeIdentity.SPACE
+
+internal fun themeTagline(identity: ThemeIdentity): String =
+    if (identity.alwaysDark) "Selalu gelap" else "Terang & gelap"
+
+internal fun themeSummary(identity: ThemeIdentity, mode: ThemeMode): String =
+    if (identity.alwaysDark) "${identity.displayName} · Selalu gelap" else "${identity.displayName} · ${mode.displayName}"
+
+internal fun themeModeFootnote(identity: ThemeIdentity): String =
+    if (identity.alwaysDark) {
+        "${identity.displayName} selalu tampil gelap — pilihan mode berlaku saat memakai tema lain."
+    } else {
+        "Berlaku untuk tema yang sedang dipilih."
+    }
+
+internal fun playbackSummary(enabledCount: Int, total: Int = PLAYBACK_TOGGLE_COUNT): String = when {
+    enabledCount <= 0 -> "Semua nonaktif"
+    enabledCount >= total -> "Semua aktif"
+    else -> "$enabledCount dari $total aktif"
+}
+
+internal fun securitySummary(lockEnabled: Boolean, biometricEnabled: Boolean, biometricAvailable: Boolean): String = when {
+    !lockEnabled -> "Kunci PIN nonaktif"
+    biometricEnabled && biometricAvailable -> "Kunci PIN + sidik jari aktif"
+    else -> "Kunci PIN aktif"
+}
+
+@Composable
+internal fun SettingsHub(
+    listState: LazyListState,
+    appearanceStatus: String,
+    playbackStatus: String,
+    securityStatus: String,
+    onOpen: (SettingsPage) -> Unit
+) {
+    SettingsPageScaffold(eyebrow = "SONIX", title = SettingsPage.HUB.title, onBack = null, state = listState) {
+        item(key = "personal") {
+            SettingsGroup(title = "Personalisasi") {
+                SettingsNavRow(
+                    icon = Icons.Default.Palette,
+                    title = SettingsPage.APPEARANCE.title,
+                    subtitle = appearanceStatus,
+                    onClick = { onOpen(SettingsPage.APPEARANCE) },
+                    emphasis = true
+                )
+                SettingsDivider()
+                SettingsNavRow(
+                    icon = Icons.Default.Headphones,
+                    title = SettingsPage.PLAYBACK.title,
+                    subtitle = playbackStatus,
+                    onClick = { onOpen(SettingsPage.PLAYBACK) },
+                    emphasis = true
+                )
+            }
+        }
+        item(key = "privacy") {
+            SettingsGroup(title = "Privasi & Data") {
+                SettingsNavRow(
+                    icon = Icons.Default.Lock,
+                    title = SettingsPage.SECURITY.title,
+                    subtitle = securityStatus,
+                    onClick = { onOpen(SettingsPage.SECURITY) },
+                    emphasis = true
+                )
+                SettingsDivider()
+                SettingsNavRow(
+                    icon = Icons.Default.LibraryMusic,
+                    title = SettingsPage.LIBRARY_DATA.title,
+                    subtitle = "Statistik, duplikat, cadangan, cache lirik",
+                    onClick = { onOpen(SettingsPage.LIBRARY_DATA) },
+                    emphasis = true
+                )
+            }
+        }
+        item(key = "more") {
+            SettingsGroup(title = "Lainnya") {
+                SettingsNavRow(
+                    icon = Icons.Default.Info,
+                    title = SettingsPage.ABOUT.title,
+                    subtitle = "SONIX v${BuildConfig.VERSION_NAME}",
+                    onClick = { onOpen(SettingsPage.ABOUT) },
+                    emphasis = true
+                )
+                SettingsDivider()
+                SettingsNavRow(
+                    icon = Icons.Default.BugReport,
+                    title = SettingsPage.DEVELOPER.title,
+                    subtitle = "Cek signature APK, log diagnostik",
+                    onClick = { onOpen(SettingsPage.DEVELOPER) },
+                    emphasis = true
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun AppearancePage(
+    currentThemeIdentity: ThemeIdentity,
+    currentThemeMode: ThemeMode,
+    onSelectThemeIdentity: (ThemeIdentity) -> Unit,
+    onSelectThemeMode: (ThemeMode) -> Unit,
+    onBack: () -> Unit
+) {
+    SettingsPageScaffold(eyebrow = EYEBROW, title = SettingsPage.APPEARANCE.title, onBack = onBack) {
+        item(key = "mode") {
+            SettingsGroup(title = "Mode", footer = themeModeFootnote(currentThemeIdentity)) {
+                ThemeModeSelector(currentThemeMode = currentThemeMode, onSelectThemeMode = onSelectThemeMode)
+            }
+        }
+        item(key = "identity") {
+            ThemeIdentitySection(
+                currentIdentity = currentThemeIdentity,
+                isDark = resolveIsDark(currentThemeMode),
+                onSelect = onSelectThemeIdentity
+            )
+        }
+    }
+}
+
+@Composable
+internal fun PlaybackPage(
+    shakeToSkipEnabled: Boolean,
+    onToggleShakeToSkip: (Boolean) -> Unit,
+    floatingBubbleEnabled: Boolean,
+    onToggleFloatingBubble: (Boolean) -> Unit,
+    radioAutoContinueEnabled: Boolean,
+    onToggleRadioAutoContinue: (Boolean) -> Unit,
+    silenceSkipEnabled: Boolean,
+    onToggleSilenceSkip: (Boolean) -> Unit,
+    onBack: () -> Unit
+) {
+    SettingsPageScaffold(eyebrow = EYEBROW, title = SettingsPage.PLAYBACK.title, onBack = onBack) {
+        item(key = "control") {
+            SettingsGroup(
+                title = "Gestur & Kontrol",
+                footer = "Mini Player Mengambang butuh izin \"tampil di atas app lain\" — diminta lewat pengaturan " +
+                    "sistem saat dinyalakan."
+            ) {
+                SettingsSwitchRow(
+                    icon = Icons.Default.Vibration,
+                    title = "Goyang untuk Lagu Berikutnya",
+                    subtitle = "Aktif hanya saat sedang memutar musik",
+                    checked = shakeToSkipEnabled,
+                    onCheckedChange = onToggleShakeToSkip
+                )
+                SettingsDivider()
+                SettingsSwitchRow(
+                    icon = Icons.Default.PictureInPictureAlt,
+                    title = "Mini Player Mengambang (Bubble)",
+                    subtitle = "Kontrol play/pause/next di atas app lain mana pun",
+                    checked = floatingBubbleEnabled,
+                    onCheckedChange = onToggleFloatingBubble
+                )
+            }
+        }
+        item(key = "flow") {
+            SettingsGroup(
+                title = "Alur Pemutaran",
+                footer = "Lewati Keheningan memakai deteksi bawaan Media3 (belum ada slider sensitivitas) dan bisa " +
+                    "memotong intro/outro yang memang senyap secara musikal — coba dulu, matikan lagi kalau terasa " +
+                    "mengganggu."
+            ) {
+                SettingsSwitchRow(
+                    icon = Icons.Default.Radio,
+                    title = "Lanjutkan Otomatis (Radio)",
+                    subtitle = "Saat antrean habis, putar lagu lain dari library alih-alih berhenti",
+                    checked = radioAutoContinueEnabled,
+                    onCheckedChange = onToggleRadioAutoContinue
+                )
+                SettingsDivider()
+                SettingsSwitchRow(
+                    icon = Icons.Default.FastForward,
+                    title = "Lewati Keheningan Otomatis",
+                    subtitle = "Percepat bagian hening saat lagu diputar",
+                    checked = silenceSkipEnabled,
+                    onCheckedChange = onToggleSilenceSkip
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun SecurityPage(
+    lockEnabled: Boolean,
+    biometricEnabled: Boolean,
+    biometricAvailable: Boolean,
+    onSetPin: (String) -> Unit,
+    onDisableLock: () -> Unit,
+    onToggleBiometric: (Boolean) -> Unit,
+    onOpenVault: () -> Unit,
+    onBack: () -> Unit
+) {
+    SettingsPageScaffold(eyebrow = EYEBROW, title = SettingsPage.SECURITY.title, onBack = onBack) {
+        item(key = "lock") {
+            SettingsGroup(title = "Kunci Aplikasi") {
+                AppLockSection(
+                    lockEnabled = lockEnabled,
+                    biometricEnabled = biometricEnabled,
+                    biometricAvailable = biometricAvailable,
+                    onSetPin = onSetPin,
+                    onDisableLock = onDisableLock,
+                    onToggleBiometric = onToggleBiometric
+                )
+            }
+        }
+        item(key = "vault") {
+            SettingsGroup(title = "Privasi") {
+                SettingsNavRow(
+                    icon = Icons.Default.VisibilityOff,
+                    title = "Vault Lagu Privat",
+                    subtitle = "Sembunyikan lagu tertentu total dari Beranda/Library, dilindungi PIN sendiri",
+                    onClick = onOpenVault
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun LibraryDataPage(
+    onOpenStats: () -> Unit,
+    onOpenDuplicateFinder: () -> Unit,
+    onOpenBackupRestore: () -> Unit,
+    onClearLyricsCache: () -> Unit,
+    onBack: () -> Unit
+) {
+    SettingsPageScaffold(eyebrow = EYEBROW, title = SettingsPage.LIBRARY_DATA.title, onBack = onBack) {
+        item(key = "library") {
+            SettingsGroup(title = "Perpustakaan") {
+                SettingsNavRow(
+                    icon = Icons.Default.QueryStats,
+                    title = "Statistik Dengar",
+                    subtitle = "Total putar, tren mingguan, artis favorit, jam favorit",
+                    onClick = onOpenStats
+                )
+                SettingsDivider()
+                SettingsNavRow(
+                    icon = Icons.Default.ContentCopy,
+                    title = "Deteksi File Duplikat",
+                    subtitle = "Cari lagu/file kembar di library — hapus manual, tidak ada yang otomatis",
+                    onClick = onOpenDuplicateFinder
+                )
+            }
+        }
+        item(key = "data") {
+            SettingsGroup(title = "Data & Penyimpanan") {
+                SettingsNavRow(
+                    icon = Icons.Default.SettingsBackupRestore,
+                    title = "Cadangkan & Pulihkan",
+                    subtitle = "Simpan playlist, favorit, rating & pengaturan ke 1 file lokal",
+                    onClick = onOpenBackupRestore
+                )
+                SettingsDivider()
+                SettingsNavRow(
+                    icon = Icons.Default.DeleteSweep,
+                    title = "Hapus Cache Lirik",
+                    subtitle = "Bersihkan semua lirik tersimpan offline — akan diunduh ulang saat lagu diputar lagi",
+                    onClick = onClearLyricsCache,
+                    destructive = true,
+                    showChevron = false
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun AboutPage(onCheckUpdate: () -> Unit, onBack: () -> Unit) {
+    SettingsPageScaffold(eyebrow = EYEBROW, title = SettingsPage.ABOUT.title, onBack = onBack) {
+        item(key = "hero") {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = SettingsEdge, end = SettingsEdge, bottom = 26.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(76.dp)
+                        .neuRowTile(shape = CircleShape, elevation = 6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Default.MusicNote,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(34.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.height(14.dp))
+                Text("SONIX", style = MaterialTheme.typography.titleLarge)
+                Spacer(modifier = Modifier.height(2.dp))
+                // Batch 36 — hanya versionName (unik + naik terus, basis jumlah commit git); "(build N)" dibuang.
+                Text("Versi ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyMedium)
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    "Dibuat untuk didengarkan sepenuhnya offline.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.secondary,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+        item(key = "update") {
+            // Release Downloader Spec — satu-satunya tempat app ini menyentuh jaringan, hanya saat baris ini ditekan
+            // manual (tidak pernah otomatis di background).
+            SettingsGroup(
+                title = "Pembaruan",
+                footer = "Cek versi APK terbaru dari GitHub Release — satu-satunya koneksi internet di app ini, dan " +
+                    "hanya berjalan saat ditekan."
+            ) {
+                SettingsNavRow(
+                    icon = Icons.Default.SystemUpdate,
+                    title = "Cek Update",
+                    onClick = onCheckUpdate
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun DeveloperPage(
+    onOpenSignatureMatcher: () -> Unit,
+    onOpenDiagnosticLog: () -> Unit,
+    onBack: () -> Unit
+) {
+    SettingsPageScaffold(eyebrow = EYEBROW, title = SettingsPage.DEVELOPER.title, onBack = onBack) {
+        item(key = "tools") {
+            SettingsGroup(
+                title = "Alat Developer",
+                footer = "Bukan untuk penggunaan sehari-hari — Cek Signature APK dipakai untuk mengecek APK sebelum " +
+                    "instal update manual; Log Diagnostik menampilkan catatan error & crash yang tersimpan di HP."
+            ) {
+                SettingsNavRow(
+                    icon = Icons.Default.Fingerprint,
+                    title = "Cek Signature APK",
+                    onClick = onOpenSignatureMatcher
+                )
+                SettingsDivider()
+                SettingsNavRow(
+                    icon = Icons.Default.BugReport,
+                    title = "Log Diagnostik",
+                    onClick = onOpenDiagnosticLog
+                )
+            }
+        }
+    }
+}

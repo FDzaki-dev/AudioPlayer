@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 742: + ui/SettingsComponents.kt, ui/SettingsPages.kt, test ui/SettingsPagesTest.kt (hub + 6 sub-halaman Pengaturan; ui/SettingsScreen.kt jadi cangkang perute, ui/SettingsSections.kt ditata ulang). Total 294 -> 297.
 # Batch 741: + app/src/test/java/com/rudi/audioplayer/util/AudioArtFetcherTest.kt (muat sampul sesuai ukuran tampilan + gerbang paralel + cache tanpa sampul; util/AudioArtFetcher.kt, ui/Utils.kt, ui/LibraryLists.kt, ui/theme/UiScale.kt, test ui/theme/UiScaleTest.kt diubah) — 293->294.
 # Batch 740: + app/src/main/java/com/rudi/audioplayer/util/DecorBudget.kt + app/src/test/java/com/rudi/audioplayer/util/DecorBudgetTest.kt (anggaran dekorasi adaptif + penjaga sumber; ui/theme/SpaceCosmos.kt, ui/AlbumArtHero.kt, ui/NowPlayingScreen.kt, util/FrameMonitor.kt diubah) — 291->293.
 # Batch 739: 0 berkas baru (util/FramePacer.kt, util/FrameMonitor.kt, test util/FramePacerTest.kt diubah: cold start tak menurunkan layar, rentetan FrameStats selalu tercatat) — 291 tetap.
@@ -301,6 +302,8 @@ app/src/main/java/com/rudi/audioplayer/ui/NowPlayingScreen.kt
 app/src/main/java/com/rudi/audioplayer/ui/PlaylistScreen.kt
 app/src/main/java/com/rudi/audioplayer/ui/QueueSheet.kt
 app/src/main/java/com/rudi/audioplayer/ui/RingtoneCutterSheet.kt
+app/src/main/java/com/rudi/audioplayer/ui/SettingsComponents.kt
+app/src/main/java/com/rudi/audioplayer/ui/SettingsPages.kt
 app/src/main/java/com/rudi/audioplayer/ui/SettingsScreen.kt
 app/src/main/java/com/rudi/audioplayer/ui/SettingsSections.kt
 app/src/main/java/com/rudi/audioplayer/ui/SharedComponents.kt
@@ -434,6 +437,7 @@ app/src/test/java/com/rudi/audioplayer/playback/ShakePulseTrackerTest.kt
 app/src/test/java/com/rudi/audioplayer/playback/UpdateResumePolicyTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/DragDismissTrackerTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/LibrarySearchIndexTest.kt
+app/src/test/java/com/rudi/audioplayer/ui/SettingsPagesTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/SongInfoFormatTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/UtilsTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/theme/HapticPacingTest.kt

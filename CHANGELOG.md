@@ -1,5 +1,21 @@
 # Changelog
 
+## Batch 742 — Pengaturan: satu daftar panjang → hub kategori + 6 sub-halaman bergrup (BELUM verified)
+
+**Keluhan:** tab Pengaturan penuh sesak, campur aduk (tema, saklar, alat, keamanan, developer, versi), menumpuk ke bawah, tidak terasa premium.
+
+**Perubahan (UI saja — callback, state tersimpan, sheet, dan tanda tangan `SettingsScreen` tidak berubah):**
+- **Hub** (`SettingsHub`): 6 baris kategori dalam 3 grup — Personalisasi (Tampilan & Tema, Pemutaran), Privasi & Data (Keamanan & Privasi, Perpustakaan & Data), Lainnya (Tentang & Update, Developer). Tiap baris menampilkan ringkasan hidup (tema+mode aktif, jumlah fitur pemutaran aktif, status kunci PIN). Muat satu layar tanpa gulir.
+- **Sub-halaman** dengan header + tombol kembali neumorphic dan transisi geser ala iOS; tombol/gestur kembali sistem menutup sub-halaman lebih dulu (`BackHandler`); halaman aktif tahan rotasi (`rememberSaveable`), posisi gulir hub dipertahankan.
+- **Tampilan & Tema:** 2 saklar (Ikuti Sistem + Mode Gelap) → satu kontrol 3 segmen Sistem/Terang/Gelap (memetakan langsung ke `ThemeMode`); 7 kartu tema penuh bertumpuk → grid 2 kolom (pratinjau hidup per identitas dipertahankan) + nama/deskripsi tema terpilih; catatan kaki menjelaskan tema yang selalu gelap (Calm Retro/Aurora/Space).
+- **Pemutaran:** 4 saklar dipecah jadi "Gestur & Kontrol" dan "Alur Pemutaran"; keterangan panjang dipindah ke catatan kaki grup.
+- **Keamanan & Privasi (baru):** Kunci PIN + sidik jari + Vault Lagu Privat dikumpulkan di satu tempat (dulu terpencar antara saklar, alat, dan blok Lanjutan).
+- **Perpustakaan & Data:** Statistik Dengar, Deteksi Duplikat, Cadangkan & Pulihkan, Hapus Cache Lirik (aksi merah, tanpa chevron).
+- **Tentang & Update:** hero app + versi + Cek Update. **Developer:** Cek Signature APK + Log Diagnostik.
+- **Komponen baru** (`SettingsComponents.kt`): grup inset-grouped = SATU kartu `neuRowTile` per grup berisi baris berpemisah garis rambut (1 bayangan per grup, bukan 1 per baris), baris saklar yang seluruh barisnya bisa disentuh, lencana ikon (medali enamel gilt di Neumorphism, kotak gradasi aksen di tema lain).
+- Lokasi baru fitur lama: Vault → Pengaturan › Keamanan & Privasi; Statistik/Duplikat/Cadangan/Cache lirik → Pengaturan › Perpustakaan & Data; Log Diagnostik/Signature APK → Pengaturan › Developer; Cek Update → Pengaturan › Tentang & Update.
+- Tes baru `SettingsPagesTest` (11): ringkasan tema/pemutaran/keamanan, penjaga `alwaysDark` vs deskripsi tema, penjaga sumber (tiap halaman terpasang di perute, tiap sheet lama masih punya pintu masuk, `BackHandler` sub-halaman).
+
 ## Batch 741 — Library: muat sampul tak lagi membanjiri gulir cepat + teks app kembali terbaca (BELUM verified)
 
 - Input user: `SONIX_v740.zip` + `sonix_debug_20261211_135217.txt` — "tab Library masih jank saat scroll cepat dan memuat sampul gambar musik" + "text app keseluruhan terlalu kecil untuk dilihat".
