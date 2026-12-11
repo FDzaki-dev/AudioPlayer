@@ -46,6 +46,12 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -246,7 +252,22 @@ fun MiniPlayerBar(
                     }
                 }
             }
-            .clickable(onClick = onExpand)
+            .clickable(
+                // Batch 744 — pembaca layar mengumumkan AKSI-nya ("Buka pemutar"), bukan hanya "ketuk dua kali".
+                onClickLabel = "Buka pemutar",
+                role = Role.Button,
+                onClick = onExpand
+            )
+            // Batch 744 — WCAG 2.5.1 (gestur berbasis lintasan butuh alternatif satu-sentuhan): swipe-dismiss di atas
+            // tidak bisa dilakukan pengguna TalkBack/Switch Access, jadi aksi yang sama dibuka di menu aksi aksesibilitas.
+            .semantics {
+                customActions = listOf(
+                    CustomAccessibilityAction("Tutup pemutar mini") {
+                        onDismiss()
+                        true
+                    }
+                )
+            }
     ) {
         // Batch 397 — `MiniPlayerBar`'s badan composable ini SENGAJA membaca `playbackProgress`
         // langsung di scope yang sama (Batch 353's komentar di parameter atas: "tick posisi tiap
@@ -320,6 +341,9 @@ fun MiniPlayerBar(
                         }
                     )
                     .bouncyPress(playPauseInteraction, pressedScale = 0.82f)
+                    // Batch 744 — nama tombol di simpul tombol itu sendiri (bukan di ikon yang sedang beranimasi): selama
+                    // morph 150-200 ms kedua ikon ada di komposisi, sehingga "Jeda" dan "Putar" bisa terbaca bersamaan.
+                    .semantics { contentDescription = if (uiState.isPlaying) "Jeda" else "Putar" }
             ) {
                 AnimatedContent(
                     targetState = uiState.isPlaying,
@@ -334,7 +358,7 @@ fun MiniPlayerBar(
                 ) { playing ->
                     Icon(
                         if (playing) Icons.Default.Pause else Icons.Default.PlayArrow,
-                        contentDescription = if (playing) "Jeda" else "Putar",
+                        contentDescription = null,
                         // Batch 226 — Iconography 2/7 (audit optical alignment), konsisten
                         // dengan fix NowPlayingScreen.kt: kompensasi bias visual kiri PlayArrow.
                         modifier = if (!playing) Modifier.offset(x = 1.dp) else Modifier
@@ -394,7 +418,10 @@ fun MiniPlayerBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(2.dp)
-                    .align(Alignment.BottomStart),
+                    .align(Alignment.BottomStart)
+                    // Batch 744 — garis progres murni dekoratif (varian Neumorphism-nya pun tanpa semantik) dan berubah tiap
+                    // detik: dikeluarkan dari pohon aksesibilitas agar tidak menjadi fokus "progress bar" tanpa nama.
+                    .clearAndSetSemantics { },
                 color = animatedAccent,
                 trackColor = animatedAccent.copy(alpha = 0.15f),
                 strokeCap = StrokeCap.Butt

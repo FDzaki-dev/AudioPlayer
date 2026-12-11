@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 744: + app/src/test/java/com/rudi/audioplayer/ui/LockScreenA11yTest.kt + app/src/test/java/com/rudi/audioplayer/ui/theme/ThemeContrastTest.kt (aksesibilitas + kontras WCAG; ui/LockScreen.kt, ui/MiniPlayerBar.kt, ui/theme/Color.kt, ui/theme/Theme.kt diubah). Total 299 -> 301.
 # Batch 743: + app/src/main/java/com/rudi/audioplayer/playback/QueueExpansion.kt + app/src/test/java/com/rudi/audioplayer/playback/QueueExpansionTest.kt (antrean seksi Beranda diperluas dengan lagu pustaka; playback/PlayerViewModel.kt, ui/HomeScreen.kt, MainActivity.kt diubah). Total 297 -> 299.
 # Batch 742: + ui/SettingsComponents.kt, ui/SettingsPages.kt, test ui/SettingsPagesTest.kt (hub + 6 sub-halaman Pengaturan; ui/SettingsScreen.kt jadi cangkang perute, ui/SettingsSections.kt ditata ulang). Total 294 -> 297.
 # Batch 741: + app/src/test/java/com/rudi/audioplayer/util/AudioArtFetcherTest.kt (muat sampul sesuai ukuran tampilan + gerbang paralel + cache tanpa sampul; util/AudioArtFetcher.kt, ui/Utils.kt, ui/LibraryLists.kt, ui/theme/UiScale.kt, test ui/theme/UiScaleTest.kt diubah) — 293->294.
@@ -440,10 +441,12 @@ app/src/test/java/com/rudi/audioplayer/playback/UpdateResumePolicyTest.kt
 app/src/test/java/com/rudi/audioplayer/playback/QueueExpansionTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/DragDismissTrackerTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/LibrarySearchIndexTest.kt
+app/src/test/java/com/rudi/audioplayer/ui/LockScreenA11yTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/SettingsPagesTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/SongInfoFormatTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/UtilsTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/theme/HapticPacingTest.kt
+app/src/test/java/com/rudi/audioplayer/ui/theme/ThemeContrastTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/theme/UiScaleTest.kt
 app/src/test/java/com/rudi/audioplayer/update/DownloadRetryPolicyTest.kt
 app/src/test/java/com/rudi/audioplayer/update/UpdateApkCacheTest.kt

@@ -30,7 +30,12 @@ val AppleAccent = Color(0xFF4F7CFF)
 // against both extremes. Used for positive-confirmation states (e.g. signature
 // verification match) instead of a hardcoded color that wouldn't adapt.
 val AppleDarkSuccess = Color(0xFF32D74B)
-val AppleLightSuccess = Color(0xFF34C759)
+// Batch 744 — WCAG 1.4.3: iOS green 0xFF34C759 hanya 1,99:1 di atas permukaan terang (teks/ikon sukses nyaris tak terbaca);
+// diganti hijau pekat 4,78:1 (permukaan) / 5,33:1 (kanvas). Mode gelap tak berubah.
+val AppleLightSuccess = Color(0xFF1E7B34)
+// Batch 744 — merah galat mode terang: iOS red 0xFFFF3B30 = 3,55:1 di kanvas putih/3,18:1 di permukaan (< 4,5:1 utk teks
+// kecil seperti "PIN salah"). Nilai ini 5,87:1 / 5,26:1 / 4,68:1 (kanvas/permukaan/varian). Mode gelap tak berubah.
+val AppleLightError = Color(0xFFCC0014)
 
 // ============================================================================
 // TACTILE — "Premium AMOLED Hybrid Glassmorphism + Subtle Midnight Blue +
@@ -77,6 +82,10 @@ val TactileSecondaryText = Color(0xFFAAB5C4) // spec §16 TextSecondary
 // darker AMOLED-glass surfaces at normal text sizes.
 val TactileError = Color(0xFFFF6B6B)
 val TactileSuccess = Color(0xFF34D399)
+// Batch 744 — pasangan mode TERANG untuk TactileError/TactileSuccess (token di atas dibuat utk kanvas AMOLED dan hanya
+// 2,59:1 (galat) / 1,92:1 (sukses) di atas kaca terang). Merah 5,24:1 (kanvas) / 5,62:1 (permukaan); hijau 5,11:1 / 5,48:1.
+val TactileLightError = Color(0xFFC62828)
+val TactileLightSuccess = Color(0xFF047857)
 
 // --- Midnight Blue — atmospheric layer ONLY (spec §6) -----------------------
 // Never used as a base/background color directly (spec §6 "Incorrect use"). Only
@@ -288,6 +297,9 @@ val SkeuLightSurface = Color(0xFFF4EEE5) // panel timbul level 1
 val SkeuLightSurfaceVariant = Color(0xFFFAF6EF) // panel timbul level 2 (lebih terangkat)
 val SkeuLightText = Color(0xFF2A2024) // near-black undertone anggur (13:1)
 val SkeuLightSecondaryText = Color(0xFF62524A) // umber calm (6.1:1 di atas tile)
+// Batch 744 — mode terang sebelumnya memakai SkeuDarkError (0xFFE5675A, utk kanvas arang) = 2,52:1 di perkamen. Merah-bata
+// ini 5,04:1 (kanvas) / 5,67:1 (panel) / 6,07:1 (panel terangkat) dan tetap terbaca beda dari burgundy primary.
+val SkeuLightError = Color(0xFFB3261E)
 // Batch 74 — bug sama persis dengan TactileLightHighlight di atas (opaque penuh sejak
 // Batch 61, tidak pernah dikasih alpha). Dipakai langsung di frostedGlass()'s Skeu edge
 // (BlurUtils.kt) DAN di skeuEmboss()'s outer bevel border (TactileDepth.kt, Batch 73 —
@@ -319,7 +331,7 @@ val CalmRetroBackground = Color(0xFF0F1015) // Midnight Dust
 val CalmRetroSurface = Color(0xFF161822) // Obsidian Gray
 val CalmRetroBorder = Color(0xFF232635) // border .song-card di spec — dipakai outline/surfaceVariant
 val CalmRetroText = Color(0xFFE2E4E9) // Silk White
-val CalmRetroSecondaryText = Color(0xFF6A6F82) // Slate Mist
+val CalmRetroSecondaryText = Color(0xFF8C92A6) // Slate Mist — Batch 744: dinaikkan dari 0xFF6A6F82 (3,54:1 di permukaan = di bawah 4,5:1); kini 5,71:1 (permukaan) / 4,84:1 (varian/border), hue sama
 val CalmRetroAccent = Color(0xFF7FA99B) // Muted Sage
 // Bias aberrasi CTA utama (spec §"Contoh Kode CSS" .calm-play-button box-shadow) — alpha
 // diterapkan saat dipakai (bukan di sini) supaya konsisten dgn pola Highlight/Edge/Shadow lain
@@ -360,7 +372,10 @@ val LiquidGlassAccent = Color(0xFF8E7CFF)
 // Success — teal/mint sejuk (bukan hijau standar iOS Apple/Tactile), selaras nuansa "glass"
 // dingin, satu per mode biar tetap legible di kedua ekstrem.
 val LiquidGlassDarkSuccess = Color(0xFF5EEAD4)
-val LiquidGlassLightSuccess = Color(0xFF14B8A6)
+// Batch 744 — teal 0xFF14B8A6 hanya 2,49:1 di atas permukaan putih; 0xFF0F766E = 5,47:1 (permukaan) / 5,16:1 (kanvas).
+val LiquidGlassLightSuccess = Color(0xFF0F766E)
+// Batch 744 — sebelumnya memakai iOS red 0xFFFF3B30 inline (3,34:1 di kanvas). 5,30:1 (kanvas) / 5,62:1 (permukaan).
+val LiquidGlassLightError = Color(0xFFC62828)
 
 // ============================================================================
 // AURORA -- Batch 306, tema ke-6. Permintaan user eksplisit: "100% karya hasil ide sendiri

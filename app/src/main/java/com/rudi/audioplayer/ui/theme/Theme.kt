@@ -134,7 +134,7 @@ private val AppleLightColors = lightColorScheme(
     onSurfaceVariant = AppleLightSecondaryText,
     outline = AppleLightSurfaceVariant,
     surfaceTint = AppleAccent,
-    error = Color(0xFFFF3B30)
+    error = AppleLightError
 )
 
 // Batch 53: still darkColorScheme() for the dark variant — compose-amoled-hybrid-glass-final.md
@@ -170,8 +170,8 @@ private val TactileLightColors = lightColorScheme(
     onPrimary = Color.White,
     secondary = TactileLightSecondaryText,
     onSecondary = TactileLightBackground,
-    tertiary = TactileSuccess,
-    onTertiary = Color.Black,
+    tertiary = TactileLightSuccess,
+    onTertiary = Color.White,
     background = TactileLightBackground,
     onBackground = TactileLightText,
     surface = TactileLightSurface,
@@ -180,7 +180,7 @@ private val TactileLightColors = lightColorScheme(
     onSurfaceVariant = TactileLightSecondaryText,
     outline = TactileLightSurfaceVariant,
     surfaceTint = TactileAccent,
-    error = TactileError
+    error = TactileLightError
 )
 
 // Batch 57 — Skeuomorphism's own color role mapping (DARK expression). Batch 61: renamed
@@ -266,7 +266,7 @@ private val SkeuLightColors = lightColorScheme(
     outline = SkeuLightSurfaceVariant,
     outlineVariant = Color(0xFFCDBFB0),
     surfaceTint = SkeuAccentLight,
-    error = SkeuDarkError,
+    error = SkeuLightError,
     errorContainer = Color(0xFFF5D6D1),
     onErrorContainer = Color(0xFF5C1A12)
 )
@@ -337,7 +337,7 @@ private val LiquidGlassLightColors = lightColorScheme(
     onSurfaceVariant = LiquidGlassLightSecondaryText,
     outline = LiquidGlassLightSurfaceVariant,
     surfaceTint = LiquidGlassAccent,
-    error = Color(0xFFFF3B30)
+    error = LiquidGlassLightError
 )
 
 // Batch 307 — Fase 2/N tema Aurora. 1 colorScheme saja (bukan pasangan Dark/Light), sama alasan

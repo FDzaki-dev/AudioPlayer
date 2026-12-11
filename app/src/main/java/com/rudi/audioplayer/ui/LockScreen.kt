@@ -29,6 +29,14 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.rudi.audioplayer.data.AppLockStore
@@ -46,6 +54,30 @@ import com.rudi.audioplayer.ui.theme.isTactileTheme
 import com.rudi.audioplayer.ui.theme.skeuEmboss
 import com.rudi.audioplayer.ui.theme.tactileEmboss
 import kotlinx.coroutines.delay
+
+/** Panjang PIN App Lock (sama dengan validasi di Pengaturan/Vault: "PIN harus 6 digit"). */
+private const val PIN_LENGTH = 6
+
+/**
+ * Batch 744 — status isian PIN untuk pembaca layar (WCAG 4.1.2 Name/Role/Value). Titik-titik PIN hanya gambar, jadi
+ * tanpa ini TalkBack tak menyebut apa pun. SENGAJA hanya jumlah digit, tidak pernah isi PIN.
+ */
+internal fun pinProgressDescription(entered: Int, total: Int): String =
+    if (entered <= 0) "Belum ada digit dimasukkan" else "${entered.coerceAtMost(total)} dari $total digit"
+
+/**
+ * Batch 744 — kalimat kunci-sementara untuk pembaca layar (WCAG 4.1.3 Status Messages). Hitung mundur tampil per detik,
+ * tetapi region-hidup yang berubah tiap detik akan membanjiri TalkBack: kalimat ini hanya berubah di batas menit
+ * (dibulatkan ke atas) dan sekali saat tersisa < 1 menit.
+ */
+internal fun lockoutAnnouncement(remainingSeconds: Int): String {
+    val s = remainingSeconds.coerceAtLeast(0)
+    return when {
+        s <= 0 -> "Terlalu banyak percobaan salah."
+        s < 60 -> "Terlalu banyak percobaan salah. Coba lagi dalam kurang dari satu menit."
+        else -> "Terlalu banyak percobaan salah. Coba lagi dalam ${(s + 59) / 60} menit."
+    }
+}
 
 @Composable
 fun LockScreen(
@@ -114,8 +146,8 @@ fun LockScreen(
         if (locked) return
         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         error = false
-        if (entered.length < 6) entered += digit
-        if (entered.length == 6) {
+        if (entered.length < PIN_LENGTH) entered += digit
+        if (entered.length == PIN_LENGTH) {
             when (val result = onVerifyPin(entered)) {
                 is AppLockStore.PinResult.Success -> onUnlocked()
                 is AppLockStore.PinResult.Wrong -> {
@@ -210,16 +242,26 @@ fun LockScreen(
             )
         }
         Spacer(modifier = Modifier.height(16.dp))
-        Text("Masukkan PIN", style = MaterialTheme.typography.titleMedium)
+        Text(
+            "Masukkan PIN",
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.semantics { heading() }
+        )
         Spacer(modifier = Modifier.height(24.dp))
 
         Row(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             // Batch 533 — overload lambda: `shakeOffset.value` dibaca di fase layout, bukan komposisi
             // (animasi getar tidak me-recompose Row tiap frame). Hasil visual sama.
-            modifier = Modifier.offset { IntOffset(shakeOffset.value.dp.roundToPx(), 0) }
+            modifier = Modifier
+                .offset { IntOffset(shakeOffset.value.dp.roundToPx(), 0) }
+                // Batch 744 — titik PIN = gambar murni; satu simpul "PIN" + status jumlah digit (bukan isi PIN).
+                .semantics(mergeDescendants = true) {
+                    contentDescription = "PIN"
+                    stateDescription = pinProgressDescription(entered.length, PIN_LENGTH)
+                }
         ) {
-            repeat(6) { index ->
+            repeat(PIN_LENGTH) { index ->
                 val filled = index < entered.length
                 if (isSkeu) {
                     // Batch 566 — Neumorphism: titik PIN = SUMUR kecil (kosong) yang terisi PERMATA ruby bergilt (muncul
@@ -269,10 +311,21 @@ fun LockScreen(
                 "Terlalu banyak percobaan salah. Coba lagi dalam ${formatLockoutTime(remainingSeconds)}.",
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodySmall,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                // Batch 744 — diumumkan sopan (tanpa memotong ucapan) dan hanya berubah di batas menit.
+                modifier = Modifier.semantics {
+                    contentDescription = lockoutAnnouncement(remainingSeconds)
+                    liveRegion = LiveRegionMode.Polite
+                }
             )
         } else if (error) {
-            Text("PIN salah", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            Text(
+                "PIN salah",
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+                // Batch 744 — galat harus langsung terdengar; sebelumnya hanya teks merah + getar (tak terbaca TalkBack).
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }
+            )
         }
 
         Spacer(modifier = Modifier.height(32.dp))
@@ -305,7 +358,10 @@ fun LockScreen(
                     Text(
                         "Sidik Jari",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.secondary
+                        color = MaterialTheme.colorScheme.secondary,
+                        // Batch 744 — nama tombol sudah dibacakan lewat ikon ("Buka dengan sidik jari"); label visual ini
+                        // dihilangkan dari pohon aksesibilitas supaya tak dibaca dua kali.
+                        modifier = Modifier.clearAndSetSemantics { }
                     )
                 }
             } else {
@@ -359,6 +415,7 @@ private fun PinKey(
                 enabled = enabled,
                 interactionSource = interactionSource,
                 indication = LocalIndication.current,
+                role = Role.Button,
                 onClick = onClick
             )
             .bouncyPress(interactionSource, pressedScale = 0.9f),
@@ -394,6 +451,7 @@ private fun RoundGlyphButton(
                 enabled = enabled,
                 interactionSource = interactionSource,
                 indication = LocalIndication.current,
+                role = Role.Button,
                 onClick = onClick
             )
             .bouncyPress(interactionSource, pressedScale = 0.9f),

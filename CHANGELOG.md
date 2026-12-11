@@ -1,5 +1,21 @@
 # Changelog
 
+## Batch 744 — Aksesibilitas + kontras: layar PIN, mini player, dan palet tema memenuhi WCAG 2.2 AA (BELUM verified)
+
+**Permintaan:** lanjut refactor UI yang tidak memenuhi standar industri.
+
+**Audit (dari kode, tanpa laporan CI/log baru):** semantik aksesibilitas hanya ada di 7 berkas `ui/`; kontras teks dihitung atas semua skema `colorsFor` (WCAG 4,5:1 teks, 3:1 ikon/komponen).
+
+**Perubahan:**
+- `LockScreen` — judul = heading; titik PIN = satu simpul "PIN" dengan status jumlah digit (tidak pernah isi PIN); "PIN salah" diumumkan (live region Assertive); pesan kunci-sementara diumumkan sopan dan hanya berubah di batas menit, bukan tiap detik; kedua tombol bulat `Role.Button`; label "Sidik Jari" tak lagi terbaca ganda; panjang PIN jadi konstanta `PIN_LENGTH`.
+- `MiniPlayerBar` — label aksi "Buka pemutar" + `Role.Button`; aksi aksesibilitas "Tutup pemutar mini" sebagai padanan swipe-dismiss (WCAG 2.5.1); nama Jeda/Putar dipindah ke simpul tombol (selama morph 150-200 ms dua ikon ada di komposisi); garis progres dekoratif dikeluarkan dari pohon aksesibilitas.
+- Palet (`Color.kt`, `Theme.kt`) — teks sekunder Calm Retro 3,54:1 -> 5,71:1 (permukaan); galat mode terang Apple 3,55 -> 5,87, Tactile 2,59 -> 5,24, Neumorphism 2,52 -> 5,04, Liquid Glass 3,34 -> 5,30; sukses mode terang Apple 1,99 -> 4,78, Tactile 1,92 -> 5,48, Liquid Glass 2,49 -> 5,47 (rasio terhadap kanvas/permukaan skema masing-masing). `TactileLightColors.onTertiary` Black -> White. Mode gelap tidak berubah.
+- Tes baru: `ThemeContrastTest` (4; gerbang kontras atas skema yang dikirim) dan `LockScreenA11yTest` (7; logika murni + penjaga sumber).
+
+**Belum dikerjakan (risiko terbuka):** aksen `primary` sebagai teks kecil di mode terang 3,05-3,94:1 (butuh token terang terpisah + pembaruan `isTactileTheme()`/`isLiquidGlassTheme()`); semantik sheet/dialog/Now Playing/Library/Beranda; teks UI belum di `strings.xml`.
+
+**Status:** NOT VERIFIED di CI/perangkat. Lokal: port Python gerbang kontras 0 gagal pada nilai sumber nyata; kurung/kurawal seimbang. Prediksi CI: Tes 556, ArchUnit 7.
+
 ## Batch 743 — Antrean seksi Beranda diperluas dengan lagu pustaka agar Shuffle tidak mengulang lagu yang sama (BELUM verified)
 
 **Keluhan:** memutar lagu dari luar playlist buatan (mis. "Baru Diputar") hanya mengulang beberapa lagu yang sama; jangkauan Shuffle tidak meluas.
