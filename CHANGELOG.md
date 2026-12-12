@@ -1,5 +1,14 @@
 # Changelog
 
+## Batch 751 — Peran + status baris/chip ketuk: chip tab Library, pencarian, album, playlist pintar, dialog playlist (BELUM verified)
+
+**Permintaan:** "Next" setelah Batch 750, tanpa laporan CI/log baru (run #176 belum dikirim).
+
+- Audit: 8 TextField `SongInfoEditSheet` sudah berlabel; chip preset Equalizer/Smart Playlist/Pemotong = M3 `FilterChip` (bawaan). Pemindaian `clickable { }` polos di `ui/` menemukan 10 titik di 5 berkas.
+- `LibrarySearch`: chip tab Library = `selectable(Role.Tab)` (pembaca layar mengumumkan tab dipilih); chip "Lainnya" tombol berstatus; riwayat/artis/album berlabel aksi + peran tombol. `LibraryLists`: petak album + baris lagu album. `SmartPlaylistScreen`: baris playlist + baris lagu. `PlaylistScreen`: baris dialog "Tambah ke Playlist".
+- Tes baru `ListRowA11yTest` (4 penjaga sumber). Visual/perilaku sentuh tidak berubah. Terbuka: `VaultSheet` baris kandidat.
+- NOT VERIFIED: kompilasi, CI, TalkBack di perangkat.
+
 ## Batch 750 — Semantik sheet sisa: Kelola Perpustakaan, Deteksi Duplikat, Vault, bookmark A-B Repeat (BELUM verified)
 
 **Permintaan:** `SONIX_v749.zip` + "Fokus lanjut resume point terkini!!", tanpa laporan CI/log baru (run #176 yang diminta RESUME 749 belum dikirim).

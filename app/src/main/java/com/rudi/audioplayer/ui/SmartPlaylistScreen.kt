@@ -22,6 +22,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -91,7 +92,7 @@ fun SmartPlaylistTabView(
                             // Batch 486 — `.animateItem()` di awal chain (pola sama LibraryScreen/
                             // VaultSheet/SongPickerSheet Batch 482/485). Key `p.id` sudah stabil sejak
                             // awal, 0 gesture drag-reorder di list ini (grep app-wide: 0 hit).
-                            modifier = Modifier.animateItem().clickable { selectedId = playlist.id }
+                            modifier = Modifier.animateItem().clickable(onClickLabel = "Buka playlist pintar", role = Role.Button) { selectedId = playlist.id }
                         )
                         HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
                     }
@@ -180,7 +181,10 @@ fun SmartPlaylistTabView(
                                 // Batch 486 — `.animateItem()`, alasan sama blok playlist di atas.
                                 // List ini brubah isi tiap ganti aturan (search/filter aturan smart
                                 // playlist), key `song.id` stabil, 0 drag-reorder di sini.
-                                modifier = Modifier.animateItem().clickable { onSongClick(matchedSongs, index) }
+                                modifier = Modifier.animateItem().clickable(
+                                    onClickLabel = songRowClickLabel(selectionMode = false, isSelected = false),
+                                    role = Role.Button
+                                ) { onSongClick(matchedSongs, index) }
                             )
                             HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
                         }

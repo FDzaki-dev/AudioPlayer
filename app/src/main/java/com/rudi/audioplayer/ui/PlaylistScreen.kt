@@ -516,7 +516,7 @@ fun AddToPlaylistDialog(
                                 headlineContent = { Text(playlist.name) },
                                 supportingContent = { Text("${playlist.songIds.size} lagu") },
                                 colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
-                                modifier = Modifier.clickable { onAddToExisting(playlist) }
+                                modifier = Modifier.clickable(onClickLabel = "Tambahkan ke playlist ini", role = Role.Button) { onAddToExisting(playlist) }
                             )
                         }
                     }

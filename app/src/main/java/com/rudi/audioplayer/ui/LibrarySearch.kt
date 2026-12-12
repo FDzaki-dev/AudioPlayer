@@ -2,6 +2,7 @@ package com.rudi.audioplayer.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -23,6 +24,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import com.rudi.audioplayer.ui.theme.isLiquidGlassTheme
@@ -197,7 +201,9 @@ internal fun LibraryFilterChips(
                 Box(
                     modifier = Modifier
                         .libraryChipSurface(selected, chipRadius)
-                        .clickable { onSelect(index) }
+                        // Batch 751 — chip tab = `selectable(Role.Tab)`: pembaca layar mengumumkan "dipilih"/"tidak dipilih" (sebelumnya
+                        // `clickable` polos: tab aktif tak terbedakan dari yang lain).
+                        .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(index) })
                         .padding(horizontal = 16.dp, vertical = 8.dp)
                 ) {
                     Text(
@@ -212,7 +218,9 @@ internal fun LibraryFilterChips(
                     Row(
                         modifier = Modifier
                             .libraryChipSurface(moreSelected, chipRadius)
-                            .clickable { showMoreMenu = true }
+                            // Batch 751 — chip "Lainnya" membuka menu (bukan memilih): tombol + status "Dipilih" saat salah satu isinya aktif.
+                            .semantics { if (moreSelected) stateDescription = "Dipilih" }
+                            .clickable(onClickLabel = "Buka tab lainnya", role = Role.Button) { showMoreMenu = true }
                             .padding(horizontal = 16.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -283,7 +291,7 @@ internal fun SearchHistoryView(
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     modifier = Modifier
                         .animateItem()
-                        .clickable { onSelect(query) }
+                        .clickable(onClickLabel = "Cari ulang", role = Role.Button) { onSelect(query) }
                         .padding(horizontal = 20.dp)
                 )
             }
@@ -351,7 +359,7 @@ internal fun SearchResultsView(
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     modifier = Modifier
                         .animateItem()
-                        .clickable { onGroupSelect(artist) }
+                        .clickable(onClickLabel = "Buka artis", role = Role.Button) { onGroupSelect(artist) }
                         .padding(horizontal = 20.dp)
                 )
             }
@@ -367,7 +375,7 @@ internal fun SearchResultsView(
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     modifier = Modifier
                         .animateItem()
-                        .clickable { onGroupSelect(album) }
+                        .clickable(onClickLabel = "Buka album", role = Role.Button) { onGroupSelect(album) }
                         .padding(horizontal = 20.dp)
                 )
             }

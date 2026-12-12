@@ -101,7 +101,7 @@ internal fun AlbumGridView(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { selectedAlbum = album }
+                        .clickable(onClickLabel = "Buka album", role = Role.Button) { selectedAlbum = album }
                 ) {
                     AlbumArt(
                         artworkUri = albumSongs.first().uri,
@@ -135,7 +135,9 @@ internal fun AlbumGridView(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onSongClick(albumSongs, index) }
+                            .clickable(onClickLabel = songRowClickLabel(selectionMode = false, isSelected = false), role = Role.Button) {
+                                onSongClick(albumSongs, index)
+                            }
                             .padding(horizontal = 20.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
