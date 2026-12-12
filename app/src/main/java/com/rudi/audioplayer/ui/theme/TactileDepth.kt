@@ -63,6 +63,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -1354,6 +1355,10 @@ fun Modifier.neuPressTile(
     shape: Shape = RoundedCornerShape(Radius.xl),
     elevation: Dp = 4.dp,
     held: Boolean = false,
+    // Batch 745 — aksesibilitas: label aksi + peran untuk pembaca layar (null = perilaku lama persis).
+    // `onClick` TETAP parameter terakhir supaya pemanggil dengan lambda di ekor tidak berubah.
+    onClickLabel: String? = null,
+    role: Role? = null,
     onClick: () -> Unit
 ): Modifier {
     val interactionSource = remember { MutableInteractionSource() }
@@ -1365,6 +1370,8 @@ fun Modifier.neuPressTile(
             // Batch 560 — TANPA indication: sumur cekung milik tile sudah jadi feedback tekan;
             // `NeuDepthIndication` (LocalIndication) di atasnya akan jadi dobel.
             indication = null,
+            onClickLabel = onClickLabel,
+            role = role,
             onClick = onClick
         )
         // Batch 561 — SESUDAH `.clickable` (= lebih dalam di rantai): pada pass Main node ini jalan

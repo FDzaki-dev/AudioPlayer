@@ -48,6 +48,11 @@ import com.rudi.audioplayer.ui.theme.neuPressTile
 import com.rudi.audioplayer.ui.theme.rememberIosFlingBehavior
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -380,7 +385,12 @@ internal fun GroupedListView(
                     modifier = Modifier
                         .animateItem()
                         .padding(horizontal = 12.dp, vertical = 3.dp)
-                        .neuPressTile(shape = RoundedCornerShape(Radius.xl), elevation = 3.dp) { selectedGroup = group }
+                        .neuPressTile(
+                            shape = RoundedCornerShape(Radius.xl),
+                            elevation = 3.dp,
+                            onClickLabel = "Buka grup",
+                            role = Role.Button
+                        ) { selectedGroup = group }
                         .padding(horizontal = 8.dp)
                 )
             }
@@ -465,8 +475,14 @@ internal fun SongRow(
                     shape = RoundedCornerShape(Radius.xl),
                     elevation = 3.dp,
                     held = isSelected,
+                    // Batch 745 — pembaca layar: label aksi + peran tombol; status diputar/dipilih di bawah.
+                    onClickLabel = songRowClickLabel(selectionMode, isSelected),
+                    role = Role.Button,
                     onClick = { if (selectionMode) onToggleSelect() else onClick() }
                 )
+                .semantics {
+                    songRowStateDescription(isPlaying, selectionMode, isSelected)?.let { stateDescription = it }
+                }
                 // Batch 559 — `.clickable` pindah ke dalam `neuPressTile` (sumur saat ditekan);
                 // highlight di bawah kini setelah tile, ripple tetap menimpanya.
                 // Batch 163 pending-item fix: samakan pola highlight "sedang diputar" dengan
@@ -490,7 +506,13 @@ internal fun SongRow(
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (selectionMode) {
-                Checkbox(checked = isSelected, onCheckedChange = { onToggleSelect() })
+                // Batch 745 — kotak centang dekoratif: baris sendiri sudah menjadi tombol pilih (aksi + status
+                // "Dipilih"), tanpa ini pembaca layar menemukan kotak centang TANPA nama.
+                Checkbox(
+                    checked = isSelected,
+                    onCheckedChange = { onToggleSelect() },
+                    modifier = Modifier.clearAndSetSemantics { }
+                )
                 Spacer(modifier = Modifier.width(4.dp))
             }
             AlbumArt(
@@ -510,7 +532,8 @@ internal fun SongRow(
                     if (isPlaying) {
                         Icon(
                             Icons.Default.GraphicEq,
-                            contentDescription = "Sedang diputar",
+                            // Batch 745 — status sudah dibacakan sebagai `stateDescription` baris (hindari dobel).
+                            contentDescription = null,
                             // Batch 229 — Iconography 4/7 (action vs decorative icon), konsisten
                             // dgn fix QueueSheet.kt: badge status murni, bukan `primary`.
                             tint = MaterialTheme.colorScheme.secondary,
@@ -540,7 +563,9 @@ internal fun SongRow(
                 Text(
                     formatDuration(song.duration),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.secondary
+                    color = MaterialTheme.colorScheme.secondary,
+                    // Batch 745 — "03:45" dibaca mentah oleh pembaca layar; ganti dengan kalimat durasi.
+                    modifier = Modifier.semantics { contentDescription = a11yDuration(song.duration) }
                 )
                 IconButton(onClick = {
                     // Was the only place this toggle fired with zero haptic — Now Playing's

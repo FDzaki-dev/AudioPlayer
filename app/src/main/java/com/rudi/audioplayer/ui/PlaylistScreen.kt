@@ -27,6 +27,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -82,7 +83,12 @@ fun PlaylistTabView(
                             // tema); divider dibuang. Isi ListItem bergeser +12dp (margin tile).
                             modifier = Modifier
                                 .padding(horizontal = 12.dp, vertical = 3.dp)
-                                .neuPressTile(shape = RoundedCornerShape(Radius.xl), elevation = 3.dp) { selectedPlaylistId = playlist.id }
+                                .neuPressTile(
+                                    shape = RoundedCornerShape(Radius.xl),
+                                    elevation = 3.dp,
+                                    onClickLabel = "Buka playlist",
+                                    role = Role.Button
+                                ) { selectedPlaylistId = playlist.id }
                         )
                     }
                     item { Spacer(modifier = Modifier.height(80.dp)) }
@@ -356,7 +362,13 @@ private fun PlaylistSongRow(
             // padding dalam 8/5dp = 20/8dp lama -> posisi isi & tinggi baris 64dp (dipakai hitungan
             // geser `rowHeightPx`) TIDAK berubah. Tile ikut `translationY` caller saat di-drag.
             .padding(horizontal = 12.dp, vertical = 3.dp)
-            .neuPressTile(shape = RoundedCornerShape(Radius.xl), elevation = 3.dp, onClick = onClick)
+            .neuPressTile(
+                shape = RoundedCornerShape(Radius.xl),
+                elevation = 3.dp,
+                onClickLabel = "Putar lagu",
+                role = Role.Button,
+                onClick = onClick
+            )
             .background(background)
             .padding(horizontal = 8.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically

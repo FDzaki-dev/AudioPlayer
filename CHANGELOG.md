@@ -1,5 +1,15 @@
 # Changelog
 
+## Batch 745 — Semantik TalkBack: bilah posisi Now Playing + baris lagu/grup/playlist Library
+
+**Permintaan:** "Lanjutkan resume point" (lanjutan Batch 744), lalu "Segera!!".
+
+**Audit (dari kode):** bilah posisi tanpa nama dan bernilai persen; angka waktu dibaca mentah; baris lagu tanpa label aksi/peran, kotak centang mode pilih tanpa nama, status diputar hanya ikon, durasi dibaca mentah; header grup dan baris playlist tanpa label aksi.
+
+**Perubahan:** `ui/A11yText.kt` (baru, murni) + `neuPressTile(onClickLabel, role)` diteruskan ke `clickable` + semantik di `SongRow`, header grup, `PlaylistScreen`, dan bilah posisi `NowPlayingScreen` (nama "Posisi lagu", nilai "X dari Y", posisi dibulatkan 5 detik). Tes baru `A11yTextTest` (9).
+
+**Verifikasi lokal:** logika murni dikompilasi dengan Kotlin 2.0.21 dan dijalankan (25 periksaan lulus); 4 berkas lain 0 error sintaks. **NOT VERIFIED:** kompilasi Android, CI, perilaku TalkBack di perangkat.
+
 ## Batch 744 — Aksesibilitas + kontras: layar PIN, mini player, dan palet tema memenuhi WCAG 2.2 AA (BELUM verified)
 
 **Permintaan:** lanjut refactor UI yang tidak memenuhi standar industri.

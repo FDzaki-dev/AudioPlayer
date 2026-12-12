@@ -74,6 +74,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -1613,7 +1617,13 @@ private fun PlaybackProgressRow(
             modifier = Modifier.fillMaxWidth().height(32.dp),
             gemRim = seekGemRim
         )
+        // Batch 745 — satu-satunya simpul aksesibel bilah posisi: nama + nilai berbentuk waktu (bukan persen).
+        val seekStateText = seekPositionDescription(sliderPosition.toLong(), progress.duration, audiobookModeEnabled)
         Slider(
+            modifier = Modifier.semantics {
+                contentDescription = "Posisi lagu"
+                stateDescription = seekStateText
+            },
             value = sliderPosition,
             onValueChange = { sliderPosition = it },
             onValueChangeFinished = {
@@ -1637,7 +1647,9 @@ private fun PlaybackProgressRow(
             formatDuration(progress.position),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.secondary,
-            fontFamily = timeFontFamily
+            fontFamily = timeFontFamily,
+            // Batch 745 — angka waktu sudah diwakili nilai bilah posisi; hindari dibaca mentah ("nol satu titik...").
+            modifier = Modifier.clearAndSetSemantics { }
         )
         Text(
             // Roadmap #12 (Mode Audiobook/Podcast, Batch 93) — "menit tersisa" alih-alih
@@ -1651,7 +1663,8 @@ private fun PlaybackProgressRow(
             },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.secondary,
-            fontFamily = timeFontFamily
+            fontFamily = timeFontFamily,
+            modifier = Modifier.clearAndSetSemantics { }
         )
     }
 }
