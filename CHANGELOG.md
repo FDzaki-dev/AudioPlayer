@@ -1,5 +1,13 @@
 # Changelog
 
+## Batch 753 — CI analisis: lint tidak lagi menganalisis sumber tes (BELUM verified)
+
+- Input user: `SONIX_v752.zip` + "Fokus lanjut resume point terkini!!", tanpa laporan CI/log baru (RESUME POINT 752 meminta laporan CI yang tidak dikirim).
+- Permintaan "refactor tab Pengaturan" dari sesi ini sudah terpenuhi di v752 (Batch 742: hub 6 kategori + sub-halaman bergrup) -> tidak dikerjakan ulang; perubahan Batch 741 terbukti utuh di v752.
+- `app/build.gradle.kts`: `lint { ignoreTestSources = true }` (butir "lanjutan" Batch 749 poin F). DSL diverifikasi di dokumentasi resmi AGP (`Lint.ignoreTestSources`, sejak 7.1.0, "selalu melewati analisis tes"; proyek AGP 8.13.0). Whitelist `checkOnly` (8 isu kode produksi) tak berubah -> tak ada temuan yang hilang. Seharusnya menghapus tugas `lintAnalyzeDebugUnitTest` (29,8 dtk) + `lintAnalyzeDebugAndroidTest` (14,1 dtk) dari CI analisis; angka jam dinding BELUM diukur.
+- Tak ada perubahan Kotlin/tes/workflow; jumlah tes sama dengan prediksi v752.
+- NOT VERIFIED: efek di runner (nama tugas yang hilang + waktu), CI v749-v753, tampilan di perangkat.
+
 ## Batch 752 — Aksen terang lolos kontras 4,5:1 (Apple/Tactile/Liquid Glass) + baris kandidat Vault berperan (BELUM verified)
 
 **Permintaan:** `SONIX_v751.zip` + "Fokus lanjut resume point terkini!!", tanpa laporan CI/log baru (run #176+ belum dikirim).

@@ -218,6 +218,11 @@ android {
         // jalan lewat `gradle lintDebug` (job CI static-analysis + hook opt-in).
         abortOnError = false
         warningsAsErrors = false
+        // Batch 753 — `ignoreTestSources` (AGP 7.1+, `com.android.build.api.dsl.Lint`; dokumentasi: "selalu melewati analisis
+        // tes"): lint tidak lagi menganalisis sumber tes. Whitelist `checkOnly` di bawah = 8 isu kode produksi (tak satu pun
+        // isu khusus tes), jadi tak ada temuan yang hilang; yang gugur = tugas `lintAnalyzeDebugUnitTest` (29,8 dtk) dan
+        // `lintAnalyzeDebugAndroidTest` (14,1 dtk) pada run #175 (Batch 749 poin F). `lint-results-debug.xml` tetap terbentuk.
+        ignoreTestSources = true
         // WHITELIST: hanya isu yang nyata, terlihat di laporan, dan punya perbaikan lokal di
         // source. Sisa 159 dari 194 temuan lama sengaja TIDAK dijalankan: UseKtx/KtxExtensionAvailable
         // (gaya), GradleDependency/NewerVersionAvailable (nag versi), HardcodedText/ContentDescription/
