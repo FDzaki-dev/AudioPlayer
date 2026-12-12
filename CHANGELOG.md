@@ -1,5 +1,15 @@
 # Changelog
 
+## Batch 746 — Semantik TalkBack: Beranda + pemilih lagu
+
+**Permintaan:** "Next" (lanjutan RESUME POINT 745).
+
+**Audit:** tombol transport Now Playing sudah berlabel sesuai status (tak diubah). Beranda: judul bukan heading, kartu Lanjutkan = dua simpul aksi identik, kartu lagu tanpa label/peran. Pemilih lagu: baris + kotak centang tanpa peran/label aksi.
+
+**Perubahan:** `ui/HomeScreen.kt` (heading, satu simpul kartu Lanjutkan, label + peran kartu lagu), `ui/SongPickerSheet.kt` (`Role.Checkbox` + label aksi sesuai status), tes baru `HomeScreenA11yTest` (3 penjaga sumber).
+
+**Verifikasi lokal:** 0 error sintaks (Kotlin 2.0.21); penjaga lulus terhadap sumber. **NOT VERIFIED:** kompilasi Android, CI, TalkBack di perangkat.
+
 ## Batch 745 — Semantik TalkBack: bilah posisi Now Playing + baris lagu/grup/playlist Library
 
 **Permintaan:** "Lanjutkan resume point" (lanjutan Batch 744), lalu "Segera!!".

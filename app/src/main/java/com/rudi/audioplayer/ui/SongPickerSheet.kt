@@ -1,6 +1,7 @@
 package com.rudi.audioplayer.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
@@ -243,7 +244,11 @@ fun SongPickerSheet(
                                     val top = coords.positionInRoot().y
                                     rowBoundsInRoot[index] = top..(top + coords.size.height)
                                 }
-                                .clickable {
+                                // Batch 746 — baris = kotak centang bagi pembaca layar (peran + label aksi sesuai status).
+                                .clickable(
+                                    onClickLabel = songRowClickLabel(selectionMode = true, isSelected = isSelected),
+                                    role = Role.Checkbox
+                                ) {
                                     if (suppressClickForId == song.id) suppressClickForId = null
                                     else selected = if (isSelected) selected - song.id else selected + song.id
                                 }

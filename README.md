@@ -1,6 +1,7 @@
 # SONIX
 
 > **Status verifikasi** (ringkas; daftar lengkap + konteks tiap batch: `PROJECT_STATE.md`; teks README lama: `docs/archive/README_ARCHIVE.md`):
+> - Batch 746: semantik TalkBack Beranda + pemilih lagu — NOT VERIFIED (menunggu CI + uji TalkBack di perangkat).
 > - Batch 745: semantik TalkBack bilah posisi Now Playing + baris lagu/grup/playlist Library — NOT VERIFIED (menunggu CI + uji TalkBack di perangkat).
 > - Batch 733: ekspor logcat v2 (triase, temuan, snapshot perangkat) + README diciutkan — kompilasi Android/detekt/SpotBugs/lint/ArchUnit dan perilaku di perangkat NOT VERIFIED (menunggu CI + log ekspor baru).
 > - Batch 732: handle sheet Info Lagu (tarik ke bawah/ketuk = tutup) — NOT VERIFIED (menunggu CI + rekaman uji).

@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 746: + app/src/test/java/com/rudi/audioplayer/ui/HomeScreenA11yTest.kt (penjaga sumber semantik Beranda + pemilih lagu; ui/HomeScreen.kt, ui/SongPickerSheet.kt diubah). Total 303 -> 304.
 # Batch 745: + app/src/main/java/com/rudi/audioplayer/ui/A11yText.kt + app/src/test/java/com/rudi/audioplayer/ui/A11yTextTest.kt (semantik TalkBack: bilah posisi Now Playing + baris lagu/grup/playlist Library; ui/theme/TactileDepth.kt, ui/LibraryLists.kt, ui/PlaylistScreen.kt, ui/NowPlayingScreen.kt diubah). Total 301 -> 303.
 # Batch 744: + app/src/test/java/com/rudi/audioplayer/ui/LockScreenA11yTest.kt + app/src/test/java/com/rudi/audioplayer/ui/theme/ThemeContrastTest.kt (aksesibilitas + kontras WCAG; ui/LockScreen.kt, ui/MiniPlayerBar.kt, ui/theme/Color.kt, ui/theme/Theme.kt diubah). Total 299 -> 301.
 # Batch 743: + app/src/main/java/com/rudi/audioplayer/playback/QueueExpansion.kt + app/src/test/java/com/rudi/audioplayer/playback/QueueExpansionTest.kt (antrean seksi Beranda diperluas dengan lagu pustaka; playback/PlayerViewModel.kt, ui/HomeScreen.kt, MainActivity.kt diubah). Total 297 -> 299.
@@ -443,6 +444,7 @@ app/src/test/java/com/rudi/audioplayer/playback/UpdateResumePolicyTest.kt
 app/src/test/java/com/rudi/audioplayer/playback/QueueExpansionTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/A11yTextTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/DragDismissTrackerTest.kt
+app/src/test/java/com/rudi/audioplayer/ui/HomeScreenA11yTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/LibrarySearchIndexTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/LockScreenA11yTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/SettingsPagesTest.kt

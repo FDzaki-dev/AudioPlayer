@@ -3,6 +3,10 @@ package com.rudi.audioplayer.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -242,7 +246,8 @@ private fun HomeGreeting(showShuffleAll: Boolean, onShuffleAll: () -> Unit) {
         Column(modifier = Modifier.weight(1f)) {
             Text("BERANDA", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
             Spacer(modifier = Modifier.height(2.dp))
-            Text(greeting, style = MaterialTheme.typography.titleLarge)
+            // Batch 746 — judul layar = heading (navigasi judul TalkBack).
+            Text(greeting, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
         }
         if (showShuffleAll) {
             IconButton(onClick = onShuffleAll) {
@@ -288,7 +293,9 @@ private fun ContinueListeningCard(song: Song, onClick: () -> Unit) {
                     else -> Modifier.neuSurface(shape = RoundedCornerShape(Radius.xl), elevation = 8.dp)
                 }
             )
-            .clickable(onClick = onClick),
+            // Batch 746 — satu simpul aksi untuk seluruh kartu: label + peran tombol (tombol putar di dalamnya
+            // dikeluarkan dari pohon aksesibilitas karena aksinya sama persis).
+            .clickable(onClickLabel = "Lanjutkan mendengarkan", role = Role.Button, onClick = onClick),
         color = Color.Transparent,
         // Batch 48/49 lesson: explicit contentColor, never rely on the Transparent fallback.
         contentColor = MaterialTheme.colorScheme.onSurface,
@@ -330,13 +337,13 @@ private fun ContinueListeningCard(song: Song, onClick: () -> Unit) {
             Spacer(modifier = Modifier.width(8.dp))
             // Batch 141 — audit hit-target formal kategori #4: 44dp di bawah minimum sentuh
             // Material 48dp. Icon PlayArrow (default 24dp) tidak disentuh.
-            FilledIconButton(onClick = onClick, modifier = Modifier.size(48.dp)) {
+            FilledIconButton(onClick = onClick, modifier = Modifier.size(48.dp).clearAndSetSemantics { }) {
                 // Batch 227 — Iconography 2/7 (audit optical alignment), penutup Pending Queue
                 // Batch 226. Tombol ini selalu PlayArrow (bukan toggle Play/Pause), jadi offset
                 // +1dp diterapkan tetap/tidak kondisional — konsisten dgn 3 titik lain.
                 Icon(
                     Icons.Default.PlayArrow,
-                    contentDescription = "Lanjutkan",
+                    contentDescription = null,
                     modifier = Modifier.offset(x = 1.dp)
                 )
             }
@@ -354,7 +361,8 @@ private fun HomeSectionRow(
         Text(
             title,
             style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(horizontal = 20.dp)
+            // Batch 746 — judul seksi = heading (lompat antar seksi dengan navigasi judul TalkBack).
+            modifier = Modifier.padding(horizontal = 20.dp).semantics { heading() }
         )
         Spacer(modifier = Modifier.height(8.dp))
         LazyRow(
@@ -376,7 +384,8 @@ private fun HomeSongCard(song: Song, onClick: () -> Unit) {
     Column(
         modifier = Modifier
             .width(120.dp)
-            .clickable(onClick = onClick)
+            // Batch 746 — label aksi + peran tombol (sebelumnya hanya "ketuk dua kali untuk mengaktifkan").
+            .clickable(onClickLabel = "Putar lagu", role = Role.Button, onClick = onClick)
     ) {
         AlbumArt(
             artworkUri = song.uri,
