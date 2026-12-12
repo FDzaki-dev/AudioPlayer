@@ -4,7 +4,9 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
+import java.io.File
 import kotlin.math.pow
 
 /**
@@ -107,5 +109,37 @@ class ThemeContrastTest {
             }
         }
         assertTrue("Kontras di bawah ambang:\n" + failures.joinToString("\n"), failures.isEmpty())
+    }
+
+    @Test
+    fun `aksen primary di mode terang lolos 4,5 banding 1 sebagai teks dan label tombol terisi`() {
+        // Batch 752 — teks kecil berwarna aksen (tautan, tab terpilih, angka) di atas kanvas, permukaan, dan permukaan-varian
+        // terang, plus label putih/hitam di tombol terisi aksen. Tema terkunci gelap ikut (nilainya tak bergantung mode).
+        val failures = mutableListOf<String>()
+        ThemeIdentity.entries.forEach { id ->
+            val c = colorsFor(id, false)
+            listOf(
+                Triple("primary/background", c.primary, c.background),
+                Triple("primary/surface", c.primary, c.surface),
+                Triple("primary/surfaceVariant", c.primary, c.surfaceVariant),
+                Triple("onPrimary/primary", c.onPrimary, c.primary)
+            ).forEach { (name, fg, bg) ->
+                val r = ratio(fg, bg)
+                if (r < 4.5) failures += "${id.name}/terang: $name = ${"%.2f".format(r)}:1 (min 4.5:1)"
+            }
+        }
+        assertTrue("Kontras aksen di bawah ambang:\n" + failures.joinToString("\n"), failures.isEmpty())
+    }
+
+    @Test
+    fun `penanda identitas menerima aksen gelap dan aksen terang`() {
+        val dir = listOf("src/main/java/com/rudi/audioplayer/ui/theme", "app/src/main/java/com/rudi/audioplayer/ui/theme")
+            .map { File(it) }.firstOrNull { it.isDirectory }
+        assumeTrue("Dilewati: direktori sumber tak ditemukan (cwd=" + File("").absolutePath + ")", dir != null)
+        val src = File(dir!!, "Theme.kt").readText()
+        // Mode terang memakai token aksen sendiri; tanpa ini `isXTheme()` salah mengira identitas lain saat mode terang.
+        assertTrue(src.contains("primary == TactileAccent || primary == TactileAccentLight"))
+        assertTrue(src.contains("primary == LiquidGlassAccent || primary == LiquidGlassAccentLight"))
+        assertTrue(src.contains("primary == SkeuAccent || primary == SkeuAccentLight"))
     }
 }

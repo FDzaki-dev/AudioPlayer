@@ -508,7 +508,8 @@ private fun VaultAddPickerDialog(
                                 modifier = Modifier
                                     .animateItem()
                                     .fillMaxWidth()
-                                    .clickable { onAdd(song.id) }
+                                    // Batch 752 — label aksi + peran: dulu `clickable` polos (pembaca layar hanya "<judul> <artis>").
+                                    .clickable(onClickLabel = "Tambahkan ke vault", role = Role.Button) { onAdd(song.id) }
                                     .padding(vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {

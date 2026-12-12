@@ -120,7 +120,7 @@ private val AppleDarkColors = darkColorScheme(
 )
 
 private val AppleLightColors = lightColorScheme(
-    primary = AppleAccent,
+    primary = AppleAccentLight,
     onPrimary = Color.White,
     secondary = AppleLightSecondaryText,
     onSecondary = AppleLightBackground,
@@ -133,7 +133,7 @@ private val AppleLightColors = lightColorScheme(
     surfaceVariant = AppleLightSurfaceVariant,
     onSurfaceVariant = AppleLightSecondaryText,
     outline = AppleLightSurfaceVariant,
-    surfaceTint = AppleAccent,
+    surfaceTint = AppleAccentLight,
     error = AppleLightError
 )
 
@@ -166,7 +166,7 @@ private val TactileDarkColors = darkColorScheme(
 // success/error tokens as the dark variant (shared across both, see comment above); only the
 // background/surface/text roles flip to the light token set.
 private val TactileLightColors = lightColorScheme(
-    primary = TactileAccent,
+    primary = TactileAccentLight,
     onPrimary = Color.White,
     secondary = TactileLightSecondaryText,
     onSecondary = TactileLightBackground,
@@ -179,7 +179,7 @@ private val TactileLightColors = lightColorScheme(
     surfaceVariant = TactileLightSurfaceVariant,
     onSurfaceVariant = TactileLightSecondaryText,
     outline = TactileLightSurfaceVariant,
-    surfaceTint = TactileAccent,
+    surfaceTint = TactileAccentLight,
     error = TactileLightError
 )
 
@@ -323,7 +323,7 @@ private val LiquidGlassDarkColors = darkColorScheme(
 )
 
 private val LiquidGlassLightColors = lightColorScheme(
-    primary = LiquidGlassAccent,
+    primary = LiquidGlassAccentLight,
     onPrimary = Color.White,
     secondary = LiquidGlassLightSecondaryText,
     onSecondary = LiquidGlassLightBackground,
@@ -336,7 +336,7 @@ private val LiquidGlassLightColors = lightColorScheme(
     surfaceVariant = LiquidGlassLightSurfaceVariant,
     onSurfaceVariant = LiquidGlassLightSecondaryText,
     outline = LiquidGlassLightSurfaceVariant,
-    surfaceTint = LiquidGlassAccent,
+    surfaceTint = LiquidGlassAccentLight,
     error = LiquidGlassLightError
 )
 
@@ -540,7 +540,11 @@ fun resolveIsDark(mode: ThemeMode): Boolean = when (mode) {
 // TactileLightColors & SkeuDarkColors/SkeuLightColors comments above), so these helpers now
 // correctly report true for their identity regardless of which mode is active.
 @Composable
-fun isTactileTheme(): Boolean = MaterialTheme.colorScheme.primary == TactileAccent
+fun isTactileTheme(): Boolean {
+    // Batch 752 — aksen terang terpisah (kontras teks 4,5:1): kedua nilai = identitas Tactile (pola `isSkeuTheme`).
+    val primary = MaterialTheme.colorScheme.primary
+    return primary == TactileAccent || primary == TactileAccentLight
+}
 
 @Composable
 fun isSkeuTheme(): Boolean {
@@ -556,7 +560,11 @@ fun isCalmRetroTheme(): Boolean = MaterialTheme.colorScheme.primary == CalmRetro
 // komponen (BlurUtils.kt duluan; call site UI lain menyusul) buat cabang khusus identitas ini,
 // sama seperti Tactile/Skeu/Calm Retro dulu.
 @Composable
-fun isLiquidGlassTheme(): Boolean = MaterialTheme.colorScheme.primary == LiquidGlassAccent
+fun isLiquidGlassTheme(): Boolean {
+    // Batch 752 — sama alasan `isTactileTheme`: mode terang memakai `LiquidGlassAccentLight`.
+    val primary = MaterialTheme.colorScheme.primary
+    return primary == LiquidGlassAccent || primary == LiquidGlassAccentLight
+}
 
 // Batch 308 — Aurora fase 3/N, helper ke-5 pola identik 4 di atas (Tactile/Skeu/CalmRetro/
 // LiquidGlass). Dipakai pertama kali di `MainActivity.kt` (wiring `auroraGlow()` ke root

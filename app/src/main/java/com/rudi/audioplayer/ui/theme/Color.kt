@@ -26,6 +26,11 @@ val AppleLightSecondaryText = Color(0xFF636366)
 // music player can tint itself from the artwork.
 val AppleAccent = Color(0xFF4F7CFF)
 
+// Batch 752 — aksen MODE TERANG (pola `SkeuAccentLight`): `AppleAccent` di atas kanvas/permukaan terang hanya 3,33-3,71:1 (teks kecil
+// butuh 4,5:1, WCAG 1.4.3) dan putih di atasnya 3,71:1. Rona/saturasi sama, nilai (HSV) diturunkan 1,00 -> 0,77: 4,61-5,78:1 pada
+// kanvas/permukaan/permukaan-varian terang dan 5,78:1 untuk teks putih. Mode gelap TIDAK berubah.
+val AppleAccentLight = Color(0xFF3D5FC4)
+
 // Success/match indicator — iOS system green, one per mode so it stays legible
 // against both extremes. Used for positive-confirmation states (e.g. signature
 // verification match) instead of a hardcoded color that wouldn't adapt.
@@ -104,6 +109,9 @@ val MidnightBlueLightAmbientAlpha = 0.16f
 
 // --- Accent system (spec §17) — restrained cool-blue, functional only -------
 val TactileAccent = Color(0xFF6670FF) // spec §6/§17 MidnightBlueAccent == AccentBlue
+
+// Batch 752 — aksen mode terang Tactile (3,33-3,94:1 -> 4,57-5,41:1; putih di atasnya 5,41:1); lihat `AppleAccentLight`.
+val TactileAccentLight = Color(0xFF545DD3)
 
 // --- Glass edge / highlight tokens (spec §5, §8) -----------------------------
 // Never plain Color.White (spec §8 "Never use Color.White as a normal glass
@@ -368,6 +376,10 @@ val LiquidGlassLightSecondaryText = Color(0xFF61667A)
 // 0x4F7CFF, Tactile biru-ungu 0x6670FF, Neumorphism Titanium+Zamrud, Calm Retro Muted Sage
 // hijau) supaya langsung kebeda di picker Settings, bukan varian-mirip.
 val LiquidGlassAccent = Color(0xFF8E7CFF)
+
+// Batch 752 — aksen mode terang Liquid Glass (2,73-3,24:1 -> 4,57-5,43:1; putih di atasnya 5,43:1); lihat `AppleAccentLight`.
+// `BlurUtils` tetap memakai `LiquidGlassAccent` (tint kaca dekoratif berpelat alfa, bukan teks).
+val LiquidGlassAccentLight = Color(0xFF695CBD)
 
 // Success — teal/mint sejuk (bukan hijau standar iOS Apple/Tactile), selaras nuansa "glass"
 // dingin, satu per mode biar tetap legible di kedua ekstrem.

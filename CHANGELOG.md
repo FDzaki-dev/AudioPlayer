@@ -1,5 +1,15 @@
 # Changelog
 
+## Batch 752 — Aksen terang lolos kontras 4,5:1 (Apple/Tactile/Liquid Glass) + baris kandidat Vault berperan (BELUM verified)
+
+**Permintaan:** `SONIX_v751.zip` + "Fokus lanjut resume point terkini!!", tanpa laporan CI/log baru (run #176+ belum dikirim).
+
+- Audit: tinggal 1 `clickable` polos di `ui/` (`VaultSheet` baris kandidat); 2 tombol ikon tanpa nama disengaja. Kontras aksen `primary` mode terang gagal 4,5:1: Apple 3,33-3,71, Tactile 3,68-3,94, Liquid Glass 3,05-3,24 (putih di atas aksen 3,24-3,94).
+- `Color.kt`/`Theme.kt`: token aksen terang baru (`AppleAccentLight`, `TactileAccentLight`, `LiquidGlassAccentLight`; rona sama, nilai diturunkan) -> 4,57-5,78:1; `isTactileTheme()`/`isLiquidGlassTheme()` menerima kedua nilai (pola `isSkeuTheme`). Mode gelap tidak berubah. Perubahan warna terlihat: aksen terang lebih pekat.
+- `VaultSheet`: baris kandidat = `clickable(onClickLabel = "Tambahkan ke vault", role = Role.Button)`.
+- Tes: `ThemeContrastTest` +2 (gerbang aksen terang 4,5:1, penanda identitas), `ListRowA11yTest` +2 (vault, penjaga global 0 `clickable` polos di `ui/`).
+- NOT VERIFIED: kompilasi, CI, tampilan aksen baru dan TalkBack di perangkat.
+
 ## Batch 751 — Peran + status baris/chip ketuk: chip tab Library, pencarian, album, playlist pintar, dialog playlist (BELUM verified)
 
 **Permintaan:** "Next" setelah Batch 750, tanpa laporan CI/log baru (run #176 belum dikirim).

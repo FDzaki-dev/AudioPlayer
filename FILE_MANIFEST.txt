@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 752: 0 berkas baru (ui/theme/Color.kt, ui/theme/Theme.kt, ui/VaultSheet.kt, test ui/theme/ThemeContrastTest.kt, test ui/ListRowA11yTest.kt diubah: aksen terang 4,5:1 + baris kandidat vault) — 307 tetap.
 # Batch 751: + app/src/test/java/com/rudi/audioplayer/ui/ListRowA11yTest.kt (penjaga peran/label baris & chip ketuk; ui/LibrarySearch.kt, ui/LibraryLists.kt, ui/SmartPlaylistScreen.kt, ui/PlaylistScreen.kt diubah). Total 306 -> 307.
 # Batch 750: 0 berkas baru (ui/FolderManagerSheet.kt, ui/DuplicateFinderSheet.kt, ui/VaultSheet.kt, ui/ABRepeatBookmarkSheet.kt, test ui/SheetA11yTest.kt diubah: semantik sheet sisa) — 306 tetap.
 # Batch 749: 0 berkas baru (.github/workflows/android-artifact.yml, config/spotbugs/spotbugs.gradle.kts, config/spotbugs/exclude.xml diubah: analisis CI satu varian debug + satu invocation tes) — 306 tetap.

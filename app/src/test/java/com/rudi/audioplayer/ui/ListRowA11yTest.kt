@@ -58,4 +58,26 @@ class ListRowA11yTest {
         assertEquals(0, plainClickables(smart))
         assertTrue(playlist!!.contains("""clickable(onClickLabel = "Tambahkan ke playlist ini", role = Role.Button)"""))
     }
+
+    @Test
+    fun `baris kandidat vault punya label aksi dan peran tombol`() {
+        val src = read("VaultSheet.kt")
+        assumeTrue("Dilewati: direktori sumber tak ditemukan (cwd=" + File("").absolutePath + ")", src != null)
+        assertTrue(src!!.contains("""clickable(onClickLabel = "Tambahkan ke vault", role = Role.Button)"""))
+        assertEquals(0, plainClickables(src))
+    }
+
+    @Test
+    fun `tidak ada clickable polos tersisa di seluruh ui`() {
+        val dir = sourceDir()
+        assumeTrue("Dilewati: direktori sumber tak ditemukan (cwd=" + File("").absolutePath + ")", dir != null)
+        val offenders = dir!!.walkTopDown().filter { it.isFile && it.extension == "kt" }.mapNotNull { f ->
+            val code = f.readText()
+                .replace(Regex("/\\*[\\s\\S]*?\\*/"), "")
+                .lines().joinToString("\n") { l -> l.substringBefore("//") }
+            val n = Regex("""[cC]lickable \{""").findAll(code).count() + Regex("""clickable\(\) \{""").findAll(code).count()
+            if (n > 0) "${f.name} ($n)" else null
+        }.toList()
+        assertTrue("clickable polos (tanpa onClickLabel/role) terdeteksi: $offenders", offenders.isEmpty())
+    }
 }
