@@ -21,6 +21,11 @@ import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -216,6 +221,11 @@ internal fun AdvancedControlsSheet(
                 Icon(volumeIcon, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
                 Spacer(modifier = Modifier.width(8.dp))
                 NeuSlider(
+                    // Batch 748 — slider volume bernama + nilai dalam persen (sebelumnya tanpa nama, nilai mentah 0..1).
+                    modifier = Modifier.semantics {
+                        contentDescription = "Volume"
+                        stateDescription = "${(volume * 100f).roundToInt()} persen"
+                    },
                     value = volume,
                     onValueChange = onSetVolume,
                     onValueChangeFinished = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) },
@@ -267,7 +277,7 @@ private fun AdvancedControlsSectionHeader(title: String) {
         style = MaterialTheme.typography.labelSmall,
         fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.secondary,
-        modifier = Modifier.padding(start = 20.dp, top = 4.dp, end = 20.dp, bottom = 4.dp)
+        modifier = Modifier.padding(start = 20.dp, top = 4.dp, end = 20.dp, bottom = 4.dp).semantics { heading() }
     )
 }
 
@@ -276,7 +286,7 @@ private fun AdvancedControlRow(icon: ImageVector, label: String, value: String?,
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick) // Batch 748 — peran tombol
             .padding(horizontal = 20.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

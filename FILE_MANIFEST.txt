@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 748: + app/src/test/java/com/rudi/audioplayer/ui/SheetA11yTest.kt (penjaga semantik sheet/dialog sisa; ui/NowPlayingDialogs.kt, ui/AdvancedControlsSheet.kt, ui/VisualizerSheet.kt, ui/RingtoneCutterSheet.kt diubah). Total 305 -> 306.
 # Batch 747: + app/src/test/java/com/rudi/audioplayer/ui/EqQueueA11yTest.kt (penjaga semantik Equalizer + Antrean + keadaan memuat Beranda; ui/A11yText.kt, ui/EqualizerSheet.kt, ui/QueueSheet.kt, ui/HomeScreen.kt diubah). Total 304 -> 305.
 # Batch 746: + app/src/test/java/com/rudi/audioplayer/ui/HomeScreenA11yTest.kt (penjaga sumber semantik Beranda + pemilih lagu; ui/HomeScreen.kt, ui/SongPickerSheet.kt diubah). Total 303 -> 304.
 # Batch 745: + app/src/main/java/com/rudi/audioplayer/ui/A11yText.kt + app/src/test/java/com/rudi/audioplayer/ui/A11yTextTest.kt (semantik TalkBack: bilah posisi Now Playing + baris lagu/grup/playlist Library; ui/theme/TactileDepth.kt, ui/LibraryLists.kt, ui/PlaylistScreen.kt, ui/NowPlayingScreen.kt diubah). Total 301 -> 303.
@@ -450,6 +451,7 @@ app/src/test/java/com/rudi/audioplayer/ui/HomeScreenA11yTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/LibrarySearchIndexTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/LockScreenA11yTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/SettingsPagesTest.kt
+app/src/test/java/com/rudi/audioplayer/ui/SheetA11yTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/SongInfoFormatTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/UtilsTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/theme/HapticPacingTest.kt

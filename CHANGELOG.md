@@ -1,5 +1,15 @@
 # Changelog
 
+## Batch 748 — Semantik TalkBack: saklar dialog pemutaran, slider volume, Visualizer, pemotong nada dering
+
+**Permintaan:** "Next" (RESUME POINT 747).
+
+- `ui/NowPlayingDialogs.kt`: Mode Audiobook + semua saklar Pengaturan Putar = satu simpul `toggleable(role = Switch)` (judul + subjudul + status); area ketuk melebar ke seluruh baris.
+- `ui/AdvancedControlsSheet.kt`: slider volume "Volume, NN persen", baris aksi berperan tombol, judul seksi heading.
+- `ui/VisualizerSheet.kt`: judul heading, saklar "Nyalakan visualizer".
+- `ui/RingtoneCutterSheet.kt`: slider "Titik awal/akhir potongan" bernilai waktu terbaca; label visual disembunyikan.
+- Tes baru `SheetA11yTest` (4). NOT VERIFIED: kompilasi Android, CI, TalkBack di perangkat.
+
 ## Batch 747 — Semantik TalkBack: Equalizer, Antrean, keadaan memuat Beranda
 
 **Permintaan:** "Lanjutkan resume point" (RESUME POINT 746).

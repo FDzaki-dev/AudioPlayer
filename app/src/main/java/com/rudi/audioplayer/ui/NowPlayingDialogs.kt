@@ -12,6 +12,7 @@ import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -146,8 +147,14 @@ internal fun SpeedDialog(
                 // Roadmap #12 (Mode Audiobook/Podcast, Batch 93) — per-song opt-in, scoped to
                 // whichever song is loaded when this dialog is open (PlayerViewModel keys the
                 // saved state off currentSong.id, not a global setting).
+                // Batch 748 — pembaca layar: seluruh baris = satu saklar bernama (judul + subjudul + status); `Switch` tanpa nama
+                // sebelumnya terbaca "Saklar, aktif" saja. Area ketuk melebar ke seluruh baris (visual tak berubah).
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().toggleable(
+                        value = audiobookModeEnabled,
+                        onValueChange = onToggleAudiobookMode,
+                        role = Role.Switch
+                    ),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
@@ -158,7 +165,7 @@ internal fun SpeedDialog(
                             color = MaterialTheme.colorScheme.secondary
                         )
                     }
-                    Switch(checked = audiobookModeEnabled, onCheckedChange = onToggleAudiobookMode)
+                    Switch(checked = audiobookModeEnabled, onCheckedChange = null)
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -287,8 +294,9 @@ private fun PowerSavingRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit
 ) {
+    // Batch 748 — baris = satu saklar bernama (lihat Mode Audiobook di atas).
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().toggleable(value = checked, onValueChange = onCheckedChange, role = Role.Switch),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -299,7 +307,7 @@ private fun PowerSavingRow(
                 color = MaterialTheme.colorScheme.secondary
             )
         }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        Switch(checked = checked, onCheckedChange = null)
     }
 }
 

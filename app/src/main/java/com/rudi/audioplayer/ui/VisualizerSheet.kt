@@ -8,6 +8,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
@@ -72,7 +75,8 @@ fun VisualizerSheet(
                     "Visualizer Audio",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f)
+                    // Batch 748 — judul sheet = heading; saklar di bawah diberi nama (sebelumnya terbaca "Saklar" saja).
+                    modifier = Modifier.weight(1f).semantics { heading() }
                 )
                 Switch(
                     checked = enabled && permissionGranted,
@@ -81,7 +85,8 @@ fun VisualizerSheet(
                         // here. MainActivity's launcher calls back into setVisualizerEnabled(true)
                         // itself once the user actually grants it (see visualizerPermissionLauncher).
                         if (checked && !permissionGranted) onRequestPermission() else onToggleEnabled(checked)
-                    }
+                    },
+                    modifier = Modifier.semantics { contentDescription = "Nyalakan visualizer" }
                 )
             }
 

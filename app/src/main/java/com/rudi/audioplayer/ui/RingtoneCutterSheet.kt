@@ -13,6 +13,10 @@ import androidx.compose.material.icons.filled.RingVolume
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -84,11 +88,17 @@ fun RingtoneCutterSheet(
             )
 
             Spacer(Modifier.height(16.dp))
+            // Batch 748 — slider bernama + nilai waktu terbaca ("1 menit 23 detik"); label visual disembunyikan (info sama).
             Text(
                 "Awal: ${RingtoneCutter.formatTimestamp(range.startMs)}",
-                style = MaterialTheme.typography.labelLarge
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.clearAndSetSemantics { }
             )
             NeuSlider(
+                modifier = Modifier.semantics {
+                    contentDescription = "Titik awal potongan"
+                    stateDescription = a11yDuration(range.startMs)
+                },
                 value = startMs.toFloat(),
                 onValueChange = { startMs = it.toLong() },
                 valueRange = 0f..duration.toFloat()
@@ -96,9 +106,14 @@ fun RingtoneCutterSheet(
 
             Text(
                 "Akhir: ${RingtoneCutter.formatTimestamp(range.endMs)}",
-                style = MaterialTheme.typography.labelLarge
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.clearAndSetSemantics { }
             )
             NeuSlider(
+                modifier = Modifier.semantics {
+                    contentDescription = "Titik akhir potongan"
+                    stateDescription = a11yDuration(range.endMs)
+                },
                 value = endMs.toFloat(),
                 onValueChange = { endMs = it.toLong() },
                 valueRange = 0f..duration.toFloat()
