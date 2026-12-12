@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 757: + app/src/test/java/com/rudi/audioplayer/ui/AdvancedSheetFrameTest.kt (kerangka sheet Kontrol Lanjutan: penuh, tak gampang tertutup, tanpa pantulan; ui/AdvancedControlsSheet.kt diubah). Total 314 -> 315.
 # Batch 756: + app/src/main/java/com/rudi/audioplayer/ui/LibraryModels.kt + app/src/test/java/com/rudi/audioplayer/ui/LibraryModelsTest.kt (tab Library lega: ui/LibraryLists.kt, ui/LibrarySortBar.kt, ui/LibrarySearch.kt, ui/LibraryScreen.kt diubah). Total 312 -> 314.
 # Batch 755: + app/src/main/java/com/rudi/audioplayer/ui/HomeModels.kt + app/src/test/java/com/rudi/audioplayer/ui/HomeModelsTest.kt (tab Beranda: tanpa marquee, hierarki teks, ritme jarak, kartu Lanjutkan tak menggandakan mini player; ui/HomeScreen.kt, MainActivity.kt diubah). Total 310 -> 312.
 # Batch 754: + app/src/main/java/com/rudi/audioplayer/ui/PlaybackSheetModels.kt + app/src/main/java/com/rudi/audioplayer/ui/PlaybackSheets.kt + app/src/test/java/com/rudi/audioplayer/ui/PlaybackSheetsTest.kt (sheet Sleep Timer + Pengaturan Putar + Kontrol Lanjutan lega; saklar eksperimen pindah ke Pengaturan > Developer; ui/NowPlayingDialogs.kt, ui/AdvancedControlsSheet.kt, ui/SettingsPages.kt, test ui/SheetA11yTest.kt diubah). Total 307 -> 310.
@@ -456,6 +457,7 @@ app/src/test/java/com/rudi/audioplayer/playback/ShakePulseTrackerTest.kt
 app/src/test/java/com/rudi/audioplayer/playback/UpdateResumePolicyTest.kt
 app/src/test/java/com/rudi/audioplayer/playback/QueueExpansionTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/A11yTextTest.kt
+app/src/test/java/com/rudi/audioplayer/ui/AdvancedSheetFrameTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/DragDismissTrackerTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/EqQueueA11yTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/HomeModelsTest.kt

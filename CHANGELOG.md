@@ -1,5 +1,15 @@
 # Changelog
 
+## Batch 757 — Sheet Kontrol Lanjutan: penuh, tak gampang tertutup, tanpa pantulan (BELUM verified)
+
+**Permintaan:** "Next refactor sheet kontrol lanjutan yang gak full, gampang ke swipe, dan ada bounce gak jelas!!" + video layar; "Segera!!".
+
+**Bukti dari video:** panel kaca mulai ±77dp dari atas (handle bawaan di baris transparan, bilah atas Now Playing menembus); drag isi menutup seluruh sheet tak sengaja; isi bergeser naik-turun beberapa px saat drag (overscroll regang + sheet ikut jari).
+
+**Perubahan:** `AdvancedControlsSheet` memakai pola `PlaybackSheetFrame`: gestur sheet mati, `SheetDragHandle` di dalam panel (tarik/ketuk = tutup), handle + judul tetap, hanya daftar bergulir tanpa overscroll; probe osilasi Batch 554 dicabut. Isi, urutan, callback, semantik tidak berubah. Tes baru `AdvancedSheetFrameTest` (3).
+
+**Verifikasi lokal:** 0 error sintaks; penjaga baru + lama (`PlaybackSheetsTest`, `SheetA11yTest`) lulus terhadap sumber. **NOT VERIFIED:** kompilasi Android, CI, gestur di perangkat. Tanpa ZIP baru dari user; sumber = v756.
+
 ## Batch 756 — Tab Library (Lagu): baris lega tanpa marquee, durasi di baris artis, banner ringkas, panah urutan berikon (BELUM verified)
 
 **Permintaan:** "Target refactor selanjutnya: tab Library" + video layar; "Segera!!".
