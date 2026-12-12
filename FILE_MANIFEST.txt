@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 755: + app/src/main/java/com/rudi/audioplayer/ui/HomeModels.kt + app/src/test/java/com/rudi/audioplayer/ui/HomeModelsTest.kt (tab Beranda: tanpa marquee, hierarki teks, ritme jarak, kartu Lanjutkan tak menggandakan mini player; ui/HomeScreen.kt, MainActivity.kt diubah). Total 310 -> 312.
 # Batch 754: + app/src/main/java/com/rudi/audioplayer/ui/PlaybackSheetModels.kt + app/src/main/java/com/rudi/audioplayer/ui/PlaybackSheets.kt + app/src/test/java/com/rudi/audioplayer/ui/PlaybackSheetsTest.kt (sheet Sleep Timer + Pengaturan Putar + Kontrol Lanjutan lega; saklar eksperimen pindah ke Pengaturan > Developer; ui/NowPlayingDialogs.kt, ui/AdvancedControlsSheet.kt, ui/SettingsPages.kt, test ui/SheetA11yTest.kt diubah). Total 307 -> 310.
 # Batch 752: 0 berkas baru (ui/theme/Color.kt, ui/theme/Theme.kt, ui/VaultSheet.kt, test ui/theme/ThemeContrastTest.kt, test ui/ListRowA11yTest.kt diubah: aksen terang 4,5:1 + baris kandidat vault) — 307 tetap.
 # Batch 751: + app/src/test/java/com/rudi/audioplayer/ui/ListRowA11yTest.kt (penjaga peran/label baris & chip ketuk; ui/LibrarySearch.kt, ui/LibraryLists.kt, ui/SmartPlaylistScreen.kt, ui/PlaylistScreen.kt diubah). Total 306 -> 307.
@@ -296,6 +297,7 @@ app/src/main/java/com/rudi/audioplayer/ui/DuplicateFinderSheet.kt
 app/src/main/java/com/rudi/audioplayer/ui/EqualizerSheet.kt
 app/src/main/java/com/rudi/audioplayer/ui/FeatureHintBanner.kt
 app/src/main/java/com/rudi/audioplayer/ui/FolderManagerSheet.kt
+app/src/main/java/com/rudi/audioplayer/ui/HomeModels.kt
 app/src/main/java/com/rudi/audioplayer/ui/HomeScreen.kt
 app/src/main/java/com/rudi/audioplayer/ui/LibraryLists.kt
 app/src/main/java/com/rudi/audioplayer/ui/LibraryScreen.kt
@@ -454,6 +456,7 @@ app/src/test/java/com/rudi/audioplayer/playback/QueueExpansionTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/A11yTextTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/DragDismissTrackerTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/EqQueueA11yTest.kt
+app/src/test/java/com/rudi/audioplayer/ui/HomeModelsTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/HomeScreenA11yTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/LibrarySearchIndexTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/ListRowA11yTest.kt

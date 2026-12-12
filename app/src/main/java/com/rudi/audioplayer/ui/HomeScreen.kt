@@ -1,7 +1,6 @@
 package com.rudi.audioplayer.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -26,8 +25,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.rudi.audioplayer.data.LibraryFilterStore
 import com.rudi.audioplayer.data.Song
 import com.rudi.audioplayer.data.VaultStore
@@ -45,6 +46,35 @@ import com.rudi.audioplayer.ui.theme.rememberIosFlingBehavior
 import kotlinx.collections.immutable.ImmutableSet
 import java.util.Calendar
 
+// Batch 755 — ritme tata letak Beranda. Dulu judul seksi menempel pada baris artis seksi di atasnya (12dp) dan judul seksi
+// memakai gaya SAMA dengan judul kartu (titleMedium) sehingga hierarki rata; kini judul seksi 20sp > judul kartu 14sp >
+// artis 12sp, dan jarak antar-seksi dilonggarkan.
+private val SECTION_SPACING = 22.dp
+private val SECTION_HEADER_GAP = 10.dp
+private val CARD_SIZE = 120.dp
+private val CARD_GAP = 14.dp
+
+/** Judul seksi: bobot/tracking milik identitas tema (titleLarge), hanya ukurannya dikecilkan ke 20sp. */
+@Composable
+private fun sectionTitleStyle(): TextStyle {
+    val base = MaterialTheme.typography.titleLarge
+    return remember(base) { base.copy(fontSize = 20.sp, lineHeight = 26.sp) }
+}
+
+/** Judul kartu lagu: bobot identitas tema (titleMedium), ukuran 14sp agar judul seksi jelas lebih besar. */
+@Composable
+private fun cardTitleStyle(): TextStyle {
+    val base = MaterialTheme.typography.titleMedium
+    return remember(base) { base.copy(fontSize = 14.sp, lineHeight = 19.sp) }
+}
+
+/** Artis kartu lagu: 12sp, warna sekunder diberikan pemanggil. */
+@Composable
+private fun cardArtistStyle(): TextStyle {
+    val base = MaterialTheme.typography.bodySmall
+    return remember(base) { base.copy(fontSize = 12.sp, lineHeight = 16.sp) }
+}
+
 @Composable
 fun HomeScreen(
     rawSongs: List<Song>,
@@ -60,7 +90,9 @@ fun HomeScreen(
     topArtistMixProvider: (List<Song>) -> Pair<String, List<Song>>?,
     flashbackProvider: (List<Song>) -> Pair<String, List<Song>>?,
     statsVersion: Int,
-    onShuffleAll: (List<Song>) -> Unit
+    onShuffleAll: (List<Song>) -> Unit,
+    // Batch 755 — id lagu yang sedang termuat di pemutar (mini player); kartu "Lanjutkan" disembunyikan bila lagu yang sama.
+    currentSongId: Long? = null
 ) {
     val context = LocalContext.current
     // Roadmap #14 — vaulted songs are excluded here the same one-line way hidden songs already
@@ -84,15 +116,15 @@ fun HomeScreen(
         // perlu disentuh di sini). Lihat IosScrollPhysics.kt.
         flingBehavior = rememberIosFlingBehavior()
     ) {
-        item {
+        item(key = "home_greeting", contentType = "greeting") {
             HomeGreeting(
                 showShuffleAll = songs.isNotEmpty(),
                 onShuffleAll = { onShuffleAll(songs) }
             )
         }
 
-        if (continueSong != null) {
-            item {
+        if (continueSong != null && shouldShowResumeCard(continueSong.id, currentSongId)) {
+            item(key = "home_continue", contentType = "continue") {
                 ContinueListeningCard(
                     song = continueSong,
                     onClick = { onResumeClick(songs) }
@@ -102,13 +134,13 @@ fun HomeScreen(
 
         if (loading) {
             // Batch 747 — keadaan memuat diumumkan SEKALI (bagian pertama); bagian kedua disembunyikan dari pembaca layar.
-            item { HomeShimmerSection(announce = true) }
-            item { HomeShimmerSection(announce = false) }
+            item(key = "home_shimmer_1", contentType = "shimmer") { HomeShimmerSection(announce = true) }
+            item(key = "home_shimmer_2", contentType = "shimmer") { HomeShimmerSection(announce = false) }
         }
 
         if (flashback != null) {
             val (label, flashbackSongs) = flashback
-            item {
+            item(key = "home_section_flashback", contentType = "section") {
                 HomeSectionRow(
                     title = "Kilas Balik: $label",
                     songs = flashbackSongs,
@@ -119,7 +151,7 @@ fun HomeScreen(
 
         if (artistMix != null) {
             val (artistName, artistSongs) = artistMix
-            item {
+            item(key = "home_section_artist_mix", contentType = "section") {
                 HomeSectionRow(
                     title = "Mix: $artistName",
                     songs = artistSongs,
@@ -129,7 +161,7 @@ fun HomeScreen(
         }
 
         if (favoriteSongs.isNotEmpty()) {
-            item {
+            item(key = "home_section_favorites", contentType = "section") {
                 HomeSectionRow(
                     title = "Favorit",
                     songs = favoriteSongs,
@@ -139,7 +171,7 @@ fun HomeScreen(
         }
 
         if (recentlyPlayed.isNotEmpty()) {
-            item {
+            item(key = "home_section_recent", contentType = "section") {
                 HomeSectionRow(
                     title = "Baru Diputar",
                     songs = recentlyPlayed,
@@ -149,7 +181,7 @@ fun HomeScreen(
         }
 
         if (mostPlayed.isNotEmpty()) {
-            item {
+            item(key = "home_section_most_played", contentType = "section") {
                 HomeSectionRow(
                     title = "Paling Sering Diputar",
                     songs = mostPlayed,
@@ -159,7 +191,7 @@ fun HomeScreen(
         }
 
         if (recentlyAdded.isNotEmpty()) {
-            item {
+            item(key = "home_section_added", contentType = "section") {
                 HomeSectionRow(
                     title = "Baru Ditambahkan",
                     songs = recentlyAdded,
@@ -169,7 +201,7 @@ fun HomeScreen(
         }
 
         if (!loading && songs.isEmpty()) {
-            item {
+            item(key = "home_empty", contentType = "empty") {
                 EmptyState(
                     title = "Belum ada musik",
                     subtitle = "Buka tab Perpustakaan untuk memindai musik di perangkat kamu.",
@@ -180,7 +212,7 @@ fun HomeScreen(
             }
         }
 
-        item { Spacer(modifier = Modifier.height(16.dp)) }
+        item(key = "home_end_spacer", contentType = "spacer") { Spacer(modifier = Modifier.height(16.dp)) }
     }
 }
 
@@ -188,7 +220,7 @@ fun HomeScreen(
 private fun HomeShimmerSection(announce: Boolean) {
     val brush = ShimmerBrush()
     Column(
-        modifier = Modifier.padding(top = 12.dp).then(
+        modifier = Modifier.padding(top = SECTION_SPACING).then(
             if (announce) {
                 Modifier.semantics {
                     contentDescription = "Memuat lagu"
@@ -203,24 +235,24 @@ private fun HomeShimmerSection(announce: Boolean) {
             modifier = Modifier
                 .padding(horizontal = 20.dp)
                 .width(120.dp)
-                .height(18.dp)
+                .height(20.dp)
                 .clip(RoundedCornerShape(Radius.xs))
                 .background(brush)
         )
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(SECTION_HEADER_GAP))
         Row(
             modifier = Modifier.padding(horizontal = 20.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(CARD_GAP)
         ) {
             repeat(3) {
-                Column(modifier = Modifier.width(120.dp)) {
+                Column(modifier = Modifier.width(CARD_SIZE)) {
                     Box(
                         modifier = Modifier
-                            .size(120.dp)
+                            .size(CARD_SIZE)
                             .clip(RoundedCornerShape(Radius.xxl))
                             .background(brush)
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                     Box(
                         modifier = Modifier
                             .fillMaxWidth(0.8f)
@@ -232,7 +264,7 @@ private fun HomeShimmerSection(announce: Boolean) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth(0.5f)
-                            .height(11.dp)
+                            .height(12.dp)
                             .clip(RoundedCornerShape(Radius.xs))
                             .background(brush)
                     )
@@ -244,14 +276,7 @@ private fun HomeShimmerSection(announce: Boolean) {
 
 @Composable
 private fun HomeGreeting(showShuffleAll: Boolean, onShuffleAll: () -> Unit) {
-    val greeting = remember {
-        when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {
-            in 4..10 -> "Selamat Pagi"
-            in 11..14 -> "Selamat Siang"
-            in 15..18 -> "Selamat Sore"
-            else -> "Selamat Malam"
-        }
-    }
+    val greeting = remember { greetingFor(Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -335,11 +360,13 @@ private fun ContinueListeningCard(song: Song, onClick: () -> Unit) {
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary
                 )
+                // Batch 755 — elipsis, bukan marquee: teks yang bergulir tanpa henti tertangkap setengah jalan ("mmer vibes ~nostalgia
+                // play") di rekaman layar dan menjadi satu-satunya elemen Beranda yang terus beranimasi saat diam.
                 Text(
                     song.title,
                     maxLines = 1,
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.basicMarquee()
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.titleMedium
                 )
                 Text(
                     song.artist,
@@ -372,40 +399,44 @@ private fun HomeSectionRow(
     songs: List<Song>,
     onSongClick: (Song) -> Unit
 ) {
-    Column(modifier = Modifier.padding(top = 12.dp)) {
+    val cardTitle = cardTitleStyle()
+    val cardArtist = cardArtistStyle()
+    Column(modifier = Modifier.padding(top = SECTION_SPACING)) {
         Text(
             title,
-            style = MaterialTheme.typography.titleMedium,
+            style = sectionTitleStyle(),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             // Batch 746 — judul seksi = heading (lompat antar seksi dengan navigasi judul TalkBack).
             modifier = Modifier.padding(horizontal = 20.dp).semantics { heading() }
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(SECTION_HEADER_GAP))
         LazyRow(
             contentPadding = PaddingValues(horizontal = 20.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(CARD_GAP),
             // Batch 367 — PENDING_IosFlingBehavior.md item 2/14 (row horizontal "Baru Ditambahkan"
             // dst. di Home).
             flingBehavior = rememberIosFlingBehavior()
         ) {
             items(songs, key = { it.id }) { song ->
-                HomeSongCard(song = song, onClick = { onSongClick(song) })
+                HomeSongCard(song = song, titleStyle = cardTitle, artistStyle = cardArtist, onClick = { onSongClick(song) })
             }
         }
     }
 }
 
 @Composable
-private fun HomeSongCard(song: Song, onClick: () -> Unit) {
+private fun HomeSongCard(song: Song, titleStyle: TextStyle, artistStyle: TextStyle, onClick: () -> Unit) {
     Column(
         modifier = Modifier
-            .width(120.dp)
+            .width(CARD_SIZE)
             // Batch 746 — label aksi + peran tombol (sebelumnya hanya "ketuk dua kali untuk mengaktifkan").
             .clickable(onClickLabel = "Putar lagu", role = Role.Button, onClick = onClick)
     ) {
         AlbumArt(
             artworkUri = song.uri,
             modifier = Modifier
-                .size(120.dp)
+                .size(CARD_SIZE)
                 // Batch 559 — art OPAK: bayangan jatuh saja (`neuCastOnly`, pola AlbumArtHero
                 // Batch 552), SEBELUM `.clip`; ukuran/geometri kartu tak berubah.
                 .neuCastOnly(RoundedCornerShape(Radius.xxl), elevation = 6.dp)
@@ -413,18 +444,22 @@ private fun HomeSongCard(song: Song, onClick: () -> Unit) {
                 // Batch 569 — fillet gilt Neumorphism (tema lain: no-op); setelah clip, bentuk SAMA.
                 .neuArtFillet(RoundedCornerShape(Radius.xxl))
         )
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(8.dp))
+        // Batch 755 — SATU baris + elipsis (pola Apple Music/Spotify), bukan marquee: sebelumnya SEMUA judul kartu yang
+        // terlihat (5 seksi x ~3 kartu) bergulir bersamaan dan berhenti di posisi acak sehingga setiap kartu tampak
+        // terpotong di awal ("ities - Safe A", "(Slowed Reve"). Teks lengkap tetap dibacakan TalkBack (semantik tak terpotong).
         Text(
             song.title,
             maxLines = 1,
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.basicMarquee()
+            overflow = TextOverflow.Ellipsis,
+            style = titleStyle
         )
+        Spacer(modifier = Modifier.height(2.dp))
         Text(
             song.artist,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.bodySmall,
+            style = artistStyle,
             color = MaterialTheme.colorScheme.secondary
         )
     }

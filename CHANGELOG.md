@@ -1,5 +1,23 @@
 # Changelog
 
+## Batch 755 — Beranda: judul kartu diam, hierarki teks, jarak lega, kartu Lanjutkan tak menggandakan mini player (BELUM verified)
+
+**Permintaan:** target refactor berikutnya = tab Beranda (video layar: gulir Beranda tema Neumorphism).
+
+**Temuan dari rekaman:** semua judul kartu bergulir (marquee) bersamaan dan berhenti di posisi acak sehingga tiap kartu tampak terpotong di awal; judul seksi dan judul kartu bergaya sama; jarak antar-seksi sempit; kartu "Lanjutkan Mendengarkan" menampilkan lagu yang sama dengan mini player di bawahnya.
+
+**Perubahan (UI saja — callback, antrean seksi Batch 743, dan semantik Batch 746 tidak berubah):**
+- Judul/artis kartu lagu dan kartu Lanjutkan: 1 baris + elipsis, tanpa marquee (TalkBack tetap membaca teks penuh).
+- Hierarki teks: judul seksi 20sp > judul kartu 14sp > artis 12sp, memakai slot tipografi tiap tema (hanya ukuran yang diubah, bobot/tracking identitas tema dipertahankan).
+- Ritme jarak: antar-seksi 12 -> 22dp, judul -> baris 8 -> 10dp, antar-kartu 12 -> 14dp; kerangka shimmer mengikuti.
+- Kartu "Lanjutkan Mendengarkan" tampil hanya bila lagu tersimpan berbeda dari yang termuat di pemutar (`MainActivity` meneruskan `currentSongId`).
+- Semua item `LazyColumn` Beranda punya `key` + `contentType`; sapaan jadi fungsi murni `greetingFor`.
+- Baru: `ui/HomeModels.kt`; tes baru `HomeModelsTest` (7).
+
+**Belum dikerjakan:** pil Acak berlabel / grid Akses cepat, "Lihat semua" per seksi, sapaan yang menyegar melewati batas jam.
+
+**Status:** NOT VERIFIED di CI/perangkat. Lokal: kurung/kurawal seimbang; simulasi penjaga sumber lolos.
+
 ## Batch 754 — Sheet pemutaran lega: Sleep Timer, Pengaturan Putar, Kontrol Lanjutan (BELUM verified)
 
 **Keluhan:** "refactor layout UI agar lebih lega, premium, dan tidak berdesakan" (video layar: Now Playing > Kontrol Lanjutan > Sleep Timer > Pengaturan Putar).

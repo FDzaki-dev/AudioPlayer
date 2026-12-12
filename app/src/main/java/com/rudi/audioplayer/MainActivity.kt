@@ -1858,7 +1858,9 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                     topArtistMixProvider = { songs -> playerViewModel.getTopArtistMix(songs) },
                     flashbackProvider = { songs -> playerViewModel.getFlashback(songs) },
                     statsVersion = statsVersion,
-                    onShuffleAll = { songs -> playerViewModel.shuffleAll(songs) }
+                    onShuffleAll = { songs -> playerViewModel.shuffleAll(songs) },
+                    // Batch 755 — kartu "Lanjutkan" disembunyikan bila lagu itu sudah termuat di mini player.
+                    currentSongId = uiState.currentSong?.id
                 )
             }
             composable("library") {
