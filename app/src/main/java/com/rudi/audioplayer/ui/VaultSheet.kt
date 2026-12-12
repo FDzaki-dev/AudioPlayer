@@ -5,6 +5,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -16,6 +17,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -423,7 +425,7 @@ private fun VaultContentSection(
                             interactionSource = removeInteraction,
                             modifier = Modifier.bouncyPress(removeInteraction, pressedScale = 0.8f)
                         ) {
-                            Icon(Icons.Default.RemoveCircleOutline, contentDescription = "Keluarkan dari vault")
+                            Icon(Icons.Default.RemoveCircleOutline, contentDescription = "Keluarkan ${song.title} dari vault")
                         }
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
@@ -433,9 +435,16 @@ private fun VaultContentSection(
 
         if (biometricAvailable) {
             HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
+            // Batch 750 — baris = SATU saklar bernama ("Buka dengan Sidik Jari, saklar, aktif"); area ketuk = seluruh baris.
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .toggleable(value = biometricEnabled, onValueChange = onToggleBiometric, role = Role.Switch)
+                    .padding(vertical = 8.dp)
+            ) {
                 Text("Buka dengan Sidik Jari", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                Switch(checked = biometricEnabled, onCheckedChange = onToggleBiometric)
+                Switch(checked = biometricEnabled, onCheckedChange = null)
             }
         }
 

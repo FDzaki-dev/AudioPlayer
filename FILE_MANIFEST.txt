@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 750: 0 berkas baru (ui/FolderManagerSheet.kt, ui/DuplicateFinderSheet.kt, ui/VaultSheet.kt, ui/ABRepeatBookmarkSheet.kt, test ui/SheetA11yTest.kt diubah: semantik sheet sisa) — 306 tetap.
 # Batch 749: 0 berkas baru (.github/workflows/android-artifact.yml, config/spotbugs/spotbugs.gradle.kts, config/spotbugs/exclude.xml diubah: analisis CI satu varian debug + satu invocation tes) — 306 tetap.
 # Batch 748: + app/src/test/java/com/rudi/audioplayer/ui/SheetA11yTest.kt (penjaga semantik sheet/dialog sisa; ui/NowPlayingDialogs.kt, ui/AdvancedControlsSheet.kt, ui/VisualizerSheet.kt, ui/RingtoneCutterSheet.kt diubah). Total 305 -> 306.
 # Batch 747: + app/src/test/java/com/rudi/audioplayer/ui/EqQueueA11yTest.kt (penjaga semantik Equalizer + Antrean + keadaan memuat Beranda; ui/A11yText.kt, ui/EqualizerSheet.kt, ui/QueueSheet.kt, ui/HomeScreen.kt diubah). Total 304 -> 305.

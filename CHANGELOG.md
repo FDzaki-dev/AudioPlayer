@@ -1,5 +1,14 @@
 # Changelog
 
+## Batch 750 — Semantik sheet sisa: Kelola Perpustakaan, Deteksi Duplikat, Vault, bookmark A-B Repeat (BELUM verified)
+
+**Permintaan:** `SONIX_v749.zip` + "Fokus lanjut resume point terkini!!", tanpa laporan CI/log baru (run #176 yang diminta RESUME 749 belum dikirim).
+
+- Audit hitung kontrol vs semantik di 10 sheet sisa: 4 sheet punya saklar/kotak centang/baris ketuk tanpa nama atau peran; 6 sheet lain tanpa kontrol bermasalah.
+- `FolderManagerSheet`: baris folder = satu saklar bernama (`toggleable` + `Role.Switch`), judul heading, tombol hapus menyebut nama folder. `DuplicateFinderSheet`: baris = satu kotak centang bernama (`Role.Checkbox`), judul/seksi heading, indikator memuat bernama, impor `clickable` tak terpakai dihapus. `VaultSheet`: saklar sidik jari = satu saklar bernama, tombol keluarkan menyebut lagu. `ABRepeatBookmarkSheet`: baris bookmark berlabel aksi + peran tombol.
+- Tes: `SheetA11yTest` +4 penjaga sumber (8). Perilaku sentuh: area ketuk saklar/kotak centang melebar ke seluruh baris; visual sama.
+- NOT VERIFIED: kompilasi, CI, TalkBack di perangkat.
+
 ## Batch 749 — CI analisis: satu varian debug + satu invocation tes (BELUM verified di runner)
 
 **Permintaan:** `waktu-compile_analisis_run175.zip` + laporan run #175 + `SONIX_v748.zip`, tanpa teks (artifact waktu compile Batch 737 pertama kali dikirim).

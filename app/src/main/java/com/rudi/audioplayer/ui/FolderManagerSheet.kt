@@ -3,6 +3,7 @@ package com.rudi.audioplayer.ui
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
@@ -13,6 +14,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -66,7 +70,8 @@ fun FolderManagerSheet(
                 "Kelola Perpustakaan",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 20.dp)
+                // Batch 750 — judul sheet = heading (pembaca layar bisa melompat antar bagian).
+                modifier = Modifier.padding(horizontal = 20.dp).semantics { heading() }
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
@@ -94,8 +99,15 @@ fun FolderManagerSheet(
             ) {
                 items(folders, key = { it.path }) { folder ->
                     Row(
+                        // Batch 750 — baris folder = SATU saklar bernama ("<folder> <n> lagu, saklar, aktif"); sebelumnya `Switch`
+                        // berdiri sendiri di samping teks dan terbaca tanpa nama. Area ketuk melebar ke seluruh baris.
                         modifier = Modifier
                             .fillMaxWidth()
+                            .toggleable(
+                                value = !folder.excluded,
+                                onValueChange = { checked -> onToggleFolder(folder.path, !checked) },
+                                role = Role.Switch
+                            )
                             .padding(horizontal = 20.dp, vertical = 10.dp)
                             .animateItem(),
                         verticalAlignment = Alignment.CenterVertically
@@ -108,10 +120,7 @@ fun FolderManagerSheet(
                                 color = MaterialTheme.colorScheme.secondary
                             )
                         }
-                        Switch(
-                            checked = !folder.excluded,
-                            onCheckedChange = { checked -> onToggleFolder(folder.path, !checked) }
-                        )
+                        Switch(checked = !folder.excluded, onCheckedChange = null)
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
                 }
@@ -173,7 +182,7 @@ fun FolderManagerSheet(
                             }
                         }
                         IconButton(onClick = { folderPendingRemoval = folder }) {
-                            Icon(Icons.Default.Close, contentDescription = "Hapus folder tambahan")
+                            Icon(Icons.Default.Close, contentDescription = "Hapus folder tambahan ${folder.displayName}")
                         }
                     }
                 }

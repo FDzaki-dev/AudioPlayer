@@ -1,10 +1,10 @@
 package com.rudi.audioplayer.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.FileCopy
@@ -16,6 +16,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.rudi.audioplayer.data.DuplicateDetector
@@ -87,7 +91,13 @@ fun DuplicateFinderSheet(
                 .fillMaxHeight(0.9f)
                 .padding(horizontal = 20.dp)
         ) {
-            Text("Deteksi File Duplikat", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            // Batch 750 — judul sheet + judul seksi = heading; indikator memuat diberi nama.
+            Text(
+                "Deteksi File Duplikat",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.semantics { heading() }
+            )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 "Tidak ada yang dihapus otomatis — pilih manual lagu yang ingin dihapus, lalu konfirmasi.",
@@ -98,7 +108,7 @@ fun DuplicateFinderSheet(
 
             if (isScanning) {
                 Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+                    CircularProgressIndicator(modifier = Modifier.semantics { contentDescription = "Memindai file duplikat" })
                 }
             } else if (libraryGroups.isEmpty() && physicalGroups.isEmpty()) {
                 Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
@@ -200,7 +210,12 @@ private fun DuplicateSectionHeader(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
             Spacer(modifier = Modifier.width(8.dp))
-            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(
+                title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.semantics { heading() }
+            )
         }
         Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
     }
@@ -217,11 +232,13 @@ private fun DuplicateSongRow(song: Song, checked: Boolean, onToggle: () -> Unit,
         // layout node item, bukan di child. 0 logic checkbox/toggle disentuh.
         modifier = modifier
             .fillMaxWidth()
-            .clickable { onToggle() }
+            // Batch 750 — baris = SATU kotak centang bernama ("<judul> <artis · folder>, kotak centang, dicentang"); sebelumnya
+            // `Checkbox` + dua `Text` terbaca terpisah. `Checkbox(onCheckedChange = null)`: ketukan ditangani baris.
+            .toggleable(value = checked, onValueChange = { onToggle() }, role = Role.Checkbox)
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Checkbox(checked = checked, onCheckedChange = { onToggle() })
+        Checkbox(checked = checked, onCheckedChange = null)
         Spacer(modifier = Modifier.width(4.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(song.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
