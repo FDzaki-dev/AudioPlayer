@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 754: + app/src/main/java/com/rudi/audioplayer/ui/PlaybackSheetModels.kt + app/src/main/java/com/rudi/audioplayer/ui/PlaybackSheets.kt + app/src/test/java/com/rudi/audioplayer/ui/PlaybackSheetsTest.kt (sheet Sleep Timer + Pengaturan Putar + Kontrol Lanjutan lega; saklar eksperimen pindah ke Pengaturan > Developer; ui/NowPlayingDialogs.kt, ui/AdvancedControlsSheet.kt, ui/SettingsPages.kt, test ui/SheetA11yTest.kt diubah). Total 307 -> 310.
 # Batch 752: 0 berkas baru (ui/theme/Color.kt, ui/theme/Theme.kt, ui/VaultSheet.kt, test ui/theme/ThemeContrastTest.kt, test ui/ListRowA11yTest.kt diubah: aksen terang 4,5:1 + baris kandidat vault) — 307 tetap.
 # Batch 751: + app/src/test/java/com/rudi/audioplayer/ui/ListRowA11yTest.kt (penjaga peran/label baris & chip ketuk; ui/LibrarySearch.kt, ui/LibraryLists.kt, ui/SmartPlaylistScreen.kt, ui/PlaylistScreen.kt diubah). Total 306 -> 307.
 # Batch 750: 0 berkas baru (ui/FolderManagerSheet.kt, ui/DuplicateFinderSheet.kt, ui/VaultSheet.kt, ui/ABRepeatBookmarkSheet.kt, test ui/SheetA11yTest.kt diubah: semantik sheet sisa) — 306 tetap.
@@ -311,6 +312,8 @@ app/src/main/java/com/rudi/audioplayer/ui/NeuSlider.kt
 app/src/main/java/com/rudi/audioplayer/ui/NeuSwitch.kt
 app/src/main/java/com/rudi/audioplayer/ui/NowPlayingDialogs.kt
 app/src/main/java/com/rudi/audioplayer/ui/NowPlayingScreen.kt
+app/src/main/java/com/rudi/audioplayer/ui/PlaybackSheetModels.kt
+app/src/main/java/com/rudi/audioplayer/ui/PlaybackSheets.kt
 app/src/main/java/com/rudi/audioplayer/ui/PlaylistScreen.kt
 app/src/main/java/com/rudi/audioplayer/ui/QueueSheet.kt
 app/src/main/java/com/rudi/audioplayer/ui/RingtoneCutterSheet.kt
@@ -455,6 +458,7 @@ app/src/test/java/com/rudi/audioplayer/ui/HomeScreenA11yTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/LibrarySearchIndexTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/ListRowA11yTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/LockScreenA11yTest.kt
+app/src/test/java/com/rudi/audioplayer/ui/PlaybackSheetsTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/SettingsPagesTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/SheetA11yTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/SongInfoFormatTest.kt

@@ -1,6 +1,5 @@
 package com.rudi.audioplayer.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -21,14 +20,12 @@ import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -50,6 +47,8 @@ import kotlinx.coroutines.withContext
 // hanya visibilitas `private` -> `internal` pada AdvancedControlsSheet (dipanggil
 // NowPlayingScreen()). AdvancedControlsSectionHeader & AdvancedControlRow tetap `private` —
 // hanya dipakai sheet ini. Paket sama.
+// Batch 744: AdvancedControlsSectionHeader/AdvancedControlRow dihapus — baris + label grup kini komponen bersama Pengaturan
+// (SettingsGroup/SettingsNavRow, SettingsComponents.kt); tanda tangan AdvancedControlsSheet TIDAK berubah.
 
 /** Houses the controls a casual listener rarely touches mid-song — antrean, lirik, sleep timer,
  * playback speed, equalizer, and the in-app volume attenuation — behind one "Lanjutan" entry
@@ -138,163 +137,121 @@ internal fun AdvancedControlsSheet(
                 "Kontrol Lanjutan",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp).semantics { heading() }
             )
+            Spacer(modifier = Modifier.height(8.dp))
 
-            // Batch 312 — sebelumnya 9 baris flat tanpa pengelompokan (permintaan user: "rapikan
-            // menu utilitas yang tidak dipisahkan berdasarkan kegunaan umumnya"). Dikelompokkan
-            // jadi 3 seksi ala grouped-list iOS (label kecil di atas tiap grup + divider di
-            // antaranya, pola sama seperti "Peredam Dalam Aplikasi" yang sudah ada sebelumnya):
-            // "Pemutaran" (kontrol JALANNYA putar lagu saat ini), "Audio" (pemrosesan/tampilan
-            // sinyal audio), "Lagu" (konten/metadata per-lagu, bukan soal pemutaran real-time).
-            AdvancedControlsSectionHeader("Pemutaran")
-            AdvancedControlRow(
-                icon = Icons.AutoMirrored.Filled.QueueMusic,
-                label = "Antrean Putar",
-                value = null,
-                onClick = onOpenQueue
-            )
-            AdvancedControlRow(
-                icon = Icons.Default.Timer,
-                label = "Sleep Timer",
-                value = if (sleepTimerRemainingMs != null) "Aktif" else "Nonaktif",
-                onClick = onOpenSleepTimer
-            )
-            AdvancedControlRow(
-                icon = Icons.Default.Speed,
-                label = "Kecepatan Putar",
-                value = "${playbackSpeed}x",
-                onClick = onOpenSpeed
-            )
-            AdvancedControlRow(
-                icon = Icons.Default.Repeat,
-                label = "Repeat A-B & Bookmark",
-                value = null,
-                onClick = onOpenAbRepeatBookmark
-            )
-            // Batch 489 — kontrol Stop eksplisit (QA checklist gap #1). Beda dari swipe-dismiss
-            // mini player (MiniPlayerBar, Batch 476/480 — itu "cancel" total: musik berhenti +
-            // queue dikosongkan + bisa di-Urungkan): baris ini murni jeda + kembali ke posisi
-            // awal lagu yang sama, antrean tetap utuh. 0 dialog konfirmasi — aksinya reversibel
-            // sendiri (tinggal tekan Play lagi), beda kelas risiko dari dismiss yang menghapus
-            // queue makanya dismiss butuh Undo.
-            AdvancedControlRow(
-                icon = Icons.Default.Stop,
-                label = "Stop Pemutaran",
-                value = null,
-                onClick = onStopPlayback
-            )
-
-            HorizontalDivider(
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
-            )
-
-            AdvancedControlsSectionHeader("Audio")
-            AdvancedControlRow(
-                icon = Icons.Default.Equalizer,
-                label = "Equalizer",
-                value = null,
-                onClick = onOpenEqualizer
-            )
-            AdvancedControlRow(
-                icon = Icons.Default.GraphicEq,
-                label = "Visualizer Audio",
-                value = null,
-                onClick = onOpenVisualizer
-            )
-            Text(
-                "Peredam Dalam Aplikasi (bukan volume HP)",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.secondary,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp)
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                val volumeIcon = when {
-                    volume <= 0f -> Icons.AutoMirrored.Filled.VolumeOff
-                    volume < 0.5f -> Icons.AutoMirrored.Filled.VolumeDown
-                    else -> Icons.AutoMirrored.Filled.VolumeUp
-                }
-                Icon(volumeIcon, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
-                Spacer(modifier = Modifier.width(8.dp))
-                NeuSlider(
-                    // Batch 748 — slider volume bernama + nilai dalam persen (sebelumnya tanpa nama, nilai mentah 0..1).
-                    modifier = Modifier.semantics {
-                        contentDescription = "Volume"
-                        stateDescription = "${(volume * 100f).roundToInt()} persen"
-                    },
-                    value = volume,
-                    onValueChange = onSetVolume,
-                    onValueChangeFinished = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) },
-                    valueRange = 0f..1f,
-                    colors = SliderDefaults.colors(
-                        thumbColor = MaterialTheme.colorScheme.secondary,
-                        activeTrackColor = MaterialTheme.colorScheme.secondary,
-                        inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant
-                    )
+            // Batch 744 — dari ~12 baris rapat bergaris pemisah jadi 4 kartu berkelompok (gaya Pengaturan: SettingsGroup +
+            // SettingsNavRow, peran tombol + lencana ikon sudah ada di komponen itu) dengan jarak 22dp antar grup. Batch 312:
+            // "Pemutaran" (jalannya lagu), "Audio" (sinyal audio), "Lagu" (metadata per-lagu). Batch 489 — Stop Pemutaran
+            // (murni jeda + kembali ke awal lagu yang sama, antrean utuh, reversibel -> tanpa dialog konfirmasi) kini kartu
+            // sendiri di bawah: ia AKSI, bukan pintu ke layar lain (tanpa chevron).
+            SettingsGroup(title = "Pemutaran") {
+                SettingsNavRow(
+                    icon = Icons.AutoMirrored.Filled.QueueMusic,
+                    title = "Antrean Putar",
+                    onClick = onOpenQueue
+                )
+                SettingsDivider()
+                SettingsNavRow(
+                    icon = Icons.Default.Timer,
+                    title = "Sleep Timer",
+                    subtitle = if (sleepTimerRemainingMs != null) "Aktif" else "Nonaktif",
+                    onClick = onOpenSleepTimer
+                )
+                SettingsDivider()
+                SettingsNavRow(
+                    icon = Icons.Default.Speed,
+                    title = "Kecepatan Putar",
+                    subtitle = formatSpeed(playbackSpeed),
+                    onClick = onOpenSpeed
+                )
+                SettingsDivider()
+                SettingsNavRow(
+                    icon = Icons.Default.Repeat,
+                    title = "Repeat A-B & Bookmark",
+                    onClick = onOpenAbRepeatBookmark
                 )
             }
 
-            HorizontalDivider(
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
-            )
+            SettingsGroup(title = "Audio") {
+                SettingsNavRow(
+                    icon = Icons.Default.Equalizer,
+                    title = "Equalizer",
+                    onClick = onOpenEqualizer
+                )
+                SettingsDivider()
+                SettingsNavRow(
+                    icon = Icons.Default.GraphicEq,
+                    title = "Visualizer Audio",
+                    onClick = onOpenVisualizer
+                )
+                SettingsDivider()
+                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp)) {
+                    Text("Peredam Dalam Aplikasi", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        "Bukan volume HP",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        val volumeIcon = when {
+                            volume <= 0f -> Icons.AutoMirrored.Filled.VolumeOff
+                            volume < 0.5f -> Icons.AutoMirrored.Filled.VolumeDown
+                            else -> Icons.AutoMirrored.Filled.VolumeUp
+                        }
+                        Icon(volumeIcon, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
+                        Spacer(modifier = Modifier.width(12.dp))
+                        NeuSlider(
+                            // Batch 748 — slider volume bernama + nilai dalam persen (sebelumnya tanpa nama, nilai mentah 0..1).
+                            modifier = Modifier.semantics {
+                                contentDescription = "Volume"
+                                stateDescription = "${(volume * 100f).roundToInt()} persen"
+                            },
+                            value = volume,
+                            onValueChange = onSetVolume,
+                            onValueChangeFinished = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) },
+                            valueRange = 0f..1f,
+                            colors = SliderDefaults.colors(
+                                thumbColor = MaterialTheme.colorScheme.secondary,
+                                activeTrackColor = MaterialTheme.colorScheme.secondary,
+                                inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant
+                            )
+                        )
+                    }
+                }
+            }
 
-            AdvancedControlsSectionHeader("Lagu")
-            AdvancedControlRow(
-                icon = Icons.AutoMirrored.Filled.Article,
-                label = "Lirik",
-                value = null,
-                onClick = onOpenLyrics
-            )
-            AdvancedControlRow(
-                icon = Icons.Default.Edit,
-                label = "Edit Info Lagu",
-                value = null,
-                onClick = onOpenSongInfoEdit
-            )
-            AdvancedControlRow(
-                icon = Icons.Default.ContentCut,
-                label = "Potong Nada Dering",
-                value = null,
-                onClick = onOpenRingtoneCutter
-            )
-            Spacer(modifier = Modifier.height(20.dp))
-        }
-    }
-}
+            SettingsGroup(title = "Lagu") {
+                SettingsNavRow(
+                    icon = Icons.AutoMirrored.Filled.Article,
+                    title = "Lirik",
+                    onClick = onOpenLyrics
+                )
+                SettingsDivider()
+                SettingsNavRow(
+                    icon = Icons.Default.Edit,
+                    title = "Edit Info Lagu",
+                    onClick = onOpenSongInfoEdit
+                )
+                SettingsDivider()
+                SettingsNavRow(
+                    icon = Icons.Default.ContentCut,
+                    title = "Potong Nada Dering",
+                    onClick = onOpenRingtoneCutter
+                )
+            }
 
-/** Batch 312 — label kecil di atas tiap grup "Kontrol Lanjutan" (Pemutaran/Audio/Lagu), gaya
- * sama persis "Peredam Dalam Aplikasi" yang sudah ada sebelumnya (labelSmall + secondary),
- * supaya terasa 1 sistem konsisten, bukan pola baru yang asing di sheet ini. */
-@Composable
-private fun AdvancedControlsSectionHeader(title: String) {
-    Text(
-        title,
-        style = MaterialTheme.typography.labelSmall,
-        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.secondary,
-        modifier = Modifier.padding(start = 20.dp, top = 4.dp, end = 20.dp, bottom = 4.dp).semantics { heading() }
-    )
-}
-
-@Composable
-private fun AdvancedControlRow(icon: ImageVector, label: String, value: String?, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick) // Batch 748 — peran tombol
-            .padding(horizontal = 20.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
-        Spacer(modifier = Modifier.width(16.dp))
-        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        if (value != null) {
-            Text(value, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+            SettingsGroup {
+                SettingsNavRow(
+                    icon = Icons.Default.Stop,
+                    title = "Stop Pemutaran",
+                    subtitle = "Jeda dan kembali ke awal lagu, antrean tetap",
+                    onClick = onStopPlayback,
+                    showChevron = false
+                )
+            }
         }
     }
 }

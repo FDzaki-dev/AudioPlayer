@@ -1,5 +1,19 @@
 # Changelog
 
+## Batch 754 — Sheet pemutaran lega: Sleep Timer, Pengaturan Putar, Kontrol Lanjutan (BELUM verified)
+
+**Keluhan:** "refactor layout UI agar lebih lega, premium, dan tidak berdesakan" (video layar: Now Playing > Kontrol Lanjutan > Sleep Timer > Pengaturan Putar).
+
+**Perubahan (UI saja — tanda tangan dialog/sheet dan semua callback tidak berubah; `NowPlayingScreen.kt` tidak disentuh):**
+- **Sleep Timer:** AlertDialog dengan 5 `TextButton` -> bottom sheet: hitung mundur besar (saat aktif), 5 preset sebagai chip grid 3 kolom (10, 15, 30, 45 menit, 1 jam), tombol "Matikan Timer" hanya saat aktif. Memilih preset menerapkan timer lalu menutup sheet dengan animasi.
+- **Pengaturan Putar:** AlertDialog bergulir ~15 elemen -> bottom sheet: kecepatan = angka besar + chip grid 2x3 (target >= 48dp), Mode Audiobook/Podcast = kartu sendiri, Transisi Antar Lagu = kontrol 2 segmen Gapless/Fade Halus dengan satu keterangan aktif. Tanpa tombol "Tutup" (tarik/ketuk handle, ketuk scrim, atau Kembali).
+- **Kontrol Lanjutan:** 9 baris rapat + pembagi -> 4 kartu berkelompok bergaya Pengaturan (Pemutaran, Audio dengan Peredam Dalam Aplikasi, Lagu, Stop Pemutaran terpisah tanpa chevron), jarak 22dp antar kartu, judul diberi ruang + semantik heading.
+- **Saklar eksperimen dipindah** dari dialog Pengaturan Putar ke Pengaturan > Developer: Scheduling Dinamis, Audio Offload (kartu "Hemat Daya (Eksperimen)"), Ducking Fokus Audio, Refresh Rate Tinggi (kartu "Fokus Audio & Tampilan (Eksperimen)"). Penyimpanan tetap `PowerSavingStore`, jadi berlaku langsung/setelah restart persis seperti sebelumnya.
+- Baru: `ui/PlaybackSheetModels.kt` (preset, `formatSpeed`, `isSameSpeed`, `speedCaption`, `sleepPresetLabel`, `transitionHint`, `gridRows`/`gridFill`), `ui/PlaybackSheets.kt` (`PlaybackSheetFrame`, `ChoiceChip`, `ChoiceGrid`; pola sheet = SongInfoSheet Batch 731-732).
+- Tes baru `PlaybackSheetsTest` (12); `SheetA11yTest` disesuaikan dengan komponen bersama (saklar = `SettingsSwitchRow` peran Switch, baris = `SettingsNavRow` peran Button).
+
+**Status:** NOT VERIFIED di CI/perangkat. Lokal (JVM murni): 20 tes OK, parse sintaks 0 error.
+
 ## Batch 753 — CI analisis: lint tidak lagi menganalisis sumber tes (BELUM verified)
 
 - Input user: `SONIX_v752.zip` + "Fokus lanjut resume point terkini!!", tanpa laporan CI/log baru (RESUME POINT 752 meminta laporan CI yang tidak dikirim).

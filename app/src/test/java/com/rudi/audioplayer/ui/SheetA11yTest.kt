@@ -1,6 +1,7 @@
 package com.rudi.audioplayer.ui
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -20,12 +21,16 @@ class SheetA11yTest {
     fun `baris saklar dialog pemutaran adalah satu saklar bernama`() {
         val src = read("NowPlayingDialogs.kt")
         assumeTrue("Dilewati: direktori sumber tak ditemukan (cwd=" + File("").absolutePath + ")", src != null)
-        // Mode Audiobook + PowerSavingRow: baris `toggleable(role = Role.Switch)`, `Switch` sendiri tak lagi menangani ketukan.
-        assertEquals(2, Regex("""role = Role\.Switch""").findAll(src!!).count())
-        assertTrue(src.contains("Switch(checked = audiobookModeEnabled, onCheckedChange = null)"))
-        assertTrue(src.contains("Switch(checked = checked, onCheckedChange = null)"))
-        assertTrue(src.contains("onValueChange = onToggleAudiobookMode"))
-        assertTrue(src.contains("onValueChange = onCheckedChange"))
+        // Batch 744: Mode Audiobook memakai `SettingsSwitchRow` (komponen bersama): baris `toggleable(role = Role.Switch)`,
+        // `Switch` sendiri tak menangani ketukan. Saklar eksperimen pindah ke Pengaturan > Developer (juga SettingsSwitchRow).
+        assertTrue(src!!.contains("SettingsSwitchRow("))
+        assertTrue(src.contains("onCheckedChange = onToggleAudiobookMode"))
+        assertFalse("tak boleh ada Switch mentah (tanpa nama) di dialog pemutaran", src.contains("Switch(checked"))
+        val comp = read("SettingsComponents.kt")
+        assertTrue(comp!!.contains("role = Role.Switch"))
+        assertTrue(comp.contains("Switch(checked = checked, onCheckedChange = null)"))
+        val pages = read("SettingsPages.kt")
+        assertEquals(4, Regex("""SettingsSwitchRow\(\s+icon = Icons\.(AutoMirrored\.Filled|Default)\.(Schedule|Memory|VolumeDown|Speed)""").findAll(pages!!).count())
     }
 
     @Test
@@ -34,8 +39,10 @@ class SheetA11yTest {
         assumeTrue("Dilewati: direktori sumber tak ditemukan (cwd=" + File("").absolutePath + ")", src != null)
         assertTrue(src!!.contains("""contentDescription = "Volume""""))
         assertTrue(src.contains("""stateDescription = "${'$'}{(volume * 100f).roundToInt()} persen""""))
-        assertTrue(src.contains(".clickable(role = Role.Button, onClick = onClick)"))
+        // Batch 744: baris = `SettingsNavRow` (komponen bersama; peran tombol ada di `settingsPressable`), judul sheet = heading.
+        assertTrue(src.contains("SettingsNavRow("))
         assertTrue(src.contains("semantics { heading() }"))
+        assertTrue(read("SettingsComponents.kt")!!.contains("role = Role.Button"))
     }
 
     @Test

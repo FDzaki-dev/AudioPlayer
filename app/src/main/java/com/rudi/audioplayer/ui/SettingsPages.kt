@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeDown
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteSweep
@@ -19,12 +20,15 @@ import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.QueryStats
 import androidx.compose.material.icons.filled.Radio
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.SettingsBackupRestore
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -32,11 +36,17 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.rudi.audioplayer.BuildConfig
+import com.rudi.audioplayer.data.PowerSavingStore
 import com.rudi.audioplayer.ui.theme.ThemeIdentity
 import com.rudi.audioplayer.ui.theme.ThemeMode
 import com.rudi.audioplayer.ui.theme.neuRowTile
@@ -152,7 +162,7 @@ internal fun SettingsHub(
                 SettingsNavRow(
                     icon = Icons.Default.BugReport,
                     title = SettingsPage.DEVELOPER.title,
-                    subtitle = "Cek signature APK, log diagnostik",
+                    subtitle = "Signature APK, log diagnostik, eksperimen daya",
                     onClick = { onOpen(SettingsPage.DEVELOPER) },
                     emphasis = true
                 )
@@ -414,5 +424,82 @@ internal fun DeveloperPage(
                 )
             }
         }
+        // Batch 744 — dipindah dari dialog Pengaturan Putar (Now Playing): saklar uji bukan kontrol harian pendengar.
+        item(key = "exp_power") { PowerFlagsGroup() }
+        item(key = "exp_focus_display") { FocusDisplayFlagsGroup() }
+    }
+}
+
+// Batch 673 — saklar uji dua penghemat daya pemutaran (default ON) agar tiap perbaikan bisa dimatikan saat debugging regresi.
+// Dibaca/ditulis langsung ke PowerSavingStore (ui boleh ke data, ArchUnit). Audio Offload berlaku LIVE (PlaybackService memantau
+// store); Scheduling Dinamis adalah flag ExoPlayer.Builder -> berlaku setelah aplikasi dimulai ulang.
+@Composable
+private fun PowerFlagsGroup() {
+    val context = LocalContext.current
+    val store = remember(context) { PowerSavingStore(context) }
+    var dynamicScheduling by remember { mutableStateOf(store.isDynamicScheduling()) }
+    var audioOffload by remember { mutableStateOf(store.isAudioOffload()) }
+    SettingsGroup(
+        title = "Hemat Daya (Eksperimen)",
+        footer = "Saklar uji agar tiap penghemat daya bisa dimatikan saat melacak regresi. Scheduling Dinamis berlaku " +
+            "setelah aplikasi dimulai ulang; Audio Offload berlaku langsung."
+    ) {
+        SettingsSwitchRow(
+            icon = Icons.Default.Schedule,
+            title = "Scheduling Dinamis",
+            subtitle = "Mesin pemutar tidak bangun tiap 10 md",
+            checked = dynamicScheduling,
+            onCheckedChange = {
+                dynamicScheduling = it
+                store.setDynamicScheduling(it)
+            }
+        )
+        SettingsDivider()
+        SettingsSwitchRow(
+            icon = Icons.Default.Memory,
+            title = "Audio Offload",
+            subtitle = "Dekode lewat DSP agar CPU tidur saat layar mati. Aktif hanya bila Lewati Keheningan dan Fade Halus mati",
+            checked = audioOffload,
+            onCheckedChange = {
+                audioOffload = it
+                store.setAudioOffload(it)
+            }
+        )
+    }
+}
+
+// Batch 713/715 — Ducking Fokus Audio (default AKTIF): lihat playback/AudioFocusDucking.kt. Batch 735 — Refresh Rate Tinggi:
+// lihat util/HighRefreshMode.kt (MainActivity memantau store). Keduanya berlaku langsung.
+@Composable
+private fun FocusDisplayFlagsGroup() {
+    val context = LocalContext.current
+    val store = remember(context) { PowerSavingStore(context) }
+    var duckFocus by remember { mutableStateOf(store.isDuckOnTransientFocus()) }
+    var highRefresh by remember { mutableStateOf(store.isHighRefresh()) }
+    SettingsGroup(
+        title = "Fokus Audio & Tampilan (Eksperimen)",
+        footer = "Keduanya berlaku langsung. Matikan Refresh Rate Tinggi bila baterai terasa boros."
+    ) {
+        SettingsSwitchRow(
+            icon = Icons.AutoMirrored.Filled.VolumeDown,
+            title = "Ducking Fokus Audio",
+            subtitle = "Saat aplikasi lain meminta fokus sementara (mis. video), volume musik diturunkan, tidak dijeda. Panggilan tetap menjeda",
+            checked = duckFocus,
+            onCheckedChange = {
+                duckFocus = it
+                store.setDuckOnTransientFocus(it)
+            }
+        )
+        SettingsDivider()
+        SettingsSwitchRow(
+            icon = Icons.Default.Speed,
+            title = "Refresh Rate Tinggi",
+            subtitle = "Minta layar memakai refresh rate tertinggi (mis. 120 Hz) selama aplikasi dibuka, agar gulir dan transisi tidak turun ke 60 Hz",
+            checked = highRefresh,
+            onCheckedChange = {
+                highRefresh = it
+                store.setHighRefresh(it)
+            }
+        )
     }
 }
