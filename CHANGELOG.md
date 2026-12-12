@@ -1,5 +1,15 @@
 # Changelog
 
+## Batch 749 — CI analisis: satu varian debug + satu invocation tes (BELUM verified di runner)
+
+**Permintaan:** `waktu-compile_analisis_run175.zip` + laporan run #175 + `SONIX_v748.zip`, tanpa teks (artifact waktu compile Batch 737 pertama kali dikirim).
+
+- Ukuran run #175: 5m 47s jam dinding; kompilasi Kotlin + KSP dua kali (release 57,0 + 11,0 dtk, debug 57,9 + 9,1 dtk); `ArchitectureTest` dua kali; 4 invocation Gradle `--no-daemon` (±12 dtk konfigurasi tiap invocation).
+- `.github/workflows/android-artifact.yml`: semua alat memakai varian debug (`testDebugUnitTest`, `detekt lintDebug`, `spotbugsDebug`); tes unit = 1 invocation untuk SEMUA tes (termasuk `ArchitectureTest`); `gradle-arch.log` = salinan log tes; `ARCH_EXIT` dari XML `ArchitectureTest`; urutan tes -> detekt/lint -> SpotBugs; `TEST_DIR` = `testDebugUnitTest`.
+- `config/spotbugs/spotbugs.gradle.kts`: `spotbugsRelease` -> `spotbugsDebug` (kelas debug, `dependsOn` compileDebug*); `config/spotbugs/exclude.xml`: komentar.
+- `build.yml` tidak diubah (release tetap dikompilasi + diuji di sana). Tak ada perubahan Kotlin/tes; jumlah tes tetap 579.
+- Verifikasi lokal: YAML + `bash -n` OK; simulasi stub 5 skenario (normal, tes gagal, kompilasi tes gagal, ulang SpotBugs, ArchUnit gagal) sesuai rancangan. NOT VERIFIED: runner nyata + angka waktu baru (prediksi ±4m 10s-4m 30s).
+
 ## Batch 748 — Semantik TalkBack: saklar dialog pemutaran, slider volume, Visualizer, pemotong nada dering
 
 **Permintaan:** "Next" (RESUME POINT 747).

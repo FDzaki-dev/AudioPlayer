@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Batch 574 — filter NOISE SpotBugs untuk SONIX (dipakai spotbugsRelease lewat spotbugs.gradle.kts).
+  Batch 574 — filter NOISE SpotBugs untuk SONIX (dipakai spotbugsDebug [Batch 749; dulu spotbugsRelease] lewat spotbugs.gradle.kts).
   SpotBugs membaca bytecode Java; Kotlin/Compose menghasilkan pola yang dilaporkan sebagai temuan padahal bukan bug.
   Dasar tiap penyaringan = laporan CI run 3 (391 temuan) + pembacaan kode di titik temuan:
   - EI_EXPOSE_REP, EI_EXPOSE_REP2, EI_EXPOSE_STATIC_REP2, MS_EXPOSE_REP: List/Array/data class Kotlin dianggap

@@ -7,8 +7,8 @@ name: Android CI Artifact for Claude
 # TIDAK ada lagi; hasilnya masuk laporan yang sama. Laporan dipadatkan: ArchUnit hanya baris ringkas bila lulus,
 # temuan SpotBugs 1 baris per titik (duplikat digabung "xN"), detekt/lint hanya diurai bila ada temuan.
 # Batch 576 — peringatan kompilator Kotlin (`w: file://...`, mis. API deprecated / "Condition is always 'true'") ditambahkan
-# ke laporan (permintaan user: "Tambahkan"). Diambil dari log kompilasi release (invocation 1) + debug (invocation 3),
-# dedupe, tanpa kode tes. Kedua invocation itu memakai `--no-build-cache`: tugas kompilasi yang diambil dari cache
+# ke laporan (permintaan user: "Tambahkan"). Diambil dari log kompilasi (Batch 749: satu kompilasi debug di invocation 1, salinannya
+# `gradle-arch.log`; log detekt/lint hanya pelengkap), dedupe, tanpa kode tes. Kedua invocation itu memakai `--no-build-cache`: tugas kompilasi yang diambil dari cache
 # TIDAK mencetak peringatan -> tanpa ini 0 peringatan bisa berarti "dari cache", bukan "bersih". Bila tak ada tugas
 # kompilasi Kotlin yang benar-benar dieksekusi -> `NOT VERIFIED`.
 # Batch 571 — ArchUnit dan SpotBugs di invocation Gradle TERPISAH (satu gagal tak menjatuhkan yang lain), tanpa
@@ -28,11 +28,15 @@ name: Android CI Artifact for Claude
 #
 # Beda dari berkas contoh (alasan):
 #  - `gradle` (setup-gradle 8.14.3, sama dgn build.yml) bukan `./gradlew`: proyek belum punya Gradle Wrapper.
-#  - Task `spotbugsRelease` TIDAK ada di proyek Android bila plugin `com.github.spotbugs` dipakai langsung;
+#  - Task `spotbugsDebug` (Batch 749; sebelumnya `spotbugsRelease`) TIDAK ada di proyek Android bila plugin `com.github.spotbugs` dipakai langsung;
 #    dibuat lewat config/spotbugs/spotbugs.gradle.kts (aktif hanya dgn -Psonix.spotbugs=true).
 #  - ArchUnit = tes `ArchitectureTest` (report-only, aktif hanya dgn env SONIX_ARCH_REPORT=1); status dibaca dari
 #    laporan tesnya, BUKAN grep nama kelas di log (grep itu memberi "lulus" palsu bila tes tak sempat jalan).
-#  - ArchUnit + SpotBugs memakai varian release; detekt + lintDebug (task sama seperti dulu di build.yml) varian debug.
+#  - Batch 749 — SEMUA alat memakai varian DEBUG (testDebugUnitTest, spotbugsDebug, detekt + lintDebug = nama tugas pada konstitusi):
+#    kompilasi Kotlin + KSP hanya SEKALI per run. Sebelumnya ArchUnit/tes/SpotBugs = release dan lint = debug -> `compileReleaseKotlin`
+#    (57,0 dtk) + `kspReleaseKotlin` (11,0 dtk) lalu `compileDebugKotlin` (57,9 dtk) + `kspDebugKotlin` (9,1 dtk) dikerjakan DUA kali
+#    (run #175: jam dinding 5m 47s; ARCH 1m41 + TES 25 dtk + SPOTBUGS 54 dtk + DETEKT/LINT 2m47). Varian release tetap dikompilasi +
+#    diuji penuh oleh `build.yml` (`testReleaseUnitTest assembleRelease`, runner sendiri), jadi jalur rilis TIDAK kehilangan cakupan.
 #  - upload-artifact@v4 (contoh memakai `actions/allowed-actions/upload-artifact`, yang tidak ada).
 #  - Pemicu: push `main` + manual (selaras build.yml); cache Gradle: ditulis juga oleh job ini (Batch 736; lihat langkah Setup Gradle).
 
@@ -130,22 +134,38 @@ jobs:
             rm -f "$log.try"
             RETRY_ATTEMPTS=$attempt
           }
-          gradle testReleaseUnitTest --tests "com.rudi.audioplayer.ArchitectureTest" --no-daemon --no-build-cache --profile > gradle-arch.log 2>&1
-          echo "ARCH_EXIT=$?" > gradle-exit.txt
-          echo "ARCH_DETIK=$SECONDS" >> waktu-langkah.txt
-          gradle testReleaseUnitTest --continue --no-daemon --no-build-cache --profile > gradle-tests.log 2>&1
-          echo "TESTS_EXIT=$?" >> gradle-exit.txt
+          # Batch 749 — waktu compile run #175 (artifact `waktu-compile_analisis_run175`): 5m 47s jam dinding, dan kompilasi Kotlin+KSP
+          # dikerjakan 2x (release di invocation ArchUnit, debug di invocation lint). Kini satu varian (debug) untuk semua alat:
+          #  - invocation 1 = SEMUA tes unit (termasuk `ArchitectureTest`, env SONIX_ARCH_REPORT=1) — dulu 2 invocation (tes ArchUnit
+          #    saja + semua tes) = 1x konfigurasi Gradle + 1x pemanasan JVM lebih banyak dan `ArchitectureTest` dijalankan 2x;
+          #  - `gradle-arch.log` = SALINAN `gradle-tests.log` (pembaca laporan memakainya untuk kutipan akar masalah + peringatan kompilator);
+          #  - `ARCH_EXIT` = hasil `ArchitectureTest` dari XML tesnya (gagal/galat > 0 -> 1); XML tak ada (kompilasi tes/Gradle gagal) ->
+          #    sama dgn exit invocation itu. Status ArchUnit TETAP dibaca dari `archunit-report.txt` (bukan dari exit);
+          #  - urutan: tes -> detekt/lint -> SpotBugs. Invocation tanpa `-Psonix.spotbugs` berurutan = konfigurasi sama = kompilasi
+          #    dipakai ulang (UP-TO-DATE); SpotBugs terakhir karena `-P` mengubah konfigurasi (bukti run #175: tes -> SpotBugs
+          #    = kompilasi UP-TO-DATE; arah sebaliknya tidak teruji, jadi dihindari).
+          gradle testDebugUnitTest --continue --no-daemon --no-build-cache --profile > gradle-tests.log 2>&1
+          TESTS_RC=$?
+          echo "TESTS_EXIT=$TESTS_RC" > gradle-exit.txt
           echo "TESTS_DETIK=$SECONDS" >> waktu-langkah.txt
-          run_retry gradle-spotbugs.log app/build/reports/spotbugs/spotbugs.sarif SpotBugs gradle spotbugsRelease -Psonix.spotbugs=true --no-daemon --build-cache --profile
-          echo "SPOTBUGS_EXIT=$RETRY_RC" >> gradle-exit.txt
-          echo "SPOTBUGS_DETIK=$SECONDS" >> waktu-langkah.txt
-          [ "$RETRY_ATTEMPTS" -gt 1 ] && echo "SPOTBUGS_RETRY=$((RETRY_ATTEMPTS - 1))" >> gradle-exit.txt
+          cp gradle-tests.log gradle-arch.log
+          ARCH_XML=app/build/test-results/testDebugUnitTest/TEST-com.rudi.audioplayer.ArchitectureTest.xml
+          if [ -f "$ARCH_XML" ]; then
+            if grep -q -E '<testsuite [^>]*(failures|errors)="[1-9]' "$ARCH_XML"; then ARCH_RC=1; else ARCH_RC=0; fi
+          else
+            ARCH_RC=$TESTS_RC
+          fi
+          echo "ARCH_EXIT=$ARCH_RC" >> gradle-exit.txt
           # Batch 697 — run #123: `Could not find ...detekt-cli:1.23.8`; Batch 720: ulang kini lewat `run_retry` (lihat atas).
           run_retry gradle-static.log app/build/reports/detekt/detekt.xml detekt/lint gradle detekt lintDebug --continue --no-daemon --no-build-cache --profile
           STATIC_RC=$RETRY_RC
           echo "DETEKT_LINT_DETIK=$SECONDS" >> waktu-langkah.txt
           [ "$RETRY_ATTEMPTS" -gt 1 ] && echo "STATIC_RETRY=$((RETRY_ATTEMPTS - 1))" >> gradle-exit.txt
           echo "STATIC_EXIT=$STATIC_RC" >> gradle-exit.txt
+          run_retry gradle-spotbugs.log app/build/reports/spotbugs/spotbugs.sarif SpotBugs gradle spotbugsDebug -Psonix.spotbugs=true --no-daemon --build-cache --profile
+          echo "SPOTBUGS_EXIT=$RETRY_RC" >> gradle-exit.txt
+          echo "SPOTBUGS_DETIK=$SECONDS" >> waktu-langkah.txt
+          [ "$RETRY_ATTEMPTS" -gt 1 ] && echo "SPOTBUGS_RETRY=$((RETRY_ATTEMPTS - 1))" >> gradle-exit.txt
           cat gradle-exit.txt
           exit 0
 
@@ -300,7 +320,7 @@ jobs:
           fi
 
           # --- Tes unit (Batch 645): jumlah dari XML hasil tes (`<testsuite tests= skipped= failures= errors=>`). Tanpa XML = NOT VERIFIED ---
-          TEST_DIR=app/build/test-results/testReleaseUnitTest
+          TEST_DIR=app/build/test-results/testDebugUnitTest
           sum_attr() { grep -h -o '<testsuite [^>]*>' "$TEST_DIR"/*.xml 2>/dev/null | grep -o " $1=\"[0-9]*\"" | grep -o '[0-9]*' | awk '{s+=$1} END{print s+0}'; }
           if ls "$TEST_DIR"/*.xml > /dev/null 2>&1; then
             T_ALL=$(sum_attr tests)
