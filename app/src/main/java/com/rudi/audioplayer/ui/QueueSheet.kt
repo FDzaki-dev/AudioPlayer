@@ -23,6 +23,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -246,7 +249,9 @@ private fun QueueRow(
         modifier = modifier
             .fillMaxWidth()
             .background(background)
-            .clickable(onClick = onClick)
+            // Batch 747 — pembaca layar: label aksi + peran tombol + status "Sedang diputar" pada baris (pola SongRow Batch 745).
+            .semantics { songRowStateDescription(isPlaying, selectionMode = false, isSelected = false)?.let { stateDescription = it } }
+            .clickable(onClickLabel = "Putar lagu ini", role = Role.Button, onClick = onClick)
             .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -266,7 +271,8 @@ private fun QueueRow(
             if (isPlaying) {
                 Icon(
                     Icons.Default.GraphicEq,
-                    contentDescription = "Sedang diputar",
+                    // Batch 747 — status sudah dibacakan sebagai `stateDescription` baris (hindari dobel).
+                    contentDescription = null,
                     // Batch 229 — Iconography 4/7 (action vs decorative icon). Badge murni
                     // status, 0 onClick — pakai `primary` (warna reserved utk icon actionable/
                     // tombol app ini) bikin ambigu seolah bisa di-tap. Baris drag-handle

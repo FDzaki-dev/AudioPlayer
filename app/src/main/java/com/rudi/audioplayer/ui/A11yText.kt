@@ -1,5 +1,7 @@
 package com.rudi.audioplayer.ui
 
+import java.util.Locale
+
 /**
  * Batch 745 — teks aksesibilitas berbahasa Indonesia yang MURNI (tanpa Compose/Android) agar bisa dites di JVM.
  * Dipakai bilah posisi Now Playing dan baris lagu Library (WCAG 4.1.2 nama/peran/nilai).
@@ -54,3 +56,13 @@ internal fun songRowClickLabel(selectionMode: Boolean, isSelected: Boolean): Str
     selectionMode -> "Pilih lagu"
     else -> "Putar lagu"
 }
+
+/** Nama slider band equalizer untuk pembaca layar: "Pita 60 Hz". [frequencyLabel] sudah terformat (mis. "3,5 kHz"). Batch 747. */
+internal fun eqBandName(frequencyLabel: String): String = "Pita $frequencyLabel"
+
+/**
+ * Nilai slider band equalizer: "+3,5 desibel" / "-12,0 desibel" / "0 desibel". Tanpa ini pembaca layar mengucapkan nilai mentah
+ * slider (milidesibel, mis. "-1200"). [locale] menentukan pemisah desimal. Batch 747.
+ */
+internal fun eqBandStateDescription(levelMillibel: Int, locale: Locale): String =
+    if (levelMillibel == 0) "0 desibel" else String.format(locale, "%+.1f desibel", levelMillibel / 100f)

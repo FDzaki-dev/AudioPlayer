@@ -19,6 +19,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
@@ -132,12 +139,14 @@ fun EqualizerSheet(
                     "Equalizer",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f)
+                    // Batch 747 — judul sheet = heading; saklar diberi nama (sebelumnya tanpa label: pembaca layar hanya "Saklar").
+                    modifier = Modifier.weight(1f).semantics { heading() }
                 )
                 Switch(
                     checked = state.enabled,
                     onCheckedChange = onToggleEnabled,
-                    enabled = state.supported
+                    enabled = state.supported,
+                    modifier = Modifier.semantics { contentDescription = "Nyalakan equalizer" }
                 )
             }
 
@@ -151,7 +160,9 @@ fun EqualizerSheet(
                     Text(
                         "Efek audio lain sedang memegang kontrol — perubahan belum berlaku. Mencoba memulihkan otomatis…",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error
+                        color = MaterialTheme.colorScheme.error,
+                        // Batch 747 — muncul/hilang saat berjalan: umumkan tanpa memindahkan fokus.
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                     )
                 }
             }
@@ -297,7 +308,11 @@ fun EqualizerSheet(
                 state.bands.forEach { band ->
                     val dbValue = band.levelMillibel / 100f
                     Column(modifier = Modifier.padding(vertical = 6.dp)) {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        // Batch 747 — frekuensi + nilai dB dibacakan oleh slider (nama + stateDescription) -> label visual disembunyikan.
+                        Row(
+                            modifier = Modifier.fillMaxWidth().clearAndSetSemantics { },
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
                             Text(
                                 formatFrequency(band.frequencyHz),
                                 style = MaterialTheme.typography.bodySmall,
@@ -310,6 +325,10 @@ fun EqualizerSheet(
                             )
                         }
                         NeuSlider(
+                            modifier = Modifier.semantics {
+                                contentDescription = eqBandName(formatFrequency(band.frequencyHz))
+                                stateDescription = eqBandStateDescription(band.levelMillibel.toInt(), locale)
+                            },
                             value = band.levelMillibel.toFloat(),
                             onValueChange = { newValue ->
                                 onBandChange(band.index, newValue.roundToInt().toShort())

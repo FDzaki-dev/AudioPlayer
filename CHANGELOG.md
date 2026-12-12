@@ -1,5 +1,15 @@
 # Changelog
 
+## Batch 747 — Semantik TalkBack: Equalizer, Antrean, keadaan memuat Beranda
+
+**Permintaan:** "Lanjutkan resume point" (RESUME POINT 746).
+
+- `ui/A11yText.kt`: `eqBandName`, `eqBandStateDescription` (nilai dB bertanda, pemisah desimal mengikuti locale).
+- `ui/EqualizerSheet.kt`: judul heading, saklar bernama, slider band "Pita .. / .. desibel", label visual disembunyikan, pesan kontrol hilang diumumkan (live region).
+- `ui/QueueSheet.kt`: baris antrean berlabel aksi + peran tombol + status "Sedang diputar"; ikon status tak lagi dobel.
+- `ui/HomeScreen.kt`: keadaan memuat diumumkan sekali ("Memuat lagu").
+- Tes baru `EqQueueA11yTest` (7). Perilaku sentuh/visual tidak berubah. NOT VERIFIED: kompilasi Android, CI, TalkBack di perangkat.
+
 ## Batch 746 — Semantik TalkBack: Beranda + pemilih lagu
 
 **Permintaan:** "Next" (lanjutan RESUME POINT 745).

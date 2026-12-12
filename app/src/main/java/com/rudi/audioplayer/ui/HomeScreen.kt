@@ -18,6 +18,9 @@ import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -98,8 +101,9 @@ fun HomeScreen(
         }
 
         if (loading) {
-            item { HomeShimmerSection() }
-            item { HomeShimmerSection() }
+            // Batch 747 — keadaan memuat diumumkan SEKALI (bagian pertama); bagian kedua disembunyikan dari pembaca layar.
+            item { HomeShimmerSection(announce = true) }
+            item { HomeShimmerSection(announce = false) }
         }
 
         if (flashback != null) {
@@ -181,9 +185,20 @@ fun HomeScreen(
 }
 
 @Composable
-private fun HomeShimmerSection() {
+private fun HomeShimmerSection(announce: Boolean) {
     val brush = ShimmerBrush()
-    Column(modifier = Modifier.padding(top = 12.dp)) {
+    Column(
+        modifier = Modifier.padding(top = 12.dp).then(
+            if (announce) {
+                Modifier.semantics {
+                    contentDescription = "Memuat lagu"
+                    liveRegion = LiveRegionMode.Polite
+                }
+            } else {
+                Modifier.clearAndSetSemantics { }
+            }
+        )
+    ) {
         Box(
             modifier = Modifier
                 .padding(horizontal = 20.dp)
