@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -44,9 +46,11 @@ internal fun LibrarySortBar(
         Box {
             TextButton(onClick = { expanded = true }) {
                 Text(
-                    "Urutkan: ${options.getOrElse(selectedIndex) { "" }} ▾",
+                    "Urutkan: ${options.getOrElse(selectedIndex) { "" }}",
                     style = MaterialTheme.typography.labelLarge
                 )
+                // Batch 756 — panah = ikon (glif segitiga pada teks tampil sebagai titik kecil di font tema, video layar).
+                Icon(Icons.Default.ArrowDropDown, contentDescription = null, modifier = Modifier.size(20.dp))
             }
             DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                 options.forEachIndexed { index, label ->

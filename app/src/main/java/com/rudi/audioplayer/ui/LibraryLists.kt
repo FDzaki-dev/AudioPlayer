@@ -3,7 +3,6 @@ package com.rudi.audioplayer.ui
 import android.content.Intent
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.*
@@ -469,7 +468,7 @@ internal fun SongRow(
                 // padding dalam 8/5dp = total 20/8dp SAMA dgn padding lama: posisi teks/art/durasi
                 // dan tinggi baris (64dp) TIDAK berubah. Highlight "sedang diputar" di bawah kini
                 // ter-clip ke bentuk tile.
-                .padding(horizontal = 12.dp, vertical = 3.dp)
+                .padding(horizontal = LibraryRowMetrics.ROW_MARGIN_H_DP.dp, vertical = LibraryRowMetrics.ROW_MARGIN_V_DP.dp)
                 // Batch 561 — `held = isSelected`: baris TERPILIH tetap terbenam. Long-press -> sweep-select
                 // mengonsumsi gerakan jari (clickable dibatalkan), jadi tanpa ini sumur lenyap persis saat
                 // mode pilih/drag dimulai dan baris yang disapu tak berkedalaman sama sekali.
@@ -504,7 +503,7 @@ internal fun SongRow(
                 // leaves it), so this isn't lost functionality — "Pilih" in the row's overflow
                 // menu (search onEnterSelectionMode() below) remains as the explicit-tap entry
                 // point into selection mode.
-                .padding(horizontal = 8.dp, vertical = 5.dp),
+                .padding(horizontal = LibraryRowMetrics.ROW_PADDING_H_DP.dp, vertical = LibraryRowMetrics.ROW_PADDING_V_DP.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (selectionMode) {
@@ -522,7 +521,7 @@ internal fun SongRow(
                 // Batch 741 — tanpa pemudaran 200 ms di daftar yang digulir cepat (lihat KDoc `AlbumArt`).
                 crossfade = false,
                 modifier = Modifier
-                    .size(48.dp)
+                    .size(LibraryRowMetrics.ART_SIZE_DP.dp)
                     .clip(RoundedCornerShape(Radius.xxl))
                     // Batch 569 — fillet gilt Neumorphism (tema lain: no-op); setelah clip, bentuk SAMA.
                     .neuArtFillet(RoundedCornerShape(Radius.xxl))
@@ -549,26 +548,38 @@ internal fun SongRow(
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = if (isPlaying) FontWeight.Bold else FontWeight.Normal,
                         color = if (isPlaying) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f, fill = false).basicMarquee()
+                        // Batch 756 — judul diam + elipsis (video: marquee semua baris bersamaan tertangkap setengah
+                        // jalan, awal judul terpotong; Batch 755 sudah memutuskan hal sama untuk Beranda). TalkBack
+                        // tetap membaca teks penuh.
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
                 }
-                Text(
-                    song.artist,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.secondary
-                )
+                // Batch 756 — durasi pindah dari slot kanan ke baris artis ("Artis · 4:43"): slot kanan tinggal
+                // favorit + opsi sehingga judul dapat ±50dp lebih lebar dan durasi panjang ("480:13") tak lagi
+                // menjepit judul. Artis boleh terpotong elipsis, durasi tidak.
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        song.artist,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.secondary,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    Text(
+                        "  ·  " + formatDuration(song.duration),
+                        maxLines = 1,
+                        softWrap = false,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.secondary,
+                        // Batch 745 — "03:45" dibaca mentah oleh pembaca layar; ganti dengan kalimat durasi.
+                        modifier = Modifier.semantics { contentDescription = a11yDuration(song.duration) }
+                    )
+                }
             }
             Spacer(modifier = Modifier.width(8.dp))
             if (!selectionMode) {
-                Text(
-                    formatDuration(song.duration),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.secondary,
-                    // Batch 745 — "03:45" dibaca mentah oleh pembaca layar; ganti dengan kalimat durasi.
-                    modifier = Modifier.semantics { contentDescription = a11yDuration(song.duration) }
-                )
                 IconButton(onClick = {
                     // Was the only place this toggle fired with zero haptic — Now Playing's
                     // identical favorite button already had it (see below). Same action,

@@ -340,12 +340,12 @@ fun LibraryScreen(
 
         if (!searchActive && showLibraryHint) {
             FeatureHintBanner(
-                text = "Folder, Favorit, dan Playlist sekarang ada di tab \"Lainnya\" biar tampilan depan nggak penuh.",
+                text = LIBRARY_HINT_TEXT,
                 onDismiss = {
                     showLibraryHint = false
                     hintStore.markLibraryHintSeen()
                 },
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
             )
         }
 

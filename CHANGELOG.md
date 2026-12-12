@@ -1,5 +1,15 @@
 # Changelog
 
+## Batch 756 — Tab Library (Lagu): baris lega tanpa marquee, durasi di baris artis, banner ringkas, panah urutan berikon (BELUM verified)
+
+**Permintaan:** "Target refactor selanjutnya: tab Library" + video layar; "Segera!!".
+
+**Bukti dari video:** judul semua baris bergulir bersamaan dan tertangkap setengah jalan; durasi + favorit + opsi di slot kanan menjepit judul (durasi "480:13"); baris 64dp berjarak 6dp berdesakan; kepala daftar ±34% tinggi layar (banner 3 baris tetap); glif segitiga urutan tampil sebagai titik.
+
+**Perubahan (UI saja):** `LibraryModels.kt` (metrik + teks banner), `SongRow` (judul elipsis, durasi ke baris artis, baris 76dp/jarak 8dp), `LibrarySortBar` (panah ikon), chip tab (padding 10dp), banner petunjuk satu kalimat. Callback, urutan, pilih/sweep-select, tab lain tidak berubah. Tes baru `LibraryModelsTest` (6).
+
+**Verifikasi lokal:** `LibraryModels.kt` dikompilasi nyata; sisanya 0 error sintaks; penjaga sumber lulus. **NOT VERIFIED:** kompilasi Android, CI, tampilan di perangkat.
+
 ## Batch 755 — Beranda: judul kartu diam, hierarki teks, jarak lega, kartu Lanjutkan tak menggandakan mini player (BELUM verified)
 
 **Permintaan:** target refactor berikutnya = tab Beranda (video layar: gulir Beranda tema Neumorphism).

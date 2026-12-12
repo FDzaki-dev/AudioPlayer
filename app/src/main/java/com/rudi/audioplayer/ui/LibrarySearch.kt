@@ -204,7 +204,7 @@ internal fun LibraryFilterChips(
                         // Batch 751 — chip tab = `selectable(Role.Tab)`: pembaca layar mengumumkan "dipilih"/"tidak dipilih" (sebelumnya
                         // `clickable` polos: tab aktif tak terbedakan dari yang lain).
                         .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(index) })
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .padding(horizontal = 16.dp, vertical = LibraryRowMetrics.CHIP_PADDING_V_DP.dp)
                 ) {
                     Text(
                         label,
@@ -221,7 +221,7 @@ internal fun LibraryFilterChips(
                             // Batch 751 — chip "Lainnya" membuka menu (bukan memilih): tombol + status "Dipilih" saat salah satu isinya aktif.
                             .semantics { if (moreSelected) stateDescription = "Dipilih" }
                             .clickable(onClickLabel = "Buka tab lainnya", role = Role.Button) { showMoreMenu = true }
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                            .padding(horizontal = 16.dp, vertical = LibraryRowMetrics.CHIP_PADDING_V_DP.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         val moreLabelColor = libraryChipLabelColor(moreSelected)
