@@ -1312,12 +1312,12 @@ fun Modifier.neuDepth(
  *  dgn cabang Tactile/Neumorphism): fill digambar di sini, bukan oleh Surface.
  *  Batch 762 — identitas Klein Brutalist: tile brutalis ([brutalTile]: bentuk potong + border + bayangan keras; tekan = tenggelam)
  *  menggantikan kedalaman Gaussian, untuk semua pemanggil sekaligus. [brutal] = false memilih keluar (pelat hero Now Playing);
- *  bentuk bundar penuh (`CircleShape`) tetap di mesin lama (tombol = fase 4). Tema lain: 0 perubahan. */
+ *  Batch 763: bentuk bundar penuh (`CircleShape`) ikut tile brutalis tetap bundar (relief busur). Tema lain: 0 perubahan. */
 @Composable
 fun Modifier.neuSurface(shape: Shape, elevation: Dp = 8.dp, pressed: Boolean? = null, brutal: Boolean = true): Modifier {
     val surface = MaterialTheme.colorScheme.surface
-    if (brutal && isUltramarineTheme() && brutalTileEligible(shape)) {
-        return this.brutalTile(face = surface, pressed = pressed == true)
+    if (brutal && isUltramarineTheme()) {
+        return this.brutalTile(face = surface, pressed = pressed == true, shape = brutalTileShapeFor(shape))
     }
     return this.neuDepth(shape = shape, elevation = elevation, faceTop = surface, faceBottom = surface, pressed = pressed)
 }
@@ -1616,8 +1616,8 @@ fun Modifier.neuTrough(
     shape: Shape,
     base: Color,
     isDark: Boolean = LocalIsDarkTheme.current
-): Modifier = if (isUltramarineTheme() && brutalTileEligible(shape)) {
-    this.brutalTrough(base = base, isDark = isDark)
+): Modifier = if (isUltramarineTheme()) {
+    this.brutalTrough(base = base, shape = brutalTileShapeFor(shape), isDark = isDark)
 } else {
     this.neuDepth(
         shape = shape,

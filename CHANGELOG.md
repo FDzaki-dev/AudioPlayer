@@ -1,5 +1,15 @@
 # Changelog
 
+## Batch 763 — Klein Brutalist fase 4: efek tekan 3D timbul -> cekung (BELUM verified)
+
+**Permintaan:** "Next. Perbaiki juga efek press yang cuman ripple. timbul/cekung 3D nya mana?!" + laporan CI run 189 (v762 LULUS: 646 tes, 0 gagal). Sumber = v762.
+
+**Akar:** baris grup Pengaturan hanya wash 7%; tombol/Surface memakai `NeuDepthIndication` (redaman gradien lembut); tile fase 3 tenggelam gelap-di-atas-gelap tanpa relief saat diam.
+
+**Perubahan:** `ui/theme/BrutalTile.kt` — tile DIAM = timbul (bayangan keras + bevel), TEKAN = cekung (bayangan lepas, dasar bertinta Klein, dinding 4dp atas/kiri + bibir terang bawah/kanan; relief dibalik); tile bundar ikut (busur); `BrutalPressIndication` menggantikan `NeuDepthIndication` untuk Klein (tinta + dinding, tahan >= 90 ms). `Theme.kt` memasang indication; `SettingsComponents.kt` baris Pengaturan memakai efek cekung; `TactileDepth.kt` `brutalTileShapeFor`. Tes: `BrutalTileTest` +5.
+
+**Prediksi CI:** 651 tes (646 + 5), ArchUnit 7, detekt 0, lint 0, SpotBugs 0, Kotlin 0. **NOT VERIFIED:** kompilasi Android, CI, tampilan perangkat.
+
 ## Batch 762 — Klein Brutalist fase 3: tile/baris + bilah tab + bentuk dalam mini player (BELUM verified)
 
 **Permintaan:** "Lanjut kerjakan fase 3" + `SONIX_v761.zip` + laporan CI run 188 (v761 LULUS: 631 tes, 0 gagal). Sumber = ZIP v761.

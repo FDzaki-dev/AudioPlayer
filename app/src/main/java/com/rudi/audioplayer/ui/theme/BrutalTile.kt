@@ -1,11 +1,17 @@
 package com.rudi.audioplayer.ui.theme
 
+import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -17,13 +23,19 @@ import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.node.DelegatableNode
+import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.max
 import kotlin.math.min
 
@@ -42,11 +54,23 @@ import kotlin.math.min
 // Pintu masuk tunggal = mesin kedalaman (`TactileDepth.kt`): pemanggil (SongRow, SettingsGroup, kartu Beranda, MainActivity) TIDAK
 // diubah. Bentuk bundar penuh (`CircleShape`: tombol kembali/ikon) tetap di mesin lama — tombol = fase 4. Pelat hero Now Playing
 // memilih keluar (`brutal = false`) sampai bingkai artnya didesain ulang.
+// Batch 763 — FASE 4 (efek tekan 3D): keluhan user "efek press cuma ripple, timbul/cekung 3D-nya mana?!". Akar: (1) baris dalam grup
+// Pengaturan hanya wash 7%; (2) semua tombol/Surface non-tile memakai `NeuDepthIndication` (redaman gradien lembut); (3) tile fase 3
+// tenggelam gelap-di-atas-gelap (dasar #080D16 + dinding #03050A) dan TIDAK punya relief saat diam. Kini satu bahasa untuk semua:
+//   DIAM  = TIMBUL: bayangan keras + bevel dalam (bibir terang atas/kiri [mode gelap], bibir gelap bawah/kanan);
+//   TEKAN = CEKUNG: bayangan lepas, dasar bertinta Klein (`brutalPressedFace`), dinding gelap 4dp atas/kiri + bibir terang bawah/kanan
+//           (bevel DIBALIK); tile bundar memakai busur, bukan strip. Tombol/Surface/baris Pengaturan: [BrutalPressIndication] +
+//           [drawBrutalPressed] (tinta + dinding), tahan minimal [BrutalTileMath.PRESS_MIN_VISIBLE_MS] agar ketukan cepat tetap terbaca.
+// Tidak menggeser tile saat ditekan (graphicsLayer translasi memindahkan area sentuh: `neuInstantPress` membandingkan posisi dgn slop
+// 8dp -> getar jari membatalkan tekan = kedip). Efek dipertahankan di fase GAMBAR (0 animasi, 0 gradien, 0 bitmap).
 // ANGGARAN GPU (Batch 740, permanen): STATIS — 0 animasi, 0 shader, 0 blur/RenderEffect, 0 bitmap cache (mesin lama merender bitmap
 // bayangan Gaussian per ukuran; jalur ini hanya jalur datar + garis). Geometri dibangun sekali per ukuran di `drawWithCache`.
 
-/** Dinding gelap atas/kiri tile yang tenggelam (di dalam border). */
-internal val BrutalTileWall = 3.dp
+/** Dinding gelap atas/kiri tile yang tenggelam (di dalam border). Batch 763: 3dp -> 4dp (cekung harus terbaca di perangkat). */
+internal val BrutalTileWall = 4.dp
+
+/** Bibir relief tile TIMBUL saat diam (di dalam border). */
+internal val BrutalBevel = 2.dp
 
 /** Bayangan kunci geser bilah tab (lebih tipis dari tile: ruang kunci di dalam palung sempit). */
 internal val BrutalKeyShadowOffset = 2.dp
@@ -68,8 +92,28 @@ internal object BrutalTileMath {
     const val FLOOR_MIX_DARK = 0.55f
     const val FLOOR_MIX_LIGHT = 0.07f
 
-    /** Alfa dinding cekung mode terang (tinta penuh terlalu berat di atas kanvas terang). */
-    const val WALL_ALPHA_LIGHT = 0.32f
+    /** Alfa dinding cekung mode terang (tinta penuh terlalu berat di atas kanvas terang). Batch 763: 0,32 -> 0,5. */
+    const val WALL_ALPHA_LIGHT = 0.5f
+
+    /** Tinta Klein pada dasar tertekan: seberapa jauh permukaan bergeser ke Klein (gelap tinggi agar cekung terbaca; teks tetap >= 4,5:1). */
+    const val PRESS_MIX_DARK = 0.22f
+    const val PRESS_MIX_LIGHT = 0.12f
+
+    /** Relief tile timbul saat diam: bibir terang atas/kiri (hanya gelap — terang tak punya warna lebih terang dari permukaan). */
+    const val BEVEL_HI_ALPHA_DARK = 0.20f
+    const val BEVEL_LO_ALPHA_DARK = 0.85f
+    const val BEVEL_LO_ALPHA_LIGHT = 0.16f
+
+    /** Bibir terang bawah/kanan dasar cekung (mode gelap). */
+    const val LIP_ALPHA_DARK = 0.28f
+
+    /** Ketukan secepat apa pun tetap menampilkan cekung selama ini (satu-dua frame tak terbaca mata). */
+    const val PRESS_MIN_VISIBLE_MS = 90L
+
+    /** Busur untuk tile bundar: separuh kiri-atas = 135..315 derajat (searah jarum jam dari jam 3), kanan-bawah = 315..135. */
+    const val ARC_TOP_LEFT_START = 135f
+    const val ARC_BOTTOM_RIGHT_START = 315f
+    const val ARC_SWEEP = 180f
 
     fun cutDp(widthDp: Float, heightDp: Float): Float {
         val minSide = max(0f, min(widthDp, heightDp))
@@ -84,6 +128,8 @@ internal object BrutalTileMath {
     }
 
     fun floorMix(isDark: Boolean): Float = if (isDark) FLOOR_MIX_DARK else FLOOR_MIX_LIGHT
+
+    fun pressMix(isDark: Boolean): Float = if (isDark) PRESS_MIX_DARK else PRESS_MIX_LIGHT
 
     /**
      * Poligon tile berpotong kiri-atas + kanan-bawah sebagai [x0, y0, ..., x5, y5] (6 titik searah jarum jam).
@@ -106,8 +152,26 @@ internal fun brutalEdgeColor(isDark: Boolean): Color = if (isDark) UltramarineDa
 
 internal fun brutalShadowColor(isDark: Boolean): Color = if (isDark) UltramarineDarkKlein else UltramarineInk
 
-private fun brutalWallColor(isDark: Boolean): Color =
+internal fun brutalWallColor(isDark: Boolean): Color =
     if (isDark) UltramarineDarkCavity else UltramarineInk.copy(alpha = BrutalTileMath.WALL_ALPHA_LIGHT)
+
+/** Bibir terang bawah/kanan dasar cekung (mode terang tak punya warna lebih terang dari permukaan: transparan). */
+internal fun brutalLipColor(isDark: Boolean): Color =
+    if (isDark) UltramarineDarkIce.copy(alpha = BrutalTileMath.LIP_ALPHA_DARK) else Color.Transparent
+
+private fun brutalBevelHighColor(isDark: Boolean): Color =
+    if (isDark) UltramarineDarkIce.copy(alpha = BrutalTileMath.BEVEL_HI_ALPHA_DARK) else Color.Transparent
+
+private fun brutalBevelLowColor(isDark: Boolean): Color =
+    if (isDark) UltramarineDarkCavity.copy(alpha = BrutalTileMath.BEVEL_LO_ALPHA_DARK)
+    else UltramarineInk.copy(alpha = BrutalTileMath.BEVEL_LO_ALPHA_LIGHT)
+
+/** Tinta tekan: Klein (gelap: blok Electric Klein; terang: Klein Ultramarine). */
+internal fun brutalTintColor(isDark: Boolean): Color = if (isDark) UltramarineDarkKlein else UltramarineAccent
+
+/** Permukaan tile yang ditekan: [face] bergeser ke tinta Klein (jelas berbeda dari diam, dan bukan sekadar lebih gelap). */
+internal fun brutalPressedFace(face: Color, isDark: Boolean): Color =
+    lerp(face, brutalTintColor(isDark), BrutalTileMath.pressMix(isDark))
 
 /** Dasar tile tertekan / palung bilah tab: [base] digeser menuju dinding cekung. */
 internal fun brutalFloor(base: Color, isDark: Boolean): Color =
@@ -135,8 +199,8 @@ internal object BrutalTileShape : Shape {
     }
 }
 
-/** Bundar penuh (tombol ikon) tetap di mesin lama sampai fase 4 (tombol timbul-ke-cekung). */
-internal fun brutalTileEligible(shape: Shape): Boolean = shape != CircleShape
+/** Bundar penuh (tombol ikon) tetap bundar (Batch 763: kini ikut mesin brutalis); bentuk lain -> [BrutalTileShape] potong adaptif. */
+internal fun brutalTileShapeFor(shape: Shape): Shape = if (shape == CircleShape) CircleShape else BrutalTileShape
 
 /** Bayangan keras tile: salinan bentuk, digeser kanan-bawah sebesar [BrutalTileMath.shadowOffsetDp]. Digambar di belakang, di luar batas. */
 private fun Modifier.brutalTileShadow(shape: Shape, isDark: Boolean): Modifier = drawWithCache {
@@ -151,25 +215,67 @@ private fun Modifier.brutalTileShadow(shape: Shape, isDark: Boolean): Modifier =
     }
 }
 
-/** Dinding cekung di DALAM border: gelap atas/kiri [BrutalTileWall]; mode gelap + bibir terang bawah/kanan (sama kaset fase 2). */
-private fun Modifier.brutalInsetWalls(isDark: Boolean): Modifier = drawBehind {
-    val inset = BrutalBorderWidth.toPx()
-    val wall = BrutalTileWall.toPx()
-    val color = brutalWallColor(isDark)
-    drawRect(color, Offset(inset, inset), Size(size.width - inset, wall))
-    drawRect(color, Offset(inset, inset), Size(wall, size.height - inset))
-    if (isDark) {
-        val rim = BrutalCavityRim.toPx()
-        drawRect(UltramarineDarkSurfaceVariant, Offset(inset, size.height - inset - rim), Size(size.width - inset, rim))
-        drawRect(UltramarineDarkSurfaceVariant, Offset(size.width - inset - rim, inset), Size(rim, size.height - inset))
+/** Pita relief satu sisi: separuh kiri-atas ([topLeft] = true) atau kanan-bawah. Persegi = dua strip; bundar = busur searah tepi. */
+private fun DrawScope.drawEdgeBand(color: Color, topLeft: Boolean, inset: Float, thick: Float, round: Boolean) {
+    if (color.alpha <= 0f || thick <= 0f) return
+    val w = size.width
+    val h = size.height
+    if (round) {
+        val d = min(w, h) - 2f * inset - thick
+        if (d <= 0f) return
+        drawArc(
+            color = color,
+            startAngle = if (topLeft) BrutalTileMath.ARC_TOP_LEFT_START else BrutalTileMath.ARC_BOTTOM_RIGHT_START,
+            sweepAngle = BrutalTileMath.ARC_SWEEP,
+            useCenter = false,
+            topLeft = Offset((w - d) / 2f, (h - d) / 2f),
+            size = Size(d, d),
+            style = Stroke(width = thick)
+        )
+    } else if (topLeft) {
+        drawRect(color, Offset(inset, inset), Size(w - inset, thick))
+        drawRect(color, Offset(inset, inset), Size(thick, h - inset))
+    } else {
+        drawRect(color, Offset(inset, h - inset - thick), Size(w - inset, thick))
+        drawRect(color, Offset(w - inset - thick, inset), Size(thick, h - inset))
     }
+}
+
+/** Dinding CEKUNG di DALAM border (tinggi: gelap tebal atas/kiri [BrutalTileWall], bibir terang bawah/kanan). Dipakai tile tertekan + palung. */
+internal fun DrawScope.drawBrutalWalls(isDark: Boolean, inset: Float, round: Boolean) {
+    drawEdgeBand(brutalWallColor(isDark), true, inset, BrutalTileWall.toPx(), round)
+    drawEdgeBand(brutalLipColor(isDark), false, inset, BrutalCavityRim.toPx(), round)
+}
+
+/** Relief TIMBUL tile diam: bibir terang atas/kiri (gelap saja), bibir gelap bawah/kanan — kebalikan [drawBrutalWalls]. */
+private fun DrawScope.drawBrutalBevel(isDark: Boolean, inset: Float, round: Boolean) {
+    drawEdgeBand(brutalBevelHighColor(isDark), true, inset, BrutalBevel.toPx(), round)
+    drawEdgeBand(brutalBevelLowColor(isDark), false, inset, BrutalBevel.toPx(), round)
+}
+
+/**
+ * Keadaan TEKAN untuk area tanpa permukaan sendiri (baris Pengaturan, indication global): tinta Klein tembus pandang + dinding
+ * cekung. [inset] = lebar border pemilik (0 bila tak ada). Dipanggil dari fase gambar; tak mengalokasikan apa pun.
+ */
+internal fun DrawScope.drawBrutalPressed(isDark: Boolean, inset: Float = 0f) {
+    drawRect(brutalTintColor(isDark).copy(alpha = BrutalTileMath.pressMix(isDark)))
+    drawBrutalWalls(isDark, inset, false)
+}
+
+private fun Modifier.brutalRelief(pressed: Boolean, round: Boolean, isDark: Boolean): Modifier = drawBehind {
+    val inset = BrutalBorderWidth.toPx()
+    if (pressed) drawBrutalWalls(isDark, inset, round) else drawBrutalBevel(isDark, inset, round)
+}
+
+private fun Modifier.brutalInsetWalls(isDark: Boolean): Modifier = drawBehind {
+    drawBrutalWalls(isDark, BrutalBorderWidth.toPx(), false)
 }
 
 /**
  * Tile brutalis. Mengisi fungsi `neuDepth` untuk identitas Klein: permukaan OPAK [face] digambar di sini, jadi node ini TIDAK boleh
  * punya `.background()` permukaan lagi (sama kontrak `neuRowTile`); `.clip(shape)` ada di dalamnya, sehingga modifier sesudahnya
- * (highlight baris diputar, `clickable`) ter-clip ke bentuk tile. Urutan: bayangan (luar, di belakang) -> border (di atas isi) ->
- * clip -> permukaan -> dinding cekung bila [pressed].
+ * (highlight baris diputar, `clickable`) ter-clip ke bentuk tile. Urutan: bayangan (luar, di belakang; hilang saat [pressed]) ->
+ * border (di atas isi) -> clip -> permukaan (bertinta Klein saat [pressed]) -> relief (bevel timbul / dinding cekung).
  */
 @Composable
 internal fun Modifier.brutalTile(
@@ -181,8 +287,8 @@ internal fun Modifier.brutalTile(
     .then(if (pressed) Modifier else Modifier.brutalTileShadow(shape, isDark))
     .border(BrutalBorderWidth, brutalEdgeColor(isDark), shape)
     .clip(shape)
-    .background(if (pressed) brutalFloor(face, isDark) else face)
-    .then(if (pressed) Modifier.brutalInsetWalls(isDark) else Modifier)
+    .background(if (pressed) brutalPressedFace(face, isDark) else face)
+    .brutalRelief(pressed, shape == CircleShape, isDark)
 
 /**
  * Palung bilah tab: dasar [base] digelapkan + dinding cekung, dalam border. Pengganti `neuTrough` untuk Klein; sudah memuat `.clip`
@@ -246,3 +352,67 @@ internal fun Modifier.brutalSlidingKey(
 @Composable
 internal fun Modifier.brutalPanelShadow(shape: Shape, isDark: Boolean = LocalIsDarkTheme.current): Modifier =
     this.brutalShadow(shape, brutalShadowColor(isDark), if (isDark) BrutalShadowOffsetDark else BrutalShadowOffset)
+
+/**
+ * Batch 763 — pengganti `NeuDepthIndication` (redaman gradien lembut = "cuma ripple") untuk identitas Klein: pada tekan, area klik jadi
+ * CEKUNG — tinta Klein tembus pandang + dinding gelap atas/kiri + bibir terang bawah/kanan ([drawBrutalPressed]), MASUK instan dan
+ * bertahan minimal [BrutalTileMath.PRESS_MIN_VISIBLE_MS] (ketukan cepat tetap terbaca). Berlaku untuk semua tombol/Surface/clickable yang
+ * membaca `LocalIndication` (IconButton, FilledIconButton, saklar, chip, baris Pengaturan toggle); tile `neuPressTile` memakai
+ * `indication = null` karena sudah tenggelam sendiri. Dua instans tetap ([Dark]/[Light]); `equals`/`hashCode` eksplisit (log_fail_425).
+ */
+internal class BrutalPressIndication private constructor(private val isDark: Boolean) : IndicationNodeFactory {
+    override fun create(interactionSource: InteractionSource): DelegatableNode = BrutalPressNode(interactionSource, isDark)
+
+    override fun equals(other: Any?): Boolean = other is BrutalPressIndication && other.isDark == isDark
+
+    override fun hashCode(): Int = if (isDark) -3 else -4
+
+    companion object {
+        val Dark = BrutalPressIndication(true)
+        val Light = BrutalPressIndication(false)
+
+        fun of(isDark: Boolean): BrutalPressIndication = if (isDark) Dark else Light
+    }
+}
+
+private class BrutalPressNode(
+    private val interactionSource: InteractionSource,
+    private val isDark: Boolean
+) : Modifier.Node(), DrawModifierNode {
+    private var pressed by mutableStateOf(false)
+
+    override fun onAttach() {
+        coroutineScope.launch {
+            var held = 0
+            var downAtNanos = 0L
+            interactionSource.interactions.collect { interaction ->
+                when (interaction) {
+                    is PressInteraction.Press -> {
+                        held++
+                        downAtNanos = System.nanoTime()
+                        pressed = true
+                    }
+                    is PressInteraction.Release, is PressInteraction.Cancel -> {
+                        held = (held - 1).coerceAtLeast(0)
+                        if (held == 0) {
+                            val remainingMs = BrutalTileMath.PRESS_MIN_VISIBLE_MS - (System.nanoTime() - downAtNanos) / 1_000_000L
+                            if (remainingMs > 0L) {
+                                launch {
+                                    delay(remainingMs)
+                                    if (held == 0) pressed = false
+                                }
+                            } else {
+                                pressed = false
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    override fun ContentDrawScope.draw() {
+        drawContent()
+        if (pressed) drawBrutalPressed(isDark)
+    }
+}

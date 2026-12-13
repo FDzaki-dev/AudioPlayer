@@ -199,9 +199,9 @@ class BrutalTileTest {
         val dir = uiDir()
         assumeTrue("Dilewati: direktori sumber tak ditemukan (cwd=" + File("").absolutePath + ")", dir != null)
         val src = File(dir, "theme/TactileDepth.kt").readText()
-        assertTrue(src.contains("if (brutal && isUltramarineTheme() && brutalTileEligible(shape)) {"))
-        assertTrue(src.contains("return this.brutalTile(face = surface, pressed = pressed == true)"))
-        assertTrue(src.contains("this.brutalTrough(base = base, isDark = isDark)"))
+        assertTrue(src.contains("if (brutal && isUltramarineTheme()) {"))
+        assertTrue(src.contains("return this.brutalTile(face = surface, pressed = pressed == true, shape = brutalTileShapeFor(shape))"))
+        assertTrue(src.contains("this.brutalTrough(base = base, shape = brutalTileShapeFor(shape), isDark = isDark)"))
         assertTrue(src.contains("return this.brutalSlidingKey(base, count, widthFraction, heightFraction, isDark, position)"))
         assertTrue("neuRowTile harus meneruskan brutal ke neuSurface", src.contains("pressed = pressed, brutal = brutal)"))
         // neuDepth dipakai pratinjau picker tema untuk identitas LAIN (warna + mode pratinjau): tak boleh bercabang ke Klein.
@@ -255,6 +255,80 @@ class BrutalTileTest {
             assertFalse("BrutalTile.kt tak boleh memuat \"$banned\"", code.contains(banned))
         }
         assertTrue("geometri bayangan/kunci dibangun sekali per ukuran", code.contains("drawWithCache"))
-        assertTrue("tile bundar penuh tetap di mesin lama", code.contains("shape != CircleShape"))
+        assertTrue("tile bundar tetap bundar (relief busur), bentuk lain potong adaptif", code.contains("if (shape == CircleShape) CircleShape else BrutalTileShape"))
+        assertFalse("indication tekan instan: tanpa Animatable/tween", code.contains("Animatable") || code.contains("tween("))
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------------------
+    // BATCH 763 — EFEK TEKAN 3D (timbul diam -> cekung tekan)
+    // ---------------------------------------------------------------------------------------------------------------------------
+
+    private fun blueLead(color: Color): Int {
+        val argb = color.toArgb()
+        return (argb and 0xFF) - ((argb shr 16) and 0xFF)
+    }
+
+    @Test
+    fun `dasar tertekan bergeser ke tinta Klein di kedua mode dan teks tetap terbaca`() {
+        val darkPressed = brutalPressedFace(UltramarineDarkSurface, true)
+        val lightPressed = brutalPressedFace(UltramarineSurface, false)
+        assertTrue("gelap makin biru", blueLead(darkPressed) > blueLead(UltramarineDarkSurface))
+        assertTrue("terang makin biru", blueLead(lightPressed) > blueLead(UltramarineSurface))
+        assertEquals(UltramarineDarkKlein, brutalTintColor(true))
+        assertEquals(UltramarineAccent, brutalTintColor(false))
+        assertTrue("Ice ${ratio(UltramarineDarkIce, darkPressed)}", ratio(UltramarineDarkIce, darkPressed) >= 4.5)
+        assertTrue("Silver ${ratio(UltramarineDarkSilver, darkPressed)}", ratio(UltramarineDarkSilver, darkPressed) >= 4.5)
+        // aksen (primary) sebagai teks/ikon di atas tile yang sedang ditekan: transien, cukup >= 2,8:1.
+        assertTrue("aksen gelap ${ratio(UltramarineDarkAccent, darkPressed)}", ratio(UltramarineDarkAccent, darkPressed) >= 2.8)
+        assertTrue("Teks terang ${ratio(UltramarineText, lightPressed)}", ratio(UltramarineText, lightPressed) >= 4.5)
+        assertTrue("Sekunder terang ${ratio(UltramarineSecondaryText, lightPressed)}", ratio(UltramarineSecondaryText, lightPressed) >= 4.5)
+        assertTrue("aksen terang ${ratio(UltramarineAccent, lightPressed)}", ratio(UltramarineAccent, lightPressed) >= 4.5)
+        assertTrue("gelap menekan lebih kuat dari terang", BrutalTileMath.pressMix(true) > BrutalTileMath.pressMix(false))
+    }
+
+    @Test
+    fun `relief dibalik - dinding cekung lebih gelap dari permukaan, bibir terang hanya di mode gelap`() {
+        assertTrue(luminance(brutalWallColor(true)) < luminance(UltramarineDarkSurface))
+        assertEquals("dinding gelap solid", 1f, brutalWallColor(true).alpha, 0f)
+        assertTrue("dinding terang = tinta berkekuatan >= 0,5", brutalWallColor(false).alpha >= 0.5f)
+        assertTrue("bibir terang gelap tampak", brutalLipColor(true).alpha > 0f)
+        assertEquals("mode terang tak punya warna lebih terang dari permukaan", 0f, brutalLipColor(false).alpha, 0f)
+        assertTrue("dinding lebih tebal dari bibir dan bevel timbul", BrutalTileWall.value > BrutalCavityRim.value && BrutalTileWall.value > BrutalBevel.value)
+        assertTrue("dinding tertekan tetap lebih tipis dari tile terkecil", BrutalTileWall.value < 6f)
+    }
+
+    @Test
+    fun `busur tile bundar saling melengkapi 360 derajat`() {
+        val tl = BrutalTileMath.ARC_TOP_LEFT_START
+        val br = BrutalTileMath.ARC_BOTTOM_RIGHT_START
+        val sweep = BrutalTileMath.ARC_SWEEP
+        assertEquals("kiri-atas berakhir tepat di awal kanan-bawah", br, (tl + sweep) % 360f, 0f)
+        assertEquals("kanan-bawah berakhir tepat di awal kiri-atas", tl, (br + sweep) % 360f, 0f)
+        assertEquals(360f, 2f * sweep, 0f)
+    }
+
+    @Test
+    fun `indication Klein punya dua instans tetap dengan equals dan hashCode eksplisit`() {
+        assertTrue(BrutalPressIndication.of(true) === BrutalPressIndication.Dark)
+        assertTrue(BrutalPressIndication.of(false) === BrutalPressIndication.Light)
+        assertEquals(BrutalPressIndication.Dark, BrutalPressIndication.of(true))
+        assertFalse(BrutalPressIndication.Dark == BrutalPressIndication.Light)
+        assertFalse(BrutalPressIndication.Dark.hashCode() == BrutalPressIndication.Light.hashCode())
+        assertTrue("ketukan cepat harus tetap terlihat 60-200 ms", BrutalTileMath.PRESS_MIN_VISIBLE_MS in 60L..200L)
+    }
+
+    @Test
+    fun `penjaga sumber - indication global, baris Pengaturan, dan tile bundar memakai efek cekung Klein`() {
+        val dir = uiDir()
+        assumeTrue("Dilewati: direktori sumber tak ditemukan (cwd=" + File("").absolutePath + ")", dir != null)
+        val theme = File(dir, "theme/Theme.kt").readText()
+        assertTrue(theme.contains("if (identity == ThemeIdentity.ULTRAMARINE) BrutalPressIndication.of(isDark) else NeuDepthIndication"))
+        assertTrue("LocalRippleConfiguration tetap null", theme.contains("LocalRippleConfiguration provides null"))
+        val settings = codeOnly(File(dir, "SettingsComponents.kt").readText())
+        assertEquals("settingsPressable + settingsToggleable", 2, Regex("if \\(klein\\) drawBrutalPressed\\(dark\\) else drawRect\\(wash\\)").findAll(settings).count())
+        val tile = codeOnly(File(dir, "theme/BrutalTile.kt").readText())
+        assertTrue("tile timbul diam punya bevel, tertekan punya dinding", tile.contains("if (pressed) drawBrutalWalls(isDark, inset, round) else drawBrutalBevel(isDark, inset, round)"))
+        assertTrue("dasar tertekan bertinta Klein", tile.contains(".background(if (pressed) brutalPressedFace(face, isDark) else face)"))
+        assertFalse("tile tak boleh digeser (graphicsLayer memindahkan area sentuh -> neuInstantPress batal oleh slop)", tile.contains("graphicsLayer"))
     }
 }

@@ -791,8 +791,11 @@ fun AudioPlayerTheme(
                 // override di luar tertimpa). `LocalIndication` = `NeuDepthIndication` utk semua
                 // clickable/selectable/Surface(onClick); `LocalRippleConfiguration = null` mematikan
                 // ripple M3 yang di-hardcode (IconButton dst). Tab bawah tetap `indication = null`.
+                // Batch 763 — identitas Klein: `BrutalPressIndication` (tinta Klein + dinding cekung) menggantikan redaman lembut.
                 CompositionLocalProvider(
-                    LocalIndication provides NeuDepthIndication,
+                    LocalIndication provides (
+                        if (identity == ThemeIdentity.ULTRAMARINE) BrutalPressIndication.of(isDark) else NeuDepthIndication
+                    ),
                     LocalRippleConfiguration provides null,
                     content = content
                 )

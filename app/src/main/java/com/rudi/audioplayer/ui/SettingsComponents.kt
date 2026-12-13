@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rudi.audioplayer.ui.theme.EngravedGrooveDivider
+import com.rudi.audioplayer.ui.theme.drawBrutalPressed
 import com.rudi.audioplayer.ui.theme.LocalIsDarkTheme
 import com.rudi.audioplayer.ui.theme.Radius
 import com.rudi.audioplayer.ui.theme.SkeuAccentLight
@@ -373,8 +374,11 @@ private fun Modifier.settingsPressable(onClick: () -> Unit): Modifier {
     val touching = remember { mutableStateOf(false) }
     val interaction = remember { MutableInteractionSource() }
     val wash = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f)
+    // Batch 763 — Klein: tekan = CEKUNG (tinta Klein + dinding), bukan wash 7% ("cuma ripple").
+    val klein = isUltramarineTheme()
+    val dark = LocalIsDarkTheme.current
     return this
-        .drawBehind { if (touching.value) drawRect(wash) }
+        .drawBehind { if (touching.value) { if (klein) drawBrutalPressed(dark) else drawRect(wash) } }
         .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
         .neuInstantPress(touching)
 }
@@ -384,8 +388,10 @@ private fun Modifier.settingsToggleable(checked: Boolean, onValueChange: (Boolea
     val touching = remember { mutableStateOf(false) }
     val interaction = remember { MutableInteractionSource() }
     val wash = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f)
+    val klein = isUltramarineTheme()
+    val dark = LocalIsDarkTheme.current
     return this
-        .drawBehind { if (touching.value) drawRect(wash) }
+        .drawBehind { if (touching.value) { if (klein) drawBrutalPressed(dark) else drawRect(wash) } }
         .toggleable(
             value = checked,
             interactionSource = interaction,
