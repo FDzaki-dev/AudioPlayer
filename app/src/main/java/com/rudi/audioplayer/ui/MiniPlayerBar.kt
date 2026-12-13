@@ -13,6 +13,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -59,11 +60,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rudi.audioplayer.playback.PlaybackProgress
 import com.rudi.audioplayer.playback.PlaybackUiState
 import kotlinx.coroutines.flow.StateFlow
+import com.rudi.audioplayer.ui.theme.BrutalBorderWidth
+import com.rudi.audioplayer.ui.theme.brutalEdgeColor
+import com.rudi.audioplayer.ui.theme.brutalPanelShadow
 import com.rudi.audioplayer.ui.theme.frostedGlass
 import com.rudi.audioplayer.ui.theme.tactileEmboss
 import com.rudi.audioplayer.ui.theme.skeuEmboss
 import com.rudi.audioplayer.ui.theme.isTactileTheme
 import com.rudi.audioplayer.ui.theme.isSkeuTheme
+import com.rudi.audioplayer.ui.theme.isUltramarineTheme
 import com.rudi.audioplayer.ui.theme.LocalIsDarkTheme
 import com.rudi.audioplayer.ui.theme.SkeuGilt
 import com.rudi.audioplayer.ui.theme.SkeuGiltDeep
@@ -108,6 +113,10 @@ fun MiniPlayerBar(
     // into the Apple-else default: plain shadow + a now-fully-opaque frostedGlass() fill, which
     // read closer to a flat card than Skeu's own bevelled identity).
     val isSkeu = isSkeuTheme()
+    // Batch 762 — Klein Brutalist fase 3: bentuk DALAM bilah (sampul + tombol putar) bersudut potong bertepi 2dp, dan bayangan keras
+    // di luar clip (dulu bayangan keras `frostedGlass()` ter-clip habis oleh `.clip(barShape)` di bawah, sisa bayangan Compose lembut).
+    val isUltramarine = isUltramarineTheme()
+    val brutalEdge = brutalEdgeColor(LocalIsDarkTheme.current)
     // Batch 129 — sama alasan komentar Batch 55 di atas miniPlayPauseShape: identitas baru wajib
     // konsisten muncul di mini bar juga, bukan cuma NowPlayingScreen.
     val isCalmRetro = isCalmRetroTheme()
@@ -122,7 +131,11 @@ fun MiniPlayerBar(
     // Album-art accents can be very bright or very dark. Choose the control icon
     // color from luminance so the primary action remains readable in every case.
     val accentContentColor = if (animatedAccent.luminance() > 0.55f) Color.Black else Color.White
-    val miniPlayPauseShape = if (isTactile || isSkeu) MaterialTheme.shapes.medium else CircleShape
+    val miniPlayPauseShape = when {
+        isTactile || isSkeu -> MaterialTheme.shapes.medium
+        isUltramarine -> MaterialTheme.shapes.small
+        else -> CircleShape
+    }
 
     // Batch 476 — swipe-to-dismiss. Pola SAMA PERSIS dengan swipe next/prev album art
     // (NowPlayingScreen.kt: Animatable snapback, threshold 120px, spring dampingRatio
@@ -165,6 +178,7 @@ fun MiniPlayerBar(
                 when {
                     isTactile -> Modifier.tactileEmboss(shape = barShape, elevation = 16.dp)
                     isSkeu -> Modifier.skeuEmboss(shape = barShape, elevation = 16.dp)
+                    isUltramarine -> Modifier.brutalPanelShadow(barShape)
                     else -> Modifier.shadow(elevation = 12.dp, shape = barShape, ambientColor = Color.Black, spotColor = Color.Black)
                 }
             )
@@ -179,7 +193,7 @@ fun MiniPlayerBar(
             // is deliberately hybrid glass-over-emboss (this file's earlier comment, still true for
             // Tactile only), and Apple has no background of its own before this — frostedGlass() is
             // the only fill it gets.
-            .then(if (isSkeu) Modifier else Modifier.frostedGlass())
+            .then(if (isSkeu) Modifier else Modifier.frostedGlass(outerShadow = !isUltramarine))
             .pointerInput(Unit) {
                 // Batch 477 — FIX BUG (laporan user: "mini player nya gak ada drag/button cancel
                 // sama sekali"): root cause SAMA PERSIS dgn Batch 350 (NowPlayingScreen.kt, vinyl
@@ -291,11 +305,13 @@ fun MiniPlayerBar(
                 .padding(if (compactHeight) 6.dp else 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            val artShape = if (isUltramarine) MaterialTheme.shapes.small else RoundedCornerShape(Radius.ml)
             AlbumArt(
                 artworkUri = song.uri,
                 modifier = Modifier
                     .size(44.dp)
-                    .clip(RoundedCornerShape(Radius.ml))
+                    .then(if (isUltramarine) Modifier.border(BrutalBorderWidth, brutalEdge, artShape) else Modifier)
+                    .clip(artShape)
             )
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -337,6 +353,7 @@ fun MiniPlayerBar(
                             isTactile -> Modifier.tactileEmboss(shape = miniPlayPauseShape, elevation = 6.dp)
                             isSkeu -> Modifier.skeuEmboss(shape = miniPlayPauseShape, elevation = 6.dp)
                             isCalmRetro -> Modifier.calmAberration(bias = 2.dp)
+                            isUltramarine -> Modifier.border(BrutalBorderWidth, brutalEdge, miniPlayPauseShape)
                             else -> Modifier
                         }
                     )

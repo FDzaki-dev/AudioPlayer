@@ -1309,10 +1309,16 @@ fun Modifier.neuDepth(
 
 /** Kartu datar tema non-panel (Apple, Calm Retro, Aurora) — warna permukaan dari `colorScheme.surface`.
  *  Pasangkan dengan `Surface(color = Color.Transparent, tonalElevation = 0.dp)` (pola yang sama
- *  dgn cabang Tactile/Neumorphism): fill digambar di sini, bukan oleh Surface. */
+ *  dgn cabang Tactile/Neumorphism): fill digambar di sini, bukan oleh Surface.
+ *  Batch 762 — identitas Klein Brutalist: tile brutalis ([brutalTile]: bentuk potong + border + bayangan keras; tekan = tenggelam)
+ *  menggantikan kedalaman Gaussian, untuk semua pemanggil sekaligus. [brutal] = false memilih keluar (pelat hero Now Playing);
+ *  bentuk bundar penuh (`CircleShape`) tetap di mesin lama (tombol = fase 4). Tema lain: 0 perubahan. */
 @Composable
-fun Modifier.neuSurface(shape: Shape, elevation: Dp = 8.dp, pressed: Boolean? = null): Modifier {
+fun Modifier.neuSurface(shape: Shape, elevation: Dp = 8.dp, pressed: Boolean? = null, brutal: Boolean = true): Modifier {
     val surface = MaterialTheme.colorScheme.surface
+    if (brutal && isUltramarineTheme() && brutalTileEligible(shape)) {
+        return this.brutalTile(face = surface, pressed = pressed == true)
+    }
     return this.neuDepth(shape = shape, elevation = elevation, faceTop = surface, faceBottom = surface, pressed = pressed)
 }
 
@@ -1331,11 +1337,13 @@ fun Modifier.neuRowTile(
     shape: Shape = RoundedCornerShape(Radius.xl),
     elevation: Dp = 4.dp,
     pressed: Boolean? = null,
-    active: Boolean = false
+    active: Boolean = false,
+    // Batch 762 — false = tetap kedalaman lama di identitas Klein (lihat [neuSurface]); default true = ikut tile brutalis.
+    brutal: Boolean = true
 ): Modifier = when {
     isTactileTheme() -> this.tactileEmboss(shape = shape, elevation = elevation, pressed = pressed == true)
     isSkeuTheme() -> this.skeuEmboss(shape = shape, elevation = elevation, pressed = pressed == true, active = active)
-    else -> this.neuSurface(shape = shape, elevation = elevation, pressed = pressed)
+    else -> this.neuSurface(shape = shape, elevation = elevation, pressed = pressed, brutal = brutal)
 }
 
 /**
@@ -1600,20 +1608,26 @@ internal fun Modifier.neuBevelOnly(
  * tanpa bevel luar, tanpa bayangan jatuh. [base] = warna permukaan bilah tema aktif (lantai sumur
  * diturunkan darinya, palet/identitas tema tidak diganti). Sudah mengandung `.clip(shape)` — modifier
  * sesudahnya ter-clip ke bentuk palung.
+ * Batch 762 — identitas Klein Brutalist: palung bertepi bersudut potong ([brutalTrough]; [shape] bulat dari pemanggil diganti
+ * [BrutalTileShape]). Tema lain: 0 perubahan.
  */
 @Composable
 fun Modifier.neuTrough(
     shape: Shape,
     base: Color,
     isDark: Boolean = LocalIsDarkTheme.current
-): Modifier = this.neuDepth(
-    shape = shape,
-    elevation = 8.dp,
-    faceTop = base,
-    faceBottom = base,
-    pressed = true,
-    isDark = isDark
-)
+): Modifier = if (isUltramarineTheme() && brutalTileEligible(shape)) {
+    this.brutalTrough(base = base, isDark = isDark)
+} else {
+    this.neuDepth(
+        shape = shape,
+        elevation = 8.dp,
+        faceTop = base,
+        faceBottom = base,
+        pressed = true,
+        isDark = isDark
+    )
+}
 
 /**
  * Batch 555 — KUNCI TIMBUL (pill) yang meluncur di dalam [neuTrough]: bayangan jatuh Gaussian 3 lapis +
@@ -1642,6 +1656,11 @@ fun Modifier.neuSlidingKey(
     wine: Boolean = false,
     position: () -> Float
 ): Modifier {
+    // Batch 762 — identitas Klein Brutalist: kunci datar bersudut potong + border + bayangan keras ([brutalSlidingKey]); warna
+    // permukaan = [base] apa adanya (kontras ikon/label tak berubah). Tema lain jatuh ke mesin kedalaman di bawah.
+    if (isUltramarineTheme()) {
+        return this.brutalSlidingKey(base, count, widthFraction, heightFraction, isDark, position)
+    }
     // Mode gelap: [neuStyle] mengangkat permukaan 9%/4% ke putih (kunci akan lebih terang dari warna [base] dan
     // menurunkan kontras label berwarna di atasnya, mis. primary di tema gelap ~3.6:1 -> ~2.9:1 hitungan offline).
     // Basis dibalik-angkat dulu supaya warna permukaan kunci TETAP = [base]; kedalaman tetap datang dari

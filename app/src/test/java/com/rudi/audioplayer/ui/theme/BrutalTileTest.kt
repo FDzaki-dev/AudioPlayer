@@ -1,0 +1,260 @@
+package com.rudi.audioplayer.ui.theme
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import com.rudi.audioplayer.ui.LibraryRowMetrics
+import com.rudi.audioplayer.ui.SettingsEdge
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+import java.io.File
+import kotlin.math.abs
+import kotlin.math.pow
+
+/**
+ * Batch 762 — Klein Brutalist FASE 3 (`BrutalTile.kt`): tile/baris + bilah tab. Mencakup (1) logika murni ukuran potong + bayangan,
+ * (2) geometri poligon, (3) ruang bayangan terhadap jarak tata letak nyata (baris lagu, grup Pengaturan), (4) kontras teks di atas
+ * dasar tertekan/palung (dihitung dari token yang dikirim), (5) penjaga sumber: pencegat tunggal di mesin kedalaman, tema lain tak
+ * tersentuh, anggaran GPU Batch 740 (statis, tanpa blur/animasi/bitmap).
+ */
+class BrutalTileTest {
+
+    // ---------------------------------------------------------------------------------------------------------------------------
+    // LOGIKA MURNI
+    // ---------------------------------------------------------------------------------------------------------------------------
+
+    @Test
+    fun `potongan sudut mengikuti sisi pendek dan dijepit 6 sampai 16dp`() {
+        assertEquals("baris 68dp -> 16% sisi pendek", 68f * 0.16f, BrutalTileMath.cutDp(360f, 68f), 1e-4f)
+        assertEquals("tile kecil dijepit batas bawah", 6f, BrutalTileMath.cutDp(30f, 30f), 0f)
+        assertEquals("kartu besar dijepit batas atas = potongan panel", UltramarineCutLg.value, BrutalTileMath.cutDp(400f, 400f), 0f)
+        assertEquals(BrutalTileMath.CUT_MAX_DP, UltramarineCutLg.value, 0f)
+        assertEquals("sisi pendek yang menentukan, bukan lebar", BrutalTileMath.cutDp(1000f, 50f), BrutalTileMath.cutDp(50f, 1000f), 0f)
+    }
+
+    @Test
+    fun `potongan tak pernah melebihi setengah sisi pendek dan nol bila tanpa ukuran`() {
+        assertEquals("sisi 10dp -> maks 5dp", 5f, BrutalTileMath.cutDp(10f, 10f), 0f)
+        assertEquals(0f, BrutalTileMath.cutDp(0f, 100f), 0f)
+        assertEquals(0f, BrutalTileMath.cutDp(-5f, 100f), 0f)
+        var side = 1f
+        while (side <= 600f) {
+            assertTrue("sisi $side", BrutalTileMath.cutDp(side, side) <= side / 2f + 1e-4f)
+            side += 7f
+        }
+    }
+
+    @Test
+    fun `potongan tak menurun saat tile membesar`() {
+        var prev = 0f
+        var side = 0f
+        while (side <= 500f) {
+            val cut = BrutalTileMath.cutDp(side, side)
+            assertTrue("sisi $side: $cut < $prev", cut >= prev - 1e-4f)
+            prev = cut
+            side += 3f
+        }
+    }
+
+    @Test
+    fun `bayangan tile kecil 3-4dp, kartu besar sama dengan panel frostedGlass`() {
+        assertEquals(3f, BrutalTileMath.shadowOffsetDp(360f, 68f, false), 0f)
+        assertEquals(4f, BrutalTileMath.shadowOffsetDp(360f, 68f, true), 0f)
+        assertEquals("kartu besar terang = bayangan panel terang", BrutalShadowOffset.value, BrutalTileMath.shadowOffsetDp(360f, 120f, false), 0f)
+        assertEquals("kartu besar gelap = bayangan panel gelap", BrutalShadowOffsetDark.value, BrutalTileMath.shadowOffsetDp(360f, 120f, true), 0f)
+        assertTrue(BrutalTileMath.isLarge(72f, 72f))
+        assertFalse(BrutalTileMath.isLarge(500f, 71.9f))
+        assertTrue("bayangan kunci bilah tab lebih tipis dari tile terkecil", BrutalKeyShadowOffset.value < BrutalTileMath.SHADOW_SMALL_DP)
+    }
+
+    @Test
+    fun `bayangan tile muat di jarak antar baris dan margin tata letak nyata`() {
+        val small = BrutalTileMath.shadowOffsetDp(360f, LibraryRowMetrics.rowHeightDp().toFloat() - LibraryRowMetrics.rowGapDp(), true)
+        assertTrue("bayangan gelap $small harus < jarak antar baris ${LibraryRowMetrics.rowGapDp()}", small < LibraryRowMetrics.rowGapDp())
+        assertTrue("bayangan harus muat di margin kanan baris", small < LibraryRowMetrics.ROW_MARGIN_H_DP)
+        assertTrue("bayangan kartu besar harus muat di tepi grup Pengaturan", BrutalShadowOffsetDark.value < SettingsEdge.value)
+        assertTrue("dinding tenggelam harus lebih tipis dari tile terkecil", BrutalTileWall.value < 6f)
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------------------
+    // GEOMETRI
+    // ---------------------------------------------------------------------------------------------------------------------------
+
+    private fun area(p: FloatArray): Float {
+        var sum = 0f
+        val n = p.size / 2
+        for (i in 0 until n) {
+            val j = (i + 1) % n
+            sum += p[2 * i] * p[2 * j + 1] - p[2 * j] * p[2 * i + 1]
+        }
+        return abs(sum) / 2f
+    }
+
+    @Test
+    fun `poligon tile enam titik dalam batas, luas = persegi panjang dikurangi dua segitiga potong`() {
+        val w = 360f
+        val h = 68f
+        val cut = 10f
+        val p = BrutalTileMath.cutPolygon(w, h, cut, false)
+        assertEquals(12, p.size)
+        for (i in p.indices step 2) {
+            assertTrue("x[$i]", p[i] in 0f..w)
+            assertTrue("y[$i]", p[i + 1] in 0f..h)
+        }
+        // sudut kiri-atas (0,0) dan kanan-bawah (w,h) terpotong; kanan-atas (w,0) dan kiri-bawah (0,h) tetap siku.
+        val pts = (0 until 6).map { p[2 * it] to p[2 * it + 1] }
+        assertTrue(pts.contains(w to 0f))
+        assertTrue(pts.contains(0f to h))
+        assertFalse(pts.contains(0f to 0f))
+        assertFalse(pts.contains(w to h))
+        assertEquals(w * h - cut * cut, area(p), 1e-2f)
+    }
+
+    @Test
+    fun `cermin RTL memotong kanan-atas dan kiri-bawah dengan luas yang sama`() {
+        val w = 200f
+        val h = 80f
+        val cut = 12f
+        val ltr = BrutalTileMath.cutPolygon(w, h, cut, false)
+        val rtl = BrutalTileMath.cutPolygon(w, h, cut, true)
+        val pts = (0 until 6).map { rtl[2 * it] to rtl[2 * it + 1] }
+        assertFalse(pts.contains(w to 0f))
+        assertFalse(pts.contains(0f to h))
+        assertTrue(pts.contains(0f to 0f))
+        assertTrue(pts.contains(w to h))
+        assertEquals(area(ltr), area(rtl), 1e-2f)
+    }
+
+    @Test
+    fun `potongan nol menghasilkan persegi panjang utuh`() {
+        assertEquals(50f * 20f, area(BrutalTileMath.cutPolygon(50f, 20f, 0f, false)), 1e-3f)
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------------------
+    // WARNA / KONTRAS
+    // ---------------------------------------------------------------------------------------------------------------------------
+
+    private fun channel(v: Int): Double {
+        val c = v / 255.0
+        return if (c <= 0.03928) c / 12.92 else ((c + 0.055) / 1.055).pow(2.4)
+    }
+
+    private fun luminance(color: Color): Double {
+        val argb = color.toArgb()
+        return 0.2126 * channel((argb shr 16) and 0xFF) + 0.7152 * channel((argb shr 8) and 0xFF) + 0.0722 * channel(argb and 0xFF)
+    }
+
+    private fun ratio(a: Color, b: Color): Double {
+        val la = luminance(a)
+        val lb = luminance(b)
+        return (maxOf(la, lb) + 0.05) / (minOf(la, lb) + 0.05)
+    }
+
+    @Test
+    fun `teks utama dan sekunder tetap 4,5 banding 1 di atas dasar tertekan dan palung`() {
+        val darkFloor = brutalFloor(UltramarineDarkSurface, true)
+        val lightFloor = brutalFloor(UltramarineSurface, false)
+        assertTrue("gelap onSurface ${ratio(UltramarineDarkIce, darkFloor)}", ratio(UltramarineDarkIce, darkFloor) >= 4.5)
+        assertTrue("gelap secondary ${ratio(UltramarineDarkSilver, darkFloor)}", ratio(UltramarineDarkSilver, darkFloor) >= 4.5)
+        assertTrue("terang onSurface ${ratio(UltramarineText, lightFloor)}", ratio(UltramarineText, lightFloor) >= 4.5)
+        assertTrue("terang secondary ${ratio(UltramarineSecondaryText, lightFloor)}", ratio(UltramarineSecondaryText, lightFloor) >= 4.5)
+    }
+
+    @Test
+    fun `dasar tertekan lebih gelap dari permukaan di kedua mode`() {
+        assertTrue(luminance(brutalFloor(UltramarineDarkSurface, true)) < luminance(UltramarineDarkSurface))
+        assertTrue(luminance(brutalFloor(UltramarineSurface, false)) < luminance(UltramarineSurface))
+        assertTrue("mode gelap menggelap lebih kuat dari terang", BrutalTileMath.floorMix(true) > BrutalTileMath.floorMix(false))
+    }
+
+    @Test
+    fun `garis tepi dan bayangan terbaca di atas kanvas, warna sesuai paket`() {
+        assertEquals(UltramarineDarkIce, brutalEdgeColor(true))
+        assertEquals(UltramarineInk, brutalEdgeColor(false))
+        assertEquals(UltramarineDarkKlein, brutalShadowColor(true))
+        assertEquals(UltramarineInk, brutalShadowColor(false))
+        assertTrue("tepi gelap >= 3:1 vs kanvas", ratio(brutalEdgeColor(true), UltramarineDarkBackground) >= 3.0)
+        assertTrue("tepi terang >= 3:1 vs kanvas", ratio(brutalEdgeColor(false), UltramarineBackground) >= 3.0)
+        assertTrue("bayangan Klein gelap terbaca di kanvas Abyssal Void", ratio(brutalShadowColor(true), UltramarineDarkBackground) >= 2.5)
+        assertTrue("tanpa putih murni di mode gelap", brutalEdgeColor(true) != Color.White)
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------------------
+    // PENJAGA SUMBER
+    // ---------------------------------------------------------------------------------------------------------------------------
+
+    private fun uiDir(): File? =
+        listOf("src/main/java/com/rudi/audioplayer/ui", "app/src/main/java/com/rudi/audioplayer/ui").map { File(it) }.firstOrNull { it.isDirectory }
+
+    private fun codeOnly(text: String): String =
+        text.replace(Regex("/\\*[\\s\\S]*?\\*/"), "").lines().joinToString("\n") { line ->
+            val idx = line.indexOf("//")
+            if (idx >= 0) line.substring(0, idx) else line
+        }
+
+    @Test
+    fun `penjaga sumber - pencegat tunggal di mesin kedalaman, neuDepth tak disentuh`() {
+        val dir = uiDir()
+        assumeTrue("Dilewati: direktori sumber tak ditemukan (cwd=" + File("").absolutePath + ")", dir != null)
+        val src = File(dir, "theme/TactileDepth.kt").readText()
+        assertTrue(src.contains("if (brutal && isUltramarineTheme() && brutalTileEligible(shape)) {"))
+        assertTrue(src.contains("return this.brutalTile(face = surface, pressed = pressed == true)"))
+        assertTrue(src.contains("this.brutalTrough(base = base, isDark = isDark)"))
+        assertTrue(src.contains("return this.brutalSlidingKey(base, count, widthFraction, heightFraction, isDark, position)"))
+        assertTrue("neuRowTile harus meneruskan brutal ke neuSurface", src.contains("pressed = pressed, brutal = brutal)"))
+        // neuDepth dipakai pratinjau picker tema untuk identitas LAIN (warna + mode pratinjau): tak boleh bercabang ke Klein.
+        val neuDepthBody = src.substringAfter("fun Modifier.neuDepth(").substringBefore("/** Kartu datar tema non-panel")
+        assertFalse("neuDepth tak boleh membaca identitas aktif", neuDepthBody.contains("isUltramarineTheme"))
+        // tile hanya diganti untuk Klein: tiap pencegat dijaga isUltramarineTheme().
+        assertEquals(3, Regex("isUltramarineTheme\\(\\)").findAll(codeOnly(src)).count())
+    }
+
+    @Test
+    fun `penjaga sumber - hanya pelat hero yang memilih keluar, pemanggil lain tak diubah`() {
+        val dir = uiDir()
+        assumeTrue("Dilewati: direktori sumber tak ditemukan (cwd=" + File("").absolutePath + ")", dir != null)
+        val offenders = dir!!.walkTopDown().filter { it.isFile && it.extension == "kt" }.mapNotNull { f ->
+            val n = Regex("brutal = false").findAll(codeOnly(f.readText())).count()
+            if (n > 0) f.name to n else null
+        }.toList()
+        assertEquals(listOf("AlbumArtHero.kt" to 1), offenders)
+        val hero = File(dir, "AlbumArtHero.kt").readText()
+        assertTrue(hero.contains(".neuRowTile(shape = heroShape, elevation = 16.dp, brutal = false)"))
+        val rows = File(dir, "LibraryLists.kt").readText()
+        assertTrue("baris lagu tetap lewat neuPressTile (tile brutalis datang dari mesin)", rows.contains(".neuPressTile("))
+        assertFalse(rows.contains("brutalTile("))
+    }
+
+    @Test
+    fun `penjaga sumber - mini player Klein bayangan keras di luar clip dan bentuk dalam bersudut potong`() {
+        val dir = uiDir()
+        assumeTrue("Dilewati: direktori sumber tak ditemukan (cwd=" + File("").absolutePath + ")", dir != null)
+        val mini = File(dir, "MiniPlayerBar.kt").readText()
+        val shadow = mini.indexOf("isUltramarine -> Modifier.brutalPanelShadow(barShape)")
+        val clip = mini.indexOf("\n            .clip(barShape)\n")
+        assertTrue("bayangan keras harus ada", shadow >= 0)
+        assertTrue("bayangan keras harus SEBELUM .clip(barShape) (di dalam clip ia terpotong habis)", clip > shadow)
+        assertTrue("frostedGlass tak boleh menggambar bayangan yang tak terlihat", mini.contains("Modifier.frostedGlass(outerShadow = !isUltramarine)"))
+        assertTrue(mini.contains("isUltramarine -> MaterialTheme.shapes.small"))
+        assertTrue(mini.contains("val artShape = if (isUltramarine) MaterialTheme.shapes.small else RoundedCornerShape(Radius.ml)"))
+        assertTrue(mini.contains("isUltramarine -> Modifier.border(BrutalBorderWidth, brutalEdge, miniPlayPauseShape)"))
+        assertTrue("tema lain tetap bulat", mini.contains("else -> CircleShape"))
+    }
+
+    @Test
+    fun `penjaga sumber - tile statis sesuai anggaran GPU Batch 740 (tanpa blur, animasi, bitmap, gradien, putih murni)`() {
+        val dir = uiDir()
+        assumeTrue("Dilewati: direktori sumber tak ditemukan (cwd=" + File("").absolutePath + ")", dir != null)
+        val code = codeOnly(File(dir, "theme/BrutalTile.kt").readText())
+        listOf(
+            ".blur(", "RenderEffect", "BlurEffect(", "BlurMaskFilter", "rememberInfiniteTransition", "infiniteRepeatable",
+            "withFrameNanos", "animate", "Bitmap", "Brush.", "Color.White", "0xFFFFFFFF"
+        ).forEach { banned ->
+            assertFalse("BrutalTile.kt tak boleh memuat \"$banned\"", code.contains(banned))
+        }
+        assertTrue("geometri bayangan/kunci dibangun sekali per ukuran", code.contains("drawWithCache"))
+        assertTrue("tile bundar penuh tetap di mesin lama", code.contains("shape != CircleShape"))
+    }
+}

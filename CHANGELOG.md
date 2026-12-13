@@ -1,5 +1,13 @@
 # Changelog
 
+## Batch 762 — Klein Brutalist fase 3: tile/baris + bilah tab + bentuk dalam mini player (BELUM verified)
+
+**Permintaan:** "Lanjut kerjakan fase 3" + `SONIX_v761.zip` + laporan CI run 188 (v761 LULUS: 631 tes, 0 gagal). Sumber = ZIP v761.
+
+**Perubahan (fase 3 dari 4):** `ui/theme/BrutalTile.kt` baru — `brutalTile` (bentuk potong adaptif `BrutalTileShape`, border 2dp, bayangan padat 3-5dp, tekan = tenggelam), `brutalTrough` + `brutalSlidingKey` (bilah tab), `brutalPanelShadow`; logika murni `BrutalTileMath`. `TactileDepth.kt`: pencegat tunggal di `neuSurface`/`neuTrough`/`neuSlidingKey` (hanya identitas Klein, bentuk bukan `CircleShape`; param `brutal = true` di `neuSurface`/`neuRowTile`) sehingga SongRow, kartu Beranda, grup Pengaturan, kartu Statistik, header Library ikut tanpa mengubah pemanggil. `MiniPlayerBar.kt`: sampul + tombol putar bersudut potong bertepi, bayangan keras di luar clip. `AlbumArtHero.kt`: `brutal = false`. Tes baru `BrutalTileTest` (+15).
+
+**Prediksi CI:** 646 tes (631 + 15), ArchUnit 7, detekt 0, lint 0, SpotBugs 0, Kotlin 0. **NOT VERIFIED:** kompilasi Android, CI, tampilan perangkat.
+
 ## Batch 761 — Klein Brutalist mode gelap fase 2: relief cekung per panel + perbaikan CI v760 (BELUM verified)
 
 **Permintaan:** "Lanjutkan resume point" (dipecah per fase) + `log_fail_734.zip` (CI v760) + `Paket_Lengkap_Neo_Brutalist_Klein-v4.txt`. Sumber = ZIP v760.

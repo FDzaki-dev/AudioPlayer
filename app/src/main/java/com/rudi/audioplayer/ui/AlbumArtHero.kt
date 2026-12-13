@@ -253,7 +253,9 @@ internal fun AlbumArtHero(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .size(artSize)
-                .neuRowTile(shape = heroShape, elevation = 16.dp)
+                // Batch 762 — `brutal = false`: pelat hero Klein tetap kedalaman lama (bingkai art cekung + `.clip(heroShape)` bulat di
+                // bawah belum didesain brutalis = fase 4); tanpa ini tile brutalis (bentuk potong) bertabrakan dengan clip bulat itu.
+                .neuRowTile(shape = heroShape, elevation = 16.dp, brutal = false)
                 // Cahaya pantul aksen pada bingkai (ter-clip ke bentuk pelat; art menutupi tengah).
                 .clip(heroShape)
                 .drawBehind {
