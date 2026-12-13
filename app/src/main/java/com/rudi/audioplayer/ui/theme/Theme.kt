@@ -56,11 +56,10 @@ enum class ThemeIdentity(val storageKey: String, val displayName: String, val de
     // Batch 656 — tema ke-7 (permintaan user: skin Space 🌌 dgn shape megah). Terkunci gelap permanen (pola sama
     // CALM_RETRO/AURORA). Latar kosmos animasi = `SpaceCosmosBackdrop()` (SpaceCosmos.kt), shape = `SpaceShapes`.
     SPACE("space", "Space", "🌌 Alam semesta: bintang berkelip, nebula hanyut pelan, panel berbentuk orbit, aksen cyan pulsar — selalu gelap, tidak mengikuti toggle Mode"),
-    // Batch 758 — tema ke-8 (permintaan user: ultramarine + spektrum senada, relief "sumur" berkedalaman 3D, latar bergambar,
-    // bentuk anti-mainstream). Terkunci gelap permanen (pola CALM_RETRO/AURORA/SPACE). Latar = gambar sumur bertingkat
-    // (`UltramarineWellBackdrop()`, UltramarineWell.kt), bentuk = `UltramarineShapes` (sudut POTONG, bukan bulat), relief undak
-    // per panel = `stepwellRelief()`. Deskripsi WAJIB memuat "selalu gelap" (dijaga SettingsPagesTest).
-    ULTRAMARINE("ultramarine", "Ultramarine", "Sumur bertingkat berpigmen ultramarine: latar bergambar, relief undak berkedalaman, panel bersudut potong — selalu gelap, tidak mengikuti toggle Mode");
+    // Batch 759 — identitas ke-8 (kunci simpan `ultramarine` dipertahankan agar pilihan user tak hilang): Neo-Brutalist Klein.
+    // Terkunci TERANG. Latar = `UltramarineWellBackdrop()`, bentuk = `UltramarineShapes` (sudut potong), panel = border tinta +
+    // `brutalShadow()`. Deskripsi WAJIB memuat "selalu terang" (dijaga SettingsPagesTest).
+    ULTRAMARINE("ultramarine", "Klein Brutalist", "Neo-Brutalist Klein: geometri kaku, blok kontras tajam, sudut potong, bayangan padat — selalu terang, tidak mengikuti toggle Mode");
 
     companion object {
         fun fromStorageKey(key: String?): ThemeIdentity = entries.find { it.storageKey == key } ?: APPLE
@@ -396,45 +395,44 @@ private val SpaceColors = darkColorScheme(
     onError = Color.White
 )
 
-// Batch 758 — ULTRAMARINE: 1 colorScheme gelap saja (terkunci gelap; `colorsFor()` mengabaikan isDark). Role container/
-// surfaceContainer*/inverse*/outlineVariant diisi EKSPLISIT (pelajaran Batch 563: role yang dibiarkan = baseline M3 ungu
-// menyelinap ke tab bawah/lantai bilah). Kontras tiap pasangan dihitung >= 4,5:1 (terendah teks 5,22:1; ikon-di-atas-pil 4,21:1).
-private val UltramarineColors = darkColorScheme(
+// Batch 759 — NEO-BRUTALIST KLEIN: 1 colorScheme terang saja (terkunci terang; `colorsFor()` mengabaikan isDark). Role
+// container/surfaceContainer*/inverse*/outline* diisi EKSPLISIT (role yang dibiarkan = baseline M3 ungu menyelinap).
+private val UltramarineColors = lightColorScheme(
     primary = UltramarineAccent,
     onPrimary = UltramarineOnAccent,
-    primaryContainer = Color(0xFF1E32B8),
-    onPrimaryContainer = Color(0xFFDDE4FF),
-    inversePrimary = UltramarinePure,
+    primaryContainer = UltramarineCyan,
+    onPrimaryContainer = UltramarineInk,
+    inversePrimary = UltramarineCyan,
     secondary = UltramarineSecondaryText,
     onSecondary = UltramarineBackground,
-    secondaryContainer = Color(0xFF22339F),
-    onSecondaryContainer = Color(0xFFE3E9FF),
-    tertiary = UltramarineCerulean,
-    onTertiary = Color(0xFF04123A),
-    tertiaryContainer = Color(0xFF0F4B8C),
-    onTertiaryContainer = Color(0xFFD4EEFF),
+    secondaryContainer = UltramarineSurfaceVariant,
+    onSecondaryContainer = UltramarineInk,
+    tertiary = Color(0xFF075985),
+    onTertiary = Color.White,
+    tertiaryContainer = UltramarineCyan,
+    onTertiaryContainer = UltramarineInk,
     background = UltramarineBackground,
     onBackground = UltramarineText,
     surface = UltramarineSurface,
     onSurface = UltramarineText,
     surfaceVariant = UltramarineSurfaceVariant,
     onSurfaceVariant = UltramarineSecondaryText,
-    surfaceDim = UltramarineBackground,
-    surfaceBright = Color(0xFF22319E),
-    surfaceContainerLowest = Color(0xFF050829),
-    surfaceContainerLow = Color(0xFF0A1050),
+    surfaceDim = UltramarineSurfaceVariant,
+    surfaceBright = Color.White,
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color(0xFFF8FAFC),
     surfaceContainer = UltramarineSurface,
-    surfaceContainerHigh = Color(0xFF132080),
-    surfaceContainerHighest = Color(0xFF19288F),
-    inverseSurface = Color(0xFFE3EAFF),
-    inverseOnSurface = Color(0xFF0A1050),
-    outline = Color(0xFF3446B8),
-    outlineVariant = Color(0xFF25369F),
+    surfaceContainerHigh = Color(0xFFE2E8F0),
+    surfaceContainerHighest = UltramarineSurfaceVariant,
+    inverseSurface = UltramarineInk,
+    inverseOnSurface = UltramarineBackground,
+    outline = UltramarineInk,
+    outlineVariant = Color(0xFF94A3B8),
     surfaceTint = UltramarineAccent,
     error = UltramarineError,
-    onError = Color(0xFF3B0615),
-    errorContainer = Color(0xFF5A1630),
-    onErrorContainer = Color(0xFFFFD9E0)
+    onError = Color.White,
+    errorContainer = Color(0xFFFFDAD6),
+    onErrorContainer = Color(0xFF410002)
 )
 
 // A single, consistent "continuous curve" language across the whole app — Compose's Shapes
@@ -657,7 +655,7 @@ fun colorsFor(identity: ThemeIdentity, isDark: Boolean) = when (identity) {
     ThemeIdentity.AURORA -> AuroraColors
     // Batch 656 — Space terkunci gelap permanen (isDark diabaikan, sama alasan CALM_RETRO/AURORA).
     ThemeIdentity.SPACE -> SpaceColors
-    // Batch 758 — Ultramarine terkunci gelap permanen (isDark diabaikan, sama alasan CALM_RETRO/AURORA/SPACE).
+    // Batch 759 — Klein Brutalist terkunci terang permanen (isDark diabaikan).
     ThemeIdentity.ULTRAMARINE -> UltramarineColors
 }
 
@@ -667,10 +665,11 @@ fun AudioPlayerTheme(
     mode: ThemeMode = ThemeMode.SYSTEM,
     content: @Composable () -> Unit
 ) {
-    // Batch 758 — Ultramarine ikut terkunci gelap (alasan sama).
+    // Batch 759 — Klein Brutalist terkunci terang (LocalIsDarkTheme = false walau sistem/mode gelap).
     // Batch 656 — Space terkunci gelap: sinyal LocalIsDarkTheme (mesin kedalaman neu*/frostedGlass) WAJIB gelap walau
     // sistem sedang mode terang, kalau tidak panel memakai token terang di atas skema warna gelap. Identitas lain TIDAK diubah.
-    val isDark = resolveIsDark(mode) || identity == ThemeIdentity.SPACE || identity == ThemeIdentity.ULTRAMARINE
+    val modeIsDark = resolveIsDark(mode)
+    val isDark = identity != ThemeIdentity.ULTRAMARINE && (modeIsDark || identity == ThemeIdentity.SPACE)
     // Batch 61 — provides the mode signal to every descendant (tactileEmboss()/skeuEmboss()/
     // frostedGlass()) so their light/dark token branching stays centralized instead of each call
     // site re-deriving it.

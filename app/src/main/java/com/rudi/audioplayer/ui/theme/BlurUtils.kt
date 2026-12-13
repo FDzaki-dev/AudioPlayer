@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -80,7 +81,7 @@ fun Modifier.frostedGlass(
     val isAurora = isAuroraTheme()
     // Batch 656 — Space: rim panel kosmik (cyan -> violet -> rose), cabang sendiri supaya tidak jatuh ke `else` netral.
     val isSpace = isSpaceTheme()
-    // Batch 758 — Ultramarine: rim cahaya-kiri-atas + relief undak sumur (menggantikan bevel timbul), cabang sendiri.
+    // Batch 759 — Klein Brutalist: panel opak, border tinta padat + bayangan padat (tanpa rim gradien/bevel/blur).
     val isUltramarine = isUltramarineTheme()
     val isDark = LocalIsDarkTheme.current
     // Shape now follows the active theme's own shape tokens instead of a hardcoded 24dp —
@@ -160,7 +161,7 @@ fun Modifier.frostedGlass(
     // — skenario itu dulu darurat/sementara (bug cross-window blur belum ketemu), sekarang jadi
     // status permanen dengan kebutuhan visual yang identik: tint tanpa blur di baliknya.
     val liquidGlassAlpha = if (isDark) 0.85f else 0.90f
-    val effectiveAlpha = if (isSkeu) 1f else if (isLiquidGlass) liquidGlassAlpha else alpha
+    val effectiveAlpha = if (isSkeu || isUltramarine) 1f else if (isLiquidGlass) liquidGlassAlpha else alpha
     // Batch 53 — spec §8 "Glass edge / highlight" + §9 "Lighting model" (single simulated light,
     // top-left -> bottom-right): a flat single-color border reads as a printed outline, not
     // reflected light. A diagonal two-stop brush (Highlight fading to a second stop) is the
@@ -275,15 +276,7 @@ fun Modifier.frostedGlass(
                 SpaceNebulaRose.copy(alpha = SpaceRimGlowAlpha * 0.5f)
             )
         )
-        // Batch 758 — Ultramarine: rim 3-stop searah cahaya relief — sorot kapur di kiri-atas -> pigmen ultramarine murni di
-        // tengah -> bayangan Abyss di kanan-bawah; STATIS (pelajaran Batch 328). Bersama `stepwellRelief()` di bawah.
-        isUltramarine -> Brush.linearGradient(
-            colors = listOf(
-                UltramarineChalk.copy(alpha = 0.42f),
-                UltramarinePure.copy(alpha = 0.60f),
-                UltramarineAbyss.copy(alpha = 0.70f)
-            )
-        )
+        isUltramarine -> SolidColor(UltramarineInk)
         else -> {
             val flat = onSurfaceColor.copy(
                 alpha = if (themeBackgroundColor == AppleLightBackground) 0.14f else 0.24f
@@ -294,7 +287,7 @@ fun Modifier.frostedGlass(
     }
     // Batch 58 — Skeu's now-stronger bevel border reads better a hair over the glass-theme
     // hairline (1.dp); Tactile/Apple unchanged.
-    val edgeWidth = if (isSkeu) 1.5.dp else 1.dp
+    val edgeWidth = if (isSkeu) 1.5.dp else if (isUltramarine) BrutalBorderWidth else 1.dp
     // Batch 329 — `hazeEffect` DIMATIKAN PERMANEN app-wide (keputusan eksplisit user: "matikan
     // blur asli sepenuhnya, balik ke tint solid" — opsi paling aman dari 2 opsi yang ditawarkan).
     // Root cause yang mendasari keputusan ini: blur asli baru genuinely aktif di 17/17
@@ -331,11 +324,16 @@ fun Modifier.frostedGlass(
     val glassDepth = !(isTactile || isSkeu)
     val glassBase = this
     val base = glassBase
-        .then(if (glassDepth && outerShadow) Modifier.neuHollowShadow(shape = shape, tint = tint, isDark = isDark) else Modifier)
+        .then(
+            if (glassDepth && outerShadow && !isUltramarine) {
+                Modifier.neuHollowShadow(shape = shape, tint = tint, isDark = isDark)
+            } else {
+                Modifier
+            }
+        )
+        .then(if (isUltramarine && outerShadow) Modifier.brutalShadow(shape) else Modifier)
         .background(tint.copy(alpha = effectiveAlpha), shape)
-        // Batch 758 — Ultramarine: bevel timbul diganti relief undak CEKUNG (kaki potong = `UltramarineCutLg` = `shapes.large`).
         .then(if (glassDepth && !isUltramarine) Modifier.neuBevelOnly(shape = shape, tint = tint, isDark = isDark) else Modifier)
-        .then(if (isUltramarine) Modifier.stepwellRelief(cut = UltramarineCutLg) else Modifier)
     // Batch 79 — NEUMORPHISM: Skeu no longer draws ANY edge/border here at all (was a
     // brushed-metal repeating-stripe rim, Batch 73's isSkeu branch above — deleted along with
     // every other border in this identity's redesign, see TactileDepth.kt's skeuEmboss()).

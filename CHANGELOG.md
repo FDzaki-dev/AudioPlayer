@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 759 — Latar dan palet Neo-Brutalist Klein, fase 1 (BELUM verified)
+
+- Tema ke-8 (kunci `ultramarine`) kini "Klein Brutalist", selalu terang: kanvas Glacial Mist, Klein `#002FA7`, Obsidian, Cryo Cyan.
+- Latar sumur diganti `bg_klein_brutalist.webp` (grid, blok terdistorsi, terowongan wireframe, halftone, blok Klein di dasar).
+- Panel kaca: border tinta 2dp + bayangan padat; relief undak dan rim gradien dihapus.
+
 ## Batch 758 — Tema ke-8 "Ultramarine" fase 1: latar gambar sumur, relief undak cekung, bentuk sudut potong (BELUM verified)
 
 **Permintaan:** opsi tema berwarna utama ultramarine + spektrum senada, ornamen/relief "sumur" berkedalaman 3D yang khas (tidak norak), latar berisi gambar (bukan gradien hampa), bentuk underrated/anti-mainstream. Sumber = ZIP v757.

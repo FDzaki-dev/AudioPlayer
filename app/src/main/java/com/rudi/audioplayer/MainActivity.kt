@@ -453,9 +453,9 @@ class MainActivity : FragmentActivity() {
                 val isDarkTheme = resolveIsDark(appThemeMode)
                 // Batch 656 — Space terkunci gelap: ikon status/navigasi harus tetap terang walau sistem mode terang
                 // (identitas lain TIDAK diubah).
-                // Batch 758 — Ultramarine juga terkunci gelap: ikon bilah sistem tetap terang.
-                val lightBars = !isDarkTheme && appThemeIdentity != ThemeIdentity.SPACE &&
-                    appThemeIdentity != ThemeIdentity.ULTRAMARINE
+                // Batch 759 — Klein Brutalist terkunci terang: ikon bilah sistem selalu gelap.
+                val lightBars = appThemeIdentity == ThemeIdentity.ULTRAMARINE ||
+                    (!isDarkTheme && appThemeIdentity != ThemeIdentity.SPACE)
                 val decorView = LocalView.current
                 SideEffect {
                     WindowCompat.getInsetsController(window, decorView).apply {
@@ -683,7 +683,7 @@ class MainActivity : FragmentActivity() {
                         // Batch 656 — latar kosmos tema Space: anak PERTAMA Box = tergambar di belakang semua layar
                         // (Scaffold dibuat transparan khusus Space di AppNavHost). Tema lain: 0 perubahan.
                         if (appThemeIdentity == ThemeIdentity.SPACE) SpaceCosmosBackdrop()
-                        // Batch 758 — latar gambar sumur tema Ultramarine (statis, anak pertama Box = di belakang semua layar).
+                        // Batch 759 — latar Neo-Brutalist Klein (statis, anak pertama Box = di belakang semua layar).
                         if (appThemeIdentity == ThemeIdentity.ULTRAMARINE) UltramarineWellBackdrop()
                         when {
                             needsUnlock -> LockScreen(
@@ -1194,7 +1194,7 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
     CompositionLocalProvider(LocalHazeState provides hazeState) {
     Scaffold(
         // Batch 656 — nilai default M3 = `background`; HANYA Space transparan supaya latar kosmos di belakang terlihat.
-        // Batch 758 — Ultramarine juga transparan supaya gambar sumur di belakang terlihat.
+        // Batch 759 — Klein Brutalist juga transparan supaya latar gambarnya terlihat.
         containerColor = if (isSpaceTheme() || isUltramarineTheme()) Color.Transparent else MaterialTheme.colorScheme.background,
         snackbarHost = {
             SnackbarHost(snackbarHostState) { data ->

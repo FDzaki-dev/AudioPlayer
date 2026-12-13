@@ -71,25 +71,34 @@ private const val PLAYBACK_TOGGLE_COUNT = 4
 private const val EYEBROW = "PENGATURAN"
 
 /**
- * Tema yang selalu gelap dan mengabaikan pilihan mode (lihat `colorsFor()` di Theme.kt: `CALM_RETRO`, `AURORA`, `SPACE`,
- * `ULTRAMARINE` memakai satu palet gelap untuk kedua mode, dan deskripsinya menyebut "selalu gelap").
+ * Tema yang selalu gelap dan mengabaikan pilihan mode (lihat `colorsFor()` di Theme.kt: `CALM_RETRO`, `AURORA`, `SPACE`
+ * memakai satu palet gelap untuk kedua mode, dan deskripsinya menyebut "selalu gelap").
  */
 internal val ThemeIdentity.alwaysDark: Boolean
-    get() = this == ThemeIdentity.CALM_RETRO || this == ThemeIdentity.AURORA || this == ThemeIdentity.SPACE ||
-        this == ThemeIdentity.ULTRAMARINE
+    get() = this == ThemeIdentity.CALM_RETRO || this == ThemeIdentity.AURORA || this == ThemeIdentity.SPACE
+
+/** Kebalikan [alwaysDark]: satu palet terang untuk kedua mode (Batch 759, Klein Brutalist). */
+internal val ThemeIdentity.alwaysLight: Boolean
+    get() = this == ThemeIdentity.ULTRAMARINE
+
+private fun lockedTone(identity: ThemeIdentity): String? = when {
+    identity.alwaysDark -> "gelap"
+    identity.alwaysLight -> "terang"
+    else -> null
+}
 
 internal fun themeTagline(identity: ThemeIdentity): String =
-    if (identity.alwaysDark) "Selalu gelap" else "Terang & gelap"
+    lockedTone(identity)?.let { "Selalu $it" } ?: "Terang & gelap"
 
-internal fun themeSummary(identity: ThemeIdentity, mode: ThemeMode): String =
-    if (identity.alwaysDark) "${identity.displayName} · Selalu gelap" else "${identity.displayName} · ${mode.displayName}"
+internal fun themeSummary(identity: ThemeIdentity, mode: ThemeMode): String {
+    val tone = lockedTone(identity)
+    return "${identity.displayName} · ${if (tone != null) "Selalu $tone" else mode.displayName}"
+}
 
-internal fun themeModeFootnote(identity: ThemeIdentity): String =
-    if (identity.alwaysDark) {
-        "${identity.displayName} selalu tampil gelap — pilihan mode berlaku saat memakai tema lain."
-    } else {
-        "Berlaku untuk tema yang sedang dipilih."
-    }
+internal fun themeModeFootnote(identity: ThemeIdentity): String {
+    val tone = lockedTone(identity) ?: return "Berlaku untuk tema yang sedang dipilih."
+    return "${identity.displayName} selalu tampil $tone — pilihan mode berlaku saat memakai tema lain."
+}
 
 internal fun playbackSummary(enabledCount: Int, total: Int = PLAYBACK_TOGGLE_COUNT): String = when {
     enabledCount <= 0 -> "Semua nonaktif"
