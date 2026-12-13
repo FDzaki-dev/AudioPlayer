@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 765 — Keterbacaan Klein gelap + analisis CI satu invocation
+- Akar (diukur): Klein gelap `primary` #315EFF = 3,07:1 di atas ubin timbul / 2,91:1 di atas varian (dipakai sbg teks); teks isi Ice 17,97:1 = silau; Space label putih 4,18/3,46:1. CI run 191: 3 invocation berurutan = 4m 09s.
+- Warna: `primary` Klein gelap #6B8BFF (>= 4,7:1 semua permukaan), `onPrimary` #070B14, teks isi `UltramarineDarkText` #E2E8F0 (15,96:1); Space `tertiary`/`onTertiary`/`onError` >= 4,5:1. Klein murni, garis tepi Ice, dekorasi tak berubah. +3 tes kontras.
+- CI: tes + detekt + lint + SpotBugs dalam SATU invocation Gradle (paralel setelah kompilasi; target ≈ 2m 30s), ulang unduhan hanya utk alat tanpa laporan, `on.push.paths` (push hanya-dokumen tak memicu analisis). Cache inkremental Kotlin ditolak (laporan parsial/basi).
+- Validasi: audit kontras terhitung, workflow di-parse + blok analisis diuji dgn `gradle` tiruan 5 skenario; kompilasi/tes/CI/perangkat NOT VERIFIED.
+
 ## Batch 764 — Klein Brutalist: 3D mode gelap dipertajam + fase 5a
 - Akar: permukaan vs kanvas 1,1:1, dinding vs permukaan 1,15:1, border Ice seragam menghapus arah cahaya.
 - Gelap: tepi berarah (timbul/cekung dibalik), permukaan diam #1A243C, dasar tekan lebih dalam, bibir 0,60, kaset panel 5dp + bibir Ice 0,34.

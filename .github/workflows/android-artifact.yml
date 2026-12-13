@@ -26,6 +26,21 @@ name: Android CI Artifact for Claude
 # APK/Release. Semua langkah analisis NON-BLOCKING; alat yang tak jalan / laporan yang tak terbentuk dicatat
 # `NOT VERIFIED` (alat gagal != lulus) — TIDAK PERNAH "bersih".
 #
+# Batch 765 — user: "resource waktu compile CI masih kurang di penghematan!!" (run #191: jam dinding Gradle 4m 09s = tes 1m 47 + detekt/lint 1m 28 +
+# SpotBugs 54 dtk, DIJALANKAN BERURUTAN dgn 3x JVM Gradle + 3x konfigurasi proyek ≈ 30 dtk overhead; kompilasi Kotlin 57,9 dtk hanya 1x).
+# Tiga invocation digabung jadi SATU: `gradle testDebugUnitTest detekt lintDebug spotbugsDebug -Psonix.spotbugs=true --continue`. Setelah kompilasi
+# (rantai kritis ≈ 70 dtk) tes, lint (67 dtk), SpotBugs (41 dtk), dan detekt (7 dtk) berjalan PARALEL (`org.gradle.parallel=true`), jadi jam dinding
+# ≈ kompilasi + lint (±2m 30s) bukan penjumlahan semua; menit Actions yang ditagih = jam dinding job, jadi hemat kuota juga. Yang TIDAK berubah:
+#  - `--no-build-cache` (peringatan kompilator harus dari kompilasi nyata, bukan cache) dan satu varian debug (Batch 749);
+#  - isolasi kegagalan: `--continue` + `ignoreFailures` (detekt/SpotBugs) + `abortOnError=false` (lint); status tiap alat tetap dari BERKAS LAPORANNYA;
+#  - berkas kontrak untuk langkah laporan: gradle-{tests,arch,static,spotbugs}.log (kini salinan satu log `gradle-all.log`), gradle-exit.txt (exit per alat
+#    diturunkan dari baris `> Task :app:<tugas> FAILED`; gagal tanpa baris itu = exit Gradle dipakai utk ketiganya), waktu-langkah.txt;
+#  - ulang unduhan dependensi: hanya alat yang laporannya BELUM terbentuk diulang (maks 2x, jeda 45/90 dtk, --refresh-dependencies), kompilasi tak diulang.
+# Sengaja TIDAK dilakukan: cache inkremental Kotlin (`app/build` via actions/cache). Kompilasi inkremental hanya mencetak peringatan berkas yang dikompilasi
+# ulang -> "0 peringatan" menyesatkan, dan laporan basi dari cache bisa terbaca sbg LULUS; keduanya melanggar aturan "alat gagal != lulus" workflow ini.
+# Pemicu `push` kini punya `paths`: push yang HANYA mengubah dokumen (README/CHANGELOG/PROJECT_STATE/FILE_MANIFEST/docs) tidak menjalankan analisis;
+# `workflow_dispatch` selalu bisa dipakai manual.
+#
 # Beda dari berkas contoh (alasan):
 #  - `gradle` (setup-gradle 8.14.3, sama dgn build.yml) bukan `./gradlew`: proyek belum punya Gradle Wrapper.
 #  - Task `spotbugsDebug` (Batch 749; sebelumnya `spotbugsRelease`) TIDAK ada di proyek Android bila plugin `com.github.spotbugs` dipakai langsung;
@@ -43,6 +58,15 @@ name: Android CI Artifact for Claude
 on:
   push:
     branches: [ "main" ]
+    paths:
+      - 'app/**'
+      - 'config/**'
+      - 'scripts/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle.properties'
+      - 'gradle/**'
+      - '.github/workflows/android-artifact.yml'
   workflow_dispatch:
 
 concurrency:
@@ -111,28 +135,21 @@ jobs:
           # TIDAK terbentuk + pesan unduhan pada output percobaan TERAKHIR saja (temuan nyata / galat lain tak pernah diulang, tak
           # ada yang disembunyikan; `[ULANG]` tercatat di log).
           DEP_PATTERN='Could not (find|resolve|GET)|Received status code 5|Read timed out|Connection reset|was not found in any of the following sources'
-          run_retry() {
-            local log="$1" report="$2" tool="$3"
-            shift 3
-            local attempt=1
-            : > "$log"
-            while true; do
-              if [ "$attempt" -gt 1 ]; then
-                "$@" --refresh-dependencies > "$log.try" 2>&1
-              else
-                "$@" > "$log.try" 2>&1
-              fi
-              RETRY_RC=$?
-              cat "$log.try" >> "$log"
-              if [ "$RETRY_RC" = "0" ] || [ -f "$report" ] || [ "$attempt" -ge 3 ] || ! grep -q -E "$DEP_PATTERN" "$log.try"; then
-                break
-              fi
-              attempt=$((attempt + 1))
-              echo "[ULANG] $tool: dependensi gagal diunduh (bukan temuan kode); percobaan $attempt/3 setelah jeda $(( (attempt - 1) * 45 )) dtk dengan --refresh-dependencies" >> "$log"
-              sleep $(( (attempt - 1) * 45 ))
-            done
-            rm -f "$log.try"
-            RETRY_ATTEMPTS=$attempt
+          # Batch 765 — alat yang laporannya belum terbentuk (kandidat ulang bila penyebabnya unduhan dependensi).
+          missing_tasks() {
+            local t=""
+            [ -f app/build/reports/detekt/detekt.xml ] || t="$t detekt"
+            [ -f app/build/reports/lint-results-debug.xml ] || t="$t lintDebug"
+            [ -f app/build/reports/spotbugs/spotbugs.sarif ] || t="$t spotbugsDebug"
+            echo "$t"
+          }
+          # exit per alat: ada baris `> Task :app:<tugas> FAILED` (dan tak dipulihkan oleh ulang) -> 1.
+          tool_rc() {
+            if grep -q -E "^> Task :app:($1) FAILED" gradle-all.log; then
+              if [ "$RETRY" -gt 0 ] && [ -f "$2" ]; then echo 0; else echo 1; fi
+            else
+              echo 0
+            fi
           }
           # Batch 749 — waktu compile run #175 (artifact `waktu-compile_analisis_run175`): 5m 47s jam dinding, dan kompilasi Kotlin+KSP
           # dikerjakan 2x (release di invocation ArchUnit, debug di invocation lint). Kini satu varian (debug) untuk semua alat:
@@ -144,11 +161,35 @@ jobs:
           #  - urutan: tes -> detekt/lint -> SpotBugs. Invocation tanpa `-Psonix.spotbugs` berurutan = konfigurasi sama = kompilasi
           #    dipakai ulang (UP-TO-DATE); SpotBugs terakhir karena `-P` mengubah konfigurasi (bukti run #175: tes -> SpotBugs
           #    = kompilasi UP-TO-DATE; arah sebaliknya tidak teruji, jadi dihindari).
-          gradle testDebugUnitTest --continue --no-daemon --no-build-cache --profile > gradle-tests.log 2>&1
-          TESTS_RC=$?
+          # Batch 765 — SATU invocation (lihat header): kompilasi sekali, lalu tes + lint + SpotBugs + detekt paralel.
+          gradle testDebugUnitTest detekt lintDebug spotbugsDebug -Psonix.spotbugs=true --continue --no-daemon --no-build-cache --profile > gradle-all.log 2>&1
+          ALL_RC=$?
+          echo "GRADLE_GABUNGAN_DETIK=$SECONDS" >> waktu-langkah.txt
+          RETRY=0
+          LAST=gradle-all.log
+          while [ "$RETRY" -lt 2 ]; do
+            MISS="$(missing_tasks)"
+            if [ -z "$MISS" ] || ! grep -q -E "$DEP_PATTERN" "$LAST"; then break; fi
+            RETRY=$((RETRY + 1))
+            echo "[ULANG] dependensi gagal diunduh (bukan temuan kode); laporan belum terbentuk untuk:$MISS; percobaan $((RETRY + 1))/3 setelah jeda $((RETRY * 45)) dtk dengan --refresh-dependencies" >> gradle-all.log
+            sleep $((RETRY * 45))
+            # shellcheck disable=SC2086
+            gradle $MISS -Psonix.spotbugs=true --continue --no-daemon --no-build-cache --profile --refresh-dependencies > gradle-retry.log 2>&1
+            ALL_RC=$?
+            cat gradle-retry.log >> gradle-all.log
+            LAST=gradle-retry.log
+          done
+          [ "$RETRY" -gt 0 ] && echo "GRADLE_ULANG_DETIK=$SECONDS" >> waktu-langkah.txt
+          rm -f gradle-retry.log
+          # Berkas kontrak lama untuk langkah laporan = salinan satu log.
+          for f in gradle-tests.log gradle-arch.log gradle-static.log gradle-spotbugs.log; do cp gradle-all.log "$f"; done
+          TESTS_RC=$(tool_rc 'kspDebugKotlin|compileDebugKotlin|compileDebugJavaWithJavac|compileDebugUnitTestKotlin|testDebugUnitTest' app/build/test-results/testDebugUnitTest)
+          STATIC_RC=$(tool_rc 'detekt|lintAnalyzeDebug|lintReportDebug|lintDebug|generateDebugLintReportModel' app/build/reports/lint-results-debug.xml)
+          SPOTBUGS_RC=$(tool_rc 'spotbugsDebug' app/build/reports/spotbugs/spotbugs.sarif)
+          if [ "$ALL_RC" != "0" ] && [ "$TESTS_RC$STATIC_RC$SPOTBUGS_RC" = "000" ]; then
+            TESTS_RC=$ALL_RC; STATIC_RC=$ALL_RC; SPOTBUGS_RC=$ALL_RC
+          fi
           echo "TESTS_EXIT=$TESTS_RC" > gradle-exit.txt
-          echo "TESTS_DETIK=$SECONDS" >> waktu-langkah.txt
-          cp gradle-tests.log gradle-arch.log
           ARCH_XML=app/build/test-results/testDebugUnitTest/TEST-com.rudi.audioplayer.ArchitectureTest.xml
           if [ -f "$ARCH_XML" ]; then
             if grep -q -E '<testsuite [^>]*(failures|errors)="[1-9]' "$ARCH_XML"; then ARCH_RC=1; else ARCH_RC=0; fi
@@ -156,16 +197,9 @@ jobs:
             ARCH_RC=$TESTS_RC
           fi
           echo "ARCH_EXIT=$ARCH_RC" >> gradle-exit.txt
-          # Batch 697 — run #123: `Could not find ...detekt-cli:1.23.8`; Batch 720: ulang kini lewat `run_retry` (lihat atas).
-          run_retry gradle-static.log app/build/reports/detekt/detekt.xml detekt/lint gradle detekt lintDebug --continue --no-daemon --no-build-cache --profile
-          STATIC_RC=$RETRY_RC
-          echo "DETEKT_LINT_DETIK=$SECONDS" >> waktu-langkah.txt
-          [ "$RETRY_ATTEMPTS" -gt 1 ] && echo "STATIC_RETRY=$((RETRY_ATTEMPTS - 1))" >> gradle-exit.txt
           echo "STATIC_EXIT=$STATIC_RC" >> gradle-exit.txt
-          run_retry gradle-spotbugs.log app/build/reports/spotbugs/spotbugs.sarif SpotBugs gradle spotbugsDebug -Psonix.spotbugs=true --no-daemon --build-cache --profile
-          echo "SPOTBUGS_EXIT=$RETRY_RC" >> gradle-exit.txt
-          echo "SPOTBUGS_DETIK=$SECONDS" >> waktu-langkah.txt
-          [ "$RETRY_ATTEMPTS" -gt 1 ] && echo "SPOTBUGS_RETRY=$((RETRY_ATTEMPTS - 1))" >> gradle-exit.txt
+          echo "SPOTBUGS_EXIT=$SPOTBUGS_RC" >> gradle-exit.txt
+          [ "$RETRY" -gt 0 ] && echo "GRADLE_RETRY=$RETRY" >> gradle-exit.txt
           cat gradle-exit.txt
           exit 0
 
@@ -175,7 +209,7 @@ jobs:
         continue-on-error: true
         run: |
           python3 scripts/ci_timing_summary.py --out waktu-compile --label "android-artifact.yml (ArchUnit, tes, SpotBugs, detekt/lint)" \
-            --steps waktu-langkah.txt --log gradle-arch.log --log gradle-tests.log --log gradle-spotbugs.log --log gradle-static.log \
+            --steps waktu-langkah.txt --log gradle-all.log \
             --profile-dir build/reports/profile --profile-dir app/build/reports/profile --kotlin-dir waktu-compile/kotlin-build-report
           { echo '### Waktu compile'; echo '```'; head -45 waktu-compile/ringkasan-waktu-compile.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 

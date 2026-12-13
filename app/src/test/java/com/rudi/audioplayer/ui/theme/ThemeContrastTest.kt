@@ -3,6 +3,7 @@ package com.rudi.audioplayer.ui.theme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -141,5 +142,74 @@ class ThemeContrastTest {
         assertTrue(src.contains("primary == TactileAccent || primary == TactileAccentLight"))
         assertTrue(src.contains("primary == LiquidGlassAccent || primary == LiquidGlassAccentLight"))
         assertTrue(src.contains("primary == SkeuAccent || primary == SkeuAccentLight"))
+    }
+
+    // Batch 765 — keterbacaan Klein gelap + peran Space. `primary` dipakai sbg TEKS/ikon (tombol teks, tab terpilih, judul seksi)
+    // di atas kanvas, surface, varian, dan ubin timbul #1A243C; #315EFF hanya 3,53 / 2,91 / 3,07:1 -> kini #6B8BFF (>= 4,7:1).
+    @Test
+    fun `Klein gelap menjaga aksen primary 4,5 banding 1 sebagai teks di semua permukaan termasuk ubin timbul`() {
+        val c = colorsFor(ThemeIdentity.ULTRAMARINE, true)
+        val failures = mutableListOf<String>()
+        listOf(
+            Triple("primary/background", c.primary, c.background),
+            Triple("primary/surface", c.primary, c.surface),
+            Triple("primary/surfaceVariant", c.primary, c.surfaceVariant),
+            Triple("primary/ubinTimbul", c.primary, BrutalDarkRaisedFace),
+            Triple("onPrimary/primary", c.onPrimary, c.primary),
+            Triple("onSurface/ubinTimbul", c.onSurface, BrutalDarkRaisedFace),
+            Triple("onSurfaceVariant/ubinTimbul", c.onSurfaceVariant, BrutalDarkRaisedFace)
+        ).forEach { (name, fg, bg) ->
+            val r = ratio(fg, bg)
+            if (r < 4.5) failures += "ULTRAMARINE/gelap: $name = ${"%.2f".format(r)}:1 (min 4.5:1)"
+        }
+        assertTrue("Kontras Klein gelap di bawah ambang:\n" + failures.joinToString("\n"), failures.isEmpty())
+    }
+
+    // Teks isi Klein gelap dilunakkan dari Ice (17,97:1 di atas kanvas = silau) ke #E2E8F0 (15,96:1); batas bawah 12:1 menjaga
+    // keterbacaan, batas atas 17:1 menjaga agar tak kembali ke putih-nyaris-murni. Garis tepi/outline TETAP Ice (identitas Klein).
+    @Test
+    fun `Klein gelap melunakkan teks isi dari Ice tanpa turun di bawah 11,5 banding 1`() {
+        val c = colorsFor(ThemeIdentity.ULTRAMARINE, true)
+        val pairs = listOf(
+            Triple("onBackground/background", c.onBackground, c.background),
+            Triple("onSurface/surface", c.onSurface, c.surface),
+            Triple("onSurface/surfaceVariant", c.onSurface, c.surfaceVariant)
+        )
+        pairs.forEach { (name, fg, bg) ->
+            val r = ratio(fg, bg)
+            assertTrue("$name = $r harus <= 17", r <= 17.0)
+            assertTrue("$name = $r harus >= 11.5", r >= 11.5)
+        }
+        assertEquals(UltramarineDarkText, c.onSurface)
+        assertEquals(UltramarineDarkIce, c.outline)
+    }
+
+    @Test
+    fun `peran label tombol terisi dan container di Klein dan Space lolos 4,5 banding 1`() {
+        val failures = mutableListOf<String>()
+        listOf(true, false).forEach { dark ->
+            val c = colorsFor(ThemeIdentity.ULTRAMARINE, dark)
+            listOf(
+                Triple("onPrimary/primary", c.onPrimary, c.primary),
+                Triple("onPrimaryContainer/primaryContainer", c.onPrimaryContainer, c.primaryContainer),
+                Triple("onSecondaryContainer/secondaryContainer", c.onSecondaryContainer, c.secondaryContainer),
+                Triple("onTertiary/tertiary", c.onTertiary, c.tertiary),
+                Triple("onError/error", c.onError, c.error)
+            ).forEach { (name, fg, bg) ->
+                val r = ratio(fg, bg)
+                if (r < 4.5) failures += "ULTRAMARINE/${if (dark) "gelap" else "terang"}: $name = ${"%.2f".format(r)}:1"
+            }
+        }
+        val s = colorsFor(ThemeIdentity.SPACE, true)
+        listOf(
+            Triple("onTertiary/tertiary", s.onTertiary, s.tertiary),
+            Triple("onError/error", s.onError, s.error),
+            Triple("tertiary/surfaceVariant", s.tertiary, s.surfaceVariant),
+            Triple("tertiary/surface", s.tertiary, s.surface)
+        ).forEach { (name, fg, bg) ->
+            val r = ratio(fg, bg)
+            if (r < 4.5) failures += "SPACE/gelap: $name = ${"%.2f".format(r)}:1"
+        }
+        assertTrue("Kontras peran di bawah ambang:\n" + failures.joinToString("\n"), failures.isEmpty())
     }
 }

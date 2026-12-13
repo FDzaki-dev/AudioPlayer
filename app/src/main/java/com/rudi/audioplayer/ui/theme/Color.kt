@@ -470,6 +470,7 @@ val SpaceSurface = Color(0xFF0A0D1F)
 val SpaceSurfaceVariant = Color(0xFF151A38)
 val SpaceText = Color(0xFFEAF0FF)
 val SpaceSecondaryText = Color(0xFF8B94BD)
+val SpaceTertiary = Color(0xFF9869FA)             // Batch 765: violet nebula terangkat utk role `tertiary` (4,64:1 di atas varian; label gelap 5,6:1). Dekorasi tetap `SpaceNebulaViolet`
 // Alpha puncak rim panel kaca (frostedGlass(), BlurUtils.kt) -- statis (Batch 328: animasi rim = stutter).
 val SpaceRimGlowAlpha = 0.46f
 
@@ -496,11 +497,16 @@ val UltramarineError = Color(0xFFB3261E)
 // `primary` gelap = Klein TERANGKAT (#0038FF murni hanya 2,8:1 di atas kanvas; <3:1 = gagal `ThemeContrastTest`), jadi Klein murni
 // dipakai sebagai BLOK (`primaryContainer`, bayangan padat, blok pahlawan latar) berteks Ice (6,4:1), bukan sebagai teks/ikon.
 // Juga dasar `isUltramarineTheme()` (harus unik antar identitas, dijaga `SettingsPagesTest`). Pantangan paket: tanpa putih murni.
-val UltramarineDarkAccent = Color(0xFF315EFF)      // Klein terangkat -> role `primary` (3,5:1 di atas surface, label Ice 4,6:1)
-val UltramarineDarkOnAccent = Color(0xFFF1F5F9)
+// Batch 765 — keterbacaan: `primary` dipakai sebagai TEKS/ikon (tombol teks, tab terpilih, judul seksi) di atas surface, varian,
+// dan ubin timbul #1A243C. #315EFF hanya 3,53:1 (surface) / 3,07:1 (ubin timbul) / 2,91:1 (varian) = di bawah 4,5:1 untuk teks kecil.
+// #6B8BFF = hue Klein sama, dinaikkan: 6,34:1 (kanvas) / 5,71:1 (surface) / 4,97:1 (ubin timbul) / 4,71:1 (varian). Klein murni
+// (#0038FF) TETAP sebagai blok `primaryContainer` + bayangan keras; hanya role teks/ikon yang terangkat.
+val UltramarineDarkAccent = Color(0xFF6B8BFF)      // Klein terangkat -> role `primary` (>= 4,7:1 di semua permukaan gelap)
+val UltramarineDarkOnAccent = Color(0xFF070B14)    // Abyssal Void: label di atas aksen terang 6,3:1 (Ice hanya 2,8:1)
 val UltramarineDarkKlein = Color(0xFF0038FF)       // Electric Klein: blok padat + bayangan keras
 val UltramarineDarkIce = Color(0xFFF1F5F9)         // Glacial Ice: garis tepi tajam + teks utama
 val UltramarineDarkSilver = Color(0xFFCBD5E1)      // Cool Silver: teks isi/sekunder
+val UltramarineDarkText = Color(0xFFE2E8F0)        // Batch 765: teks isi gelap — Ice 17,97:1 di atas kanvas = silau/halasi; kini 15,96:1 (surface 14,4 / ubin 12,5 / varian 11,9). Ice tetap untuk garis tepi
 val UltramarineDarkCyan = Color(0xFF38BDF8)        // Cryo Cyan: penanda aktif, label teknis
 val UltramarineDarkBackground = Color(0xFF070B14)  // Abyssal Void
 val UltramarineDarkSurface = Color(0xFF111827)     // Dark Slate Steel

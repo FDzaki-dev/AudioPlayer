@@ -375,15 +375,17 @@ private val AuroraColors = darkColorScheme(
 )
 
 // Batch 656 — SPACE: 1 colorScheme gelap saja (terkunci gelap; `colorsFor()` mengabaikan isDark). onPrimary hitam:
-// luma SpaceAccent (#5CD6FF) ≈0.78 jauh di atas ambang 0.55. tertiary = nebula violet (onTertiary putih, luma ≈0.28),
-// error = nebula rose (derivasi palet sendiri, pelajaran Batch 130/307).
+// luma SpaceAccent (#5CD6FF) ≈0.78 jauh di atas ambang 0.55. tertiary = nebula violet, error = nebula rose (derivasi palet
+// sendiri, pelajaran Batch 130/307). Batch 765 — label putih hanya 4,18:1 (di atas violet #8E5CF7) dan 3,46:1 (di atas rose
+// #E0589F), dan violet sbg teks di atas varian 4,06:1: tertiary = `SpaceTertiary` (violet terangkat), onTertiary/onError =
+// `SpaceBackground` (gelap, 5,6:1 / 5,9:1). Dekorasi (glow, rim, kosmos) tetap memakai `SpaceNebulaViolet`/`SpaceNebulaRose`.
 private val SpaceColors = darkColorScheme(
     primary = SpaceAccent,
     onPrimary = Color.Black,
     secondary = SpaceSecondaryText,
     onSecondary = SpaceBackground,
-    tertiary = SpaceNebulaViolet,
-    onTertiary = Color.White,
+    tertiary = SpaceTertiary,
+    onTertiary = SpaceBackground,
     background = SpaceBackground,
     onBackground = SpaceText,
     surface = SpaceSurface,
@@ -393,7 +395,7 @@ private val SpaceColors = darkColorScheme(
     outline = SpaceSurfaceVariant,
     surfaceTint = SpaceAccent,
     error = SpaceNebulaRose,
-    onError = Color.White
+    onError = SpaceBackground
 )
 
 // Batch 759 — NEO-BRUTALIST KLEIN TERANG (Batch 760: pasangan gelapnya = `UltramarineDarkColors` di bawah). Role
@@ -440,7 +442,10 @@ private val UltramarineColors = lightColorScheme(
 // (`primaryContainer`), `primary` = Klein terangkat agar lolos kontras sebagai teks/ikon, garis tepi Glacial Ice, Cryo Cyan sebagai
 // penanda aktif (`tertiary`). Tanpa `Color.White` (pantangan paket: putih murni merusak relief). Role container/inverse/outline
 // diisi EKSPLISIT (role yang dibiarkan = baseline M3 ungu menyelinap). Rim Highlight #1E293B = `surfaceVariant`/`surfaceBright`;
-// Deep Cavity #03050A = `surfaceDim`/`surfaceContainerLowest` (dasar cekungan terdalam).
+// Deep Cavity #03050A = `surfaceDim`/`surfaceContainerLowest` (dasar cekungan terdalam). Batch 765 — keterbacaan: `primary` dinaikkan
+// ke #6B8BFF (>= 4,7:1 sbg teks di semua permukaan; Klein murni tetap di `primaryContainer`), `onPrimary` = Abyssal Void, dan teks
+// isi (`onBackground`/`onSurface`/`onSecondaryContainer`) = `UltramarineDarkText` #E2E8F0 (Ice 18:1 -> 16:1, kurangi silau); Ice
+// tetap untuk garis tepi, `outline`, `inverseSurface`, dan teks di atas blok Klein (`onPrimaryContainer`).
 private val UltramarineDarkColors = darkColorScheme(
     primary = UltramarineDarkAccent,
     onPrimary = UltramarineDarkOnAccent,
@@ -450,15 +455,15 @@ private val UltramarineDarkColors = darkColorScheme(
     secondary = UltramarineDarkSilver,
     onSecondary = UltramarineDarkBackground,
     secondaryContainer = UltramarineDarkSurfaceVariant,
-    onSecondaryContainer = UltramarineDarkIce,
+    onSecondaryContainer = UltramarineDarkText,
     tertiary = UltramarineDarkCyan,
     onTertiary = UltramarineDarkBackground,
     tertiaryContainer = UltramarineDarkCyan,
     onTertiaryContainer = UltramarineDarkBackground,
     background = UltramarineDarkBackground,
-    onBackground = UltramarineDarkIce,
+    onBackground = UltramarineDarkText,
     surface = UltramarineDarkSurface,
-    onSurface = UltramarineDarkIce,
+    onSurface = UltramarineDarkText,
     surfaceVariant = UltramarineDarkSurfaceVariant,
     onSurfaceVariant = UltramarineDarkSilver,
     surfaceDim = UltramarineDarkCavity,

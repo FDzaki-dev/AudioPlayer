@@ -1,6 +1,7 @@
 # SONIX
 
 > **Status verifikasi** (ringkas; daftar lengkap + konteks tiap batch: `PROJECT_STATE.md`; teks README lama: `docs/archive/README_ARCHIVE.md`):
+> - Batch 765: keterbacaan Klein gelap (aksen teks >= 4,5:1, teks isi dilunakkan) + peran Space + analisis CI satu invocation — NOT VERIFIED (menunggu CI + uji di perangkat).
 > - Batch 757: sheet Kontrol Lanjutan penuh, tak gampang tertutup, tanpa pantulan — NOT VERIFIED (menunggu CI + uji di perangkat).
 > - Batch 756: tab Library (Lagu) lega — baris tanpa marquee, durasi di baris artis, banner ringkas — NOT VERIFIED (menunggu CI + uji di perangkat).
 > - Batch 746: semantik TalkBack Beranda + pemilih lagu — NOT VERIFIED (menunggu CI + uji TalkBack di perangkat).

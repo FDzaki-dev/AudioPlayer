@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 765: tanpa berkas baru (keterbacaan Klein gelap + peran Space: ui/theme/Color.kt, ui/theme/Theme.kt, test ui/theme/ThemeContrastTest.kt; analisis CI satu invocation: .github/workflows/android-artifact.yml diubah). Total 322.
 # Batch 763: tanpa berkas baru (Klein Brutalist fase 4, efek tekan 3D: ui/theme/BrutalTile.kt, ui/theme/TactileDepth.kt, ui/theme/Theme.kt, ui/SettingsComponents.kt, test ui/theme/BrutalTileTest.kt diubah). Total 322.
 # Batch 762: + app/src/main/java/com/rudi/audioplayer/ui/theme/BrutalTile.kt + app/src/test/java/com/rudi/audioplayer/ui/theme/BrutalTileTest.kt (Klein Brutalist fase 3: tile/baris + bilah tab + bentuk dalam mini player; ui/theme/TactileDepth.kt, ui/MiniPlayerBar.kt, ui/AlbumArtHero.kt diubah). Total 320 -> 322.
 # Batch 761: + app/src/main/java/com/rudi/audioplayer/ui/theme/BrutalRelief.kt + app/src/test/java/com/rudi/audioplayer/ui/theme/BrutalReliefTest.kt (Klein Brutalist mode gelap fase 2: kaset cekung per panel besar, lubang baut, alur ukiran pembagi; ui/theme/BlurUtils.kt, ui/SettingsComponents.kt diubah; test ui/SettingsPagesTest.kt: penjaga usang yang menggagalkan CI run 734 dicabut). Total 318 -> 320.
