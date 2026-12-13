@@ -2,7 +2,6 @@ package com.rudi.audioplayer.ui.theme
 
 import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.shape.CircleShape
@@ -16,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -67,7 +67,23 @@ import kotlin.math.min
 // bayangan Gaussian per ukuran; jalur ini hanya jalur datar + garis). Geometri dibangun sekali per ukuran di `drawWithCache`.
 
 /** Dinding gelap atas/kiri tile yang tenggelam (di dalam border). Batch 763: 3dp -> 4dp (cekung harus terbaca di perangkat). */
-internal val BrutalTileWall = 4.dp
+internal val BrutalTileWall = 5.dp
+
+// Batch 764 — keluhan user "cekung/timbul menyatu dengan background gelap". Akar (hitungan WCAG): permukaan #111827 vs kanvas
+// 1,1:1, dinding #03050A vs permukaan 1,15:1, dan border Ice SERAGAM di 4 sisi menenggelamkan arah cahaya. Mode gelap kini:
+// permukaan diam terangkat + tepi BERARAH (timbul: atas/kiri Ice, bawah/kanan gelap; cekung: dibalik). Mode terang tak berubah.
+
+/** Permukaan tile diam mode gelap: terangkat dari lempeng agar terpisah dari kanvas (aksen tetap >= 3:1 di atasnya). */
+internal val BrutalDarkRaisedFace = Color(0xFF1A243C)
+
+internal fun brutalRestFace(face: Color, isDark: Boolean): Color =
+    if (isDark && face == UltramarineDarkSurface) BrutalDarkRaisedFace else face
+
+internal fun brutalEdgeTopLeft(isDark: Boolean, sunken: Boolean): Color =
+    if (isDark && sunken) UltramarineDarkCavity else brutalEdgeColor(isDark)
+
+internal fun brutalEdgeBottomRight(isDark: Boolean, sunken: Boolean): Color =
+    if (isDark && !sunken) UltramarineDarkCavity else brutalEdgeColor(isDark)
 
 /** Bibir relief tile TIMBUL saat diam (di dalam border). */
 internal val BrutalBevel = 2.dp
@@ -96,16 +112,22 @@ internal object BrutalTileMath {
     const val WALL_ALPHA_LIGHT = 0.5f
 
     /** Tinta Klein pada dasar tertekan: seberapa jauh permukaan bergeser ke Klein (gelap tinggi agar cekung terbaca; teks tetap >= 4,5:1). */
-    const val PRESS_MIX_DARK = 0.22f
+    const val PRESS_MIX_DARK = 0.28f
     const val PRESS_MIX_LIGHT = 0.12f
 
     /** Relief tile timbul saat diam: bibir terang atas/kiri (hanya gelap — terang tak punya warna lebih terang dari permukaan). */
-    const val BEVEL_HI_ALPHA_DARK = 0.20f
+    const val BEVEL_HI_ALPHA_DARK = 0.36f
     const val BEVEL_LO_ALPHA_DARK = 0.85f
     const val BEVEL_LO_ALPHA_LIGHT = 0.16f
 
     /** Bibir terang bawah/kanan dasar cekung (mode gelap). */
-    const val LIP_ALPHA_DARK = 0.28f
+    const val LIP_ALPHA_DARK = 0.60f
+
+    /** Mode gelap: seberapa dalam permukaan turun ke Deep Cavity sebelum diberi tinta Klein. */
+    const val PRESS_SINK_DARK = 0.85f
+
+    /** Tombol aksen: penggelapan permukaan saat ditekan (ikon harus tetap terbaca). */
+    const val ACCENT_SINK = 0.28f
 
     /** Ketukan secepat apa pun tetap menampilkan cekung selama ini (satu-dua frame tak terbaca mata). */
     const val PRESS_MIN_VISIBLE_MS = 90L
@@ -171,7 +193,11 @@ internal fun brutalTintColor(isDark: Boolean): Color = if (isDark) UltramarineDa
 
 /** Permukaan tile yang ditekan: [face] bergeser ke tinta Klein (jelas berbeda dari diam, dan bukan sekadar lebih gelap). */
 internal fun brutalPressedFace(face: Color, isDark: Boolean): Color =
-    lerp(face, brutalTintColor(isDark), BrutalTileMath.pressMix(isDark))
+    lerp(
+        if (isDark) lerp(face, UltramarineDarkCavity, BrutalTileMath.PRESS_SINK_DARK) else face,
+        brutalTintColor(isDark),
+        BrutalTileMath.pressMix(isDark)
+    )
 
 /** Dasar tile tertekan / palung bilah tab: [base] digeser menuju dinding cekung. */
 internal fun brutalFloor(base: Color, isDark: Boolean): Color =
@@ -271,6 +297,57 @@ private fun Modifier.brutalInsetWalls(isDark: Boolean): Modifier = drawBehind {
     drawBrutalWalls(isDark, BrutalBorderWidth.toPx(), false)
 }
 
+/** Separuh tepi poligon potong: atas/kiri ([topLeft]) atau kanan/bawah. */
+internal fun brutalEdgePath(w: Float, h: Float, cut: Float, mirrorX: Boolean, topLeft: Boolean): Path {
+    val p = BrutalTileMath.cutPolygon(w, h, cut, mirrorX)
+    val order = if (topLeft) intArrayOf(4, 5, 0, 1) else intArrayOf(1, 2, 3, 4)
+    return Path().apply {
+        moveTo(p[2 * order[0]], p[2 * order[0] + 1])
+        for (i in 1 until order.size) lineTo(p[2 * order[i]], p[2 * order[i] + 1])
+    }
+}
+
+/** Garis tepi 2dp BERARAH di atas isi (pasang SESUDAH `.clip`: separuh luar garis terpotong). */
+internal fun Modifier.brutalEdges(isDark: Boolean, sunken: Boolean, round: Boolean): Modifier = drawWithCache {
+    val w = size.width
+    val h = size.height
+    val d = density
+    val cut = BrutalTileMath.cutDp(w / d, h / d) * d
+    val mirror = layoutDirection == LayoutDirection.Rtl
+    val topPath = brutalEdgePath(w, h, cut, mirror, true)
+    val bottomPath = brutalEdgePath(w, h, cut, mirror, false)
+    val topColor = brutalEdgeTopLeft(isDark, sunken)
+    val bottomColor = brutalEdgeBottomRight(isDark, sunken)
+    val stroke = Stroke(width = BrutalBorderWidth.toPx() * 2f)
+    onDrawWithContent {
+        drawContent()
+        if (round) {
+            drawArc(topColor, BrutalTileMath.ARC_TOP_LEFT_START, BrutalTileMath.ARC_SWEEP, false, style = stroke)
+            drawArc(bottomColor, BrutalTileMath.ARC_BOTTOM_RIGHT_START, BrutalTileMath.ARC_SWEEP, false, style = stroke)
+        } else {
+            drawPath(topPath, topColor, style = stroke)
+            drawPath(bottomPath, bottomColor, style = stroke)
+        }
+    }
+}
+
+/** Bingkai CEKUNG di atas gambar (sampul Now Playing): tepi berarah + dinding atas/kiri. */
+internal fun Modifier.brutalSunkenFrame(isDark: Boolean): Modifier =
+    this.brutalEdges(isDark, true, false).drawWithContent {
+        drawContent()
+        drawBrutalWalls(isDark, BrutalBorderWidth.toPx(), false)
+    }
+
+/** Tombol aksi utama (play/pause): blok aksen bersudut potong, timbul saat diam, cekung saat ditekan. Statis. */
+internal fun Modifier.brutalAccentKey(accent: Color, pressed: Boolean, isDark: Boolean): Modifier = this
+    .then(if (pressed) Modifier else Modifier.brutalTileShadow(BrutalTileShape, isDark))
+    .clip(BrutalTileShape)
+    .brutalEdges(isDark, pressed, false)
+    .background(
+        if (pressed) lerp(accent.copy(alpha = 1f), UltramarineDarkCavity, BrutalTileMath.ACCENT_SINK) else accent.copy(alpha = 1f)
+    )
+    .brutalRelief(pressed, false, isDark)
+
 /**
  * Tile brutalis. Mengisi fungsi `neuDepth` untuk identitas Klein: permukaan OPAK [face] digambar di sini, jadi node ini TIDAK boleh
  * punya `.background()` permukaan lagi (sama kontrak `neuRowTile`); `.clip(shape)` ada di dalamnya, sehingga modifier sesudahnya
@@ -285,9 +362,9 @@ internal fun Modifier.brutalTile(
     isDark: Boolean = LocalIsDarkTheme.current
 ): Modifier = this
     .then(if (pressed) Modifier else Modifier.brutalTileShadow(shape, isDark))
-    .border(BrutalBorderWidth, brutalEdgeColor(isDark), shape)
     .clip(shape)
-    .background(if (pressed) brutalPressedFace(face, isDark) else face)
+    .brutalEdges(isDark, pressed, shape == CircleShape)
+    .background(if (pressed) brutalPressedFace(face, isDark) else brutalRestFace(face, isDark))
     .brutalRelief(pressed, shape == CircleShape, isDark)
 
 /**
@@ -300,8 +377,8 @@ internal fun Modifier.brutalTrough(
     shape: Shape = BrutalTileShape,
     isDark: Boolean = LocalIsDarkTheme.current
 ): Modifier = this
-    .border(BrutalBorderWidth, brutalEdgeColor(isDark), shape)
     .clip(shape)
+    .brutalEdges(isDark, true, shape == CircleShape)
     .background(brutalFloor(base, isDark))
     .brutalInsetWalls(isDark)
 
@@ -332,7 +409,11 @@ internal fun Modifier.brutalSlidingKey(
             val keyPath = brutalCutPath(kw, kh, cut, layoutDirection == LayoutDirection.Rtl)
             val borderPx = BrutalBorderWidth.toPx()
             val shift = BrutalKeyShadowOffset.toPx()
-            val edge = brutalEdgeColor(isDark)
+            val mirror = layoutDirection == LayoutDirection.Rtl
+            val topPath = brutalEdgePath(kw, kh, cut, mirror, true)
+            val bottomPath = brutalEdgePath(kw, kh, cut, mirror, false)
+            val topColor = brutalEdgeTopLeft(isDark, false)
+            val bottomColor = brutalEdgeBottomRight(isDark, false)
             val shadow = brutalShadowColor(isDark)
             val top = (size.height - kh) / 2f
             val half = kw / 2f
@@ -341,7 +422,10 @@ internal fun Modifier.brutalSlidingKey(
                 translate(left = cx - half, top = top) {
                     translate(left = shift, top = shift) { drawPath(keyPath, shadow) }
                     drawPath(keyPath, base)
-                    clipPath(keyPath) { drawPath(keyPath, edge, style = Stroke(width = borderPx * 2f)) }
+                    clipPath(keyPath) {
+                        drawPath(topPath, topColor, style = Stroke(width = borderPx * 2f))
+                        drawPath(bottomPath, bottomColor, style = Stroke(width = borderPx * 2f))
+                    }
                 }
             }
         }

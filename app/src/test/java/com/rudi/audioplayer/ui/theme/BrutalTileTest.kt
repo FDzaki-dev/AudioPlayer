@@ -208,20 +208,21 @@ class BrutalTileTest {
         val neuDepthBody = src.substringAfter("fun Modifier.neuDepth(").substringBefore("/** Kartu datar tema non-panel")
         assertFalse("neuDepth tak boleh membaca identitas aktif", neuDepthBody.contains("isUltramarineTheme"))
         // tile hanya diganti untuk Klein: tiap pencegat dijaga isUltramarineTheme().
-        assertEquals(3, Regex("isUltramarineTheme\\(\\)").findAll(codeOnly(src)).count())
+        assertEquals(4, Regex("isUltramarineTheme\\(\\)").findAll(codeOnly(src)).count())
     }
 
     @Test
-    fun `penjaga sumber - hanya pelat hero yang memilih keluar, pemanggil lain tak diubah`() {
+    fun `penjaga sumber - tak ada yang memilih keluar dari tile Klein`() {
         val dir = uiDir()
         assumeTrue("Dilewati: direktori sumber tak ditemukan (cwd=" + File("").absolutePath + ")", dir != null)
         val offenders = dir!!.walkTopDown().filter { it.isFile && it.extension == "kt" }.mapNotNull { f ->
             val n = Regex("brutal = false").findAll(codeOnly(f.readText())).count()
             if (n > 0) f.name to n else null
         }.toList()
-        assertEquals(listOf("AlbumArtHero.kt" to 1), offenders)
+        assertEquals(emptyList<Pair<String, Int>>(), offenders)
         val hero = File(dir, "AlbumArtHero.kt").readText()
-        assertTrue(hero.contains(".neuRowTile(shape = heroShape, elevation = 16.dp, brutal = false)"))
+        assertTrue(hero.contains(".neuRowTile(shape = heroShape, elevation = 16.dp)"))
+        assertTrue(hero.contains("Modifier.brutalSunkenFrame(isDark)"))
         val rows = File(dir, "LibraryLists.kt").readText()
         assertTrue("baris lagu tetap lewat neuPressTile (tile brutalis datang dari mesin)", rows.contains(".neuPressTile("))
         assertFalse(rows.contains("brutalTile("))
@@ -298,6 +299,20 @@ class BrutalTileTest {
     }
 
     @Test
+    fun `mode gelap - tepi berarah dibalik saat cekung dan permukaan diam terangkat`() {
+        assertEquals(UltramarineDarkIce, brutalEdgeTopLeft(true, false))
+        assertEquals(UltramarineDarkCavity, brutalEdgeBottomRight(true, false))
+        assertEquals(UltramarineDarkCavity, brutalEdgeTopLeft(true, true))
+        assertEquals(UltramarineDarkIce, brutalEdgeBottomRight(true, true))
+        assertEquals("mode terang tetap tinta seragam", brutalEdgeTopLeft(false, true), brutalEdgeBottomRight(false, false))
+        val rest = brutalRestFace(UltramarineDarkSurface, true)
+        assertTrue(luminance(rest) > luminance(UltramarineDarkSurface))
+        assertTrue("aksen ${ratio(UltramarineDarkAccent, rest)}", ratio(UltramarineDarkAccent, rest) >= 3.0)
+        assertTrue("Silver ${ratio(UltramarineDarkSilver, rest)}", ratio(UltramarineDarkSilver, rest) >= 4.5)
+        assertTrue("cekung lebih gelap dari diam", luminance(brutalPressedFace(UltramarineDarkSurface, true)) < luminance(rest))
+    }
+
+    @Test
     fun `busur tile bundar saling melengkapi 360 derajat`() {
         val tl = BrutalTileMath.ARC_TOP_LEFT_START
         val br = BrutalTileMath.ARC_BOTTOM_RIGHT_START
@@ -328,7 +343,7 @@ class BrutalTileTest {
         assertEquals("settingsPressable + settingsToggleable", 2, Regex("if \\(klein\\) drawBrutalPressed\\(dark\\) else drawRect\\(wash\\)").findAll(settings).count())
         val tile = codeOnly(File(dir, "theme/BrutalTile.kt").readText())
         assertTrue("tile timbul diam punya bevel, tertekan punya dinding", tile.contains("if (pressed) drawBrutalWalls(isDark, inset, round) else drawBrutalBevel(isDark, inset, round)"))
-        assertTrue("dasar tertekan bertinta Klein", tile.contains(".background(if (pressed) brutalPressedFace(face, isDark) else face)"))
+        assertTrue("dasar tertekan bertinta Klein", tile.contains(".background(if (pressed) brutalPressedFace(face, isDark) else brutalRestFace(face, isDark))"))
         assertFalse("tile tak boleh digeser (graphicsLayer memindahkan area sentuh -> neuInstantPress batal oleh slop)", tile.contains("graphicsLayer"))
     }
 }

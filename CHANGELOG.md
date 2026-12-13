@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 764 — Klein Brutalist: 3D mode gelap dipertajam + fase 5a
+- Akar: permukaan vs kanvas 1,1:1, dinding vs permukaan 1,15:1, border Ice seragam menghapus arah cahaya.
+- Gelap: tepi berarah (timbul/cekung dibalik), permukaan diam #1A243C, dasar tekan lebih dalam, bibir 0,60, kaset panel 5dp + bibir Ice 0,34.
+- Fase 5a: tombol play/pause, saklar, pelat hero + sampul cekung berbahasa Klein. Mode terang tile tak berubah; tema lain tak berubah.
+- Validasi: sintaks (kompiler 2.0.21, tanpa android.jar), penjaga sumber + kontras dihitung; kompilasi/tes/perangkat NOT VERIFIED.
+
 ## Batch 763 — Klein Brutalist fase 4: efek tekan 3D timbul -> cekung (BELUM verified)
 
 **Permintaan:** "Next. Perbaiki juga efek press yang cuman ripple. timbul/cekung 3D nya mana?!" + laporan CI run 189 (v762 LULUS: 646 tes, 0 gagal). Sumber = v762.

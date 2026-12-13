@@ -36,10 +36,10 @@ import androidx.compose.ui.unit.dp
 internal val BrutalCavityInset = BrutalBorderWidth + 3.dp
 
 /** Tebal dinding gelap atas/kiri kaset. */
-internal val BrutalCavityWall = 4.dp
+internal val BrutalCavityWall = 5.dp
 
 /** Tebal bibir terang bawah/kanan kaset. */
-internal val BrutalCavityRim = 1.5.dp
+internal val BrutalCavityRim = 2.dp
 
 /** Sisi persegi lubang baut. */
 internal val BrutalTieHole = 5.dp
@@ -52,7 +52,10 @@ internal val BrutalGrooveDepth = 2.dp
 internal val BrutalGrooveRim = 1.dp
 
 /** Alfa pelat dasar kaset (di atas warna lempeng apa pun yang dipakai pemanggil). */
-internal const val BrutalCavityFloorAlpha = 0.28f
+internal const val BrutalCavityFloorAlpha = 0.45f
+
+/** Batch 764: bibir bawah/kanan terang (dulu #1E293B = 1,2:1 di atas lempeng, tak terlihat). */
+private val BrutalReliefRimColor = UltramarineDarkIce.copy(alpha = 0.34f)
 
 /** Logika murni (tanpa Compose) — dasar `BrutalReliefTest`. Semua ukuran dalam dp kecuali dinyatakan lain. */
 internal object BrutalReliefMath {
@@ -128,7 +131,7 @@ internal fun Modifier.brutalCavity(shape: Shape): Modifier = drawWithCache {
         onDrawBehind {
             clipPath(cavity) {
                 drawPath(cavity, UltramarineDarkCavity.copy(alpha = BrutalCavityFloorAlpha))
-                drawPath(rimFrame, UltramarineDarkSurfaceVariant)
+                drawPath(rimFrame, BrutalReliefRimColor)
                 drawPath(wallFrame, UltramarineDarkCavity)
             }
             if (holes != null) {
@@ -136,7 +139,7 @@ internal fun Modifier.brutalCavity(shape: Shape): Modifier = drawWithCache {
                 while (i < holes.size) {
                     val cx = holes[i]
                     val cy = holes[i + 1]
-                    drawRect(UltramarineDarkSurfaceVariant, Offset(cx - half + holeRim, cy - half + holeRim), holeSize)
+                    drawRect(BrutalReliefRimColor, Offset(cx - half + holeRim, cy - half + holeRim), holeSize)
                     drawRect(UltramarineDarkCavity, Offset(cx - half, cy - half), holeSize)
                     i += 2
                 }
@@ -158,7 +161,7 @@ internal fun EngravedGrooveDivider(modifier: Modifier = Modifier) {
             .drawBehind {
                 val groove = BrutalGrooveDepth.toPx()
                 drawRect(UltramarineDarkCavity, Offset.Zero, Size(size.width, groove))
-                drawRect(UltramarineDarkSurfaceVariant, Offset(0f, groove), Size(size.width, BrutalGrooveRim.toPx()))
+                drawRect(BrutalReliefRimColor, Offset(0f, groove), Size(size.width, BrutalGrooveRim.toPx()))
             }
     )
 }

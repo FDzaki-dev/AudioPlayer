@@ -38,7 +38,10 @@ import com.rudi.audioplayer.ui.theme.isTactileTheme
 import com.rudi.audioplayer.ui.theme.isSkeuTheme
 import com.rudi.audioplayer.ui.theme.isCalmRetroTheme
 import com.rudi.audioplayer.ui.theme.calmScanlines
+import com.rudi.audioplayer.ui.theme.BrutalTileShape
 import com.rudi.audioplayer.ui.theme.LocalIsDarkTheme
+import com.rudi.audioplayer.ui.theme.brutalSunkenFrame
+import com.rudi.audioplayer.ui.theme.isUltramarineTheme
 import com.rudi.audioplayer.ui.theme.SkeuGilt
 import com.rudi.audioplayer.ui.theme.SkeuGiltDeep
 import androidx.compose.ui.graphics.drawOutline
@@ -183,7 +186,8 @@ internal fun AlbumArtHero(
         // Batch 347 — sudut piringan proporsional thd ukuran art (baseline 280dp; `Radius.hero`
         // global TIDAK diubah). Cabang Tactile/Skeu tetap `MaterialTheme.shapes.large`.
         val heroCornerRadius = Radius.hero * (artSize / 280.dp)
-        val heroShape = if (isPanelTheme) MaterialTheme.shapes.large else RoundedCornerShape(heroCornerRadius)
+        val isKlein = isUltramarineTheme()
+        val heroShape = if (isKlein) BrutalTileShape else if (isPanelTheme) MaterialTheme.shapes.large else RoundedCornerShape(heroCornerRadius)
         // Batch 560 — user (screenshot): "album tidak menampilkan effect depth sama sekali saat
         // tidak ada kontak". Dulu hero hanya bayangan jatuh tipis (neuCastOnly + .shadow) -> datar
         // saat diam. Kini SEMUA tema: PELAT TIMBUL (`neuRowTile`: Tactile -> tactileEmboss,
@@ -192,7 +196,8 @@ internal fun AlbumArtHero(
         // kanan-bawah terang). Ukuran luar pelat = `artSize` (layout NowPlaying tak berubah); art
         // di dalam mengecil sebesar 2x bingkai.
         val frameInset = (artSize * 0.045f).coerceIn(8.dp, 14.dp)
-        val innerShape = if (isPanelTheme) MaterialTheme.shapes.medium
+        val innerShape = if (isKlein) BrutalTileShape
+        else if (isPanelTheme) MaterialTheme.shapes.medium
         else RoundedCornerShape((heroCornerRadius - frameInset).coerceAtLeast(8.dp))
         // Glow aksen di belakang. Batch 560 — fix kotak terang (blur default `Rectangle` memotong glow di tepi Box) -> glow
         // harus meluruh halus keluar tepi Box.
@@ -200,7 +205,7 @@ internal fun AlbumArtHero(
         // SETIAP frame Now Playing (offscreen + beberapa pass di Mali). Diganti SATU gradien radial (peluruhan Gaussian ditiru
         // 4 stop alpha; gambar di luar batas Box diizinkan Compose, sama seperti `Unbounded`) = 1 pass tanpa lapisan offscreen.
         // Level MINIMAL ([DecorBudget]) mematikannya sama sekali.
-        val glowOn = DecorBudget.level < DecorBudget.MINIMAL
+        val glowOn = DecorBudget.level < DecorBudget.MINIMAL && !isKlein
         Box(
             modifier = Modifier
                 .size(artSize + 20.dp)
@@ -231,6 +236,8 @@ internal fun AlbumArtHero(
             modifier = Modifier
                 .size(artSize)
                 .drawBehind {
+                    // Klein: bayangan keras milik tile, tanpa elips lembut.
+                    if (isKlein) return@drawBehind
                     val cx = size.width / 2f
                     val cy = size.height + 10.dp.toPx()
                     val r = size.width * 0.50f
@@ -253,12 +260,12 @@ internal fun AlbumArtHero(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .size(artSize)
-                // Batch 762 — `brutal = false`: pelat hero Klein tetap kedalaman lama (bingkai art cekung + `.clip(heroShape)` bulat di
-                // bawah belum didesain brutalis = fase 4); tanpa ini tile brutalis (bentuk potong) bertabrakan dengan clip bulat itu.
-                .neuRowTile(shape = heroShape, elevation = 16.dp, brutal = false)
+                // Batch 764 — Klein ikut tile brutalis (pelat timbul potong, art cekung); tema lain kedalaman lama.
+                .neuRowTile(shape = heroShape, elevation = 16.dp)
                 // Cahaya pantul aksen pada bingkai (ter-clip ke bentuk pelat; art menutupi tengah).
                 .clip(heroShape)
                 .drawBehind {
+                    if (isKlein) return@drawBehind
                     drawRect(
                         brush = Brush.radialGradient(
                             0.70f to accentColor.copy(alpha = 0f),
@@ -275,8 +282,10 @@ internal fun AlbumArtHero(
                     .size(artSize - frameInset * 2)
                     .clip(innerShape)
                     .then(if (isCalmRetroHero) Modifier.calmScanlines() else Modifier)
+                    .then(if (isKlein) Modifier.brutalSunkenFrame(isDark) else Modifier)
                     .drawWithContent {
                         drawContent()
+                        if (isKlein) return@drawWithContent
                         val w = size.width
                         val h = size.height
                         // Batch 562 — vignette sudut (lengkung cembung kaca): terang di sisi cahaya

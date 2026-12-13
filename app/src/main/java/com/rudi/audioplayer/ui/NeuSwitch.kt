@@ -38,7 +38,25 @@ import com.rudi.audioplayer.ui.theme.SkeuRubyLo
 import com.rudi.audioplayer.ui.theme.SkeuWine
 import com.rudi.audioplayer.ui.theme.SkeuWineDeep
 import com.rudi.audioplayer.ui.theme.SkeuWineLit
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.translate
+import com.rudi.audioplayer.ui.theme.BrutalTileMath
+import com.rudi.audioplayer.ui.theme.BrutalTileShape
+import com.rudi.audioplayer.ui.theme.UltramarineAccent
+import com.rudi.audioplayer.ui.theme.UltramarineBackground
+import com.rudi.audioplayer.ui.theme.UltramarineDarkCavity
+import com.rudi.audioplayer.ui.theme.UltramarineDarkIce
+import com.rudi.audioplayer.ui.theme.UltramarineDarkKlein
+import com.rudi.audioplayer.ui.theme.UltramarineInk
+import com.rudi.audioplayer.ui.theme.UltramarineSecondaryText
+import com.rudi.audioplayer.ui.theme.UltramarineSurfaceVariant
+import com.rudi.audioplayer.ui.theme.brutalCutPath
+import com.rudi.audioplayer.ui.theme.brutalEdgeBottomRight
+import com.rudi.audioplayer.ui.theme.brutalEdgePath
+import com.rudi.audioplayer.ui.theme.brutalEdgeTopLeft
 import com.rudi.audioplayer.ui.theme.isSkeuTheme
+import com.rudi.audioplayer.ui.theme.isUltramarineTheme
 
 // Batch 564 — SAKLAR DIGAMBAR ULANG: sumur berdinding, kenop kuningan berkubah, permata ruby.
 // Batch 563 merakit saklar dari `neuTrough` (bitmap sumur 0.75x) + `neuSlidingKey` (kunci datar): hasilnya
@@ -191,7 +209,8 @@ fun Switch(
     val scheme = MaterialTheme.colorScheme
     val isDark = LocalIsDarkTheme.current
     val skeu = isSkeuTheme()
-    val trackShape: Shape = if (skeu) RoundedCornerShape(9.dp) else CircleShape
+    val klein = isUltramarineTheme()
+    val trackShape: Shape = if (klein) BrutalTileShape else if (skeu) RoundedCornerShape(9.dp) else CircleShape
     val pal = remember(skeu, isDark, scheme.primary, scheme.surface, scheme.onSurface) {
         neuSwitchPalette(skeu, isDark, scheme)
     }
@@ -222,11 +241,54 @@ fun Switch(
             .size(SwitchTrackWidth, SwitchTrackHeight)
             .alpha(if (enabled) 1f else 0.38f)
             // di luar clip: halo + bibir luar sumur boleh melebar keluar bidang track
-            .drawBehind { drawNeuSwitchHalo(pal, progress.value, if (skeu) 9.dp.toPx() else size.height / 2f) }
+            .drawBehind {
+                if (!klein) drawNeuSwitchHalo(pal, progress.value, if (skeu) 9.dp.toPx() else size.height / 2f)
+            }
             .clip(trackShape)
             .then(interactive)
-            .drawBehind { drawNeuSwitchBody(pal, progress.value, skeu) }
+            .then(
+                if (klein) Modifier.kleinSwitchBody(isDark) { progress.value }
+                else Modifier.drawBehind { drawNeuSwitchBody(pal, progress.value, skeu) }
+            )
     )
+}
+
+// Batch 764 — saklar Klein Brutalist: palung potong CEKUNG + kenop persegi potong TIMBUL berbayangan keras. Statis per
+// ukuran; hanya posisi kenop mengikuti [progress] (dibaca di fase gambar).
+private fun Modifier.kleinSwitchBody(isDark: Boolean, progress: () -> Float): Modifier = drawWithCache {
+    val d = 1.dp.toPx()
+    val w = size.width
+    val h = size.height
+    val ts = SwitchThumbSize.toPx()
+    val gap = SwitchThumbGap.toPx()
+    val cut = BrutalTileMath.CUT_MIN_DP * d
+    val trackTop = brutalEdgePath(w, h, cut, false, true)
+    val trackBottom = brutalEdgePath(w, h, cut, false, false)
+    val thumb = brutalCutPath(ts, ts, cut, false)
+    val thumbTop = brutalEdgePath(ts, ts, cut, false, true)
+    val thumbBottom = brutalEdgePath(ts, ts, cut, false, false)
+    val floorOff = if (isDark) UltramarineDarkCavity else UltramarineSurfaceVariant
+    val floorOn = if (isDark) UltramarineDarkKlein else UltramarineAccent
+    val knobOff = if (isDark) UltramarineSecondaryText else UltramarineBackground
+    val knobOn = if (isDark) UltramarineDarkIce else UltramarineBackground
+    val wall = Color.Black.copy(alpha = if (isDark) 0.60f else 0.28f)
+    val stroke = Stroke(width = 4f * d)
+    onDrawBehind {
+        val p = progress()
+        drawRect(lerp(floorOff, floorOn, p))
+        drawRect(wall, size = Size(w, 6f * d))
+        drawRect(wall, size = Size(6f * d, h))
+        drawPath(trackTop, brutalEdgeTopLeft(isDark, true), style = stroke)
+        drawPath(trackBottom, brutalEdgeBottomRight(isDark, true), style = stroke)
+        translate(left = gap + (w - 2f * gap - ts) * p, top = (h - ts) / 2f) {
+            translate(left = 2f * d, top = 2f * d) { drawPath(thumb, if (isDark) Color.Black else UltramarineInk) }
+            drawPath(thumb, lerp(knobOff, knobOn, p))
+            clipPath(thumb) {
+                drawPath(thumbTop, brutalEdgeTopLeft(isDark, false), style = stroke)
+                drawPath(thumbBottom, brutalEdgeBottomRight(isDark, false), style = stroke)
+            }
+        }
+    }
 }
 
 /** Pendar anggur 4 lapis (faux-blur murah) saat ON + bibir luar sumur. Digambar SEBELUM clip. */

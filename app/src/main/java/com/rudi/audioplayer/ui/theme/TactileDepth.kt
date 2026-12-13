@@ -1438,6 +1438,10 @@ fun Modifier.neuAccentKey(
     isDark: Boolean = LocalIsDarkTheme.current,
     bezel: Color? = null
 ): Modifier {
+    // Batch 764 — identitas Klein Brutalist: tombol aksi = blok potong berbayangan keras ([brutalAccentKey]); warna aksen tetap.
+    if (isUltramarineTheme()) {
+        return this.brutalAccentKey(accent, pressed, isDark)
+    }
     val canvas = MaterialTheme.colorScheme.background
     val style = remember(canvas, isDark) { neuStyle(canvas, canvas, isDark) }
     val spec = remember(elevation, style.shadowStrength) { neuShadowSpec(elevation, style.shadowStrength) }
