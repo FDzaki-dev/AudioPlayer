@@ -1,6 +1,7 @@
 package com.rudi.audioplayer.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -54,7 +55,12 @@ enum class ThemeIdentity(val storageKey: String, val displayName: String, val de
     AURORA("aurora", "Aurora", "Cahaya aurora borealis mengalir pelan di ambient, aksen hijau-teal-ungu-magenta — selalu gelap, tidak mengikuti toggle Mode"),
     // Batch 656 — tema ke-7 (permintaan user: skin Space 🌌 dgn shape megah). Terkunci gelap permanen (pola sama
     // CALM_RETRO/AURORA). Latar kosmos animasi = `SpaceCosmosBackdrop()` (SpaceCosmos.kt), shape = `SpaceShapes`.
-    SPACE("space", "Space", "🌌 Alam semesta: bintang berkelip, nebula hanyut pelan, panel berbentuk orbit, aksen cyan pulsar — selalu gelap, tidak mengikuti toggle Mode");
+    SPACE("space", "Space", "🌌 Alam semesta: bintang berkelip, nebula hanyut pelan, panel berbentuk orbit, aksen cyan pulsar — selalu gelap, tidak mengikuti toggle Mode"),
+    // Batch 758 — tema ke-8 (permintaan user: ultramarine + spektrum senada, relief "sumur" berkedalaman 3D, latar bergambar,
+    // bentuk anti-mainstream). Terkunci gelap permanen (pola CALM_RETRO/AURORA/SPACE). Latar = gambar sumur bertingkat
+    // (`UltramarineWellBackdrop()`, UltramarineWell.kt), bentuk = `UltramarineShapes` (sudut POTONG, bukan bulat), relief undak
+    // per panel = `stepwellRelief()`. Deskripsi WAJIB memuat "selalu gelap" (dijaga SettingsPagesTest).
+    ULTRAMARINE("ultramarine", "Ultramarine", "Sumur bertingkat berpigmen ultramarine: latar bergambar, relief undak berkedalaman, panel bersudut potong — selalu gelap, tidak mengikuti toggle Mode");
 
     companion object {
         fun fromStorageKey(key: String?): ThemeIdentity = entries.find { it.storageKey == key } ?: APPLE
@@ -390,6 +396,47 @@ private val SpaceColors = darkColorScheme(
     onError = Color.White
 )
 
+// Batch 758 — ULTRAMARINE: 1 colorScheme gelap saja (terkunci gelap; `colorsFor()` mengabaikan isDark). Role container/
+// surfaceContainer*/inverse*/outlineVariant diisi EKSPLISIT (pelajaran Batch 563: role yang dibiarkan = baseline M3 ungu
+// menyelinap ke tab bawah/lantai bilah). Kontras tiap pasangan dihitung >= 4,5:1 (terendah teks 5,22:1; ikon-di-atas-pil 4,21:1).
+private val UltramarineColors = darkColorScheme(
+    primary = UltramarineAccent,
+    onPrimary = UltramarineOnAccent,
+    primaryContainer = Color(0xFF1E32B8),
+    onPrimaryContainer = Color(0xFFDDE4FF),
+    inversePrimary = UltramarinePure,
+    secondary = UltramarineSecondaryText,
+    onSecondary = UltramarineBackground,
+    secondaryContainer = Color(0xFF22339F),
+    onSecondaryContainer = Color(0xFFE3E9FF),
+    tertiary = UltramarineCerulean,
+    onTertiary = Color(0xFF04123A),
+    tertiaryContainer = Color(0xFF0F4B8C),
+    onTertiaryContainer = Color(0xFFD4EEFF),
+    background = UltramarineBackground,
+    onBackground = UltramarineText,
+    surface = UltramarineSurface,
+    onSurface = UltramarineText,
+    surfaceVariant = UltramarineSurfaceVariant,
+    onSurfaceVariant = UltramarineSecondaryText,
+    surfaceDim = UltramarineBackground,
+    surfaceBright = Color(0xFF22319E),
+    surfaceContainerLowest = Color(0xFF050829),
+    surfaceContainerLow = Color(0xFF0A1050),
+    surfaceContainer = UltramarineSurface,
+    surfaceContainerHigh = Color(0xFF132080),
+    surfaceContainerHighest = Color(0xFF19288F),
+    inverseSurface = Color(0xFFE3EAFF),
+    inverseOnSurface = Color(0xFF0A1050),
+    outline = Color(0xFF3446B8),
+    outlineVariant = Color(0xFF25369F),
+    surfaceTint = UltramarineAccent,
+    error = UltramarineError,
+    onError = Color(0xFF3B0615),
+    errorContainer = Color(0xFF5A1630),
+    onErrorContainer = Color(0xFFFFD9E0)
+)
+
 // A single, consistent "continuous curve" language across the whole app — Compose's Shapes
 // API only supports true rounded rectangles (Apple's real squircle/superellipse corners
 // aren't natively expressible), so generous rounding is the closest honest approximation.
@@ -524,6 +571,20 @@ val SpaceShapes = Shapes(
     )
 )
 
+// Batch 758 — ULTRAMARINE "UNDAK": satu-satunya identitas dengan sudut POTONG (chamfer, `CutCornerShape`), bukan sudut bulat:
+// dua sudut berhadapan (kiri-atas + kanan-bawah, searah cahaya relief) dipotong 45 derajat, dua sudut lain TETAP siku — panel
+// terbaca seperti ubin/undakan batu bersudut, bukan gelembung. Garis potong = bahasa bentuk yang sama dengan cincin segi-delapan
+// pada gambar latar sumur. Ukuran dari konstanta bersama (UltramarineWell.kt) supaya relief per panel mengikuti bentuk ini.
+// `CutCornerShape` = `CornerBasedShape` -> cocok dgn `Shapes()` M3 tanpa API baru; mesin kedalaman (`neu*`) memakai
+// `createOutline()` generik sehingga outline `Generic` ditangani.
+val UltramarineShapes = Shapes(
+    extraSmall = CutCornerShape(topStart = UltramarineCutXs, topEnd = 0.dp, bottomEnd = UltramarineCutXs, bottomStart = 0.dp),
+    small = CutCornerShape(topStart = UltramarineCutSm, topEnd = 0.dp, bottomEnd = UltramarineCutSm, bottomStart = 0.dp),
+    medium = CutCornerShape(topStart = UltramarineCutMd, topEnd = 0.dp, bottomEnd = UltramarineCutMd, bottomStart = 0.dp),
+    large = CutCornerShape(topStart = UltramarineCutLg, topEnd = 0.dp, bottomEnd = UltramarineCutLg, bottomStart = 0.dp),
+    extraLarge = CutCornerShape(topStart = UltramarineCutXl, topEnd = 0.dp, bottomEnd = UltramarineCutXl, bottomStart = 0.dp)
+)
+
 // Batch 61 — mode resolution is now completely identity-agnostic (used to take an AppTheme and
 // hardcode TACTILE/SKEU_DARK_LITE to always-true). Every identity honors SYSTEM/LIGHT/DARK the
 // same way; an identity's own light/dark visual DIFFERENCE lives entirely in colorsFor() below.
@@ -577,6 +638,11 @@ fun isAuroraTheme(): Boolean = MaterialTheme.colorScheme.primary == AuroraAccent
 @Composable
 fun isSpaceTheme(): Boolean = MaterialTheme.colorScheme.primary == SpaceAccent
 
+// Batch 758 — helper ke-7 (pola identik): dipakai MainActivity (Scaffold transparan agar gambar latar terlihat) dan
+// BlurUtils.kt (rim + relief undak per panel).
+@Composable
+fun isUltramarineTheme(): Boolean = MaterialTheme.colorScheme.primary == UltramarineAccent
+
 fun colorsFor(identity: ThemeIdentity, isDark: Boolean) = when (identity) {
     ThemeIdentity.TACTILE -> if (isDark) TactileDarkColors else TactileLightColors
     ThemeIdentity.SKEU_DARK_LITE -> if (isDark) SkeuDarkColors else SkeuLightColors
@@ -591,6 +657,8 @@ fun colorsFor(identity: ThemeIdentity, isDark: Boolean) = when (identity) {
     ThemeIdentity.AURORA -> AuroraColors
     // Batch 656 — Space terkunci gelap permanen (isDark diabaikan, sama alasan CALM_RETRO/AURORA).
     ThemeIdentity.SPACE -> SpaceColors
+    // Batch 758 — Ultramarine terkunci gelap permanen (isDark diabaikan, sama alasan CALM_RETRO/AURORA/SPACE).
+    ThemeIdentity.ULTRAMARINE -> UltramarineColors
 }
 
 @Composable
@@ -599,9 +667,10 @@ fun AudioPlayerTheme(
     mode: ThemeMode = ThemeMode.SYSTEM,
     content: @Composable () -> Unit
 ) {
+    // Batch 758 — Ultramarine ikut terkunci gelap (alasan sama).
     // Batch 656 — Space terkunci gelap: sinyal LocalIsDarkTheme (mesin kedalaman neu*/frostedGlass) WAJIB gelap walau
     // sistem sedang mode terang, kalau tidak panel memakai token terang di atas skema warna gelap. Identitas lain TIDAK diubah.
-    val isDark = resolveIsDark(mode) || identity == ThemeIdentity.SPACE
+    val isDark = resolveIsDark(mode) || identity == ThemeIdentity.SPACE || identity == ThemeIdentity.ULTRAMARINE
     // Batch 61 — provides the mode signal to every descendant (tactileEmboss()/skeuEmboss()/
     // frostedGlass()) so their light/dark token branching stays centralized instead of each call
     // site re-deriving it.
@@ -666,6 +735,7 @@ fun AudioPlayerTheme(
                 ThemeIdentity.LIQUID_GLASS -> LiquidGlassShapes
                 ThemeIdentity.AURORA -> AuroraShapes
                 ThemeIdentity.SPACE -> SpaceShapes
+                ThemeIdentity.ULTRAMARINE -> UltramarineShapes
                 else -> AppleShapes
             },
             content = {

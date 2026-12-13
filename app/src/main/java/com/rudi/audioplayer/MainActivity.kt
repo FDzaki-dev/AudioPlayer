@@ -176,7 +176,9 @@ import com.rudi.audioplayer.ui.theme.neuSlidingKey
 import com.rudi.audioplayer.ui.theme.neuTrough
 import com.rudi.audioplayer.ui.theme.auroraGlow
 import com.rudi.audioplayer.ui.theme.SpaceCosmosBackdrop
+import com.rudi.audioplayer.ui.theme.UltramarineWellBackdrop
 import com.rudi.audioplayer.ui.theme.isSpaceTheme
+import com.rudi.audioplayer.ui.theme.isUltramarineTheme
 import com.rudi.audioplayer.ui.theme.LocalHazeState
 import com.rudi.audioplayer.ui.theme.Motion
 import dev.chrisbanes.haze.rememberHazeState
@@ -451,7 +453,9 @@ class MainActivity : FragmentActivity() {
                 val isDarkTheme = resolveIsDark(appThemeMode)
                 // Batch 656 — Space terkunci gelap: ikon status/navigasi harus tetap terang walau sistem mode terang
                 // (identitas lain TIDAK diubah).
-                val lightBars = !isDarkTheme && appThemeIdentity != ThemeIdentity.SPACE
+                // Batch 758 — Ultramarine juga terkunci gelap: ikon bilah sistem tetap terang.
+                val lightBars = !isDarkTheme && appThemeIdentity != ThemeIdentity.SPACE &&
+                    appThemeIdentity != ThemeIdentity.ULTRAMARINE
                 val decorView = LocalView.current
                 SideEffect {
                     WindowCompat.getInsetsController(window, decorView).apply {
@@ -679,6 +683,8 @@ class MainActivity : FragmentActivity() {
                         // Batch 656 — latar kosmos tema Space: anak PERTAMA Box = tergambar di belakang semua layar
                         // (Scaffold dibuat transparan khusus Space di AppNavHost). Tema lain: 0 perubahan.
                         if (appThemeIdentity == ThemeIdentity.SPACE) SpaceCosmosBackdrop()
+                        // Batch 758 — latar gambar sumur tema Ultramarine (statis, anak pertama Box = di belakang semua layar).
+                        if (appThemeIdentity == ThemeIdentity.ULTRAMARINE) UltramarineWellBackdrop()
                         when {
                             needsUnlock -> LockScreen(
                                 biometricEnabled = biometricEnabled && biometricAvailable,
@@ -1188,7 +1194,8 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
     CompositionLocalProvider(LocalHazeState provides hazeState) {
     Scaffold(
         // Batch 656 — nilai default M3 = `background`; HANYA Space transparan supaya latar kosmos di belakang terlihat.
-        containerColor = if (isSpaceTheme()) Color.Transparent else MaterialTheme.colorScheme.background,
+        // Batch 758 — Ultramarine juga transparan supaya gambar sumur di belakang terlihat.
+        containerColor = if (isSpaceTheme() || isUltramarineTheme()) Color.Transparent else MaterialTheme.colorScheme.background,
         snackbarHost = {
             SnackbarHost(snackbarHostState) { data ->
                 Snackbar(

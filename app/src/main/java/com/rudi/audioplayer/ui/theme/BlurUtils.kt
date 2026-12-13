@@ -80,6 +80,8 @@ fun Modifier.frostedGlass(
     val isAurora = isAuroraTheme()
     // Batch 656 — Space: rim panel kosmik (cyan -> violet -> rose), cabang sendiri supaya tidak jatuh ke `else` netral.
     val isSpace = isSpaceTheme()
+    // Batch 758 — Ultramarine: rim cahaya-kiri-atas + relief undak sumur (menggantikan bevel timbul), cabang sendiri.
+    val isUltramarine = isUltramarineTheme()
     val isDark = LocalIsDarkTheme.current
     // Shape now follows the active theme's own shape tokens instead of a hardcoded 24dp —
     // otherwise every sheet/mini-player using this modifier would keep Apple's soft rounding
@@ -181,7 +183,7 @@ fun Modifier.frostedGlass(
     // remember key/dipakai di dalam lambda — bukan dipanggil ulang di dalamnya.
     val onSurfaceColor = MaterialTheme.colorScheme.onSurface
     val themeBackgroundColor = MaterialTheme.colorScheme.background
-    val edgeBrush = remember(isTactile, isLiquidGlass, isAurora, isSpace, isDark, onSurfaceColor, themeBackgroundColor) {
+    val edgeBrush = remember(isTactile, isLiquidGlass, isAurora, isSpace, isUltramarine, isDark, onSurfaceColor, themeBackgroundColor) {
         when {
         isTactile -> Brush.linearGradient(
             colors = if (isDark) listOf(TactileHighlight, TactileEdge) else listOf(TactileLightHighlight, TactileLightEdge)
@@ -273,6 +275,15 @@ fun Modifier.frostedGlass(
                 SpaceNebulaRose.copy(alpha = SpaceRimGlowAlpha * 0.5f)
             )
         )
+        // Batch 758 — Ultramarine: rim 3-stop searah cahaya relief — sorot kapur di kiri-atas -> pigmen ultramarine murni di
+        // tengah -> bayangan Abyss di kanan-bawah; STATIS (pelajaran Batch 328). Bersama `stepwellRelief()` di bawah.
+        isUltramarine -> Brush.linearGradient(
+            colors = listOf(
+                UltramarineChalk.copy(alpha = 0.42f),
+                UltramarinePure.copy(alpha = 0.60f),
+                UltramarineAbyss.copy(alpha = 0.70f)
+            )
+        )
         else -> {
             val flat = onSurfaceColor.copy(
                 alpha = if (themeBackgroundColor == AppleLightBackground) 0.14f else 0.24f
@@ -322,7 +333,9 @@ fun Modifier.frostedGlass(
     val base = glassBase
         .then(if (glassDepth && outerShadow) Modifier.neuHollowShadow(shape = shape, tint = tint, isDark = isDark) else Modifier)
         .background(tint.copy(alpha = effectiveAlpha), shape)
-        .then(if (glassDepth) Modifier.neuBevelOnly(shape = shape, tint = tint, isDark = isDark) else Modifier)
+        // Batch 758 — Ultramarine: bevel timbul diganti relief undak CEKUNG (kaki potong = `UltramarineCutLg` = `shapes.large`).
+        .then(if (glassDepth && !isUltramarine) Modifier.neuBevelOnly(shape = shape, tint = tint, isDark = isDark) else Modifier)
+        .then(if (isUltramarine) Modifier.stepwellRelief(cut = UltramarineCutLg) else Modifier)
     // Batch 79 — NEUMORPHISM: Skeu no longer draws ANY edge/border here at all (was a
     // brushed-metal repeating-stripe rim, Batch 73's isSkeu branch above — deleted along with
     // every other border in this identity's redesign, see TactileDepth.kt's skeuEmboss()).

@@ -71,11 +71,12 @@ private const val PLAYBACK_TOGGLE_COUNT = 4
 private const val EYEBROW = "PENGATURAN"
 
 /**
- * Tema yang selalu gelap dan mengabaikan pilihan mode (lihat `colorsFor()` di Theme.kt: `CALM_RETRO`, `AURORA`, `SPACE`
- * memakai satu palet gelap untuk kedua mode, dan deskripsinya menyebut "selalu gelap").
+ * Tema yang selalu gelap dan mengabaikan pilihan mode (lihat `colorsFor()` di Theme.kt: `CALM_RETRO`, `AURORA`, `SPACE`,
+ * `ULTRAMARINE` memakai satu palet gelap untuk kedua mode, dan deskripsinya menyebut "selalu gelap").
  */
 internal val ThemeIdentity.alwaysDark: Boolean
-    get() = this == ThemeIdentity.CALM_RETRO || this == ThemeIdentity.AURORA || this == ThemeIdentity.SPACE
+    get() = this == ThemeIdentity.CALM_RETRO || this == ThemeIdentity.AURORA || this == ThemeIdentity.SPACE ||
+        this == ThemeIdentity.ULTRAMARINE
 
 internal fun themeTagline(identity: ThemeIdentity): String =
     if (identity.alwaysDark) "Selalu gelap" else "Terang & gelap"

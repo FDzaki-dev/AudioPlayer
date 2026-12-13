@@ -1,5 +1,15 @@
 # Changelog
 
+## Batch 758 — Tema ke-8 "Ultramarine" fase 1: latar gambar sumur, relief undak cekung, bentuk sudut potong (BELUM verified)
+
+**Permintaan:** opsi tema berwarna utama ultramarine + spektrum senada, ornamen/relief "sumur" berkedalaman 3D yang khas (tidak norak), latar berisi gambar (bukan gradien hampa), bentuk underrated/anti-mainstream. Sumber = ZIP v757.
+
+**Perubahan (fase 1 dari 2):** identitas baru `ULTRAMARINE` (terkunci gelap): palet satu keluarga biru (indigo -> ultramarine -> kobalt -> cerulean -> kapur) dengan `primary` ultramarine berpendar `#8CA0FF` (ultramarine murni hanya 3,0:1 di kanvasnya), semua role container/surfaceContainer diisi eksplisit (tanpa ungu M3 bawaan), kontras terendah 5,22:1. Bentuk = `CutCornerShape` (sudut potong kiri-atas + kanan-bawah, dua lainnya siku). Latar = `bg_ultramarine_stepwell.webp` (720x1560, 22 KB; sumur bertingkat dilihat dari atas, cahaya kiri-atas, butir batu) + selubung tipis, statis di lapisan Offscreen (anggaran GPU Batch 740 dipatuhi: 0 animasi/blur/shader). Relief = `stepwellRelief()`: 3 undakan cekung per panel kaca (`frostedGlass()`; lantai menggelap bertahap, dinding atas+kiri bergaris bayangan, bawah+kanan bergaris sorot — terbalik dari emboss) menggantikan bevel timbul. Muncul di picker Pengaturan otomatis; `alwaysDark` memuatnya.
+
+**Berkas (8 = 2 baru + 6 diubah):** `ui/theme/UltramarineWell.kt` + `res/drawable-nodpi/bg_ultramarine_stepwell.webp` (baru); `ui/theme/Color.kt`, `ui/theme/Theme.kt`, `ui/theme/BlurUtils.kt`, `MainActivity.kt`, `ui/SettingsPages.kt`, tes `SettingsPagesTest.kt` (diubah; himpunan tema selalu-gelap + 7 tes baru/ubah).
+
+**Verifikasi lokal:** kontras seluruh pasangan skema dihitung dari token sumber nyata = 0 gagal; penjaga sumber (anggaran GPU, pemasangan, deskripsi "selalu gelap", primary unik) disimulasikan terhadap sumber nyata = lulus; kurung seimbang 7 berkas. **NOT VERIFIED:** kompilasi Android, CI, tampilan di perangkat (kerapatan relief 2,5dp x 3, selubung 0,18-0,34, komposisi gambar saat Crop di layar 1080x2436).
+
 ## Batch 757 — Sheet Kontrol Lanjutan: penuh, tak gampang tertutup, tanpa pantulan (BELUM verified)
 
 **Permintaan:** "Next refactor sheet kontrol lanjutan yang gak full, gampang ke swipe, dan ada bounce gak jelas!!" + video layar; "Segera!!".

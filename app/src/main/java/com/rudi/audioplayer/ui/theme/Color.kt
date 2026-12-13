@@ -472,3 +472,30 @@ val SpaceText = Color(0xFFEAF0FF)
 val SpaceSecondaryText = Color(0xFF8B94BD)
 // Alpha puncak rim panel kaca (frostedGlass(), BlurUtils.kt) -- statis (Batch 328: animasi rim = stutter).
 val SpaceRimGlowAlpha = 0.46f
+
+// ============================================================================
+// ULTRAMARINE -- Batch 758, tema ke-8 (permintaan user: ultramarine sebagai warna utama + spektrum senada, ornamen/relief
+// "sumur kedalaman 3D" yang khas (bukan norak), latar bergambar (bukan gradien hampa), bentuk underrated/anti-mainstream).
+// Terkunci GELAP permanen (pola sama CalmRetro/Aurora/Space: `colorsFor()` mengabaikan isDark). Spektrum SENADA = satu keluarga
+// hue biru: indigo-violet (kedalaman) -> ultramarine murni -> kobalt -> cerulean (air di dasar sumur) -> kapur-biru (cahaya).
+// Semua pasangan teks/latar di skema ini dihitung >= 4,5:1 (WCAG; terendah 5,22:1) dan dijaga `ThemeContrastTest`.
+// `primary` = ultramarine BERPENDAR (#8CA0FF) -- ultramarine murni (#2B3FE0) hanya 3,0:1 di atas kanvas gelapnya, jadi dipakai
+// untuk bidang/dekorasi (gambar latar, rim, relief), bukan teks kecil. Nilai tak boleh sama dgn `primary` identitas lain
+// (dasar `isUltramarineTheme()`).
+// ============================================================================
+val UltramarineAccent = Color(0xFF8CA0FF)       // Ultramarine berpendar -> role `primary`, dasar isUltramarineTheme()
+val UltramarineOnAccent = Color(0xFF050A3C)
+val UltramarinePure = Color(0xFF2B3FE0)         // pigmen murni: rim panel, inversePrimary (bukan teks)
+val UltramarineIndigo = Color(0xFF4B3FD0)       // tepi violet spektrum (kedalaman)
+val UltramarineCerulean = Color(0xFF5CC6FF)     // air di dasar sumur -> role `tertiary`
+val UltramarineChalk = Color(0xFFDCE6FF)        // kapur-biru: sorot cahaya relief
+val UltramarineAbyss = Color(0xFF04071F)        // dasar paling dalam: bayangan relief + selubung gambar latar
+val UltramarineBackground = Color(0xFF070B33)
+val UltramarineSurface = Color(0xFF0E1766)
+val UltramarineSurfaceVariant = Color(0xFF172488)
+val UltramarineText = Color(0xFFEAF0FF)
+val UltramarineSecondaryText = Color(0xFFB4C1F8)
+val UltramarineError = Color(0xFFFF8FA6)        // koral-mawar (hangat, satu-satunya di luar keluarga biru: semantik galat)
+// Alpha selubung gambar latar (UltramarineWellBackdrop): atas tipis (status bar) -> bawah lebih pekat (mini player + navbar).
+const val UltramarineScrimTopAlpha = 0.18f
+const val UltramarineScrimBottomAlpha = 0.34f

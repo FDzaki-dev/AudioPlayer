@@ -2,6 +2,9 @@ package com.rudi.audioplayer.ui
 
 import com.rudi.audioplayer.ui.theme.ThemeIdentity
 import com.rudi.audioplayer.ui.theme.ThemeMode
+import com.rudi.audioplayer.ui.theme.colorsFor
+import com.rudi.audioplayer.ui.theme.stepwellCut
+import com.rudi.audioplayer.ui.theme.stepwellFittingSteps
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -16,9 +19,12 @@ import java.io.File
 class SettingsPagesTest {
 
     @Test
-    fun `tema yang selalu gelap = Calm Retro, Aurora, Space saja`() {
+    fun `tema yang selalu gelap = Calm Retro, Aurora, Space, Ultramarine saja`() {
         val dark = ThemeIdentity.entries.filter { it.alwaysDark }.toSet()
-        assertEquals(setOf(ThemeIdentity.CALM_RETRO, ThemeIdentity.AURORA, ThemeIdentity.SPACE), dark)
+        assertEquals(
+            setOf(ThemeIdentity.CALM_RETRO, ThemeIdentity.AURORA, ThemeIdentity.SPACE, ThemeIdentity.ULTRAMARINE),
+            dark
+        )
     }
 
     @Test
@@ -34,6 +40,7 @@ class SettingsPagesTest {
         assertEquals("Apple · Terang", themeSummary(ThemeIdentity.APPLE, ThemeMode.LIGHT))
         assertEquals("Neumorphism · Ikuti Sistem", themeSummary(ThemeIdentity.SKEU_DARK_LITE, ThemeMode.SYSTEM))
         assertEquals("Space · Selalu gelap", themeSummary(ThemeIdentity.SPACE, ThemeMode.LIGHT))
+        assertEquals("Ultramarine · Selalu gelap", themeSummary(ThemeIdentity.ULTRAMARINE, ThemeMode.LIGHT))
     }
 
     @Test
@@ -124,5 +131,79 @@ class SettingsPagesTest {
         assumeTrue("Dilewati: direktori sumber tak ditemukan (cwd=" + File("").absolutePath + ")", dir != null)
         val screen = File(dir, "SettingsScreen.kt").readText()
         assertTrue(screen.contains("BackHandler(enabled = page != SettingsPage.HUB)"))
+    }
+
+    // --- Batch 758 — tema Ultramarine -------------------------------------------------------------------------------
+
+    @Test
+    fun `kaki potong undakan sumur memendek 0,5858 per inset dan tak pernah negatif`() {
+        assertEquals(16f - 0.5858f * 2.5f, stepwellCut(16f, 2.5f), 0.0001f)
+        assertEquals(16f, stepwellCut(16f, 0f), 0.0001f)
+        assertEquals(0f, stepwellCut(4f, 100f), 0f)
+    }
+
+    @Test
+    fun `undakan yang tak muat di panel kecil dibuang`() {
+        assertEquals(3, stepwellFittingSteps(360f, 300f, 7f))
+        assertEquals(0, stepwellFittingSteps(40f, 24f, 7f))
+        assertEquals(0, stepwellFittingSteps(360f, 300f, 0f))
+        assertEquals(2, stepwellFittingSteps(360f, 300f, 7f, maxSteps = 2))
+    }
+
+    @Test
+    fun `aksen primary tiap identitas unik di kedua mode - dasar penanda isXTheme`() {
+        val owner = mutableMapOf<ULong, ThemeIdentity>()
+        ThemeIdentity.entries.forEach { id ->
+            listOf(true, false).forEach { dark ->
+                val key = colorsFor(id, dark).primary.value
+                val prev = owner.put(key, id)
+                assertTrue("primary ${id.name} bentrok dengan ${prev?.name}", prev == null || prev == id)
+            }
+        }
+    }
+
+    // Sama pola `DecorBudgetTest`: kata terlarang di KOMENTAR (penjelasan anggaran GPU) tak dihitung, hanya kode.
+    private fun codeOnly(text: String): String =
+        text.replace(Regex("/\\*[\\s\\S]*?\\*/"), "").lines().joinToString("\n") { line ->
+            val idx = line.indexOf("//")
+            if (idx >= 0) line.substring(0, idx) else line
+        }
+
+    private fun projectRoot(): File? =
+        listOf(".", "app/..", "..").map { File(it) }.firstOrNull { File(it, "app/src/main/res").isDirectory }
+
+    @Test
+    fun `penjaga sumber - Ultramarine terpasang di tema, latar, relief, dan Scaffold`() {
+        val dir = sourceDir()
+        assumeTrue("Dilewati: direktori sumber tak ditemukan (cwd=" + File("").absolutePath + ")", dir != null)
+        val theme = File(dir, "theme/Theme.kt").readText()
+        assertTrue(theme.contains("ThemeIdentity.ULTRAMARINE -> UltramarineColors"))
+        assertTrue(theme.contains("ThemeIdentity.ULTRAMARINE -> UltramarineShapes"))
+        assertTrue(theme.contains("identity == ThemeIdentity.ULTRAMARINE"))
+        val main = File(dir!!.parentFile, "MainActivity.kt").readText()
+        assertTrue(main.contains("if (appThemeIdentity == ThemeIdentity.ULTRAMARINE) UltramarineWellBackdrop()"))
+        assertTrue(main.contains("isSpaceTheme() || isUltramarineTheme()"))
+        assertTrue(main.contains("appThemeIdentity != ThemeIdentity.ULTRAMARINE"))
+        val glass = File(dir, "theme/BlurUtils.kt").readText()
+        assertTrue(glass.contains("Modifier.stepwellRelief("))
+        assertTrue(glass.contains("isUltramarine -> Brush.linearGradient("))
+    }
+
+    @Test
+    fun `penjaga sumber - gambar latar sumur ada, ringan, dan statis`() {
+        val dir = sourceDir()
+        assumeTrue("Dilewati: direktori sumber tak ditemukan (cwd=" + File("").absolutePath + ")", dir != null)
+        val root = projectRoot()
+        assumeTrue("Dilewati: akar proyek tak ditemukan (cwd=" + File("").absolutePath + ")", root != null)
+        val image = File(root, "app/src/main/res/drawable-nodpi/bg_ultramarine_stepwell.webp")
+        assertTrue("Gambar latar hilang: ${image.path}", image.isFile)
+        // Anggaran: gambar latar penuh layar harus tetap kecil (memori + waktu dekode); naik di atas 300 KB = tinjau ulang.
+        assertTrue("Gambar latar terlalu besar: ${image.length()} byte", image.length() in 1_000..300_000)
+        val src = codeOnly(File(dir, "theme/UltramarineWell.kt").readText())
+        assertTrue(src.contains("CompositingStrategy.Offscreen"))
+        assertTrue(src.contains("R.drawable.bg_ultramarine_stepwell"))
+        listOf(".blur(", "RenderEffect", "BlurEffect(", "infiniteRepeatable(", "rememberInfiniteTransition(", "withFrameNanos").forEach { banned ->
+            assertFalse("UltramarineWell.kt memakai $banned (melanggar anggaran GPU Batch 740)", src.contains(banned))
+        }
     }
 }
