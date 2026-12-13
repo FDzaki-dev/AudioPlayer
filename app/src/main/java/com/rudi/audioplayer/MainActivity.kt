@@ -453,9 +453,9 @@ class MainActivity : FragmentActivity() {
                 val isDarkTheme = resolveIsDark(appThemeMode)
                 // Batch 656 — Space terkunci gelap: ikon status/navigasi harus tetap terang walau sistem mode terang
                 // (identitas lain TIDAK diubah).
-                // Batch 759 — Klein Brutalist terkunci terang: ikon bilah sistem selalu gelap.
-                val lightBars = appThemeIdentity == ThemeIdentity.ULTRAMARINE ||
-                    (!isDarkTheme && appThemeIdentity != ThemeIdentity.SPACE)
+                // Batch 760 — Klein Brutalist kini mengikuti mode (Batch 759 sempat memaksa ikon bilah sistem gelap): tanpa
+                // pengecualian identitas di sini selain Space.
+                val lightBars = !isDarkTheme && appThemeIdentity != ThemeIdentity.SPACE
                 val decorView = LocalView.current
                 SideEffect {
                     WindowCompat.getInsetsController(window, decorView).apply {
@@ -683,7 +683,8 @@ class MainActivity : FragmentActivity() {
                         // Batch 656 — latar kosmos tema Space: anak PERTAMA Box = tergambar di belakang semua layar
                         // (Scaffold dibuat transparan khusus Space di AppNavHost). Tema lain: 0 perubahan.
                         if (appThemeIdentity == ThemeIdentity.SPACE) SpaceCosmosBackdrop()
-                        // Batch 759 — latar Neo-Brutalist Klein (statis, anak pertama Box = di belakang semua layar).
+                        // Batch 759 — latar Neo-Brutalist Klein (statis, anak pertama Box = di belakang semua layar);
+                        // Batch 760 — gambar terang/gelap dipilih di dalam `UltramarineWellBackdrop()` lewat `LocalIsDarkTheme`.
                         if (appThemeIdentity == ThemeIdentity.ULTRAMARINE) UltramarineWellBackdrop()
                         when {
                             needsUnlock -> LockScreen(

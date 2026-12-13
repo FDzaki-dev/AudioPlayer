@@ -1,5 +1,15 @@
 # Changelog
 
+## Batch 760 — Neo-Brutalist Klein mode gelap, fase 1 (BELUM verified)
+
+**Permintaan:** adopsi maksimal konfigurasi mode gelap untuk tema terbaru (Klein Brutalist) dari `Paket_Lengkap_Neo_Brutalist_Klein-v3.txt` (edisi Dark Mode), dipecah per fase. Sumber = ZIP v759.
+
+**Perubahan (fase 1 dari 2):** kunci terang Batch 759 dicabut; Klein kini mengikuti toggle Mode. Skema gelap `UltramarineDarkColors`: Abyssal Void `#070B14`, Dark Slate Steel `#111827`, Glacial Ice `#F1F5F9`, Cool Silver `#CBD5E1`, Cryo Cyan `#38BDF8`, Klein `#0038FF` sebagai blok (`primaryContainer`) dan `primary` Klein terangkat `#315EFF` agar lolos kontras. Panel gelap: border Ice 2dp + bayangan padat Klein 5dp. Latar `bg_klein_brutalist_dark.webp` (parit grid ganda, cekungan berhatch, huruf pahat tenggelam, terowongan wireframe, lubang baut, blok Klein dasar) dipilih lewat `LocalIsDarkTheme`. Ikon bilah sistem mengikuti mode. `alwaysLight` dihapus; Pengaturan menampilkan "Terang & gelap".
+
+**Berkas (8 = 1 baru + 7 diubah):** `res/drawable-nodpi/bg_klein_brutalist_dark.webp` (baru); `ui/theme/Color.kt`, `ui/theme/Theme.kt`, `ui/theme/BlurUtils.kt`, `ui/theme/UltramarineWell.kt`, `MainActivity.kt`, `ui/SettingsPages.kt`, tes `SettingsPagesTest.kt` (diubah).
+
+**Verifikasi lokal:** 13 pasangan kontras skema gelap = 0 gagal (terendah 3,53:1); `primary` unik; parser Kotlin 0 error di 7 berkas. **NOT VERIFIED:** kompilasi Android, CI, perangkat. **Ditunda ke fase 2:** relief cekung per panel, lubang baut/alur per kartu, tile/baris + bilah tab brutalis, grain 3-5%, widget/bubble.
+
 ## Batch 759 — Latar dan palet Neo-Brutalist Klein, fase 1 (BELUM verified)
 
 - Tema ke-8 (kunci `ultramarine`) kini "Klein Brutalist", selalu terang: kanvas Glacial Mist, Klein `#002FA7`, Obsidian, Cryo Cyan.

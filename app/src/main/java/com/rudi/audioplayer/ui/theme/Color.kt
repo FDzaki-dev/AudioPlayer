@@ -474,7 +474,8 @@ val SpaceSecondaryText = Color(0xFF8B94BD)
 val SpaceRimGlowAlpha = 0.46f
 
 // ============================================================================
-// NEO-BRUTALIST KLEIN -- Batch 759, identitas kunci `ultramarine` (nama simbol `Ultramarine*` dipertahankan). Terkunci TERANG.
+// NEO-BRUTALIST KLEIN -- Batch 759, identitas kunci `ultramarine` (nama simbol `Ultramarine*` dipertahankan). Batch 760: kini
+// OTONOM di kedua mode (terang = token `Ultramarine*` di bawah, gelap = blok `UltramarineDark*` di akhir bagian ini).
 // Rasio panduan user 50-30-15-5: Glacial Mist (kanvas) / Klein (blok + aksen) / Obsidian (garis + teks) / Cryo Cyan (stiker);
 // Raw Concrete = latar sekunder. Dijaga `ThemeContrastTest`. `primary` tak boleh sama dengan identitas lain
 // (dasar `isUltramarineTheme()`). Cyan TIDAK dipakai sebagai teks di atas kanvas terang (kontras < 3:1).
@@ -489,3 +490,20 @@ val UltramarineSurfaceVariant = Color(0xFFD1D5DB) // Raw Concrete
 val UltramarineText = Color(0xFF0F172A)
 val UltramarineSecondaryText = Color(0xFF334155)
 val UltramarineError = Color(0xFFB3261E)
+
+// Batch 760 -- NEO-BRUTALIST KLEIN MODE GELAP (acuan: `Paket_Lengkap_Neo_Brutalist_Klein-v3.txt`, edisi Dark Mode). Palet 50-30-15-5:
+// Abyssal Void (kanvas) / Dark Slate Steel (permukaan) + Electric Klein (blok) / Glacial Ice (garis + teks) / Cryo Cyan (aksen).
+// `primary` gelap = Klein TERANGKAT (#0038FF murni hanya 2,8:1 di atas kanvas; <3:1 = gagal `ThemeContrastTest`), jadi Klein murni
+// dipakai sebagai BLOK (`primaryContainer`, bayangan padat, blok pahlawan latar) berteks Ice (6,4:1), bukan sebagai teks/ikon.
+// Juga dasar `isUltramarineTheme()` (harus unik antar identitas, dijaga `SettingsPagesTest`). Pantangan paket: tanpa putih murni.
+val UltramarineDarkAccent = Color(0xFF315EFF)      // Klein terangkat -> role `primary` (3,5:1 di atas surface, label Ice 4,6:1)
+val UltramarineDarkOnAccent = Color(0xFFF1F5F9)
+val UltramarineDarkKlein = Color(0xFF0038FF)       // Electric Klein: blok padat + bayangan keras
+val UltramarineDarkIce = Color(0xFFF1F5F9)         // Glacial Ice: garis tepi tajam + teks utama
+val UltramarineDarkSilver = Color(0xFFCBD5E1)      // Cool Silver: teks isi/sekunder
+val UltramarineDarkCyan = Color(0xFF38BDF8)        // Cryo Cyan: penanda aktif, label teknis
+val UltramarineDarkBackground = Color(0xFF070B14)  // Abyssal Void
+val UltramarineDarkSurface = Color(0xFF111827)     // Dark Slate Steel
+val UltramarineDarkSurfaceVariant = Color(0xFF1E293B) // Rim Highlight: bibir cekungan, permukaan varian
+val UltramarineDarkCavity = Color(0xFF03050A)      // Deep Cavity Shadow: dasar cekungan terdalam
+val UltramarineDarkError = Color(0xFFFF6B6B)

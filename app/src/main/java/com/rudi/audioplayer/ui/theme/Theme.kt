@@ -57,9 +57,10 @@ enum class ThemeIdentity(val storageKey: String, val displayName: String, val de
     // CALM_RETRO/AURORA). Latar kosmos animasi = `SpaceCosmosBackdrop()` (SpaceCosmos.kt), shape = `SpaceShapes`.
     SPACE("space", "Space", "🌌 Alam semesta: bintang berkelip, nebula hanyut pelan, panel berbentuk orbit, aksen cyan pulsar — selalu gelap, tidak mengikuti toggle Mode"),
     // Batch 759 — identitas ke-8 (kunci simpan `ultramarine` dipertahankan agar pilihan user tak hilang): Neo-Brutalist Klein.
-    // Terkunci TERANG. Latar = `UltramarineWellBackdrop()`, bentuk = `UltramarineShapes` (sudut potong), panel = border tinta +
-    // `brutalShadow()`. Deskripsi WAJIB memuat "selalu terang" (dijaga SettingsPagesTest).
-    ULTRAMARINE("ultramarine", "Klein Brutalist", "Neo-Brutalist Klein: geometri kaku, blok kontras tajam, sudut potong, bayangan padat — selalu terang, tidak mengikuti toggle Mode");
+    // Latar = `UltramarineWellBackdrop()`, bentuk = `UltramarineShapes` (sudut potong), panel = border + `brutalShadow()`.
+    // Batch 760 — mode gelap diadopsi (paket Klein v3 edisi Dark Mode): otonom di kedua mode seperti Apple/Tactile/Skeu, jadi
+    // deskripsi TIDAK BOLEH memuat "selalu terang"/"selalu gelap" (dijaga SettingsPagesTest).
+    ULTRAMARINE("ultramarine", "Klein Brutalist", "Neo-Brutalist Klein: geometri kaku, blok kontras tajam, sudut potong, bayangan padat — terang atau gelap sesuai toggle Mode");
 
     companion object {
         fun fromStorageKey(key: String?): ThemeIdentity = entries.find { it.storageKey == key } ?: APPLE
@@ -395,7 +396,7 @@ private val SpaceColors = darkColorScheme(
     onError = Color.White
 )
 
-// Batch 759 — NEO-BRUTALIST KLEIN: 1 colorScheme terang saja (terkunci terang; `colorsFor()` mengabaikan isDark). Role
+// Batch 759 — NEO-BRUTALIST KLEIN TERANG (Batch 760: pasangan gelapnya = `UltramarineDarkColors` di bawah). Role
 // container/surfaceContainer*/inverse*/outline* diisi EKSPLISIT (role yang dibiarkan = baseline M3 ungu menyelinap).
 private val UltramarineColors = lightColorScheme(
     primary = UltramarineAccent,
@@ -433,6 +434,49 @@ private val UltramarineColors = lightColorScheme(
     onError = Color.White,
     errorContainer = Color(0xFFFFDAD6),
     onErrorContainer = Color(0xFF410002)
+)
+
+// Batch 760 — NEO-BRUTALIST KLEIN GELAP (paket v3 edisi Dark Mode): Abyssal Void + Dark Slate Steel, Klein murni sebagai BLOK
+// (`primaryContainer`), `primary` = Klein terangkat agar lolos kontras sebagai teks/ikon, garis tepi Glacial Ice, Cryo Cyan sebagai
+// penanda aktif (`tertiary`). Tanpa `Color.White` (pantangan paket: putih murni merusak relief). Role container/inverse/outline
+// diisi EKSPLISIT (role yang dibiarkan = baseline M3 ungu menyelinap). Rim Highlight #1E293B = `surfaceVariant`/`surfaceBright`;
+// Deep Cavity #03050A = `surfaceDim`/`surfaceContainerLowest` (dasar cekungan terdalam).
+private val UltramarineDarkColors = darkColorScheme(
+    primary = UltramarineDarkAccent,
+    onPrimary = UltramarineDarkOnAccent,
+    primaryContainer = UltramarineDarkKlein,
+    onPrimaryContainer = UltramarineDarkIce,
+    inversePrimary = UltramarineAccent,
+    secondary = UltramarineDarkSilver,
+    onSecondary = UltramarineDarkBackground,
+    secondaryContainer = UltramarineDarkSurfaceVariant,
+    onSecondaryContainer = UltramarineDarkIce,
+    tertiary = UltramarineDarkCyan,
+    onTertiary = UltramarineDarkBackground,
+    tertiaryContainer = UltramarineDarkCyan,
+    onTertiaryContainer = UltramarineDarkBackground,
+    background = UltramarineDarkBackground,
+    onBackground = UltramarineDarkIce,
+    surface = UltramarineDarkSurface,
+    onSurface = UltramarineDarkIce,
+    surfaceVariant = UltramarineDarkSurfaceVariant,
+    onSurfaceVariant = UltramarineDarkSilver,
+    surfaceDim = UltramarineDarkCavity,
+    surfaceBright = UltramarineDarkSurfaceVariant,
+    surfaceContainerLowest = UltramarineDarkCavity,
+    surfaceContainerLow = Color(0xFF0B1220),
+    surfaceContainer = UltramarineDarkSurface,
+    surfaceContainerHigh = Color(0xFF172033),
+    surfaceContainerHighest = UltramarineDarkSurfaceVariant,
+    inverseSurface = UltramarineDarkIce,
+    inverseOnSurface = UltramarineDarkBackground,
+    outline = UltramarineDarkIce,
+    outlineVariant = Color(0xFF334155),
+    surfaceTint = UltramarineDarkAccent,
+    error = UltramarineDarkError,
+    onError = UltramarineDarkBackground,
+    errorContainer = Color(0xFF5C1A1A),
+    onErrorContainer = Color(0xFFFFDAD6)
 )
 
 // A single, consistent "continuous curve" language across the whole app — Compose's Shapes
@@ -637,9 +681,13 @@ fun isAuroraTheme(): Boolean = MaterialTheme.colorScheme.primary == AuroraAccent
 fun isSpaceTheme(): Boolean = MaterialTheme.colorScheme.primary == SpaceAccent
 
 // Batch 758 — helper ke-7 (pola identik): dipakai MainActivity (Scaffold transparan agar gambar latar terlihat) dan
-// BlurUtils.kt (rim + relief undak per panel).
+// BlurUtils.kt (rim + relief undak per panel). Batch 760 — mode gelap punya aksen sendiri (`UltramarineDarkAccent`): kedua nilai
+// = identitas Klein (pola `isTactileTheme`/`isSkeuTheme`).
 @Composable
-fun isUltramarineTheme(): Boolean = MaterialTheme.colorScheme.primary == UltramarineAccent
+fun isUltramarineTheme(): Boolean {
+    val primary = MaterialTheme.colorScheme.primary
+    return primary == UltramarineAccent || primary == UltramarineDarkAccent
+}
 
 fun colorsFor(identity: ThemeIdentity, isDark: Boolean) = when (identity) {
     ThemeIdentity.TACTILE -> if (isDark) TactileDarkColors else TactileLightColors
@@ -655,8 +703,8 @@ fun colorsFor(identity: ThemeIdentity, isDark: Boolean) = when (identity) {
     ThemeIdentity.AURORA -> AuroraColors
     // Batch 656 — Space terkunci gelap permanen (isDark diabaikan, sama alasan CALM_RETRO/AURORA).
     ThemeIdentity.SPACE -> SpaceColors
-    // Batch 759 — Klein Brutalist terkunci terang permanen (isDark diabaikan).
-    ThemeIdentity.ULTRAMARINE -> UltramarineColors
+    // Batch 760 — Klein Brutalist otonom di kedua mode (Batch 759 terkunci terang; kini gelap = paket Klein v3 Dark Mode).
+    ThemeIdentity.ULTRAMARINE -> if (isDark) UltramarineDarkColors else UltramarineColors
 }
 
 @Composable
@@ -665,11 +713,11 @@ fun AudioPlayerTheme(
     mode: ThemeMode = ThemeMode.SYSTEM,
     content: @Composable () -> Unit
 ) {
-    // Batch 759 — Klein Brutalist terkunci terang (LocalIsDarkTheme = false walau sistem/mode gelap).
+    // Batch 760 — Klein Brutalist mengikuti toggle Mode (Batch 759 sempat memaksa terang): tanpa pengecualian di bawah.
     // Batch 656 — Space terkunci gelap: sinyal LocalIsDarkTheme (mesin kedalaman neu*/frostedGlass) WAJIB gelap walau
     // sistem sedang mode terang, kalau tidak panel memakai token terang di atas skema warna gelap. Identitas lain TIDAK diubah.
     val modeIsDark = resolveIsDark(mode)
-    val isDark = identity != ThemeIdentity.ULTRAMARINE && (modeIsDark || identity == ThemeIdentity.SPACE)
+    val isDark = modeIsDark || identity == ThemeIdentity.SPACE
     // Batch 61 — provides the mode signal to every descendant (tactileEmboss()/skeuEmboss()/
     // frostedGlass()) so their light/dark token branching stays centralized instead of each call
     // site re-deriving it.

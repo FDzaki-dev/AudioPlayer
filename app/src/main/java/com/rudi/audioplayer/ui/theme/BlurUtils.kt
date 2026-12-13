@@ -276,7 +276,8 @@ fun Modifier.frostedGlass(
                 SpaceNebulaRose.copy(alpha = SpaceRimGlowAlpha * 0.5f)
             )
         )
-        isUltramarine -> SolidColor(UltramarineInk)
+        // Batch 760 — gelap: garis tepi Glacial Ice (paket Dark Mode: bingkai tegas 2dp, bukan tinta).
+        isUltramarine -> SolidColor(if (isDark) UltramarineDarkIce else UltramarineInk)
         else -> {
             val flat = onSurfaceColor.copy(
                 alpha = if (themeBackgroundColor == AppleLightBackground) 0.14f else 0.24f
@@ -331,7 +332,14 @@ fun Modifier.frostedGlass(
                 Modifier
             }
         )
-        .then(if (isUltramarine && outerShadow) Modifier.brutalShadow(shape) else Modifier)
+        // Batch 760 — gelap: bayangan keras Electric Klein 5dp (paket: `5px 5px 0 #0038FF`); terang: tinta 4dp seperti Batch 759.
+        .then(
+            if (isUltramarine && outerShadow) {
+                if (isDark) Modifier.brutalShadow(shape, UltramarineDarkKlein, BrutalShadowOffsetDark) else Modifier.brutalShadow(shape)
+            } else {
+                Modifier
+            }
+        )
         .background(tint.copy(alpha = effectiveAlpha), shape)
         .then(if (glassDepth && !isUltramarine) Modifier.neuBevelOnly(shape = shape, tint = tint, isDark = isDark) else Modifier)
     // Batch 79 — NEUMORPHISM: Skeu no longer draws ANY edge/border here at all (was a

@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 760: + app/src/main/res/drawable-nodpi/bg_klein_brutalist_dark.webp (tema Klein Brutalist mode gelap fase 1; ui/theme/Color.kt, ui/theme/Theme.kt, ui/theme/BlurUtils.kt, ui/theme/UltramarineWell.kt, MainActivity.kt, ui/SettingsPages.kt, test ui/SettingsPagesTest.kt diubah). Total 317 -> 318.
 # Batch 759: bg_ultramarine_stepwell.webp diganti bg_klein_brutalist.webp (tema Klein Brutalist) — jumlah berkas tetap.
 # Batch 758: + app/src/main/java/com/rudi/audioplayer/ui/theme/UltramarineWell.kt + app/src/main/res/drawable-nodpi/bg_ultramarine_stepwell.webp (tema ke-8 Ultramarine fase 1: latar gambar sumur + relief undak; ui/theme/Color.kt, ui/theme/Theme.kt, ui/theme/BlurUtils.kt, MainActivity.kt, ui/SettingsPages.kt, test ui/SettingsPagesTest.kt diubah). Total 315 -> 317.
 # Batch 757: + app/src/test/java/com/rudi/audioplayer/ui/AdvancedSheetFrameTest.kt (kerangka sheet Kontrol Lanjutan: penuh, tak gampang tertutup, tanpa pantulan; ui/AdvancedControlsSheet.kt diubah). Total 314 -> 315.
@@ -384,6 +385,7 @@ app/src/main/java/com/rudi/audioplayer/widget/WidgetUpdater.kt
 app/src/main/java/com/rudi/audioplayer/widget/WidgetStripSizing.kt
 app/src/main/res/anim/widget_title_segment.xml
 app/src/main/res/drawable-nodpi/bg_klein_brutalist.webp
+app/src/main/res/drawable-nodpi/bg_klein_brutalist_dark.webp
 app/src/main/res/drawable/ic_bubble_minimize.xml
 app/src/main/res/drawable/ic_bubble_tile.xml
 app/src/main/res/drawable/ic_notification_play_pause.xml

@@ -34,12 +34,15 @@ class SettingsPagesTest {
     }
 
     @Test
-    fun `Klein Brutalist selalu terang - deskripsi, tagline, dan catatan mode selaras`() {
+    fun `Klein Brutalist otonom di kedua mode - tidak terkunci, deskripsi, tagline, dan catatan mode selaras`() {
+        // Batch 760 — mode gelap diadopsi: tak ada lagi tema `selalu terang`, dan Klein tidak termasuk tema terkunci gelap.
         ThemeIdentity.entries.forEach { identity ->
-            assertEquals(identity.name, identity.description.contains("selalu terang"), identity.alwaysLight)
+            assertFalse(identity.name, identity.description.contains("selalu terang"))
         }
-        assertEquals("Selalu terang", themeTagline(ThemeIdentity.ULTRAMARINE))
-        assertTrue(themeModeFootnote(ThemeIdentity.ULTRAMARINE).contains("selalu tampil terang"))
+        assertFalse(ThemeIdentity.ULTRAMARINE.alwaysDark)
+        assertFalse(ThemeIdentity.ULTRAMARINE.description.contains("selalu gelap"))
+        assertEquals("Terang & gelap", themeTagline(ThemeIdentity.ULTRAMARINE))
+        assertEquals("Berlaku untuk tema yang sedang dipilih.", themeModeFootnote(ThemeIdentity.ULTRAMARINE))
     }
 
     @Test
@@ -47,7 +50,8 @@ class SettingsPagesTest {
         assertEquals("Apple · Terang", themeSummary(ThemeIdentity.APPLE, ThemeMode.LIGHT))
         assertEquals("Neumorphism · Ikuti Sistem", themeSummary(ThemeIdentity.SKEU_DARK_LITE, ThemeMode.SYSTEM))
         assertEquals("Space · Selalu gelap", themeSummary(ThemeIdentity.SPACE, ThemeMode.LIGHT))
-        assertEquals("Klein Brutalist · Selalu terang", themeSummary(ThemeIdentity.ULTRAMARINE, ThemeMode.LIGHT))
+        assertEquals("Klein Brutalist · Terang", themeSummary(ThemeIdentity.ULTRAMARINE, ThemeMode.LIGHT))
+        assertEquals("Klein Brutalist · Gelap", themeSummary(ThemeIdentity.ULTRAMARINE, ThemeMode.DARK))
     }
 
     @Test
@@ -171,14 +175,19 @@ class SettingsPagesTest {
         val theme = File(dir, "theme/Theme.kt").readText()
         assertTrue(theme.contains("ThemeIdentity.ULTRAMARINE -> UltramarineColors"))
         assertTrue(theme.contains("ThemeIdentity.ULTRAMARINE -> UltramarineShapes"))
-        assertTrue(theme.contains("identity != ThemeIdentity.ULTRAMARINE"))
+        // Batch 760 — gelap: skema sendiri per mode, tanpa pengecualian ULTRAMARINE pada sinyal `isDark`.
+        assertTrue(theme.contains("ThemeIdentity.ULTRAMARINE -> if (isDark) UltramarineDarkColors else UltramarineColors"))
+        assertFalse(theme.contains("identity != ThemeIdentity.ULTRAMARINE"))
+        assertTrue(theme.contains("primary == UltramarineAccent || primary == UltramarineDarkAccent"))
         val main = File(dir!!.parentFile, "MainActivity.kt").readText()
         assertTrue(main.contains("if (appThemeIdentity == ThemeIdentity.ULTRAMARINE) UltramarineWellBackdrop()"))
         assertTrue(main.contains("isSpaceTheme() || isUltramarineTheme()"))
-        assertTrue(main.contains("lightBars = appThemeIdentity == ThemeIdentity.ULTRAMARINE"))
+        assertFalse(main.contains("lightBars = appThemeIdentity == ThemeIdentity.ULTRAMARINE"))
+        assertTrue(main.contains("val lightBars = !isDarkTheme && appThemeIdentity != ThemeIdentity.SPACE"))
         val glass = File(dir, "theme/BlurUtils.kt").readText()
         assertTrue(glass.contains("Modifier.brutalShadow("))
-        assertTrue(glass.contains("isUltramarine -> SolidColor(UltramarineInk)"))
+        assertTrue(glass.contains("isUltramarine -> SolidColor(if (isDark) UltramarineDarkIce else UltramarineInk)"))
+        assertTrue(glass.contains("Modifier.brutalShadow(shape, UltramarineDarkKlein, BrutalShadowOffsetDark)"))
     }
 
     @Test
@@ -187,13 +196,18 @@ class SettingsPagesTest {
         assumeTrue("Dilewati: direktori sumber tak ditemukan (cwd=" + File("").absolutePath + ")", dir != null)
         val root = projectRoot()
         assumeTrue("Dilewati: akar proyek tak ditemukan (cwd=" + File("").absolutePath + ")", root != null)
-        val image = File(root, "app/src/main/res/drawable-nodpi/bg_klein_brutalist.webp")
-        assertTrue("Gambar latar hilang: ${image.path}", image.isFile)
-        // Anggaran: gambar latar penuh layar harus tetap kecil (memori + waktu dekode); naik di atas 300 KB = tinjau ulang.
-        assertTrue("Gambar latar terlalu besar: ${image.length()} byte", image.length() in 1_000..300_000)
+        // Batch 760 — dua gambar (terang + gelap), anggaran sama: tiap satu penuh layar dan harus tetap kecil.
+        listOf("bg_klein_brutalist.webp", "bg_klein_brutalist_dark.webp").forEach { name ->
+            val image = File(root, "app/src/main/res/drawable-nodpi/$name")
+            assertTrue("Gambar latar hilang: ${image.path}", image.isFile)
+            // Anggaran: naik di atas 300 KB = tinjau ulang (memori + waktu dekode).
+            assertTrue("Gambar latar terlalu besar: $name ${image.length()} byte", image.length() in 1_000..300_000)
+        }
         val src = codeOnly(File(dir, "theme/UltramarineWell.kt").readText())
         assertTrue(src.contains("CompositingStrategy.Offscreen"))
         assertTrue(src.contains("R.drawable.bg_klein_brutalist"))
+        assertTrue(src.contains("R.drawable.bg_klein_brutalist_dark"))
+        assertTrue(src.contains("LocalIsDarkTheme.current"))
         listOf(".blur(", "RenderEffect", "BlurEffect(", "infiniteRepeatable(", "rememberInfiniteTransition(", "withFrameNanos").forEach { banned ->
             assertFalse("UltramarineWell.kt memakai $banned (melanggar anggaran GPU Batch 740)", src.contains(banned))
         }

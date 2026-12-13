@@ -77,15 +77,9 @@ private const val EYEBROW = "PENGATURAN"
 internal val ThemeIdentity.alwaysDark: Boolean
     get() = this == ThemeIdentity.CALM_RETRO || this == ThemeIdentity.AURORA || this == ThemeIdentity.SPACE
 
-/** Kebalikan [alwaysDark]: satu palet terang untuk kedua mode (Batch 759, Klein Brutalist). */
-internal val ThemeIdentity.alwaysLight: Boolean
-    get() = this == ThemeIdentity.ULTRAMARINE
-
-private fun lockedTone(identity: ThemeIdentity): String? = when {
-    identity.alwaysDark -> "gelap"
-    identity.alwaysLight -> "terang"
-    else -> null
-}
+// Batch 760 — `alwaysLight` (Batch 759, Klein Brutalist terkunci terang) DIHAPUS: Klein kini otonom di kedua mode, jadi satu-satunya
+// tema terkunci tinggal yang `alwaysDark`.
+private fun lockedTone(identity: ThemeIdentity): String? = if (identity.alwaysDark) "gelap" else null
 
 internal fun themeTagline(identity: ThemeIdentity): String =
     lockedTone(identity)?.let { "Selalu $it" } ?: "Terang & gelap"
