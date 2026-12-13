@@ -173,8 +173,9 @@ class SettingsPagesTest {
         val dir = sourceDir()
         assumeTrue("Dilewati: direktori sumber tak ditemukan (cwd=" + File("").absolutePath + ")", dir != null)
         val theme = File(dir, "theme/Theme.kt").readText()
-        assertTrue(theme.contains("ThemeIdentity.ULTRAMARINE -> UltramarineColors"))
         assertTrue(theme.contains("ThemeIdentity.ULTRAMARINE -> UltramarineShapes"))
+        // Batch 761 — penjaga lama `ULTRAMARINE -> UltramarineColors` dicabut: Batch 760 mengganti pemetaan itu menjadi
+        // `if (isDark) UltramarineDarkColors else UltramarineColors` (CI run 734 gagal tepat di baris itu); bentuk baru dijaga di bawah.
         // Batch 760 — gelap: skema sendiri per mode, tanpa pengecualian ULTRAMARINE pada sinyal `isDark`.
         assertTrue(theme.contains("ThemeIdentity.ULTRAMARINE -> if (isDark) UltramarineDarkColors else UltramarineColors"))
         assertFalse(theme.contains("identity != ThemeIdentity.ULTRAMARINE"))

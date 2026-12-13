@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 761: + app/src/main/java/com/rudi/audioplayer/ui/theme/BrutalRelief.kt + app/src/test/java/com/rudi/audioplayer/ui/theme/BrutalReliefTest.kt (Klein Brutalist mode gelap fase 2: kaset cekung per panel besar, lubang baut, alur ukiran pembagi; ui/theme/BlurUtils.kt, ui/SettingsComponents.kt diubah; test ui/SettingsPagesTest.kt: penjaga usang yang menggagalkan CI run 734 dicabut). Total 318 -> 320.
 # Batch 760: + app/src/main/res/drawable-nodpi/bg_klein_brutalist_dark.webp (tema Klein Brutalist mode gelap fase 1; ui/theme/Color.kt, ui/theme/Theme.kt, ui/theme/BlurUtils.kt, ui/theme/UltramarineWell.kt, MainActivity.kt, ui/SettingsPages.kt, test ui/SettingsPagesTest.kt diubah). Total 317 -> 318.
 # Batch 759: bg_ultramarine_stepwell.webp diganti bg_klein_brutalist.webp (tema Klein Brutalist) — jumlah berkas tetap.
 # Batch 758: + app/src/main/java/com/rudi/audioplayer/ui/theme/UltramarineWell.kt + app/src/main/res/drawable-nodpi/bg_ultramarine_stepwell.webp (tema ke-8 Ultramarine fase 1: latar gambar sumur + relief undak; ui/theme/Color.kt, ui/theme/Theme.kt, ui/theme/BlurUtils.kt, MainActivity.kt, ui/SettingsPages.kt, test ui/SettingsPagesTest.kt diubah). Total 315 -> 317.
@@ -344,6 +345,7 @@ app/src/main/java/com/rudi/audioplayer/ui/VisualizerSheet.kt
 app/src/main/java/com/rudi/audioplayer/ui/adaptive/WindowAdaptive.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/AppHaptics.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/BlurUtils.kt
+app/src/main/java/com/rudi/audioplayer/ui/theme/BrutalRelief.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/Color.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/HapticPacing.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/IosScrollPhysics.kt
@@ -477,6 +479,7 @@ app/src/test/java/com/rudi/audioplayer/ui/SettingsPagesTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/SheetA11yTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/SongInfoFormatTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/UtilsTest.kt
+app/src/test/java/com/rudi/audioplayer/ui/theme/BrutalReliefTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/theme/HapticPacingTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/theme/ThemeContrastTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/theme/UiScaleTest.kt

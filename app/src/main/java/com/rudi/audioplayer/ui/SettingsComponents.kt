@@ -52,6 +52,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rudi.audioplayer.ui.theme.EngravedGrooveDivider
 import com.rudi.audioplayer.ui.theme.LocalIsDarkTheme
 import com.rudi.audioplayer.ui.theme.Radius
 import com.rudi.audioplayer.ui.theme.SkeuAccentLight
@@ -62,6 +63,7 @@ import com.rudi.audioplayer.ui.theme.SkeuWine
 import com.rudi.audioplayer.ui.theme.SkeuWineDeep
 import com.rudi.audioplayer.ui.theme.SkeuWineLit
 import com.rudi.audioplayer.ui.theme.isSkeuTheme
+import com.rudi.audioplayer.ui.theme.isUltramarineTheme
 import com.rudi.audioplayer.ui.theme.neuInstantPress
 import com.rudi.audioplayer.ui.theme.neuPressTile
 import com.rudi.audioplayer.ui.theme.neuRowTile
@@ -247,14 +249,21 @@ internal fun SettingsGroupLabel(text: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** Garis rambut antar baris dalam satu grup; [inset] default = sejajar awal teks (sesudah ikon). */
+/**
+ * Garis rambut antar baris dalam satu grup; [inset] default = sejajar awal teks (sesudah ikon).
+ * Batch 761 — Klein Brutalist MODE GELAP: alur ukiran 3dp (2dp Deep Cavity + 1dp Rim, paket v4 `.nb-engraved-divider`).
+ */
 @Composable
 internal fun SettingsDivider(inset: Dp = DividerInset) {
-    HorizontalDivider(
-        modifier = Modifier.padding(start = inset),
-        thickness = 0.5.dp,
-        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
-    )
+    if (isUltramarineTheme() && LocalIsDarkTheme.current) {
+        EngravedGrooveDivider(modifier = Modifier.padding(start = inset))
+    } else {
+        HorizontalDivider(
+            modifier = Modifier.padding(start = inset),
+            thickness = 0.5.dp,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
+        )
+    }
 }
 
 /**

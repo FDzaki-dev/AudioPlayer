@@ -342,6 +342,9 @@ fun Modifier.frostedGlass(
         )
         .background(tint.copy(alpha = effectiveAlpha), shape)
         .then(if (glassDepth && !isUltramarine) Modifier.neuBevelOnly(shape = shape, tint = tint, isDark = isDark) else Modifier)
+        // Batch 761 — Klein gelap fase 2: kaset CEKUNG (-Z) di dalam lempeng timbul (+Z) + lubang baut sudut panel besar
+        // (`BrutalRelief.kt`); di atas `background`, di bawah konten dan `border` Ice. Mode terang + identitas lain tak berubah.
+        .then(if (isUltramarine && isDark) Modifier.brutalCavity(shape) else Modifier)
     // Batch 79 — NEUMORPHISM: Skeu no longer draws ANY edge/border here at all (was a
     // brushed-metal repeating-stripe rim, Batch 73's isSkeu branch above — deleted along with
     // every other border in this identity's redesign, see TactileDepth.kt's skeuEmboss()).

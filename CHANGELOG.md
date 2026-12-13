@@ -1,5 +1,17 @@
 # Changelog
 
+## Batch 761 — Klein Brutalist mode gelap fase 2: relief cekung per panel + perbaikan CI v760 (BELUM verified)
+
+**Permintaan:** "Lanjutkan resume point" (dipecah per fase) + `log_fail_734.zip` (CI v760) + `Paket_Lengkap_Neo_Brutalist_Klein-v4.txt`. Sumber = ZIP v760.
+
+**Bukti CI run 734:** kompilasi lulus; 622 tes, 1 gagal (`SettingsPagesTest` "penjaga sumber - Klein terpasang..." baris 176) = penjaga usang yang mencari `ThemeIdentity.ULTRAMARINE -> UltramarineColors`, padahal Batch 760 mengganti pemetaan itu menjadi `if (isDark) UltramarineDarkColors else UltramarineColors` (sudah dijaga baris 179). Penjaga usang dicabut; 11 asersi lain di tes yang sama dicocokkan ke sumber nyata = lulus.
+
+**Perubahan (fase 2 dari 4):** `ui/theme/BrutalRelief.kt` baru — `Modifier.brutalCavity(shape)` menanam kaset CEKUNG (-Z) di dalam lempeng timbul: dinding atas/kiri Deep Cavity `#03050A` 4dp, bibir bawah/kanan Rim `#1E293B` 1,5dp, dasar `#03050A` alfa 0,28, empat lubang baut 5dp di sudut panel besar; `EngravedGrooveDivider` (2dp gelap + 1dp bibir). Dipasang di `frostedGlass()` hanya untuk Klein gelap (antara `background` dan `border`), dan di `SettingsDivider` hanya Klein gelap. Ambang: kaset >= 160x96dp, lubang baut >= 220x140dp (mini player/chip tetap polos). Statis (anggaran GPU Batch 740): 0 animasi, 0 blur, 0 gradien; geometri dibangun sekali per ukuran.
+
+**Berkas (5 = 2 baru + 3 diubah):** `ui/theme/BrutalRelief.kt`, tes `ui/theme/BrutalReliefTest.kt` (baru); `ui/theme/BlurUtils.kt`, `ui/SettingsComponents.kt`, tes `ui/SettingsPagesTest.kt` (diubah).
+
+**Verifikasi lokal:** kompiler Kotlin 2.0.21 mengompilasi `BrutalReliefMath` dan menjalankan 22 periksaan setara tes murni = lulus; 5 berkas di-parse: 0 error sintaks; penjaga sumber baru + penjaga `DecorBudgetTest` (blur/RenderEffect) disimulasikan atas sumber nyata = lulus. **NOT VERIFIED:** kompilasi Android (API sudah dipakai di kode yang terkompilasi CI run 734: `drawWithCache`, `clipPath`, `Path` EvenOdd + `addPath`), CI, tampilan di perangkat. **Ditunda:** fase 3 tile/baris + bilah tab, fase 4 label mono Cryo Cyan + widget/bubble + grain.
+
 ## Batch 760 — Neo-Brutalist Klein mode gelap, fase 1 (BELUM verified)
 
 **Permintaan:** adopsi maksimal konfigurasi mode gelap untuk tema terbaru (Klein Brutalist) dari `Paket_Lengkap_Neo_Brutalist_Klein-v3.txt` (edisi Dark Mode), dipecah per fase. Sumber = ZIP v759.
