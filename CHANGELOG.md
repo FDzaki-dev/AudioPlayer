@@ -1,5 +1,10 @@
 # Changelog
 
+## Batch 772 — Beranda lebih lega (pola Spotify)
+- Jarak antar-seksi 22 -> 32dp, judul seksi -> kartu 10 -> 14dp, judul seksi 20 -> 22sp, kartu lagu 120dp tetap -> mengikuti lebar layar (132..176dp; 2,3 kartu terlihat), kartu "Lanjutkan Mendengarkan" lebih longgar (art 64dp, padding 16dp), spacer akhir 16 -> 40dp. Isi/urutan seksi dan aksesibilitas tak berubah.
+- `HomeLayout` (HomeModels.kt) menampung nilai ritme; `HomeScreen` memakainya lewat `rememberHomeCardSize()`. Tes baru `HomeLayoutTest` (4).
+- Validasi: parser Kotlin 0 galat sintaks, `HomeLayout` dijalankan lulus; kompilasi Android/tes/CI/perangkat NOT VERIFIED.
+
 ## Batch 771 — Retensi kunci aplikasi (Langsung / 30 detik / 1 / 5 / 15 menit)
 - Sebelumnya kunci PIN/sidik jari selalu dipasang begitu app ditinggalkan (tanpa retensi). Kini Pengaturan > Keamanan & Privasi > "Kunci Otomatis" (saat PIN aktif) memilih berapa lama app boleh ditinggalkan sebelum kunci diminta lagi; default Langsung = perilaku lama.
 - `data/LockRetention.kt` (enum + `LockRetentionPolicy` murni), `AppLockStore` (`lockRetention`), `MainActivity` (`onStart` baru + catatan `SystemClock.elapsedRealtime()` di `onStop`/state instance), `SettingsSections` (baris + dialog). Tes baru `LockRetentionTest` (6).

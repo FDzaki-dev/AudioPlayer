@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 772: + app/src/test/java/com/rudi/audioplayer/ui/HomeLayoutTest.kt (Beranda lega; ui/HomeScreen.kt, ui/HomeModels.kt diubah). Total 327 -> 328.
 # Batch 771: + app/src/main/java/com/rudi/audioplayer/data/LockRetention.kt + app/src/test/java/com/rudi/audioplayer/data/LockRetentionTest.kt (retensi kunci aplikasi; MainActivity.kt, data/AppLockStore.kt, ui/SettingsSections.kt diubah). Total 325 -> 327.
 # Batch 770: + app/src/test/java/com/rudi/audioplayer/util/RecentsGuardTest.kt (saklar exclude-from-recents; util/RecentsGuard.kt, data/PowerSavingStore.kt, AudioPlayerApplication.kt, ui/SettingsPages.kt diubah). Total 324 -> 325.
 # Batch 769: tanpa berkas baru (sumur tekan baris: ui/theme/ReliefEngine.kt, ui/SettingsComponents.kt, test ui/theme/ReliefEngineTest.kt, ui/theme/BrutalTileTest.kt diubah). Total 324.
@@ -481,6 +482,7 @@ app/src/test/java/com/rudi/audioplayer/ui/A11yTextTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/AdvancedSheetFrameTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/DragDismissTrackerTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/EqQueueA11yTest.kt
+app/src/test/java/com/rudi/audioplayer/ui/HomeLayoutTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/HomeModelsTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/HomeScreenA11yTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/LibraryModelsTest.kt

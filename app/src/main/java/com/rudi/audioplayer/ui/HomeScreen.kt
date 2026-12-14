@@ -24,9 +24,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rudi.audioplayer.data.LibraryFilterStore
@@ -49,16 +51,27 @@ import java.util.Calendar
 // Batch 755 — ritme tata letak Beranda. Dulu judul seksi menempel pada baris artis seksi di atasnya (12dp) dan judul seksi
 // memakai gaya SAMA dengan judul kartu (titleMedium) sehingga hierarki rata; kini judul seksi 20sp > judul kartu 14sp >
 // artis 12sp, dan jarak antar-seksi dilonggarkan.
-private val SECTION_SPACING = 22.dp
-private val SECTION_HEADER_GAP = 10.dp
-private val CARD_SIZE = 120.dp
-private val CARD_GAP = 14.dp
+//
+// Batch 772 [user: "refactor tab beranda agar sama lega nya dengan app Spotify"] — nilai ritme dipindah ke `HomeLayout` (HomeModels.kt,
+// dites JVM) dan dilonggarkan: jarak seksi 22 -> 32dp, judul seksi -> kartu 10 -> 14dp, jarak antar-kartu 14 -> 12dp (kartu lebih
+// besar sehingga 2,3 kartu terlihat), ukuran kartu 120dp tetap -> mengikuti lebar layar (132..176dp). Isi/urutan seksi tak berubah.
+private val EDGE = HomeLayout.EDGE_DP.dp
+private val SECTION_SPACING = HomeLayout.SECTION_SPACING_DP.dp
+private val SECTION_HEADER_GAP = HomeLayout.SECTION_HEADER_GAP_DP.dp
+private val CARD_GAP = HomeLayout.CARD_GAP_DP.dp
 
-/** Judul seksi: bobot/tracking milik identitas tema (titleLarge), hanya ukurannya dikecilkan ke 20sp. */
+/** Ukuran kartu lagu Beranda menurut lebar layar (lihat [HomeLayout.cardSizeDp]); berubah hanya saat konfigurasi berubah. */
+@Composable
+private fun rememberHomeCardSize(): Dp {
+    val widthDp = LocalConfiguration.current.screenWidthDp
+    return remember(widthDp) { HomeLayout.cardSizeDp(widthDp).dp }
+}
+
+/** Judul seksi: bobot/tracking milik identitas tema (titleLarge), ukurannya 22sp (Batch 772: dari 20sp, lebih lega). */
 @Composable
 private fun sectionTitleStyle(): TextStyle {
     val base = MaterialTheme.typography.titleLarge
-    return remember(base) { base.copy(fontSize = 20.sp, lineHeight = 26.sp) }
+    return remember(base) { base.copy(fontSize = 22.sp, lineHeight = 28.sp) }
 }
 
 /** Judul kartu lagu: bobot identitas tema (titleMedium), ukuran 14sp agar judul seksi jelas lebih besar. */
@@ -212,13 +225,14 @@ fun HomeScreen(
             }
         }
 
-        item(key = "home_end_spacer", contentType = "spacer") { Spacer(modifier = Modifier.height(16.dp)) }
+        item(key = "home_end_spacer", contentType = "spacer") { Spacer(modifier = Modifier.height(40.dp)) } // Batch 772: 16 -> 40dp, seksi terakhir tak mepet mini player/bilah bawah
     }
 }
 
 @Composable
 private fun HomeShimmerSection(announce: Boolean) {
     val brush = ShimmerBrush()
+    val cardSize = rememberHomeCardSize()
     Column(
         modifier = Modifier.padding(top = SECTION_SPACING).then(
             if (announce) {
@@ -233,7 +247,7 @@ private fun HomeShimmerSection(announce: Boolean) {
     ) {
         Box(
             modifier = Modifier
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = EDGE)
                 .width(120.dp)
                 .height(20.dp)
                 .clip(RoundedCornerShape(Radius.xs))
@@ -241,18 +255,18 @@ private fun HomeShimmerSection(announce: Boolean) {
         )
         Spacer(modifier = Modifier.height(SECTION_HEADER_GAP))
         Row(
-            modifier = Modifier.padding(horizontal = 20.dp),
+            modifier = Modifier.padding(horizontal = EDGE),
             horizontalArrangement = Arrangement.spacedBy(CARD_GAP)
         ) {
             repeat(3) {
-                Column(modifier = Modifier.width(CARD_SIZE)) {
+                Column(modifier = Modifier.width(cardSize)) {
                     Box(
                         modifier = Modifier
-                            .size(CARD_SIZE)
+                            .size(cardSize)
                             .clip(RoundedCornerShape(Radius.xxl))
                             .background(brush)
                     )
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
                     Box(
                         modifier = Modifier
                             .fillMaxWidth(0.8f)
@@ -260,7 +274,7 @@ private fun HomeShimmerSection(announce: Boolean) {
                             .clip(RoundedCornerShape(Radius.xs))
                             .background(brush)
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(3.dp))
                     Box(
                         modifier = Modifier
                             .fillMaxWidth(0.5f)
@@ -280,7 +294,7 @@ private fun HomeGreeting(showShuffleAll: Boolean, onShuffleAll: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 20.dp, end = 8.dp, top = 20.dp, bottom = 8.dp),
+            .padding(start = EDGE, end = 8.dp, top = 28.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -324,7 +338,7 @@ private fun ContinueListeningCard(song: Song, onClick: () -> Unit) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 8.dp)
+            .padding(horizontal = EDGE, vertical = 12.dp)
             .then(
                 when {
                     isTactile -> Modifier.tactileEmboss(shape = MaterialTheme.shapes.medium, elevation = 8.dp)
@@ -342,18 +356,18 @@ private fun ContinueListeningCard(song: Song, onClick: () -> Unit) {
         tonalElevation = 0.dp
     ) {
         Row(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             AlbumArt(
                 artworkUri = song.uri,
                 modifier = Modifier
-                    .size(56.dp)
+                    .size(64.dp)
                     .clip(RoundedCornerShape(Radius.xxl))
                     // Batch 569 — fillet gilt Neumorphism (tema lain: no-op); setelah clip, bentuk SAMA.
                     .neuArtFillet(RoundedCornerShape(Radius.xxl))
             )
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     "LANJUTKAN MENDENGARKAN",
@@ -401,6 +415,7 @@ private fun HomeSectionRow(
 ) {
     val cardTitle = cardTitleStyle()
     val cardArtist = cardArtistStyle()
+    val cardSize = rememberHomeCardSize()
     Column(modifier = Modifier.padding(top = SECTION_SPACING)) {
         Text(
             title,
@@ -408,35 +423,35 @@ private fun HomeSectionRow(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             // Batch 746 — judul seksi = heading (lompat antar seksi dengan navigasi judul TalkBack).
-            modifier = Modifier.padding(horizontal = 20.dp).semantics { heading() }
+            modifier = Modifier.padding(horizontal = EDGE).semantics { heading() }
         )
         Spacer(modifier = Modifier.height(SECTION_HEADER_GAP))
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 20.dp),
+            contentPadding = PaddingValues(horizontal = EDGE),
             horizontalArrangement = Arrangement.spacedBy(CARD_GAP),
             // Batch 367 — PENDING_IosFlingBehavior.md item 2/14 (row horizontal "Baru Ditambahkan"
             // dst. di Home).
             flingBehavior = rememberIosFlingBehavior()
         ) {
             items(songs, key = { it.id }) { song ->
-                HomeSongCard(song = song, titleStyle = cardTitle, artistStyle = cardArtist, onClick = { onSongClick(song) })
+                HomeSongCard(song = song, cardSize = cardSize, titleStyle = cardTitle, artistStyle = cardArtist, onClick = { onSongClick(song) })
             }
         }
     }
 }
 
 @Composable
-private fun HomeSongCard(song: Song, titleStyle: TextStyle, artistStyle: TextStyle, onClick: () -> Unit) {
+private fun HomeSongCard(song: Song, cardSize: Dp, titleStyle: TextStyle, artistStyle: TextStyle, onClick: () -> Unit) {
     Column(
         modifier = Modifier
-            .width(CARD_SIZE)
+            .width(cardSize)
             // Batch 746 — label aksi + peran tombol (sebelumnya hanya "ketuk dua kali untuk mengaktifkan").
             .clickable(onClickLabel = "Putar lagu", role = Role.Button, onClick = onClick)
     ) {
         AlbumArt(
             artworkUri = song.uri,
             modifier = Modifier
-                .size(CARD_SIZE)
+                .size(cardSize)
                 // Batch 559 — art OPAK: bayangan jatuh saja (`neuCastOnly`, pola AlbumArtHero
                 // Batch 552), SEBELUM `.clip`; ukuran/geometri kartu tak berubah.
                 .neuCastOnly(RoundedCornerShape(Radius.xxl), elevation = 6.dp)
@@ -444,7 +459,7 @@ private fun HomeSongCard(song: Song, titleStyle: TextStyle, artistStyle: TextSty
                 // Batch 569 — fillet gilt Neumorphism (tema lain: no-op); setelah clip, bentuk SAMA.
                 .neuArtFillet(RoundedCornerShape(Radius.xxl))
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(10.dp))
         // Batch 755 — SATU baris + elipsis (pola Apple Music/Spotify), bukan marquee: sebelumnya SEMUA judul kartu yang
         // terlihat (5 seksi x ~3 kartu) bergulir bersamaan dan berhenti di posisi acak sehingga setiap kartu tampak
         // terpotong di awal ("ities - Safe A", "(Slowed Reve"). Teks lengkap tetap dibacakan TalkBack (semantik tak terpotong).
@@ -454,7 +469,7 @@ private fun HomeSongCard(song: Song, titleStyle: TextStyle, artistStyle: TextSty
             overflow = TextOverflow.Ellipsis,
             style = titleStyle
         )
-        Spacer(modifier = Modifier.height(2.dp))
+        Spacer(modifier = Modifier.height(3.dp))
         Text(
             song.artist,
             maxLines = 1,
