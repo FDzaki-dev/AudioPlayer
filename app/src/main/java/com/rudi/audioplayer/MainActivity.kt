@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
+import android.os.SystemClock
 import android.provider.Settings
 import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -137,7 +138,10 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.rudi.audioplayer.bubble.FloatingBubbleService
 import com.rudi.audioplayer.playback.PlayerViewModel
+import com.rudi.audioplayer.data.AppLockStore
 import com.rudi.audioplayer.data.LastTabStore
+import com.rudi.audioplayer.data.LockRetention
+import com.rudi.audioplayer.data.LockRetentionPolicy
 import com.rudi.audioplayer.data.PowerSavingStore
 import com.rudi.audioplayer.util.FrameMonitor
 import com.rudi.audioplayer.util.HighRefreshMode
@@ -229,6 +233,7 @@ private const val NAV_BAR_PRESS_STIFFNESS = 340f
 /** Batch 631 — kunci Bundle status kunci aplikasi yang dibawa lewat rotasi (lihat `MainActivity.onSaveInstanceState`). */
 private const val STATE_UNLOCKED = "sonix_state_unlocked"
 private const val STATE_BIOMETRIC_PROMPTED = "sonix_state_biometric_prompted"
+private const val STATE_BACKGROUNDED_AT = "sonix_state_backgrounded_at" // Batch 771
 
 /**
  * Batch 647 — kunci `SaveableStateProvider` yang membungkus `AppNavHost` di `setContent`: menyimpan back stack
@@ -292,6 +297,10 @@ class MainActivity : FragmentActivity() {
     // Jari" manual di LockScreen tetap bisa dipakai kapan saja untuk memanggil prompt lagi.
     private var biometricAutoPrompted = false
 
+    // Batch 771 — RETENSI kunci: `SystemClock.elapsedRealtime()` saat app ditinggalkan DALAM keadaan terbuka dengan retensi > Langsung;
+    // -1 = tak ada catatan (di latar depan / sudah terkunci / retensi Langsung). Dievaluasi di onStart ([LockRetentionPolicy]).
+    private var backgroundedAtMs = -1L
+
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         hasWindowFocus = hasFocus
@@ -334,6 +343,22 @@ class MainActivity : FragmentActivity() {
         HighRefreshMode.apply(this, enabled, reason, pacingCapHz)
     }
 
+    override fun onStart() {
+        super.onStart()
+        // Batch 771 — kembali dari latar: retensi habis (atau tak ada catatan waktu yang sah) = kunci lagi SEBELUM layar tampil; masih dalam
+        // retensi = tetap terbuka. Hanya bila ada catatan (`backgroundedAtMs >= 0`): rotasi/start biasa di latar depan tak pernah mengunci.
+        if (isUnlocked && backgroundedAtMs >= 0L) {
+            val relock = LockRetentionPolicy.shouldRelock(
+                AppLockStore(applicationContext).lockRetention(), backgroundedAtMs, SystemClock.elapsedRealtime()
+            )
+            backgroundedAtMs = -1L
+            if (relock) {
+                isUnlocked = false
+                biometricAutoPrompted = false
+            }
+        }
+    }
+
     override fun onPause() {
         super.onPause()
         powerSavingStore.unregisterOnChange(highRefreshListener)
@@ -360,18 +385,27 @@ class MainActivity : FragmentActivity() {
         // onStop JUGA dipanggil pada instance lama saat rotasi, dan instance baru selalu mulai dari `false`).
         // Sekarang: kunci ulang HANYA bila bukan perubahan konfigurasi, dan status dibawa ke instance baru lewat
         // onSaveInstanceState/onCreate. Latar belakang sungguhan (Home/ganti aplikasi) tetap mengunci: onStop menyimpan false.
+        // Batch 771 — retensi: Langsung (default) / sudah terkunci = perilaku di atas; retensi > Langsung dan sedang terbuka = tetap terbuka,
+        // catat waktu tinggal, dan onStart berikutnya yang memutuskan (kunci bila retensi habis).
         if (!isChangingConfigurations) {
-            isUnlocked = false
-            biometricAutoPrompted = false
+            if (!isUnlocked || AppLockStore(applicationContext).lockRetention() == LockRetention.INSTANT) {
+                isUnlocked = false
+                biometricAutoPrompted = false
+                backgroundedAtMs = -1L
+            } else {
+                backgroundedAtMs = SystemClock.elapsedRealtime()
+            }
         }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         // Batch 631 — dipanggil SETELAH onStop (API 28+; minSdk proyek 31): saat rotasi bernilai `true` (dibawa ke instance
-        // baru), saat ditinggalkan sungguhan bernilai `false` (kunci ulang, juga setelah proses dimatikan sistem).
+        // baru), saat ditinggalkan sungguhan bernilai `false` (kunci ulang, juga setelah proses dimatikan sistem) — KECUALI retensi > Langsung
+        // (Batch 771): `true` + `backgroundedAtMs`, dan onStart instance baru mengunci bila retensi habis / jam mundur.
         outState.putBoolean(STATE_UNLOCKED, isUnlocked)
         outState.putBoolean(STATE_BIOMETRIC_PROMPTED, biometricAutoPrompted)
+        outState.putLong(STATE_BACKGROUNDED_AT, backgroundedAtMs)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -419,6 +453,7 @@ class MainActivity : FragmentActivity() {
         // Batch 631 — pulihkan status kunci hasil rotasi (lihat onStop/onSaveInstanceState); `null` (start dingin) = terkunci.
         isUnlocked = savedInstanceState?.getBoolean(STATE_UNLOCKED, false) == true
         biometricAutoPrompted = savedInstanceState?.getBoolean(STATE_BIOMETRIC_PROMPTED, false) == true
+        backgroundedAtMs = savedInstanceState?.getLong(STATE_BACKGROUNDED_AT, -1L) ?: -1L // Batch 771
 
         pendingShortcutAction = intent?.data?.toString()
         val vm = playerViewModel // Batch 677 — memaksa pembuatan ViewModel di titik yang SAMA seperti sebelumnya (hanya dipisah utk diukur)

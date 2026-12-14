@@ -1,6 +1,7 @@
 # SONIX
 
 > **Status verifikasi** (ringkas; daftar lengkap + konteks tiap batch: `PROJECT_STATE.md`; teks README lama: `docs/archive/README_ARCHIVE.md`):
+> - Batch 771: retensi kunci aplikasi (Pengaturan > Keamanan > Kunci Otomatis: Langsung/30 detik/1/5/15 menit; default Langsung) — NOT VERIFIED (menunggu CI + uji di perangkat).
 > - Batch 770: saklar on/off "Sembunyikan dari Recents Saat Memutar" (Pengaturan > Pemutaran; default aktif, berlaku langsung) — NOT VERIFIED (menunggu CI + uji di perangkat).
 > - Batch 769: baris tab Pengaturan + sheet Kontrol Lanjutan saat ditekan menjadi sumur cekung (tema non-Klein; bukan lagi wash datar) — NOT VERIFIED (menunggu CI + uji di perangkat).
 > - Batch 766: Klein Brutalist gelap disetel ke paket v5 Calm Dark (palet kalem, dwi-tepi, ekstrusi bertingkat, latar recolor) — NOT VERIFIED (menunggu CI + uji di perangkat).

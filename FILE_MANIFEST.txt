@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 771: + app/src/main/java/com/rudi/audioplayer/data/LockRetention.kt + app/src/test/java/com/rudi/audioplayer/data/LockRetentionTest.kt (retensi kunci aplikasi; MainActivity.kt, data/AppLockStore.kt, ui/SettingsSections.kt diubah). Total 325 -> 327.
 # Batch 770: + app/src/test/java/com/rudi/audioplayer/util/RecentsGuardTest.kt (saklar exclude-from-recents; util/RecentsGuard.kt, data/PowerSavingStore.kt, AudioPlayerApplication.kt, ui/SettingsPages.kt diubah). Total 324 -> 325.
 # Batch 769: tanpa berkas baru (sumur tekan baris: ui/theme/ReliefEngine.kt, ui/SettingsComponents.kt, test ui/theme/ReliefEngineTest.kt, ui/theme/BrutalTileTest.kt diubah). Total 324.
 # Batch 768: tanpa berkas baru (perbaikan kompilasi: ui/theme/ReliefEngine.kt diubah). Total 324.
@@ -249,6 +250,7 @@ app/src/main/java/com/rudi/audioplayer/data/LibraryFilterStore.kt
 app/src/main/java/com/rudi/audioplayer/data/LibrarySort.kt
 app/src/main/java/com/rudi/audioplayer/data/ListeningHistoryStore.kt
 app/src/main/java/com/rudi/audioplayer/data/ListeningStatsEngine.kt
+app/src/main/java/com/rudi/audioplayer/data/LockRetention.kt
 app/src/main/java/com/rudi/audioplayer/data/LrcSyncEditor.kt
 app/src/main/java/com/rudi/audioplayer/data/LyricsParser.kt
 app/src/main/java/com/rudi/audioplayer/data/LyricsStore.kt
@@ -457,6 +459,7 @@ app/src/test/java/com/rudi/audioplayer/data/LastTabStoreTest.kt
 app/src/test/java/com/rudi/audioplayer/data/LibraryFilterStoreTest.kt
 app/src/test/java/com/rudi/audioplayer/data/LibrarySortTest.kt
 app/src/test/java/com/rudi/audioplayer/data/ListeningStatsEngineTest.kt
+app/src/test/java/com/rudi/audioplayer/data/LockRetentionTest.kt
 app/src/test/java/com/rudi/audioplayer/data/LrcSyncEditorTest.kt
 app/src/test/java/com/rudi/audioplayer/data/LyricsParserTest.kt
 app/src/test/java/com/rudi/audioplayer/data/MusicRepositoryFolderNameTest.kt

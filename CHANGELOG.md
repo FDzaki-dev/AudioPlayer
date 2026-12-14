@@ -1,5 +1,10 @@
 # Changelog
 
+## Batch 771 — Retensi kunci aplikasi (Langsung / 30 detik / 1 / 5 / 15 menit)
+- Sebelumnya kunci PIN/sidik jari selalu dipasang begitu app ditinggalkan (tanpa retensi). Kini Pengaturan > Keamanan & Privasi > "Kunci Otomatis" (saat PIN aktif) memilih berapa lama app boleh ditinggalkan sebelum kunci diminta lagi; default Langsung = perilaku lama.
+- `data/LockRetention.kt` (enum + `LockRetentionPolicy` murni), `AppLockStore` (`lockRetention`), `MainActivity` (`onStart` baru + catatan `SystemClock.elapsedRealtime()` di `onStop`/state instance), `SettingsSections` (baris + dialog). Tes baru `LockRetentionTest` (6).
+- Validasi: parser Kotlin 0 galat sintaks, kebijakan murni dijalankan lulus; kompilasi Android/tes/CI/perangkat NOT VERIFIED.
+
 ## Batch 770 — Saklar on/off "Sembunyikan dari Recents Saat Memutar"
 - Fitur exclude-from-recents (Batch 623, `RecentsGuard`) kini punya saklar di Pengaturan > Pemutaran > "Daftar Aplikasi Terbaru (Recents)"; default AKTIF (perilaku lama tak berubah), berlaku langsung (mati = kartu kembali seketika, nyala saat musik main = disembunyikan seketika).
 - `PowerSavingStore` + `RecentsGuard` (`RecentsPolicy` murni, `configure`, `onEnabledChanged`) + `AudioPlayerApplication` (pasang sumber saklar; util tetap mandiri) + `SettingsPages` (`RecentsFlagGroup`). Tes baru `RecentsGuardTest` (4).

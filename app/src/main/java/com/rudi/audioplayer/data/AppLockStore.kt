@@ -29,6 +29,13 @@ class AppLockStore(context: Context) {
         prefs.edit().putBoolean(KEY_BIOMETRIC, enabled).apply()
     }
 
+    /** Batch 771 — retensi kunci (default [LockRetention.INSTANT] = perilaku lama). Dibaca MainActivity saat app ditinggalkan/kembali. */
+    fun lockRetention(): LockRetention = LockRetention.fromKey(prefs.getString(KEY_RETENTION, null))
+
+    fun setLockRetention(retention: LockRetention) {
+        prefs.edit().putString(KEY_RETENTION, retention.key).apply()
+    }
+
     fun setPin(pin: String) {
         val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
         prefs.edit()
@@ -77,6 +84,7 @@ class AppLockStore(context: Context) {
             .putInt(KEY_FAIL_COUNT, 0)
             .remove(KEY_LOCKOUT_UNTIL)
             .putBoolean(KEY_BIOMETRIC, false)
+            .remove(KEY_RETENTION)
             .apply()
     }
 
@@ -111,6 +119,7 @@ class AppLockStore(context: Context) {
         private const val KEY_BIOMETRIC = "biometric_enabled"
         private const val KEY_FAIL_COUNT = "fail_count"
         private const val KEY_LOCKOUT_UNTIL = "lockout_until"
+        private const val KEY_RETENTION = "lock_retention"
         private const val PBKDF2_ITERATIONS = 12000
     }
 }

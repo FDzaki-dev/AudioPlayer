@@ -30,10 +30,12 @@ import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -49,12 +51,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.rudi.audioplayer.data.AppLockStore
+import com.rudi.audioplayer.data.LockRetention
 import com.rudi.audioplayer.ui.theme.Radius
 import com.rudi.audioplayer.ui.theme.ThemeIdentity
 import com.rudi.audioplayer.ui.theme.ThemeMode
@@ -307,11 +312,16 @@ internal fun AppLockSection(
 ) {
     var showSetPinDialog by remember { mutableStateOf(false) }
     var showDisableLockConfirm by rememberSaveable { mutableStateOf(false) }
+    // Batch 771 — retensi kunci: baca/tulis langsung ke AppLockStore (ui boleh ke data); MainActivity membacanya saat app ditinggalkan.
+    val context = LocalContext.current
+    val appLockStore = remember(context) { AppLockStore(context) }
+    var retention by remember { mutableStateOf(appLockStore.lockRetention()) }
+    var showRetentionDialog by rememberSaveable { mutableStateOf(false) }
 
     SettingsSwitchRow(
         icon = Icons.Default.Lock,
         title = "Kunci Aplikasi (PIN)",
-        subtitle = if (lockEnabled) "Aktif — diminta tiap kali app dibuka" else "Nonaktif",
+        subtitle = if (lockEnabled) lockActiveSummary(retention) else "Nonaktif",
         checked = lockEnabled,
         onCheckedChange = { enabled ->
             if (enabled) showSetPinDialog = true else showDisableLockConfirm = true
@@ -335,6 +345,55 @@ internal fun AppLockSection(
                 onCheckedChange = onToggleBiometric
             )
         }
+
+        SettingsDivider()
+        SettingsNavRow(
+            icon = Icons.Default.Schedule,
+            title = "Kunci Otomatis",
+            subtitle = retentionSummary(retention),
+            onClick = { showRetentionDialog = true }
+        )
+    }
+
+    if (showRetentionDialog && lockEnabled) {
+        AlertDialog(
+            onDismissRequest = { showRetentionDialog = false },
+            icon = { Icon(Icons.Default.Schedule, contentDescription = null) },
+            title = { Text("Kunci Otomatis") },
+            text = {
+                Column {
+                    Text(
+                        "Berapa lama SONIX boleh ditinggalkan sebelum PIN/sidik jari diminta lagi. " +
+                            "\"Langsung\" paling aman; waktu lebih lama = tak perlu membuka kunci tiap kali berpindah sebentar.",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    LockRetention.entries.forEach { option ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 48.dp)
+                                .selectable(
+                                    selected = option == retention,
+                                    onClick = {
+                                        retention = option
+                                        appLockStore.setLockRetention(option)
+                                        showRetentionDialog = false
+                                    },
+                                    role = Role.RadioButton
+                                )
+                                .padding(horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(selected = option == retention, onClick = null)
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Text(option.label, style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showRetentionDialog = false }) { Text("Tutup") } }
+        )
     }
 
     if (showSetPinDialog) {
@@ -425,3 +484,10 @@ internal fun SetPinDialog(onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
         }
     )
 }
+
+// Batch 771 — teks ringkasan retensi kunci (baris "Kunci Aplikasi" + baris "Kunci Otomatis").
+private fun lockActiveSummary(retention: LockRetention): String =
+    if (retention == LockRetention.INSTANT) "Aktif — diminta tiap kali app ditinggalkan" else "Aktif — diminta setelah ${retention.label} di luar app"
+
+private fun retentionSummary(retention: LockRetention): String =
+    if (retention == LockRetention.INSTANT) "Langsung — kunci begitu app ditinggalkan" else "Diminta lagi setelah ${retention.label} di luar app"
