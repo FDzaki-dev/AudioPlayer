@@ -6,16 +6,20 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -27,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -55,6 +60,10 @@ import java.util.Calendar
 // Batch 772 [user: "refactor tab beranda agar sama lega nya dengan app Spotify"] — nilai ritme dipindah ke `HomeLayout` (HomeModels.kt,
 // dites JVM) dan dilonggarkan: jarak seksi 22 -> 32dp, judul seksi -> kartu 10 -> 14dp, jarak antar-kartu 14 -> 12dp (kartu lebih
 // besar sehingga 2,3 kartu terlihat), ukuran kartu 120dp tetap -> mengikuti lebar layar (132..176dp). Isi/urutan seksi tak berubah.
+//
+// Batch 773 [user: `SpotifyHomeScreen.kt` + "Adaptasi panduan konfigurasi beranda ini!!"] — struktur panduan diadopsi: baris pil filter
+// (`HomeFilter`), grid pintasan 2 kolom (maks 6 ubin, ketuk = putar seksi dari lagu pertama lewat callback seksi yang sama), jari-jari
+// sampul kartu 8dp, judul seksi 20sp > judul kartu 13sp > artis 12sp. Ritme seksi/tepi Batch 772 tetap.
 private val EDGE = HomeLayout.EDGE_DP.dp
 private val SECTION_SPACING = HomeLayout.SECTION_SPACING_DP.dp
 private val SECTION_HEADER_GAP = HomeLayout.SECTION_HEADER_GAP_DP.dp
@@ -67,18 +76,21 @@ private fun rememberHomeCardSize(): Dp {
     return remember(widthDp) { HomeLayout.cardSizeDp(widthDp).dp }
 }
 
-/** Judul seksi: bobot/tracking milik identitas tema (titleLarge), ukurannya 22sp (Batch 772: dari 20sp, lebih lega). */
+/** Sampul kartu lagu + kerangka memuat: jari-jari 8dp panduan Spotify (Batch 773; dulu `Radius.xxl` 20dp). Satu instans bersama. */
+private val ART_SHAPE = RoundedCornerShape(HomeLayout.ART_RADIUS_DP.dp)
+
+/** Judul seksi: bobot/tracking milik identitas tema (titleLarge), ukurannya 20sp (panduan Spotify; Batch 772: 22sp). */
 @Composable
 private fun sectionTitleStyle(): TextStyle {
     val base = MaterialTheme.typography.titleLarge
-    return remember(base) { base.copy(fontSize = 22.sp, lineHeight = 28.sp) }
+    return remember(base) { base.copy(fontSize = 20.sp, lineHeight = 26.sp) }
 }
 
-/** Judul kartu lagu: bobot identitas tema (titleMedium), ukuran 14sp agar judul seksi jelas lebih besar. */
+/** Judul kartu lagu: bobot identitas tema (titleMedium), ukuran 13sp (panduan Spotify) agar judul seksi jelas lebih besar. */
 @Composable
 private fun cardTitleStyle(): TextStyle {
     val base = MaterialTheme.typography.titleMedium
-    return remember(base) { base.copy(fontSize = 14.sp, lineHeight = 19.sp) }
+    return remember(base) { base.copy(fontSize = 13.sp, lineHeight = 18.sp) }
 }
 
 /** Artis kartu lagu: 12sp, warna sekunder diberikan pemanggil. */
@@ -86,6 +98,43 @@ private fun cardTitleStyle(): TextStyle {
 private fun cardArtistStyle(): TextStyle {
     val base = MaterialTheme.typography.bodySmall
     return remember(base) { base.copy(fontSize = 12.sp, lineHeight = 16.sp) }
+}
+
+/** Label pil filter 13sp (panduan Spotify); bobot dipilih per status terpilih oleh pemanggil. */
+@Composable
+private fun filterPillStyle(): TextStyle {
+    val base = MaterialTheme.typography.bodySmall
+    return remember(base) { base.copy(fontSize = 13.sp, lineHeight = 18.sp) }
+}
+
+/** Judul ubin pintasan 12sp tebal (panduan Spotify), maks 2 baris. */
+@Composable
+private fun shortcutTitleStyle(): TextStyle {
+    val base = MaterialTheme.typography.titleMedium
+    return remember(base) { base.copy(fontSize = 12.sp, lineHeight = 16.sp) }
+}
+
+/** Satu ubin pintasan = satu seksi berisi (judul + daftar lagunya); [expandQueue] meniru jalur klik seksi aslinya (Batch 743). */
+private class HomeShortcut(val title: String, val songs: List<Song>, val expandQueue: Boolean)
+
+/** Kandidat pintasan berurutan prioritas (Favorit, Baru Diputar, Paling Sering, Baru Ditambahkan, Mix, Kilas Balik) -> dipangkas genap maks 6. */
+private fun buildHomeShortcuts(
+    favorites: List<Song>,
+    recent: List<Song>,
+    mostPlayed: List<Song>,
+    added: List<Song>,
+    artistMix: Pair<String, List<Song>>?,
+    flashback: Pair<String, List<Song>>?
+): List<HomeShortcut> {
+    val all = buildList {
+        if (favorites.isNotEmpty()) add(HomeShortcut("Favorit", favorites, expandQueue = false))
+        if (recent.isNotEmpty()) add(HomeShortcut("Baru Diputar", recent, expandQueue = true))
+        if (mostPlayed.isNotEmpty()) add(HomeShortcut("Paling Sering Diputar", mostPlayed, expandQueue = true))
+        if (added.isNotEmpty()) add(HomeShortcut("Baru Ditambahkan", added, expandQueue = true))
+        artistMix?.let { (name, list) -> if (list.isNotEmpty()) add(HomeShortcut("Mix: $name", list, expandQueue = true)) }
+        flashback?.let { (label, list) -> if (list.isNotEmpty()) add(HomeShortcut("Kilas Balik: $label", list, expandQueue = true)) }
+    }
+    return all.take(shortcutTileCount(all.size))
 }
 
 @Composable
@@ -122,6 +171,16 @@ fun HomeScreen(
     val artistMix = remember(songs, statsVersion) { topArtistMixProvider(songs) }
     val flashback = remember(songs, statsVersion) { flashbackProvider(songs) }
 
+    // Batch 773 — filter pil: kunci disimpan lintas rotasi/process recreation; filter yang seksinya kosong jatuh ke ALL.
+    var selectedFilterKey by rememberSaveable { mutableStateOf(HomeFilter.ALL.key) }
+    val availableFilters = remember(favoriteSongs, recentlyPlayed, mostPlayed, recentlyAdded) {
+        availableHomeFilters(favoriteSongs.isNotEmpty(), recentlyPlayed.isNotEmpty(), mostPlayed.isNotEmpty(), recentlyAdded.isNotEmpty())
+    }
+    val filter = effectiveHomeFilter(HomeFilter.fromKey(selectedFilterKey), availableFilters)
+    val shortcutTiles = remember(favoriteSongs, recentlyPlayed, mostPlayed, recentlyAdded, artistMix, flashback) {
+        buildHomeShortcuts(favoriteSongs, recentlyPlayed, mostPlayed, recentlyAdded, artistMix, flashback)
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         // Batch 367 — PENDING_IosFlingBehavior.md item 1/14: kurva fling ala iOS (rubber-band
@@ -136,7 +195,28 @@ fun HomeScreen(
             )
         }
 
-        if (continueSong != null && shouldShowResumeCard(continueSong.id, currentSongId)) {
+        if (shouldShowFilterRow(availableFilters)) {
+            item(key = "home_filters", contentType = "filters") {
+                HomeFilterRow(
+                    filters = availableFilters,
+                    selected = filter,
+                    onSelect = { selectedFilterKey = it.key }
+                )
+            }
+        }
+
+        if (showsHomeOverview(filter) && shortcutTiles.isNotEmpty()) {
+            item(key = "home_shortcuts", contentType = "shortcuts") {
+                HomeShortcutGrid(
+                    tiles = shortcutTiles,
+                    onTileClick = { tile ->
+                        if (tile.expandQueue) onSectionSongClick(tile.songs, 0, songs) else onSongClick(tile.songs, 0)
+                    }
+                )
+            }
+        }
+
+        if (showsHomeOverview(filter) && continueSong != null && shouldShowResumeCard(continueSong.id, currentSongId)) {
             item(key = "home_continue", contentType = "continue") {
                 ContinueListeningCard(
                     song = continueSong,
@@ -145,13 +225,13 @@ fun HomeScreen(
             }
         }
 
-        if (loading) {
+        if (loading && showsHomeOverview(filter)) {
             // Batch 747 — keadaan memuat diumumkan SEKALI (bagian pertama); bagian kedua disembunyikan dari pembaca layar.
             item(key = "home_shimmer_1", contentType = "shimmer") { HomeShimmerSection(announce = true) }
             item(key = "home_shimmer_2", contentType = "shimmer") { HomeShimmerSection(announce = false) }
         }
 
-        if (flashback != null) {
+        if (flashback != null && showsHomeOverview(filter)) {
             val (label, flashbackSongs) = flashback
             item(key = "home_section_flashback", contentType = "section") {
                 HomeSectionRow(
@@ -162,7 +242,7 @@ fun HomeScreen(
             }
         }
 
-        if (artistMix != null) {
+        if (artistMix != null && showsHomeOverview(filter)) {
             val (artistName, artistSongs) = artistMix
             item(key = "home_section_artist_mix", contentType = "section") {
                 HomeSectionRow(
@@ -173,7 +253,7 @@ fun HomeScreen(
             }
         }
 
-        if (favoriteSongs.isNotEmpty()) {
+        if (favoriteSongs.isNotEmpty() && showsHomeSection(filter, HomeFilter.FAVORITES)) {
             item(key = "home_section_favorites", contentType = "section") {
                 HomeSectionRow(
                     title = "Favorit",
@@ -183,7 +263,7 @@ fun HomeScreen(
             }
         }
 
-        if (recentlyPlayed.isNotEmpty()) {
+        if (recentlyPlayed.isNotEmpty() && showsHomeSection(filter, HomeFilter.RECENT)) {
             item(key = "home_section_recent", contentType = "section") {
                 HomeSectionRow(
                     title = "Baru Diputar",
@@ -193,7 +273,7 @@ fun HomeScreen(
             }
         }
 
-        if (mostPlayed.isNotEmpty()) {
+        if (mostPlayed.isNotEmpty() && showsHomeSection(filter, HomeFilter.MOST_PLAYED)) {
             item(key = "home_section_most_played", contentType = "section") {
                 HomeSectionRow(
                     title = "Paling Sering Diputar",
@@ -203,7 +283,7 @@ fun HomeScreen(
             }
         }
 
-        if (recentlyAdded.isNotEmpty()) {
+        if (recentlyAdded.isNotEmpty() && showsHomeSection(filter, HomeFilter.ADDED)) {
             item(key = "home_section_added", contentType = "section") {
                 HomeSectionRow(
                     title = "Baru Ditambahkan",
@@ -226,6 +306,101 @@ fun HomeScreen(
         }
 
         item(key = "home_end_spacer", contentType = "spacer") { Spacer(modifier = Modifier.height(40.dp)) } // Batch 772: 16 -> 40dp, seksi terakhir tak mepet mini player/bilah bawah
+    }
+}
+
+/** Baris pil filter (padanan `TopFilterHeader` panduan Spotify tanpa avatar: SONIX tak punya akun). */
+@Composable
+private fun HomeFilterRow(filters: List<HomeFilter>, selected: HomeFilter, onSelect: (HomeFilter) -> Unit) {
+    val style = filterPillStyle()
+    LazyRow(
+        modifier = Modifier.padding(top = HomeLayout.FILTER_ROW_TOP_DP.dp),
+        contentPadding = PaddingValues(horizontal = EDGE),
+        horizontalArrangement = Arrangement.spacedBy(HomeLayout.PILL_GAP_DP.dp),
+        flingBehavior = rememberIosFlingBehavior()
+    ) {
+        items(filters, key = { it.key }) { entry ->
+            HomeFilterPill(label = entry.label, selected = entry == selected, style = style, onClick = { onSelect(entry) })
+        }
+    }
+}
+
+/** Satu pil: pembungkus sentuh >= 48dp berperan RadioButton (pola `ChoiceChip`), isi pil 13sp; terpilih = primer, lain = tinta 8%. */
+@Composable
+private fun HomeFilterPill(label: String, selected: Boolean, style: TextStyle, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        modifier = Modifier
+            .defaultMinSize(minHeight = HomeLayout.MIN_TOUCH_DP.dp)
+            .selectable(
+                selected = selected,
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                role = Role.RadioButton,
+                onClick = onClick
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .clip(CircleShape)
+                .background(if (selected) scheme.primary else scheme.onSurface.copy(alpha = 0.08f))
+                .padding(horizontal = HomeLayout.PILL_PADDING_H_DP.dp, vertical = HomeLayout.PILL_PADDING_V_DP.dp)
+        ) {
+            Text(
+                label,
+                style = style,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                color = if (selected) scheme.onPrimary else scheme.onSurface
+            )
+        }
+    }
+}
+
+/** Grid pintasan 2 kolom (padanan `ShortcutGridSection`): jumlah ubin sudah genap (lihat [shortcutTileCount]) sehingga baris selalu penuh. */
+@Composable
+private fun HomeShortcutGrid(tiles: List<HomeShortcut>, onTileClick: (HomeShortcut) -> Unit) {
+    val titleStyle = shortcutTitleStyle()
+    val gap = HomeLayout.SHORTCUT_GAP_DP.dp
+    Column(
+        modifier = Modifier.padding(horizontal = EDGE, vertical = HomeLayout.SHORTCUT_GRID_VERTICAL_DP.dp),
+        verticalArrangement = Arrangement.spacedBy(gap)
+    ) {
+        tiles.chunked(HomeLayout.SHORTCUT_COLUMNS).forEach { rowTiles ->
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                rowTiles.forEach { tile ->
+                    HomeShortcutTile(tile = tile, titleStyle = titleStyle, modifier = Modifier.weight(1f), onClick = { onTileClick(tile) })
+                }
+            }
+        }
+    }
+}
+
+/** Ubin pintasan: sampul lagu pertama seksi 56dp + judul maks 2 baris; satu simpul aksi berlabel "Putar <seksi>". */
+@Composable
+private fun HomeShortcutTile(tile: HomeShortcut, titleStyle: TextStyle, modifier: Modifier, onClick: () -> Unit) {
+    Row(
+        modifier = modifier
+            .height(HomeLayout.SHORTCUT_HEIGHT_DP.dp)
+            .clip(RoundedCornerShape(HomeLayout.SHORTCUT_RADIUS_DP.dp))
+            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+            .clickable(onClickLabel = "Putar ${tile.title}", role = Role.Button, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        AlbumArt(
+            artworkUri = tile.songs.first().uri,
+            modifier = Modifier.size(HomeLayout.SHORTCUT_HEIGHT_DP.dp)
+        )
+        Text(
+            tile.title,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            style = titleStyle,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = HomeLayout.SHORTCUT_TEXT_PADDING_DP.dp)
+        )
     }
 }
 
@@ -263,10 +438,10 @@ private fun HomeShimmerSection(announce: Boolean) {
                     Box(
                         modifier = Modifier
                             .size(cardSize)
-                            .clip(RoundedCornerShape(Radius.xxl))
+                            .clip(ART_SHAPE)
                             .background(brush)
                     )
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                     Box(
                         modifier = Modifier
                             .fillMaxWidth(0.8f)
@@ -274,7 +449,7 @@ private fun HomeShimmerSection(announce: Boolean) {
                             .clip(RoundedCornerShape(Radius.xs))
                             .background(brush)
                     )
-                    Spacer(modifier = Modifier.height(3.dp))
+                    Spacer(modifier = Modifier.height(2.dp))
                     Box(
                         modifier = Modifier
                             .fillMaxWidth(0.5f)
@@ -454,12 +629,12 @@ private fun HomeSongCard(song: Song, cardSize: Dp, titleStyle: TextStyle, artist
                 .size(cardSize)
                 // Batch 559 — art OPAK: bayangan jatuh saja (`neuCastOnly`, pola AlbumArtHero
                 // Batch 552), SEBELUM `.clip`; ukuran/geometri kartu tak berubah.
-                .neuCastOnly(RoundedCornerShape(Radius.xxl), elevation = 6.dp)
-                .clip(RoundedCornerShape(Radius.xxl))
+                .neuCastOnly(ART_SHAPE, elevation = 6.dp)
+                .clip(ART_SHAPE)
                 // Batch 569 — fillet gilt Neumorphism (tema lain: no-op); setelah clip, bentuk SAMA.
-                .neuArtFillet(RoundedCornerShape(Radius.xxl))
+                .neuArtFillet(ART_SHAPE)
         )
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(8.dp))
         // Batch 755 — SATU baris + elipsis (pola Apple Music/Spotify), bukan marquee: sebelumnya SEMUA judul kartu yang
         // terlihat (5 seksi x ~3 kartu) bergulir bersamaan dan berhenti di posisi acak sehingga setiap kartu tampak
         // terpotong di awal ("ities - Safe A", "(Slowed Reve"). Teks lengkap tetap dibacakan TalkBack (semantik tak terpotong).
@@ -469,7 +644,7 @@ private fun HomeSongCard(song: Song, cardSize: Dp, titleStyle: TextStyle, artist
             overflow = TextOverflow.Ellipsis,
             style = titleStyle
         )
-        Spacer(modifier = Modifier.height(3.dp))
+        Spacer(modifier = Modifier.height(2.dp))
         Text(
             song.artist,
             maxLines = 1,

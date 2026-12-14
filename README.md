@@ -1,6 +1,7 @@
 # SONIX
 
 > **Status verifikasi** (ringkas; daftar lengkap + konteks tiap batch: `PROJECT_STATE.md`; teks README lama: `docs/archive/README_ARCHIVE.md`):
+> - Batch 773: Beranda mengadaptasi panduan Spotify (pil filter seksi, grid pintasan 2 kolom, sampul 8dp) — NOT VERIFIED (menunggu CI + uji di perangkat).
 > - Batch 772: tab Beranda lebih lega ala Spotify (jarak seksi 32dp, kartu mengikuti lebar layar 132-176dp) — NOT VERIFIED (menunggu CI + uji di perangkat).
 > - Batch 771: retensi kunci aplikasi (Pengaturan > Keamanan > Kunci Otomatis: Langsung/30 detik/1/5/15 menit; default Langsung) — NOT VERIFIED (menunggu CI + uji di perangkat).
 > - Batch 770: saklar on/off "Sembunyikan dari Recents Saat Memutar" (Pengaturan > Pemutaran; default aktif, berlaku langsung) — NOT VERIFIED (menunggu CI + uji di perangkat).

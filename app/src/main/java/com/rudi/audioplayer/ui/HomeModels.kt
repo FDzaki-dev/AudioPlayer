@@ -34,6 +34,77 @@ internal object HomeLayout {
     const val CARD_MAX_DP = 176f
     const val VISIBLE_CARDS = 2.3f
 
+    // Batch 773 — konfigurasi Beranda dari panduan `SpotifyHomeScreen.kt` (angka panduan dipakai apa adanya; tepi 20dp dan ritme
+    // seksi Batch 772 TETAP agar sejajar tab lain): jari-jari sampul kartu 8dp, pil filter (jarak 8, isi 16x8, target sentuh >= 48dp),
+    // grid pintasan 2 kolom (ubin 56dp, celah 8dp, sudut 6dp, maks 6 ubin).
+    const val ART_RADIUS_DP = 8f
+    const val PILL_GAP_DP = 8f
+    const val PILL_PADDING_H_DP = 16f
+    const val PILL_PADDING_V_DP = 8f
+    const val MIN_TOUCH_DP = 48f
+    const val FILTER_ROW_TOP_DP = 8f
+    const val SHORTCUT_COLUMNS = 2
+    const val SHORTCUT_MAX = 6
+    const val SHORTCUT_HEIGHT_DP = 56f
+    const val SHORTCUT_GAP_DP = 8f
+    const val SHORTCUT_RADIUS_DP = 6f
+    const val SHORTCUT_TEXT_PADDING_DP = 10f
+    const val SHORTCUT_GRID_VERTICAL_DP = 8f
+
     fun cardSizeDp(screenWidthDp: Int): Float =
         ((screenWidthDp - EDGE_DP - 2f * CARD_GAP_DP) / VISIBLE_CARDS).coerceIn(CARD_MIN_DP, CARD_MAX_DP)
+}
+
+/**
+ * Batch 773 — filter pil Beranda (padanan "All / Music / Podcasts / Audiobooks" di panduan Spotify). SONIX offline tanpa podcast/buku
+ * audio, jadi pilnya = seksi otomatis yang memang punya isi. [ALL] = Beranda utuh; pil lain = HANYA seksi itu (sapaan tetap tampil).
+ */
+internal enum class HomeFilter(val key: String, val label: String) {
+    ALL("all", "Semua"),
+    FAVORITES("favorites", "Favorit"),
+    RECENT("recent", "Baru Diputar"),
+    MOST_PLAYED("most_played", "Paling Sering"),
+    ADDED("added", "Baru Ditambahkan");
+
+    companion object {
+        /** Kunci tersimpan (state instance) -> filter; kunci tak dikenal/null = [ALL]. */
+        fun fromKey(key: String?): HomeFilter = entries.firstOrNull { it.key == key } ?: ALL
+    }
+}
+
+/** Filter yang boleh dipilih: [HomeFilter.ALL] selalu ada (pertama), lainnya hanya bila seksinya punya isi, urutan tetap. */
+internal fun availableHomeFilters(
+    hasFavorites: Boolean,
+    hasRecent: Boolean,
+    hasMostPlayed: Boolean,
+    hasAdded: Boolean
+): List<HomeFilter> = buildList {
+    add(HomeFilter.ALL)
+    if (hasFavorites) add(HomeFilter.FAVORITES)
+    if (hasRecent) add(HomeFilter.RECENT)
+    if (hasMostPlayed) add(HomeFilter.MOST_PLAYED)
+    if (hasAdded) add(HomeFilter.ADDED)
+}
+
+/** Filter terpilih yang seksinya sudah kosong (mis. semua favorit dilepas) jatuh kembali ke [HomeFilter.ALL]. */
+internal fun effectiveHomeFilter(selected: HomeFilter, available: List<HomeFilter>): HomeFilter =
+    if (selected in available) selected else HomeFilter.ALL
+
+/** Baris pil baru berguna bila ada >= 2 seksi yang bisa disaring (ALL + 1 seksi = pil tanpa efek). */
+internal fun shouldShowFilterRow(available: List<HomeFilter>): Boolean = available.size > 2
+
+/** Seksi bertema [section] tampil bila Beranda utuh ([HomeFilter.ALL]) atau filternya tepat seksi itu. */
+internal fun showsHomeSection(filter: HomeFilter, section: HomeFilter): Boolean =
+    filter == HomeFilter.ALL || filter == section
+
+/** Bagian ringkasan (pintasan, kartu Lanjutkan, Mix, Kilas Balik, kerangka memuat) hanya di Beranda utuh. */
+internal fun showsHomeOverview(filter: HomeFilter): Boolean = filter == HomeFilter.ALL
+
+/**
+ * Jumlah ubin pintasan yang ditampilkan dari [candidates] seksi berisi: dibatasi [HomeLayout.SHORTCUT_MAX] dan dibulatkan ke
+ * GENAP (grid 2 kolom selalu penuh, tanpa ubin tunggal yang melebar); kurang dari 2 = tanpa grid.
+ */
+internal fun shortcutTileCount(candidates: Int): Int {
+    val capped = candidates.coerceAtMost(HomeLayout.SHORTCUT_MAX)
+    return if (capped < HomeLayout.SHORTCUT_COLUMNS) 0 else capped - capped % HomeLayout.SHORTCUT_COLUMNS
 }

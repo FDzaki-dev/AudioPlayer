@@ -1,5 +1,10 @@
 # Changelog
 
+## Batch 773 — Beranda: adaptasi panduan Spotify (pil filter, grid pintasan, sampul 8dp)
+- Dari panduan `SpotifyHomeScreen.kt`: baris pil filter (Semua/Favorit/Baru Diputar/Paling Sering/Baru Ditambahkan; hanya seksi berisi, tersimpan lintas rotasi, filter = hanya seksi itu), grid pintasan 2 kolom (maks 6 ubin genap, ketuk = putar seksi dari lagu pertama lewat jalur antrean seksi yang sama), sampul kartu jari-jari 8dp, judul seksi 20sp / kartu 13sp / artis 12sp. Tepi 20dp dan ritme seksi Batch 772 tetap.
+- `HomeFilter` + fungsi murni + konstanta panduan di `HomeModels.kt`; `HomeScreen` memakainya. Tes baru `HomeShortcutsTest` (9).
+- Validasi: `HomeModels.kt` dikompilasi nyata + asersi logika murni lulus, parser Kotlin 0 galat sintaks; kompilasi Android/tes/CI/perangkat NOT VERIFIED.
+
 ## Batch 772 — Beranda lebih lega (pola Spotify)
 - Jarak antar-seksi 22 -> 32dp, judul seksi -> kartu 10 -> 14dp, judul seksi 20 -> 22sp, kartu lagu 120dp tetap -> mengikuti lebar layar (132..176dp; 2,3 kartu terlihat), kartu "Lanjutkan Mendengarkan" lebih longgar (art 64dp, padding 16dp), spacer akhir 16 -> 40dp. Isi/urutan seksi dan aksesibilitas tak berubah.
 - `HomeLayout` (HomeModels.kt) menampung nilai ritme; `HomeScreen` memakainya lewat `rememberHomeCardSize()`. Tes baru `HomeLayoutTest` (4).
