@@ -14,8 +14,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.*
@@ -113,6 +111,14 @@ fun SmartPlaylistTabView(
                 SmartPlaylistEngine.resolve(selected, allSongs, ratingOf)
             }
 
+            // Batch 774 [user: `DiscoverWeeklyScreen.kt` + "Adaptasi kedalam proyek"] — header yang sama dengan playlist manual (`playlistHeaderItems`,
+            // PlaylistHeader.kt): banner judul besar, deskripsi + lencana "Otomatis dari aturan", sampul/acak/putar, chip Ubah Aturan + Hapus.
+            // Ikon pensil/hapus di baris atas dipindah ke chip (perilaku sama: hapus langsung tanpa dialog + haptic seperti sebelumnya);
+            // baris lagu tidak diubah.
+            val totalDurationMs = remember(matchedSongs) { playlistTotalDurationMs(matchedSongs.map { it.duration }) }
+            val description = remember(matchedSongs, totalDurationMs) { smartPlaylistDescription(matchedSongs.size, totalDurationMs) }
+            val descriptionA11y = remember(matchedSongs, totalDurationMs) { smartPlaylistDescriptionA11y(matchedSongs.size, totalDurationMs) }
+
             Column(modifier = Modifier.fillMaxSize()) {
                 Row(
                     modifier = Modifier
@@ -121,41 +127,52 @@ fun SmartPlaylistTabView(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     TextButton(onClick = { selectedId = null }) { Text("< Kembali") }
-                    Spacer(modifier = Modifier.weight(1f))
-                    IconButton(onClick = { editingPlaylist = selected; showBuilder = true }) {
-                        Icon(Icons.Default.Edit, contentDescription = "Ubah aturan")
-                    }
-                    IconButton(onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onDelete(selected.id)
-                        selectedId = null
-                    }) {
-                        Icon(Icons.Default.DeleteOutline, contentDescription = "Hapus playlist otomatis")
-                    }
                 }
-                Text(
-                    selected.name,
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
-                )
-                Text(
-                    "${matchedSongs.size} lagu cocok — mengikuti aturan, otomatis berubah kalau ada lagu baru yang cocok",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.secondary,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
-                )
-
-                if (matchedSongs.isEmpty()) {
-                    EmptyState(
-                        title = "Tidak ada lagu yang cocok",
-                        subtitle = "Longgarkan aturan lewat tombol pensil di atas."
+                LazyColumn(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentPadding = PaddingValues(bottom = PlaylistHeroLayout.LIST_BOTTOM_DP.dp),
+                    // Batch 377 — PENDING_IosFlingBehavior.md item 4/14 (daftar lagu yang cocok
+                    // dengan aturan playlist otomatis).
+                    flingBehavior = rememberIosFlingBehavior()
+                ) {
+                    playlistHeaderItems(
+                        title = selected.name,
+                        description = description,
+                        descriptionA11y = descriptionA11y,
+                        badge = PLAYLIST_BADGE_SMART,
+                        coverUri = matchedSongs.firstOrNull()?.uri,
+                        canPlay = matchedSongs.isNotEmpty(),
+                        actions = SMART_PLAYLIST_ACTIONS,
+                        onPlay = { playlistPlayQueue(matchedSongs, shuffle = false)?.let { onSongClick(it, 0) } },
+                        onShuffle = { playlistPlayQueue(matchedSongs, shuffle = true)?.let { onSongClick(it, 0) } },
+                        onAction = { action ->
+                            when (action) {
+                                PlaylistAction.EDIT_RULES -> {
+                                    editingPlaylist = selected
+                                    showBuilder = true
+                                }
+                                PlaylistAction.DELETE -> {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    onDelete(selected.id)
+                                    selectedId = null
+                                }
+                                PlaylistAction.RENAME, PlaylistAction.ADD -> Unit
+                            }
+                        }
                     )
-                } else {
-                    LazyColumn(
-                        // Batch 377 — PENDING_IosFlingBehavior.md item 4/14 (daftar lagu yang cocok
-                        // dengan aturan playlist otomatis).
-                        flingBehavior = rememberIosFlingBehavior()
-                    ) {
+                    if (matchedSongs.isEmpty()) {
+                        item(key = "playlist_empty", contentType = "playlist_empty") {
+                            EmptyState(
+                                title = "Tidak ada lagu yang cocok",
+                                subtitle = "Longgarkan aturan lewat chip \"Ubah Aturan\" di atas.",
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(32.dp)
+                            )
+                        }
+                    } else {
                         itemsIndexed(matchedSongs, key = { _, song -> song.id }) { index, song ->
                             val isPlaying = song.id == currentSongId
                             val background = if (isPlaying) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else Color.Transparent

@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 774: + app/src/main/java/com/rudi/audioplayer/ui/PlaylistModels.kt + app/src/main/java/com/rudi/audioplayer/ui/PlaylistHeader.kt + app/src/test/java/com/rudi/audioplayer/ui/PlaylistHeaderTest.kt (detail playlist adaptasi panduan DiscoverWeekly; ui/PlaylistScreen.kt, ui/SmartPlaylistScreen.kt diubah). Total 329 -> 332.
 # Batch 773: + app/src/test/java/com/rudi/audioplayer/ui/HomeShortcutsTest.kt (Beranda adaptasi panduan Spotify; ui/HomeScreen.kt, ui/HomeModels.kt diubah). Total 328 -> 329.
 # Batch 772: + app/src/test/java/com/rudi/audioplayer/ui/HomeLayoutTest.kt (Beranda lega; ui/HomeScreen.kt, ui/HomeModels.kt diubah). Total 327 -> 328.
 # Batch 771: + app/src/main/java/com/rudi/audioplayer/data/LockRetention.kt + app/src/test/java/com/rudi/audioplayer/data/LockRetentionTest.kt (retensi kunci aplikasi; MainActivity.kt, data/AppLockStore.kt, ui/SettingsSections.kt diubah). Total 325 -> 327.
@@ -326,6 +327,8 @@ app/src/main/java/com/rudi/audioplayer/ui/LibrarySortBar.kt
 app/src/main/java/com/rudi/audioplayer/ui/LockScreen.kt
 app/src/main/java/com/rudi/audioplayer/ui/LogcatExportPanel.kt
 app/src/main/java/com/rudi/audioplayer/ui/LyricsSheet.kt
+app/src/main/java/com/rudi/audioplayer/ui/PlaylistHeader.kt
+app/src/main/java/com/rudi/audioplayer/ui/PlaylistModels.kt
 app/src/main/java/com/rudi/audioplayer/ui/lyrics/LyricsView.kt
 app/src/main/java/com/rudi/audioplayer/ui/lyrics/LyricsViewModel.kt
 app/src/main/java/com/rudi/audioplayer/ui/MiniPlayerBar.kt
@@ -492,6 +495,7 @@ app/src/test/java/com/rudi/audioplayer/ui/LibrarySearchIndexTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/ListRowA11yTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/LockScreenA11yTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/PlaybackSheetsTest.kt
+app/src/test/java/com/rudi/audioplayer/ui/PlaylistHeaderTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/SettingsPagesTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/SheetA11yTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/SongInfoFormatTest.kt

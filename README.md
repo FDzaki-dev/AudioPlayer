@@ -1,6 +1,7 @@
 # SONIX
 
 > **Status verifikasi** (ringkas; daftar lengkap + konteks tiap batch: `PROJECT_STATE.md`; teks README lama: `docs/archive/README_ARCHIVE.md`):
+> - Batch 774: detail playlist (manual + otomatis) mengadaptasi panduan DiscoverWeekly (banner judul besar, deskripsi + lencana, sampul/acak/putar, chip aksi) — NOT VERIFIED (menunggu CI + uji di perangkat).
 > - Batch 773: Beranda mengadaptasi panduan Spotify (pil filter seksi, grid pintasan 2 kolom, sampul 8dp) — NOT VERIFIED (menunggu CI + uji di perangkat).
 > - Batch 772: tab Beranda lebih lega ala Spotify (jarak seksi 32dp, kartu mengikuti lebar layar 132-176dp) — NOT VERIFIED (menunggu CI + uji di perangkat).
 > - Batch 771: retensi kunci aplikasi (Pengaturan > Keamanan > Kunci Otomatis: Langsung/30 detik/1/5/15 menit; default Langsung) — NOT VERIFIED (menunggu CI + uji di perangkat).

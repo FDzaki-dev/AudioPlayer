@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 774 — Detail playlist: adaptasi panduan DiscoverWeekly (banner, deskripsi + lencana, kontrol, chip aksi)
+- Dari panduan `DiscoverWeeklyScreen.kt`: detail playlist manual dan otomatis kini berheader banner judul besar (38sp, maks 2 baris; Klein Brutalist = blok datar), deskripsi (jumlah lagu + durasi) + lencana, baris kontrol (sampul lagu pertama, Acak, Putar) dan chip aksi (manual: Ganti Nama/Tambah Lagu/Hapus; otomatis: Ubah Aturan/Hapus). Warna/ikon Spotify tidak dipakai (semua dari `colorScheme`).
+- Ikon pensil/hapus di baris atas dan FAB (+) dipindah ke chip (dialog hapus playlist manual sama); "< Kembali" tetap baris tetap; baris lagu (geser-urut, naik/turun, hapus) tak diubah. Putar/Acak memakai `onSongClick` yang sama.
+- `PlaylistModels.kt` (logika murni + `PlaylistHeroLayout`), `PlaylistHeader.kt` (`playlistHeaderItems`), `PlaylistScreen.kt` + `SmartPlaylistScreen.kt` memakainya. Tes baru `PlaylistHeaderTest` (13).
+- Validasi: `PlaylistModels.kt` + `A11yText.kt` dikompilasi nyata + 31 asersi logika murni lulus, parser Kotlin 0 galat sintaks; kompilasi Android/tes/CI/perangkat NOT VERIFIED.
+
 ## Batch 773 — Beranda: adaptasi panduan Spotify (pil filter, grid pintasan, sampul 8dp)
 - Dari panduan `SpotifyHomeScreen.kt`: baris pil filter (Semua/Favorit/Baru Diputar/Paling Sering/Baru Ditambahkan; hanya seksi berisi, tersimpan lintas rotasi, filter = hanya seksi itu), grid pintasan 2 kolom (maks 6 ubin genap, ketuk = putar seksi dari lagu pertama lewat jalur antrean seksi yang sama), sampul kartu jari-jari 8dp, judul seksi 20sp / kartu 13sp / artis 12sp. Tepi 20dp dan ritme seksi Batch 772 tetap.
 - `HomeFilter` + fungsi murni + konstanta panduan di `HomeModels.kt`; `HomeScreen` memakainya. Tes baru `HomeShortcutsTest` (9).

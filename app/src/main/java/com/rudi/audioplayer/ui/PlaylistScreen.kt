@@ -11,9 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.DragHandle
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -119,6 +117,15 @@ fun PlaylistTabView(
             var dragOffsetPx by remember { mutableFloatStateOf(0f) }
             var rowHeightPx by remember { mutableFloatStateOf(0f) }
 
+            // Batch 774 [user: `DiscoverWeeklyScreen.kt` + "Adaptasi kedalam proyek"] — detail playlist mengikuti struktur panduan: banner judul besar ->
+            // deskripsi + lencana -> baris kontrol (sampul, acak, putar) -> chip aksi -> daftar lagu (`playlistHeaderItems`, PlaylistHeader.kt).
+            // Ikon Ganti nama/Hapus di baris atas + FAB (+) dipindah ke chip (label aksi/peran sama); "< Kembali" tetap baris tetap di atas
+            // daftar (tidak ikut menggulir). Putar/Acak memakai `onSongClick` yang sama (tanpa perubahan tanda tangan); baris lagu
+            // (geser urut, naik/turun, hapus) TIDAK diubah.
+            val totalDurationMs = remember(playlistSongs) { playlistTotalDurationMs(playlistSongs.map { it.duration }) }
+            val summary = remember(playlistSongs, totalDurationMs) { playlistSummary(playlistSongs.size, totalDurationMs) }
+            val summaryA11y = remember(playlistSongs, totalDurationMs) { playlistSummaryA11y(playlistSongs.size, totalDurationMs) }
+
             Column(modifier = Modifier.fillMaxSize()) {
                 Row(
                     modifier = Modifier
@@ -127,42 +134,43 @@ fun PlaylistTabView(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     TextButton(onClick = { selectedPlaylistId = null }) { Text("< Kembali") }
-                    Spacer(modifier = Modifier.weight(1f))
-                    IconButton(onClick = { showRenameDialog = true }) {
-                        Icon(Icons.Default.Edit, contentDescription = "Ganti nama playlist")
-                    }
-                    IconButton(onClick = { showDeleteConfirm = true }) {
-                        Icon(
-                            Icons.Default.DeleteOutline,
-                            contentDescription = "Hapus playlist",
-                            tint = MaterialTheme.colorScheme.error
-                        )
-                    }
                 }
-                Text(
-                    selectedPlaylist.name,
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
-                )
-
-                if (playlistSongs.isEmpty()) {
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        EmptyState(
-                            title = "Playlist kosong",
-                            subtitle = "Tekan-lama lagu di tab Lagu, lalu pilih \"Tambah ke Playlist\"."
-                        )
-                        FloatingActionButton(
-                            onClick = { showAddSongsPicker = true },
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .padding(20.dp)
-                        ) {
-                            Icon(Icons.Default.Add, contentDescription = "Tambah lagu ke playlist")
+                LazyColumn(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentPadding = PaddingValues(bottom = PlaylistHeroLayout.LIST_BOTTOM_DP.dp)
+                ) {
+                    playlistHeaderItems(
+                        title = selectedPlaylist.name,
+                        description = summary,
+                        descriptionA11y = summaryA11y,
+                        badge = PLAYLIST_BADGE_MANUAL,
+                        coverUri = playlistSongs.firstOrNull()?.uri,
+                        canPlay = playlistSongs.isNotEmpty(),
+                        actions = MANUAL_PLAYLIST_ACTIONS,
+                        onPlay = { playlistPlayQueue(playlistSongs, shuffle = false)?.let { onSongClick(it, 0) } },
+                        onShuffle = { playlistPlayQueue(playlistSongs, shuffle = true)?.let { onSongClick(it, 0) } },
+                        onAction = { action ->
+                            when (action) {
+                                PlaylistAction.RENAME -> showRenameDialog = true
+                                PlaylistAction.ADD -> showAddSongsPicker = true
+                                PlaylistAction.DELETE -> showDeleteConfirm = true
+                                PlaylistAction.EDIT_RULES -> Unit
+                            }
                         }
-                    }
-                } else {
-                    Box(modifier = Modifier.fillMaxSize()) {
-                    LazyColumn {
+                    )
+                    if (playlistSongs.isEmpty()) {
+                        item(key = "playlist_empty", contentType = "playlist_empty") {
+                            EmptyState(
+                                title = "Playlist kosong",
+                                subtitle = "Ketuk \"Tambah Lagu\" di atas, atau tekan-lama lagu di tab Lagu lalu pilih \"Tambah ke Playlist\".",
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(32.dp)
+                            )
+                        }
+                    } else {
                         itemsIndexed(playlistSongs, key = { _, song -> song.id }) { index, song ->
                             val isDragging = song.id == draggingSongId
                             PlaylistSongRow(
@@ -226,15 +234,6 @@ fun PlaylistTabView(
                             )
                             // Batch 558 — divider dibuang (baris = tile berkedalaman).
                         }
-                    }
-                    FloatingActionButton(
-                        onClick = { showAddSongsPicker = true },
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(20.dp)
-                    ) {
-                        Icon(Icons.Default.Add, contentDescription = "Tambah lagu ke playlist")
-                    }
                     }
                 }
             }
