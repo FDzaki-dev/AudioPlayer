@@ -1,5 +1,10 @@
 # Changelog
 
+## Batch 769 — Sumur cekung saat baris Pengaturan / Kontrol Lanjutan ditekan (bukan lagi wash datar)
+- Keluhan: menu tab Pengaturan dan sheet Kontrol Lanjutan saat ditekan "cuma ripple, cekung/timbul 3D-nya mana?!". Akar: `settingsPressable`/`settingsToggleable` di semua tema selain Klein hanya `drawRect(wash)` 7%.
+- `ReliefEngine.kt`: `Modifier.reliefRowWell` (lantai gelap + bayangan dalam kiri-atas + bibir pantul kanan-bawah + isi bergeser 1dp, hanya saat ditekan), `rememberHeldPress` (masuk 60 ms, tahan >= 100 ms, keluar 120 ms), `ReliefRowMath`, `reliefWellLip`. `SettingsComponents.kt`: `settingsRowDepth` dipakai kedua modifier; Klein tetap cekung brutalis.
+- Tes: `ReliefEngineTest` +4; penjaga `BrutalTileTest` diperbarui. Validasi: parser Kotlin 0 galat sintaks, logika murni dijalankan (8 asersi); kompilasi Android/tes/CI/perangkat NOT VERIFIED.
+
 ## Batch 768 — Perbaikan gagal kompilasi v767 (log_fail_741)
 - Akar: `ReliefEngine.kt:166` memakai `vararg backgrounds: Color`; `Color` adalah value class, Kotlin melarangnya (`compileReleaseKotlin` gagal).
 - Perbaikan: `readableOnDark(foreground, first, second)`; perilaku sama (4 pemanggil memang selalu 2 latar). Kompilasi/tes/CI NOT VERIFIED.

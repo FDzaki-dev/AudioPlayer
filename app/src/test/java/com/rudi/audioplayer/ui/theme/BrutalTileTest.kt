@@ -384,7 +384,10 @@ class BrutalTileTest {
         assertTrue(theme.contains("if (identity == ThemeIdentity.ULTRAMARINE) BrutalPressIndication.of(isDark) else NeuDepthIndication"))
         assertTrue("LocalRippleConfiguration tetap null", theme.contains("LocalRippleConfiguration provides null"))
         val settings = codeOnly(File(dir, "SettingsComponents.kt").readText())
-        assertEquals("settingsPressable + settingsToggleable", 2, Regex("if \\(klein\\) drawBrutalPressed\\(dark\\) else drawRect\\(wash\\)").findAll(settings).count())
+        // Batch 769 — wash datar 7% (`drawRect(wash)`) diganti sumur relief bersama; Klein tetap `drawBrutalPressed` di `settingsRowDepth`.
+        assertEquals("settingsPressable + settingsToggleable", 2, Regex("\\.settingsRowDepth\\(touching\\)").findAll(settings).count())
+        assertTrue("Klein tetap cekung brutalis", Regex("isUltramarineTheme\\(\\)\\)\\s*\\{\\s*return this\\.drawBehind \\{ if \\(touching\\.value\\) drawBrutalPressed\\(dark\\) \\}").containsMatchIn(settings))
+        assertFalse("wash datar (cuma ripple) tak boleh kembali", settings.contains("drawRect(wash)"))
         val tile = codeOnly(File(dir, "theme/BrutalTile.kt").readText())
         assertTrue("tile timbul diam punya bevel, tertekan punya dinding", tile.contains("if (pressed) drawBrutalWalls(isDark, inset, round) else drawBrutalBevel(isDark, inset, round)"))
         assertTrue("dasar tertekan bertinta Klein", tile.contains(".background(if (pressed) brutalPressedFace(face, isDark) else brutalRestFace(face, isDark))"))

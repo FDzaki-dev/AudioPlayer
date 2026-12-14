@@ -111,4 +111,49 @@ class ReliefEngineTest {
             }
         }
     }
+
+    @Test
+    fun `sumur tekan baris - ukuran sumur dan batas minimum`() {
+        assertEquals(88f, ReliefRowMath.wellExtent(100f, 6f)!!, 0.001f)
+        assertEquals(ReliefRowMath.WELL_MIN_PX, ReliefRowMath.wellExtent(20f, 6f)!!, 0.001f)
+        assertTrue("baris terlalu kecil dilewati", ReliefRowMath.wellExtent(15f, 6f) == null)
+        assertTrue(ReliefRowMath.wellExtent(0f, 3f) == null)
+    }
+
+    @Test
+    fun `sumur tekan baris - ketukan cepat tetap terbaca (tahan minimal)`() {
+        assertTrue(ReliefSpec.ROW_HOLD_MS in 60L..200L)
+        assertEquals(ReliefSpec.ROW_HOLD_MS, ReliefRowMath.holdRemainingMs(0L))
+        assertEquals(ReliefSpec.ROW_HOLD_MS - 40L, ReliefRowMath.holdRemainingMs(40L))
+        assertEquals(0L, ReliefRowMath.holdRemainingMs(ReliefSpec.ROW_HOLD_MS))
+        assertEquals(0L, ReliefRowMath.holdRemainingMs(5_000L))
+    }
+
+    @Test
+    fun `sumur tekan baris - lantai lebih gelap dari permukaan, bibir pantul searah cahaya`() {
+        val dark = reliefTokens(Color(0xFF1D222D), isDark = true)
+        assertTrue("lantai gelap lebih gelap dari permukaan", l(dark.floor) < l(dark.face))
+        assertTrue("bayangan dalam lebih gelap dari lantai", l(dark.cavity) < l(dark.floor))
+        assertEquals(dark.rim, reliefWellLip(dark, isDark = true))
+        assertTrue("bibir gelap lebih terang dari lantai", l(reliefWellLip(dark, isDark = true)) > l(dark.floor))
+        val light = reliefTokens(Color(0xFFF4EEE5), isDark = false)
+        assertTrue(l(light.floor) < l(light.face))
+        assertTrue(l(light.cavity) < l(light.floor))
+        assertEquals("bibir terang = putih", Color.White, reliefWellLip(light, isDark = false))
+    }
+
+    @Test
+    fun `penjaga sumber - sumur baris digambar di fase gambar dan Pengaturan memakainya di tema non-Klein`() {
+        val dir = listOf("src/main/java/com/rudi/audioplayer/ui/theme", "app/src/main/java/com/rudi/audioplayer/ui/theme")
+            .map { File(it) }.firstOrNull { it.isDirectory }
+        assumeTrue("Dilewati: direktori sumber tak ditemukan (cwd=" + File("").absolutePath + ")", dir != null)
+        fun codeOnly(text: String): String = text.replace(Regex("/\\*[\\s\\S]*?\\*/"), "")
+            .lines().joinToString("\n") { it.substringBefore("//") }
+        val engine = codeOnly(File(dir, "ReliefEngine.kt").readText())
+        assertFalse("graphicsLayer memindahkan area sentuh (neuInstantPress batal oleh slop)", engine.contains("graphicsLayer"))
+        assertTrue("sumur hanya digambar saat ditekan", engine.contains("if (t > 0.01f)"))
+        val settings = codeOnly(File(dir!!.parentFile, "SettingsComponents.kt").readText())
+        assertTrue(settings.contains("reliefRowWell(RoundedCornerShape(Radius.md), tokens, reliefWellLip(tokens, dark), press)"))
+        assertTrue(settings.contains("rememberHeldPress(touching)"))
+    }
 }

@@ -32,6 +32,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -68,6 +69,10 @@ import com.rudi.audioplayer.ui.theme.isUltramarineTheme
 import com.rudi.audioplayer.ui.theme.neuInstantPress
 import com.rudi.audioplayer.ui.theme.neuPressTile
 import com.rudi.audioplayer.ui.theme.neuRowTile
+import com.rudi.audioplayer.ui.theme.reliefRowWell
+import com.rudi.audioplayer.ui.theme.reliefTokens
+import com.rudi.audioplayer.ui.theme.reliefWellLip
+import com.rudi.audioplayer.ui.theme.rememberHeldPress
 import com.rudi.audioplayer.ui.theme.rememberIosFlingBehavior
 
 // Batch 742 — kit komponen layar Pengaturan (hub + sub-halaman). Menggantikan satu LazyColumn panjang yang menumpuk
@@ -367,18 +372,14 @@ private fun SettingsRowFrame(
     }
 }
 
-// Umpan balik sentuh baris dalam grup: wash tipis saat jari MENYENTUH (tanpa jeda `tapIndicationDelay`, lewat
-// `neuInstantPress` yang sama dengan `neuPressTile`), digambar di fase GAMBAR (0 rekomposisi). Tanpa ripple.
+// Umpan balik sentuh baris dalam grup: saat jari MENYENTUH (tanpa jeda `tapIndicationDelay`, lewat `neuInstantPress` yang sama dengan
+// `neuPressTile`) baris menjadi SUMUR CEKUNG (`settingsRowDepth`), digambar di fase GAMBAR (0 rekomposisi). Tanpa ripple.
 @Composable
 private fun Modifier.settingsPressable(onClick: () -> Unit): Modifier {
     val touching = remember { mutableStateOf(false) }
     val interaction = remember { MutableInteractionSource() }
-    val wash = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f)
-    // Batch 763 — Klein: tekan = CEKUNG (tinta Klein + dinding), bukan wash 7% ("cuma ripple").
-    val klein = isUltramarineTheme()
-    val dark = LocalIsDarkTheme.current
     return this
-        .drawBehind { if (touching.value) { if (klein) drawBrutalPressed(dark) else drawRect(wash) } }
+        .settingsRowDepth(touching)
         .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
         .neuInstantPress(touching)
 }
@@ -387,11 +388,8 @@ private fun Modifier.settingsPressable(onClick: () -> Unit): Modifier {
 private fun Modifier.settingsToggleable(checked: Boolean, onValueChange: (Boolean) -> Unit): Modifier {
     val touching = remember { mutableStateOf(false) }
     val interaction = remember { MutableInteractionSource() }
-    val wash = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f)
-    val klein = isUltramarineTheme()
-    val dark = LocalIsDarkTheme.current
     return this
-        .drawBehind { if (touching.value) { if (klein) drawBrutalPressed(dark) else drawRect(wash) } }
+        .settingsRowDepth(touching)
         .toggleable(
             value = checked,
             interactionSource = interaction,
@@ -400,6 +398,24 @@ private fun Modifier.settingsToggleable(checked: Boolean, onValueChange: (Boolea
             onValueChange = onValueChange
         )
         .neuInstantPress(touching)
+}
+
+/**
+ * Batch 769 — keluhan user: "menu Pengaturan dan sheet Kontrol Lanjutan saat ditekan cuma muncul efek ripple, cekung/timbul 3D-nya
+ * mana?!". Akar: baris di dalam kartu timbul (`neuRowTile`) pada semua tema selain Klein hanya menggambar wash 7% (`drawRect`) = datar,
+ * seperti ripple. Kini baris yang ditekan menjadi SUMUR CEKUNG (mesin relief bersama: lantai gelap + bayangan dalam kiri-atas + bibir
+ * pantul kanan-bawah + isi bergeser 1dp), tahan minimal 100 ms. Klein tetap memakai cekung brutalisnya sendiri ([drawBrutalPressed]).
+ */
+@Composable
+private fun Modifier.settingsRowDepth(touching: State<Boolean>): Modifier {
+    val dark = LocalIsDarkTheme.current
+    if (isUltramarineTheme()) {
+        return this.drawBehind { if (touching.value) drawBrutalPressed(dark) }
+    }
+    val surface = MaterialTheme.colorScheme.surface
+    val tokens = remember(surface, dark) { reliefTokens(surface, dark) }
+    val press = rememberHeldPress(touching)
+    return this.reliefRowWell(RoundedCornerShape(Radius.md), tokens, reliefWellLip(tokens, dark), press)
 }
 
 /**

@@ -1,8 +1,14 @@
 package com.rudi.audioplayer.ui.theme
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.material3.ColorScheme
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.draw.DrawResult
@@ -21,6 +27,8 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -57,6 +65,14 @@ internal object ReliefSpec {
     const val ACCENT_DEPTH_DP = 4
     const val PRESS_IN_MS = 60
     const val PRESS_OUT_MS = 120
+
+    // Batch 769 — sumur tekan BARIS di dalam kartu timbul (baris Pengaturan + sheet Kontrol Lanjutan): jarak sumur ke tepi baris,
+    // tebal bayangan dalam kiri-atas, geser isi (fase gambar saja), dan lama tahan minimal agar ketukan cepat tetap terbaca.
+    const val ROW_WELL_PAD_H_DP = 6f
+    const val ROW_WELL_PAD_V_DP = 3f
+    const val ROW_WELL_INSET_DP = 4f
+    const val ROW_PUSH_DP = 1f
+    const val ROW_HOLD_MS = 100L
 
     /** Kedalaman ekstrusi total (dp, termasuk 1dp garis pengunci) menurut `elevation` pemanggil. */
     fun depthDp(elevationDp: Float): Int = when {
@@ -351,6 +367,90 @@ internal fun Modifier.reliefKey(
                     drawPath(litPath, tokens.bevel)
                     overlay(kw, kh)
                 }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// SUMUR TEKAN BARIS (Batch 769)
+// ---------------------------------------------------------------------------------------------------------------------------
+
+/** Hitungan murni sumur tekan baris (diuji JVM tanpa Compose). */
+internal object ReliefRowMath {
+    /** Sisi sumur terkecil (px) yang masih digambar; di bawah ini baris dilewati (tak ada ruang untuk relief). */
+    const val WELL_MIN_PX = 8f
+
+    /** Sisa waktu tahan (ms) agar ketukan cepat tetap terlihat; 0 bila jari sudah menahan cukup lama. */
+    fun holdRemainingMs(heldMs: Long): Long = (ReliefSpec.ROW_HOLD_MS - heldMs).coerceAtLeast(0L)
+
+    /** Panjang sumur pada satu sumbu = sisi baris dikurangi jarak di kedua ujung; null bila terlalu kecil. */
+    fun wellExtent(total: Float, pad: Float): Float? = (total - 2f * pad).takeIf { it >= WELL_MIN_PX }
+}
+
+/** Bibir pantul kanan-bawah sumur: gelap = rim yang diterangkan; terang = putih (cahaya memantul di tepi cekung). */
+internal fun reliefWellLip(tokens: ReliefTokens, isDark: Boolean): Color = if (isDark) tokens.rim else tokens.bevel
+
+/**
+ * Progres tekan 0..1 untuk elemen yang sentuhannya dilaporkan [touching] (mis. `neuInstantPress`): masuk 60ms, lalu bertahan
+ * minimal [ReliefSpec.ROW_HOLD_MS] sejak jari menyentuh sebelum keluar 120ms. Dibaca di fase gambar -> 0 rekomposisi per frame.
+ */
+@Composable
+internal fun rememberHeldPress(touching: State<Boolean>): State<Float> {
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(touching) {
+        var downAtNanos = 0L
+        snapshotFlow { touching.value }.collectLatest { down ->
+            if (down) {
+                downAtNanos = System.nanoTime()
+                progress.animateTo(1f, tween(durationMillis = ReliefSpec.PRESS_IN_MS))
+            } else {
+                val wait = ReliefRowMath.holdRemainingMs((System.nanoTime() - downAtNanos) / 1_000_000L)
+                if (wait > 0L) delay(wait)
+                progress.animateTo(0f, tween(durationMillis = ReliefSpec.PRESS_OUT_MS))
+            }
+        }
+    }
+    return progress.asState()
+}
+
+/**
+ * Sumur CEKUNG yang muncul di dalam sebuah baris SELAMA ditekan ([press] > 0): lantai gelap, bayangan dalam padat di tepi kiri-atas,
+ * bibir pantul di tepi kanan-bawah, dan isi baris bergeser [ReliefSpec.ROW_PUSH_DP] ke bawah-kanan (hanya di fase gambar: area sentuh
+ * tetap). Diam = tidak menggambar apa pun (baris tetap rata dengan kartu timbulnya). Sumur diberi jarak ke tepi baris supaya tidak
+ * menimpa garis timbul kartu. Pasang PALING LUAR pada rantai baris (sebelum padding/clickable).
+ */
+internal fun Modifier.reliefRowWell(
+    shape: Shape,
+    tokens: ReliefTokens,
+    lip: Color,
+    press: State<Float>
+): Modifier = reliefDraw("rowWell", shape, tokens, lip, press) {
+    val padH = ReliefSpec.ROW_WELL_PAD_H_DP.dp.toPx()
+    val padV = ReliefSpec.ROW_WELL_PAD_V_DP.dp.toPx()
+    val w = ReliefRowMath.wellExtent(size.width, padH)
+    val h = ReliefRowMath.wellExtent(size.height, padV)
+    if (w == null || h == null) {
+        onDrawWithContent { drawContent() }
+    } else {
+        val base = shape.createOutline(Size(w, h), layoutDirection, this).toReliefPath()
+        val cap = min(w, h) / 6f
+        val inset = min(ReliefSpec.ROW_WELL_INSET_DP.dp.toPx(), cap)
+        val lit = min(ReliefSpec.LIT_EDGE_DP.dp.toPx(), cap)
+        val shadePath = chisel(base, inset)
+        val lipPath = chisel(base, -lit)
+        val push = ReliefSpec.ROW_PUSH_DP.dp.toPx()
+        onDrawWithContent {
+            val t = press.value
+            if (t > 0.01f) {
+                translate(padH, padV) {
+                    drawPath(base, tokens.floor, alpha = t)
+                    drawPath(shadePath, tokens.cavity, alpha = t)
+                    drawPath(lipPath, lip, alpha = t)
+                }
+                translate(push * t, push * t) { this@onDrawWithContent.drawContent() }
+            } else {
+                drawContent()
             }
         }
     }
