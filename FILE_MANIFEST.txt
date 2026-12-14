@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 770: + app/src/test/java/com/rudi/audioplayer/util/RecentsGuardTest.kt (saklar exclude-from-recents; util/RecentsGuard.kt, data/PowerSavingStore.kt, AudioPlayerApplication.kt, ui/SettingsPages.kt diubah). Total 324 -> 325.
 # Batch 769: tanpa berkas baru (sumur tekan baris: ui/theme/ReliefEngine.kt, ui/SettingsComponents.kt, test ui/theme/ReliefEngineTest.kt, ui/theme/BrutalTileTest.kt diubah). Total 324.
 # Batch 768: tanpa berkas baru (perbaikan kompilasi: ui/theme/ReliefEngine.kt diubah). Total 324.
 # Batch 767: + app/src/main/java/com/rudi/audioplayer/ui/theme/ReliefEngine.kt + app/src/test/java/com/rudi/audioplayer/ui/theme/ReliefEngineTest.kt (mesin relief 3D agnostik tema; ui/theme/TactileDepth.kt, ui/theme/Theme.kt, MainActivity.kt diubah). Total 322 -> 324.
@@ -505,6 +506,7 @@ app/src/test/java/com/rudi/audioplayer/util/FramePacerTest.kt
 app/src/test/java/com/rudi/audioplayer/util/HighRefreshModeTest.kt
 app/src/test/java/com/rudi/audioplayer/util/LogOrderTest.kt
 app/src/test/java/com/rudi/audioplayer/util/LogTriageTest.kt
+app/src/test/java/com/rudi/audioplayer/util/RecentsGuardTest.kt
 app/src/test/java/com/rudi/audioplayer/util/ShizukuInstallOutputTest.kt
 app/src/test/java/com/rudi/audioplayer/util/StartupKindTest.kt
 app/src/test/java/com/rudi/audioplayer/util/ThumbnailMemoTest.kt

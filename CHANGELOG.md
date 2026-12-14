@@ -1,5 +1,10 @@
 # Changelog
 
+## Batch 770 — Saklar on/off "Sembunyikan dari Recents Saat Memutar"
+- Fitur exclude-from-recents (Batch 623, `RecentsGuard`) kini punya saklar di Pengaturan > Pemutaran > "Daftar Aplikasi Terbaru (Recents)"; default AKTIF (perilaku lama tak berubah), berlaku langsung (mati = kartu kembali seketika, nyala saat musik main = disembunyikan seketika).
+- `PowerSavingStore` + `RecentsGuard` (`RecentsPolicy` murni, `configure`, `onEnabledChanged`) + `AudioPlayerApplication` (pasang sumber saklar; util tetap mandiri) + `SettingsPages` (`RecentsFlagGroup`). Tes baru `RecentsGuardTest` (4).
+- Validasi: parser Kotlin 0 galat sintaks, `RecentsPolicy` dijalankan terpisah lulus; kompilasi Android/tes/CI/perangkat NOT VERIFIED.
+
 ## Batch 769 — Sumur cekung saat baris Pengaturan / Kontrol Lanjutan ditekan (bukan lagi wash datar)
 - Keluhan: menu tab Pengaturan dan sheet Kontrol Lanjutan saat ditekan "cuma ripple, cekung/timbul 3D-nya mana?!". Akar: `settingsPressable`/`settingsToggleable` di semua tema selain Klein hanya `drawRect(wash)` 7%.
 - `ReliefEngine.kt`: `Modifier.reliefRowWell` (lantai gelap + bayangan dalam kiri-atas + bibir pantul kanan-bawah + isi bergeser 1dp, hanya saat ditekan), `rememberHeldPress` (masuk 60 ms, tahan >= 100 ms, keluar 120 ms), `ReliefRowMath`, `reliefWellLip`. `SettingsComponents.kt`: `settingsRowDepth` dipakai kedua modifier; Klein tetap cekung brutalis.

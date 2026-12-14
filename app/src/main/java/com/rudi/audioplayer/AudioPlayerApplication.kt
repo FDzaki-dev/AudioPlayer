@@ -5,6 +5,7 @@ import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.request.crossfade
 import com.rudi.audioplayer.data.CrossfadeStore
+import com.rudi.audioplayer.data.PowerSavingStore
 import com.rudi.audioplayer.data.SilenceSkipStore
 import com.rudi.audioplayer.playback.EqualizerController
 import com.rudi.audioplayer.playback.PlaybackAudioSession
@@ -14,6 +15,7 @@ import com.rudi.audioplayer.update.UpdateApkCache
 import com.rudi.audioplayer.util.AppLogger
 import com.rudi.audioplayer.util.AudioArtFetcher
 import com.rudi.audioplayer.util.PowerProbe
+import com.rudi.audioplayer.util.RecentsGuard
 import com.rudi.audioplayer.util.StartupTrace
 
 /** Every AsyncImage in the app (Library grid/list rows, Home, MiniPlayerBar, Now Playing)
@@ -42,6 +44,9 @@ class AudioPlayerApplication : Application(), SingletonImageLoader.Factory {
         super.onCreate()
         StartupTrace.mark("app_mulai") // Batch 677 — jejak cold start (lihat StartupTrace)
         AppLogger.init(this)
+        // Batch 770 — saklar Pengaturan "Sembunyikan dari Recents saat memutar" (default aktif): util dilarang bergantung ke data
+        // (ArchUnit), jadi sumber nilainya dipasang di sini; hanya merujuk lambda (tanpa I/O di thread utama saat start).
+        RecentsGuard.configure { PowerSavingStore(it).isExcludeFromRecents() }
         // Batch 699 [perintah user: berhenti mengumpulkan sampel] — start `StartupStallProbe` DIPUTUS. Probe itu sendiri membebani
         // jendela yang diukurnya: `Looper.setMessageLogging` aktif untuk SETIAP pesan thread utama + sampler `getStackTrace()` tiap ~15 ms
         // menahan thread utama sebentar pada tiap sampel. Kelas + tesnya (StartupStallProbe/StartupStallFormat) dihapus di Batch 703.

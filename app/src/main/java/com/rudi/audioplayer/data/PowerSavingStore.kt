@@ -42,6 +42,18 @@ class PowerSavingStore(context: Context) {
         prefs.edit().putBoolean(KEY_HIGH_REFRESH, enabled).apply()
     }
 
+    /**
+     * Batch 770 — saklar "Sembunyikan dari Recents saat memutar" (default AKTIF = perilaku Batch 623, tak ada regresi): task
+     * dikecualikan dari daftar aplikasi terbaru selama memutar + 10 menit setelah jeda (lihat util/RecentsGuard.kt). Berlaku LIVE:
+     * layar Pengaturan memanggil `RecentsGuard.onEnabledChanged`; `RecentsGuard` membaca nilainya lewat sumber yang dipasang
+     * `AudioPlayerApplication` (util dilarang bergantung ke data, ArchUnit).
+     */
+    fun isExcludeFromRecents(): Boolean = prefs.getBoolean(KEY_EXCLUDE_FROM_RECENTS, true)
+
+    fun setExcludeFromRecents(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_EXCLUDE_FROM_RECENTS, enabled).apply()
+    }
+
     fun isAudioOffload(): Boolean = prefs.getBoolean(KEY_AUDIO_OFFLOAD, true)
 
     fun setAudioOffload(enabled: Boolean) {
@@ -63,5 +75,6 @@ class PowerSavingStore(context: Context) {
         const val KEY_AUDIO_OFFLOAD = "audio_offload"
         const val KEY_DUCK_ON_TRANSIENT_FOCUS = "duck_on_transient_focus"
         const val KEY_HIGH_REFRESH = "high_refresh"
+        private const val KEY_EXCLUDE_FROM_RECENTS = "exclude_from_recents"
     }
 }

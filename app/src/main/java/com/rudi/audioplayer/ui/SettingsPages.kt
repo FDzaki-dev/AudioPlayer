@@ -51,6 +51,7 @@ import com.rudi.audioplayer.ui.theme.ThemeIdentity
 import com.rudi.audioplayer.ui.theme.ThemeMode
 import com.rudi.audioplayer.ui.theme.neuRowTile
 import com.rudi.audioplayer.ui.theme.resolveIsDark
+import com.rudi.audioplayer.util.RecentsGuard
 
 // Batch 742 — Pengaturan = HUB (daftar kategori) + 6 sub-halaman. Dulu satu LazyColumn ~20 layar-tinggi yang mencampur
 // tema, saklar pemutaran, alat, keamanan, developer, dan info versi. Kini tiap kategori punya halaman sendiri; hub hanya
@@ -259,6 +260,7 @@ internal fun PlaybackPage(
                 )
             }
         }
+        item(key = "recents") { RecentsFlagGroup() }
     }
 }
 
@@ -503,6 +505,33 @@ private fun FocusDisplayFlagsGroup() {
             onCheckedChange = {
                 highRefresh = it
                 store.setHighRefresh(it)
+            }
+        )
+    }
+}
+
+// Batch 770 — saklar on/off khusus "exclude from recent apps" (default AKTIF = perilaku Batch 623): lihat util/RecentsGuard.kt.
+// Dibaca/ditulis langsung ke PowerSavingStore (ui boleh ke data, ArchUnit) + `RecentsGuard.onEnabledChanged` supaya berlaku LANGSUNG.
+@Composable
+private fun RecentsFlagGroup() {
+    val context = LocalContext.current
+    val store = remember(context) { PowerSavingStore(context) }
+    var excludeFromRecents by remember { mutableStateOf(store.isExcludeFromRecents()) }
+    SettingsGroup(
+        title = "Daftar Aplikasi Terbaru (Recents)",
+        footer = "Saat nyala, kartu SONIX disembunyikan dari Recents selama musik diputar (dan 10 menit setelah dijeda) agar tidak " +
+            "ter-swipe tanpa sengaja — di beberapa HP swipe itu langsung mematikan musik. Buka lewat ikon launcher, notifikasi, " +
+            "widget, atau bubble. Tombol \"hapus semua\" bawaan HP tetap bisa menutup aplikasi. Berlaku langsung."
+    ) {
+        SettingsSwitchRow(
+            icon = Icons.Default.VisibilityOff,
+            title = "Sembunyikan dari Recents Saat Memutar",
+            subtitle = "Kartu aplikasi tak muncul di daftar aplikasi terbaru selama musik main",
+            checked = excludeFromRecents,
+            onCheckedChange = {
+                excludeFromRecents = it
+                store.setExcludeFromRecents(it)
+                RecentsGuard.onEnabledChanged(context, it)
             }
         )
     }
