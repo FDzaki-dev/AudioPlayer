@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 766 — Klein Brutalist gelap: paket v5 Calm Dark (fase 1)
+- Acuan: `Paket_Lengkap_Neo_Brutalist_Klein-v5.txt` (kalem + anti-kamuflase 3D). Kanvas #12161F, permukaan timbul #1B212E, dasar cekung #0B0E14, Klein #1B3B96, teks/garis Alabaster #CBD5E1, sekunder #94A3B8, Frost #67B7DC, Void #05070B; token baru Bevel #3B465C, Rim #2D3648, ExtrudeWall #080A10.
+- Kedalaman: tepi berarah tile (timbul atas/kiri Bevel + bawah/kanan Void; cekung dibalik), bibir dalam Bevel, dasar cekung ~ Recessed, bayangan gelap bertingkat dinding + Klein + bibir slate (tile 4dp = 2+1+1, panel/kartu 5dp = 2+2+1; offset total tetap). Terang + tema lain tak berubah.
+- Latar gelap di-recolor ke palet v5 (lossless, 115 KB). `primary` #6B8BFF tetap (>= 4,6:1 di semua permukaan).
+- Tes: bound teks isi 11,5 -> 9,0, bayangan Klein 2,5 -> 1,7, tepi berarah, pin token v5, ekstrusi bertingkat, dasar cekung, penjaga sumber. Validasi: kontras dihitung, kurung seimbang; kompilasi/tes/CI/perangkat NOT VERIFIED.
+
 ## Batch 765 — Keterbacaan Klein gelap + analisis CI satu invocation
 - Akar (diukur): Klein gelap `primary` #315EFF = 3,07:1 di atas ubin timbul / 2,91:1 di atas varian (dipakai sbg teks); teks isi Ice 17,97:1 = silau; Space label putih 4,18/3,46:1. CI run 191: 3 invocation berurutan = 4m 09s.
 - Warna: `primary` Klein gelap #6B8BFF (>= 4,7:1 semua permukaan), `onPrimary` #070B14, teks isi `UltramarineDarkText` #E2E8F0 (15,96:1); Space `tertiary`/`onTertiary`/`onError` >= 4,5:1. Klein murni, garis tepi Ice, dekorasi tak berubah. +3 tes kontras.

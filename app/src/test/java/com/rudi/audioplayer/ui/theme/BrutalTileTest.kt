@@ -177,7 +177,10 @@ class BrutalTileTest {
         assertEquals(UltramarineInk, brutalShadowColor(false))
         assertTrue("tepi gelap >= 3:1 vs kanvas", ratio(brutalEdgeColor(true), UltramarineDarkBackground) >= 3.0)
         assertTrue("tepi terang >= 3:1 vs kanvas", ratio(brutalEdgeColor(false), UltramarineBackground) >= 3.0)
-        assertTrue("bayangan Klein gelap terbaca di kanvas Abyssal Void", ratio(brutalShadowColor(true), UltramarineDarkBackground) >= 2.5)
+        // Batch 766: Klein kalem (#1B3B96) = 1,82:1 di atas kanvas Basalt (paket v5); keterbacaan siluet datang dari TUMPUKAN ekstrusi
+        // (lapis Klein + bibir slate #2D3648 1,49:1 + dinding), bukan dari satu lapis Klein yang menyilaukan.
+        assertTrue("bayangan Klein gelap terbaca di kanvas Basalt", ratio(brutalShadowColor(true), UltramarineDarkBackground) >= 1.7)
+        assertTrue("bibir terluar ekstrusi terpisah dari kanvas", ratio(UltramarineDarkRim, UltramarineDarkBackground) >= 1.4)
         assertTrue("tanpa putih murni di mode gelap", brutalEdgeColor(true) != Color.White)
     }
 
@@ -288,6 +291,45 @@ class BrutalTileTest {
     }
 
     @Test
+    fun `ekstrusi bertingkat v5 - tiga lapis berjumlah sama dengan offset dan bibir terluar 1dp`() {
+        listOf(0f, 1f, 2f, 3f, 4f, 5f, 6f).forEach { total ->
+            val l = BrutalExtrusionMath.layersDp(total)
+            assertEquals("jumlah lapis total $total", total, l.sum(), 1e-4f)
+            l.forEachIndexed { i, v -> assertTrue("lapis $i total $total = $v", v >= 0f) }
+        }
+        val small = BrutalExtrusionMath.layersDp(BrutalTileMath.shadowOffsetDp(360f, 68f, true))
+        assertEquals("tile kecil gelap 4dp = dinding 2 + Klein 1 + bibir 1", listOf(2f, 1f, 1f), small.toList())
+        val large = BrutalExtrusionMath.layersDp(BrutalShadowOffsetDark.value)
+        assertEquals("panel/kartu gelap 5dp = dinding 2 + Klein 2 + bibir 1", listOf(2f, 2f, 1f), large.toList())
+        assertEquals(listOf(0f, 0f, 0f), BrutalExtrusionMath.layersDp(-3f).toList())
+        assertTrue("dinding tidak lebih tipis dari lapis Klein", large[0] >= large[1] && small[0] >= small[1])
+    }
+
+    @Test
+    fun `dasar cekung gelap mendarat di Recessed Obsidian Well paket v5`() {
+        val floor = brutalFloor(UltramarineDarkSurface, true)
+        assertTrue("dasar ${ratio(floor, UltramarineDarkRecessed)} harus <= 1,1:1 dari Recessed", ratio(floor, UltramarineDarkRecessed) <= 1.1)
+        assertTrue("dasar cekung lebih gelap dari kanvas", luminance(floor) < luminance(UltramarineDarkBackground))
+    }
+
+    @Test
+    fun `penjaga sumber - bayangan gelap = tumpukan ekstrusi, tile dan panel memakai penggambar yang sama`() {
+        val dir = uiDir()
+        assumeTrue("Dilewati: direktori sumber tak ditemukan (cwd=" + File("").absolutePath + ")", dir != null)
+        val well = codeOnly(File(dir, "theme/UltramarineWell.kt").readText())
+        val tile = codeOnly(File(dir, "theme/BrutalTile.kt").readText())
+        val fn = well.substringAfter("fun DrawScope.drawHardShadow(").substringBefore("fun Modifier.brutalShadow(")
+        val rim = fn.indexOf("UltramarineDarkRim")
+        val klein = fn.indexOf("color = UltramarineDarkKlein")
+        val wall = fn.indexOf("UltramarineDarkExtrudeWall")
+        assertTrue("tiga lapis harus ada", rim >= 0 && klein >= 0 && wall >= 0)
+        assertTrue("urutan gambar: bibir terluar -> Klein -> dinding (tiap lapis digeser lebih sedikit)", rim < klein && klein < wall)
+        assertTrue("brutalShadow (panel + mini player) memakai drawHardShadow", well.contains("drawHardShadow(outline, shift, color)"))
+        assertTrue("bayangan tile memakai drawHardShadow", tile.contains("drawHardShadow(outline, shift, color)"))
+        assertFalse("BrutalTile.kt tak lagi menggambar bayangan satu lapis sendiri", tile.contains("drawOutline("))
+    }
+
+    @Test
     fun `relief dibalik - dinding cekung lebih gelap dari permukaan, bibir terang hanya di mode gelap`() {
         assertTrue(luminance(brutalWallColor(true)) < luminance(UltramarineDarkSurface))
         assertEquals("dinding gelap solid", 1f, brutalWallColor(true).alpha, 0f)
@@ -299,14 +341,16 @@ class BrutalTileTest {
     }
 
     @Test
-    fun `mode gelap - tepi berarah dibalik saat cekung dan permukaan diam terangkat`() {
-        assertEquals(UltramarineDarkIce, brutalEdgeTopLeft(true, false))
+    fun `mode gelap - tepi berarah dibalik saat cekung dan permukaan diam terangkat dari kanvas`() {
+        // Batch 766 (paket v5): timbul = atas/kiri Bevel #3B465C + bawah/kanan Void; cekung = dibalik, bibir pantul Rim #2D3648.
+        assertEquals(UltramarineDarkBevel, brutalEdgeTopLeft(true, false))
         assertEquals(UltramarineDarkCavity, brutalEdgeBottomRight(true, false))
         assertEquals(UltramarineDarkCavity, brutalEdgeTopLeft(true, true))
-        assertEquals(UltramarineDarkIce, brutalEdgeBottomRight(true, true))
+        assertEquals(UltramarineDarkRim, brutalEdgeBottomRight(true, true))
         assertEquals("mode terang tetap tinta seragam", brutalEdgeTopLeft(false, true), brutalEdgeBottomRight(false, false))
         val rest = brutalRestFace(UltramarineDarkSurface, true)
-        assertTrue(luminance(rest) > luminance(UltramarineDarkSurface))
+        assertEquals("permukaan timbul = Elevated Graphite Concrete", UltramarineDarkSurface, BrutalDarkRaisedFace)
+        assertTrue("permukaan timbul lebih terang dari kanvas", luminance(rest) > luminance(UltramarineDarkBackground))
         assertTrue("aksen ${ratio(UltramarineDarkAccent, rest)}", ratio(UltramarineDarkAccent, rest) >= 3.0)
         assertTrue("Silver ${ratio(UltramarineDarkSilver, rest)}", ratio(UltramarineDarkSilver, rest) >= 4.5)
         assertTrue("cekung lebih gelap dari diam", luminance(brutalPressedFace(UltramarineDarkSurface, true)) < luminance(rest))

@@ -492,24 +492,30 @@ val UltramarineText = Color(0xFF0F172A)
 val UltramarineSecondaryText = Color(0xFF334155)
 val UltramarineError = Color(0xFFB3261E)
 
-// Batch 760 -- NEO-BRUTALIST KLEIN MODE GELAP (acuan: `Paket_Lengkap_Neo_Brutalist_Klein-v3.txt`, edisi Dark Mode). Palet 50-30-15-5:
-// Abyssal Void (kanvas) / Dark Slate Steel (permukaan) + Electric Klein (blok) / Glacial Ice (garis + teks) / Cryo Cyan (aksen).
-// `primary` gelap = Klein TERANGKAT (#0038FF murni hanya 2,8:1 di atas kanvas; <3:1 = gagal `ThemeContrastTest`), jadi Klein murni
-// dipakai sebagai BLOK (`primaryContainer`, bayangan padat, blok pahlawan latar) berteks Ice (6,4:1), bukan sebagai teks/ikon.
-// Juga dasar `isUltramarineTheme()` (harus unik antar identitas, dijaga `SettingsPagesTest`). Pantangan paket: tanpa putih murni.
-// Batch 765 — keterbacaan: `primary` dipakai sebagai TEKS/ikon (tombol teks, tab terpilih, judul seksi) di atas surface, varian,
-// dan ubin timbul #1A243C. #315EFF hanya 3,53:1 (surface) / 3,07:1 (ubin timbul) / 2,91:1 (varian) = di bawah 4,5:1 untuk teks kecil.
-// #6B8BFF = hue Klein sama, dinaikkan: 6,34:1 (kanvas) / 5,71:1 (surface) / 4,97:1 (ubin timbul) / 4,71:1 (varian). Klein murni
-// (#0038FF) TETAP sebagai blok `primaryContainer` + bayangan keras; hanya role teks/ikon yang terangkat.
-val UltramarineDarkAccent = Color(0xFF6B8BFF)      // Klein terangkat -> role `primary` (>= 4,7:1 di semua permukaan gelap)
-val UltramarineDarkOnAccent = Color(0xFF070B14)    // Abyssal Void: label di atas aksen terang 6,3:1 (Ice hanya 2,8:1)
-val UltramarineDarkKlein = Color(0xFF0038FF)       // Electric Klein: blok padat + bayangan keras
-val UltramarineDarkIce = Color(0xFFF1F5F9)         // Glacial Ice: garis tepi tajam + teks utama
-val UltramarineDarkSilver = Color(0xFFCBD5E1)      // Cool Silver: teks isi/sekunder
-val UltramarineDarkText = Color(0xFFE2E8F0)        // Batch 765: teks isi gelap — Ice 17,97:1 di atas kanvas = silau/halasi; kini 15,96:1 (surface 14,4 / ubin 12,5 / varian 11,9). Ice tetap untuk garis tepi
-val UltramarineDarkCyan = Color(0xFF38BDF8)        // Cryo Cyan: penanda aktif, label teknis
-val UltramarineDarkBackground = Color(0xFF070B14)  // Abyssal Void
-val UltramarineDarkSurface = Color(0xFF111827)     // Dark Slate Steel
-val UltramarineDarkSurfaceVariant = Color(0xFF1E293B) // Rim Highlight: bibir cekungan, permukaan varian
-val UltramarineDarkCavity = Color(0xFF03050A)      // Deep Cavity Shadow: dasar cekungan terdalam
+// Batch 760 -- NEO-BRUTALIST KLEIN MODE GELAP (acuan awal: `Paket_Lengkap_Neo_Brutalist_Klein-v3.txt`). Dasar `isUltramarineTheme()`
+// (harus unik antar identitas, dijaga `SettingsPagesTest`). `primary` gelap = Klein TERANGKAT (Klein padat hanya sebagai BLOK:
+// `primaryContainer`, bayangan, blok pahlawan latar), bukan teks/ikon. Pantangan paket: tanpa putih murni.
+// Batch 765 -- `primary` dipakai sbg TEKS/ikon di atas surface, varian, dan ubin timbul: #6B8BFF = hue Klein dinaikkan
+// (>= 4,6:1 di semua permukaan gelap).
+// Batch 766 -- PALET DISETEL ULANG ke `Paket_Lengkap_Neo_Brutalist_Klein-v5.txt` (CALM DARK + ANTI-CAMOUFLAGE 3D). Tiga prinsip paket:
+//   (1) kalem: putih silau -> Soft Alabaster Mist #CBD5E1 + Muted Steel #94A3B8; Klein listrik -> Architectural Klein #1B3B96;
+//   (2) kanvas dinaikkan dari hampir-hitam ke Deep Basalt Slate #12161F agar bayangan #05070B punya ruang kontras;
+//   (3) dwi-tepi: bibir terang atas/kiri #3B465C + bibir pantul bawah/kanan #2D3648 memisahkan siluet 3D dari kanvas.
+// Peta rasio paket 50-30-15-5: kanvas (Background) / Klein (blok) / alabaster (garis + teks) / Frost (penanda). Nama simbol `Ultramarine*`
+// dipertahankan (kunci simpan `ultramarine`); hanya NILAI yang berganti.
+val UltramarineDarkAccent = Color(0xFF6B8BFF)      // Klein terangkat -> role `primary` (>= 4,6:1 di semua permukaan gelap)
+val UltramarineDarkOnAccent = Color(0xFF05070B)    // Void Cavity Shadow: label di atas aksen terang (6,4:1)
+val UltramarineDarkKlein = Color(0xFF1B3B96)       // Architectural Klein: blok padat + lapis Klein ekstrusi; label Alabaster 6,7:1
+val UltramarineDarkIce = Color(0xFFCBD5E1)         // Soft Alabaster Mist: garis struktural + judul (bukan putih silau #F1F5F9)
+val UltramarineDarkSilver = Color(0xFF94A3B8)      // Muted Steel: teks sekunder (6,3:1 di atas permukaan timbul)
+val UltramarineDarkText = Color(0xFFCBD5E1)        // teks isi = Alabaster (10,8:1 di atas permukaan timbul, 12,2:1 di atas kanvas)
+val UltramarineDarkCyan = Color(0xFF67B7DC)        // Frost Glacier Blue: penanda aktif, label teknis
+val UltramarineDarkBackground = Color(0xFF12161F)  // Deep Basalt Slate: kanvas dasar
+val UltramarineDarkSurface = Color(0xFF1B212E)     // Elevated Graphite Concrete: permukaan timbul (+Z), lebih terang dari kanvas
+val UltramarineDarkRecessed = Color(0xFF0B0E14)    // Recessed Obsidian Well: dasar cekung (-Z), lebih gelap dari kanvas
+val UltramarineDarkSurfaceVariant = Color(0xFF232A3A) // titik tengah permukaan timbul dan Cavity Rim Light (varian/chip; aksen tetap >= 4,5:1)
+val UltramarineDarkCavity = Color(0xFF05070B)      // Void Cavity Shadow: bayangan terdalam (dinding cekung, bibir bawah/kanan timbul)
+val UltramarineDarkBevel = Color(0xFF3B465C)       // Bevel Top/Left: bibir cahaya dingin tepi atas/kiri tile timbul
+val UltramarineDarkRim = Color(0xFF2D3648)         // Cavity Rim Light: bibir pantul bawah/kanan cekung + lapis terluar ekstrusi
+val UltramarineDarkExtrudeWall = Color(0xFF080A10) // Extrude Wall Dark: dinding ekstrusi dalam di belakang blok beton
 val UltramarineDarkError = Color(0xFFFF6B6B)

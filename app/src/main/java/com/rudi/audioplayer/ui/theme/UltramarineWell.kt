@@ -9,8 +9,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -18,6 +20,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rudi.audioplayer.R
+import kotlin.math.max
+import kotlin.math.min
 
 // Batch 759 — tema kunci `ultramarine` kini NEO-BRUTALIST KLEIN (menggantikan latar sumur Batch 758): dua lapisan.
 //
@@ -27,12 +31,14 @@ import com.rudi.audioplayer.R
 // bidang Klein padat ditaruh di tepi dan dasar layar yang bebas teks.
 // ANGGARAN GPU (Batch 740): gambar STATIS di lapisan perangkat keras, 0 animasi, 0 shader runtime, 0 blur/RenderEffect.
 //
-// (2) BAYANGAN PADAT — `brutalShadow()`: salinan bentuk panel berwarna padat (tinta di mode terang, Electric Klein di mode gelap),
-// digeser kanan-bawah, tanpa blur.
+// (2) BAYANGAN PADAT — `brutalShadow()`: salinan bentuk panel berwarna padat (tinta di mode terang), digeser kanan-bawah, tanpa blur.
+// Batch 766: mode gelap = tumpukan ekstrusi paket v5 (dinding gelap + lapis Klein + bibir slate), lihat `drawHardShadow`.
 //
 // Batch 760 — MODE GELAP (paket Klein v3 Dark Mode): latar kedua = `bg_klein_brutalist_dark.webp` (Abyssal Void, parit grid ganda,
 // huruf pahat tenggelam, terowongan wireframe Ice/Cyan, blok Klein di dasar). Dipilih lewat `LocalIsDarkTheme`; kedua gambar
 // tetap STATIS (anggaran GPU sama), hanya satu yang didekode pada satu waktu.
+// Batch 766 — latar gelap di-recolor ke palet v5 (kanvas Deep Basalt Slate #12161F, Klein #1B3B96, garis Alabaster #CBD5E1, Frost
+// #67B7DC, dasar cekung #0B0E14); komposisi gambar sama, WebP lossless 1080x2436.
 
 /** Ukuran sudut potong (dp) tiap tingkat `Shapes` — sumber tunggal bagi `UltramarineShapes` (Theme.kt). */
 internal val UltramarineCutXs = 3.dp
@@ -43,12 +49,50 @@ internal val UltramarineCutXl = 22.dp
 
 internal val BrutalBorderWidth = 2.dp
 internal val BrutalShadowOffset = 4.dp
-/** Mode gelap: bayangan keras sedikit lebih tebal (paket: 5-6px) supaya terbaca di atas kanvas Abyssal Void. */
+/** Mode gelap: bayangan keras sedikit lebih tebal (paket: 5-6px) supaya tumpukan ekstrusi (dinding + Klein + bibir) muat di atas kanvas. */
 internal val BrutalShadowOffsetDark = 5.dp
 
 /**
+ * Batch 766 — ekstrusi BERTINGKAT paket v5 (mode gelap): dinding gelap `#080A10` di dalam, lapis Klein di tengah, bibir slate `#2D3648`
+ * di terluar (paket: 3px + 2px + 1px = 6px). Tiap lapis dalam dp; jumlah tiga lapis SELALU sama dengan total offset sehingga bayangan
+ * tak pernah melebihi jarak yang sudah dijaga tes (antar baris, margin kanan, tepi grup Pengaturan).
+ */
+internal object BrutalExtrusionMath {
+    const val RIM_DP = 1f
+
+    /** Total >= ini mendapat lapis Klein 2dp (kartu/panel gelap 5dp: 2 + 2 + 1); di bawahnya 1dp (tile kecil 4dp: 2 + 1 + 1). */
+    const val KLEIN_WIDE_MIN_TOTAL_DP = 5f
+
+    /** [dinding, Klein, bibir] dalam dp; semuanya >= 0 dan berjumlah [totalDp] (total negatif dianggap 0). */
+    fun layersDp(totalDp: Float): FloatArray {
+        val total = max(0f, totalDp)
+        val rim = min(RIM_DP, total)
+        val klein = min(if (total >= KLEIN_WIDE_MIN_TOTAL_DP) 2f else 1f, total - rim)
+        return floatArrayOf(total - rim - klein, klein, rim)
+    }
+}
+
+/**
+ * Menggambar bayangan keras [outline] digeser [shift] px ke kanan-bawah. Warna Klein gelap ([UltramarineDarkKlein]) = tumpukan
+ * ekstrusi v5 ([BrutalExtrusionMath]: bibir terluar dulu, lalu Klein, lalu dinding, tiap lapis digeser lebih sedikit sehingga hanya
+ * jalur tipis di tepinya yang tersisa); warna lain (tinta mode terang) = satu salinan padat seperti sebelumnya. Statis: tanpa blur.
+ */
+internal fun DrawScope.drawHardShadow(outline: Outline, shift: Float, color: Color) {
+    if (color != UltramarineDarkKlein) {
+        translate(left = shift, top = shift) { drawOutline(outline = outline, color = color) }
+        return
+    }
+    val layers = BrutalExtrusionMath.layersDp(shift / density)
+    val wall = layers[0] * density
+    val klein = layers[1] * density
+    translate(left = shift, top = shift) { drawOutline(outline = outline, color = UltramarineDarkRim) }
+    translate(left = wall + klein, top = wall + klein) { drawOutline(outline = outline, color = UltramarineDarkKlein) }
+    translate(left = wall, top = wall) { drawOutline(outline = outline, color = UltramarineDarkExtrudeWall) }
+}
+
+/**
  * Hard drop shadow: digambar DI BELAKANG konten, jadi pasang SEBELUM `background(...)` yang opak (latar tembus pandang akan
- * memperlihatkan bayangan di dalam panel). Geometri dibangun sekali per ukuran.
+ * memperlihatkan bayangan di dalam panel). Geometri dibangun sekali per ukuran. Warna Klein gelap = ekstrusi bertingkat ([drawHardShadow]).
  */
 internal fun Modifier.brutalShadow(
     shape: Shape,
@@ -58,9 +102,7 @@ internal fun Modifier.brutalShadow(
     val outline = shape.createOutline(size, layoutDirection, this)
     val shift = offset.toPx()
     onDrawBehind {
-        translate(left = shift, top = shift) {
-            drawOutline(outline = outline, color = color)
-        }
+        drawHardShadow(outline, shift, color)
     }
 }
 

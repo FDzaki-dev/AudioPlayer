@@ -438,14 +438,14 @@ private val UltramarineColors = lightColorScheme(
     onErrorContainer = Color(0xFF410002)
 )
 
-// Batch 760 — NEO-BRUTALIST KLEIN GELAP (paket v3 edisi Dark Mode): Abyssal Void + Dark Slate Steel, Klein murni sebagai BLOK
-// (`primaryContainer`), `primary` = Klein terangkat agar lolos kontras sebagai teks/ikon, garis tepi Glacial Ice, Cryo Cyan sebagai
-// penanda aktif (`tertiary`). Tanpa `Color.White` (pantangan paket: putih murni merusak relief). Role container/inverse/outline
-// diisi EKSPLISIT (role yang dibiarkan = baseline M3 ungu menyelinap). Rim Highlight #1E293B = `surfaceVariant`/`surfaceBright`;
-// Deep Cavity #03050A = `surfaceDim`/`surfaceContainerLowest` (dasar cekungan terdalam). Batch 765 — keterbacaan: `primary` dinaikkan
-// ke #6B8BFF (>= 4,7:1 sbg teks di semua permukaan; Klein murni tetap di `primaryContainer`), `onPrimary` = Abyssal Void, dan teks
-// isi (`onBackground`/`onSurface`/`onSecondaryContainer`) = `UltramarineDarkText` #E2E8F0 (Ice 18:1 -> 16:1, kurangi silau); Ice
-// tetap untuk garis tepi, `outline`, `inverseSurface`, dan teks di atas blok Klein (`onPrimaryContainer`).
+// Batch 760 — NEO-BRUTALIST KLEIN GELAP: Klein sebagai BLOK (`primaryContainer`), `primary` = Klein terangkat agar lolos kontras sebagai
+// teks/ikon, garis tepi alabaster, Frost sebagai penanda aktif (`tertiary`). Tanpa `Color.White` (pantangan paket: putih murni merusak
+// relief). Role container/inverse/outline diisi EKSPLISIT (role yang dibiarkan = baseline M3 ungu menyelinap). Batch 765 — `primary`
+// #6B8BFF (>= 4,6:1 sbg teks di semua permukaan) dan `onPrimary` = Void.
+// Batch 766 — paket v5 (Calm Dark): kanvas `Background` #12161F, permukaan timbul `Surface` #1B212E, dasar cekung `Recessed` #0B0E14
+// (= `surfaceContainerLow`), Void #05070B = `surfaceDim`/`surfaceContainerLowest`, teks isi Alabaster #CBD5E1 (`UltramarineDarkText`),
+// sekunder Muted Steel #94A3B8, garis `outlineVariant` = Bevel #3B465C. Tiga hard-code navy lama (#0B1220/#172033/#334155) diganti token
+// netral-basalt agar tak ada rona biru liar di atas kanvas baru.
 private val UltramarineDarkColors = darkColorScheme(
     primary = UltramarineDarkAccent,
     onPrimary = UltramarineDarkOnAccent,
@@ -469,14 +469,14 @@ private val UltramarineDarkColors = darkColorScheme(
     surfaceDim = UltramarineDarkCavity,
     surfaceBright = UltramarineDarkSurfaceVariant,
     surfaceContainerLowest = UltramarineDarkCavity,
-    surfaceContainerLow = Color(0xFF0B1220),
+    surfaceContainerLow = UltramarineDarkRecessed,
     surfaceContainer = UltramarineDarkSurface,
-    surfaceContainerHigh = Color(0xFF172033),
+    surfaceContainerHigh = Color(0xFF1F2634),
     surfaceContainerHighest = UltramarineDarkSurfaceVariant,
     inverseSurface = UltramarineDarkIce,
     inverseOnSurface = UltramarineDarkBackground,
     outline = UltramarineDarkIce,
-    outlineVariant = Color(0xFF334155),
+    outlineVariant = UltramarineDarkBevel,
     surfaceTint = UltramarineDarkAccent,
     error = UltramarineDarkError,
     onError = UltramarineDarkBackground,

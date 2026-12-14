@@ -22,7 +22,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -71,19 +70,28 @@ internal val BrutalTileWall = 5.dp
 
 // Batch 764 — keluhan user "cekung/timbul menyatu dengan background gelap". Akar (hitungan WCAG): permukaan #111827 vs kanvas
 // 1,1:1, dinding #03050A vs permukaan 1,15:1, dan border Ice SERAGAM di 4 sisi menenggelamkan arah cahaya. Mode gelap kini:
-// permukaan diam terangkat + tepi BERARAH (timbul: atas/kiri Ice, bawah/kanan gelap; cekung: dibalik). Mode terang tak berubah.
+// permukaan diam terangkat + tepi BERARAH (timbul: atas/kiri terang, bawah/kanan gelap; cekung: dibalik). Mode terang tak berubah.
+// (Warna tepi atas/kiri/bawah/kanan di bawah diganti Batch 766: Ice -> Bevel/Rim paket v5; arah cahayanya tetap.)
 
-/** Permukaan tile diam mode gelap: terangkat dari lempeng agar terpisah dari kanvas (aksen tetap >= 3:1 di atasnya). */
-internal val BrutalDarkRaisedFace = Color(0xFF1A243C)
+// Batch 766 — paket v5 (Calm Dark + anti-kamuflase): permukaan timbul = Elevated Graphite Concrete (`UltramarineDarkSurface` #1B212E,
+// satu tingkat di atas kanvas #12161F). Keterpisahan siluet TIDAK lagi dari kontras permukaan saja, melainkan dari DWI-TEPI + ekstrusi:
+//   TIMBUL: tepi atas/kiri Bevel #3B465C, tepi bawah/kanan Void #05070B, bibir dalam Bevel (alfa 0,6), bayangan bertingkat
+//           (dinding #080A10 + Klein + bibir slate #2D3648; lihat `drawHardShadow`);
+//   CEKUNG: dasar lebih gelap dari kanvas (`UltramarineDarkRecessed` #0B0E14), tepi atas/kiri Void, tepi bawah/kanan Rim #2D3648,
+//           bibir dalam bawah/kanan Bevel.
+// Garis struktural panel/ikon tetap alabaster #CBD5E1 (`brutalEdgeColor`); hanya tepi berarah tile yang beralih ke slate.
+
+/** Permukaan tile diam mode gelap = permukaan timbul paket v5 (identik dengan `surface` skema gelap). */
+internal val BrutalDarkRaisedFace = UltramarineDarkSurface
 
 internal fun brutalRestFace(face: Color, isDark: Boolean): Color =
     if (isDark && face == UltramarineDarkSurface) BrutalDarkRaisedFace else face
 
 internal fun brutalEdgeTopLeft(isDark: Boolean, sunken: Boolean): Color =
-    if (isDark && sunken) UltramarineDarkCavity else brutalEdgeColor(isDark)
+    if (!isDark) brutalEdgeColor(false) else if (sunken) UltramarineDarkCavity else UltramarineDarkBevel
 
 internal fun brutalEdgeBottomRight(isDark: Boolean, sunken: Boolean): Color =
-    if (isDark && !sunken) UltramarineDarkCavity else brutalEdgeColor(isDark)
+    if (!isDark) brutalEdgeColor(false) else if (sunken) UltramarineDarkRim else UltramarineDarkCavity
 
 /** Bibir relief tile TIMBUL saat diam (di dalam border). */
 internal val BrutalBevel = 2.dp
@@ -104,8 +112,8 @@ internal object BrutalTileMath {
     const val SHADOW_LARGE_DP = 4f
     const val DARK_EXTRA_DP = 1f
 
-    /** Campuran dasar tertekan/palung: warna permukaan menuju dinding cekung (gelap kuat, terang tipis agar teks tetap >= 4,5:1). */
-    const val FLOOR_MIX_DARK = 0.55f
+    /** Campuran dasar tertekan/palung: warna permukaan menuju dinding cekung (gelap kuat: 0,73 = permukaan timbul #1B212E -> dasar cekung #0B0E14; terang tipis agar teks tetap >= 4,5:1). */
+    const val FLOOR_MIX_DARK = 0.73f
     const val FLOOR_MIX_LIGHT = 0.07f
 
     /** Alfa dinding cekung mode terang (tinta penuh terlalu berat di atas kanvas terang). Batch 763: 0,32 -> 0,5. */
@@ -116,12 +124,12 @@ internal object BrutalTileMath {
     const val PRESS_MIX_LIGHT = 0.12f
 
     /** Relief tile timbul saat diam: bibir terang atas/kiri (hanya gelap — terang tak punya warna lebih terang dari permukaan). */
-    const val BEVEL_HI_ALPHA_DARK = 0.36f
+    const val BEVEL_HI_ALPHA_DARK = 0.6f
     const val BEVEL_LO_ALPHA_DARK = 0.85f
     const val BEVEL_LO_ALPHA_LIGHT = 0.16f
 
     /** Bibir terang bawah/kanan dasar cekung (mode gelap). */
-    const val LIP_ALPHA_DARK = 0.60f
+    const val LIP_ALPHA_DARK = 1f
 
     /** Mode gelap: seberapa dalam permukaan turun ke Deep Cavity sebelum diberi tinta Klein. */
     const val PRESS_SINK_DARK = 0.85f
@@ -179,10 +187,10 @@ internal fun brutalWallColor(isDark: Boolean): Color =
 
 /** Bibir terang bawah/kanan dasar cekung (mode terang tak punya warna lebih terang dari permukaan: transparan). */
 internal fun brutalLipColor(isDark: Boolean): Color =
-    if (isDark) UltramarineDarkIce.copy(alpha = BrutalTileMath.LIP_ALPHA_DARK) else Color.Transparent
+    if (isDark) UltramarineDarkBevel.copy(alpha = BrutalTileMath.LIP_ALPHA_DARK) else Color.Transparent
 
 private fun brutalBevelHighColor(isDark: Boolean): Color =
-    if (isDark) UltramarineDarkIce.copy(alpha = BrutalTileMath.BEVEL_HI_ALPHA_DARK) else Color.Transparent
+    if (isDark) UltramarineDarkBevel.copy(alpha = BrutalTileMath.BEVEL_HI_ALPHA_DARK) else Color.Transparent
 
 private fun brutalBevelLowColor(isDark: Boolean): Color =
     if (isDark) UltramarineDarkCavity.copy(alpha = BrutalTileMath.BEVEL_LO_ALPHA_DARK)
@@ -228,16 +236,14 @@ internal object BrutalTileShape : Shape {
 /** Bundar penuh (tombol ikon) tetap bundar (Batch 763: kini ikut mesin brutalis); bentuk lain -> [BrutalTileShape] potong adaptif. */
 internal fun brutalTileShapeFor(shape: Shape): Shape = if (shape == CircleShape) CircleShape else BrutalTileShape
 
-/** Bayangan keras tile: salinan bentuk, digeser kanan-bawah sebesar [BrutalTileMath.shadowOffsetDp]. Digambar di belakang, di luar batas. */
+/** Bayangan keras tile: salinan bentuk, digeser kanan-bawah sebesar [BrutalTileMath.shadowOffsetDp] (gelap: tumpukan ekstrusi v5, lihat `drawHardShadow`). Digambar di belakang, di luar batas. */
 private fun Modifier.brutalTileShadow(shape: Shape, isDark: Boolean): Modifier = drawWithCache {
     val d = density
     val outline = shape.createOutline(size, layoutDirection, this)
     val shift = BrutalTileMath.shadowOffsetDp(size.width / d, size.height / d, isDark) * d
     val color = brutalShadowColor(isDark)
     onDrawBehind {
-        translate(left = shift, top = shift) {
-            drawOutline(outline = outline, color = color)
-        }
+        drawHardShadow(outline, shift, color)
     }
 }
 

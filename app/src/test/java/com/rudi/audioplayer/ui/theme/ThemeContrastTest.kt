@@ -145,7 +145,8 @@ class ThemeContrastTest {
     }
 
     // Batch 765 — keterbacaan Klein gelap + peran Space. `primary` dipakai sbg TEKS/ikon (tombol teks, tab terpilih, judul seksi)
-    // di atas kanvas, surface, varian, dan ubin timbul #1A243C; #315EFF hanya 3,53 / 2,91 / 3,07:1 -> kini #6B8BFF (>= 4,7:1).
+    // di atas kanvas, surface, varian, dan ubin timbul; #6B8BFF = hue Klein dinaikkan (Batch 766, palet v5: 5,83 / 5,19 / 4,62 /
+    // 5,19:1 di atas kanvas #12161F / surface #1B212E / varian #232A3A / ubin timbul = surface).
     @Test
     fun `Klein gelap menjaga aksen primary 4,5 banding 1 sebagai teks di semua permukaan termasuk ubin timbul`() {
         val c = colorsFor(ThemeIdentity.ULTRAMARINE, true)
@@ -165,10 +166,11 @@ class ThemeContrastTest {
         assertTrue("Kontras Klein gelap di bawah ambang:\n" + failures.joinToString("\n"), failures.isEmpty())
     }
 
-    // Teks isi Klein gelap dilunakkan dari Ice (17,97:1 di atas kanvas = silau) ke #E2E8F0 (15,96:1); batas bawah 12:1 menjaga
-    // keterbacaan, batas atas 17:1 menjaga agar tak kembali ke putih-nyaris-murni. Garis tepi/outline TETAP Ice (identitas Klein).
+    // Batch 766 (paket v5 Calm Dark): teks isi = Soft Alabaster Mist #CBD5E1 (12,19:1 di atas kanvas #12161F, 10,85:1 di atas surface
+    // #1B212E, 9,66:1 di atas varian #232A3A); batas bawah 9:1 menjaga keterbacaan, batas atas 17:1 menjaga agar tak kembali ke
+    // putih-nyaris-murni (#F1F5F9 = silau yang dikoreksi paket). Garis tepi/outline = Alabaster yang sama (identitas Klein).
     @Test
-    fun `Klein gelap melunakkan teks isi dari Ice tanpa turun di bawah 11,5 banding 1`() {
+    fun `Klein gelap memakai teks isi Alabaster kalem tanpa turun di bawah 9 banding 1`() {
         val c = colorsFor(ThemeIdentity.ULTRAMARINE, true)
         val pairs = listOf(
             Triple("onBackground/background", c.onBackground, c.background),
@@ -178,10 +180,35 @@ class ThemeContrastTest {
         pairs.forEach { (name, fg, bg) ->
             val r = ratio(fg, bg)
             assertTrue("$name = $r harus <= 17", r <= 17.0)
-            assertTrue("$name = $r harus >= 11.5", r >= 11.5)
+            assertTrue("$name = $r harus >= 9.0", r >= 9.0)
         }
         assertEquals(UltramarineDarkText, c.onSurface)
         assertEquals(UltramarineDarkIce, c.outline)
+    }
+
+    // Batch 766 — paket `Paket_Lengkap_Neo_Brutalist_Klein-v5.txt` (Calm Dark): token = nilai paket, bukan perkiraan.
+    @Test
+    fun `Klein gelap memakai token paket v5 Calm Dark dan tanpa putih silau`() {
+        assertEquals(Color(0xFF12161F), UltramarineDarkBackground)
+        assertEquals(Color(0xFF1B212E), UltramarineDarkSurface)
+        assertEquals(Color(0xFF0B0E14), UltramarineDarkRecessed)
+        assertEquals(Color(0xFF1B3B96), UltramarineDarkKlein)
+        assertEquals(Color(0xFFCBD5E1), UltramarineDarkIce)
+        assertEquals(Color(0xFFCBD5E1), UltramarineDarkText)
+        assertEquals(Color(0xFF94A3B8), UltramarineDarkSilver)
+        assertEquals(Color(0xFF67B7DC), UltramarineDarkCyan)
+        assertEquals(Color(0xFF05070B), UltramarineDarkCavity)
+        assertEquals(Color(0xFF3B465C), UltramarineDarkBevel)
+        assertEquals(Color(0xFF2D3648), UltramarineDarkRim)
+        assertEquals(Color(0xFF080A10), UltramarineDarkExtrudeWall)
+        // urutan keterangkatan: dasar cekung < kanvas < permukaan timbul (anti-kamuflase: bayangan #05070B punya ruang di atas kanvas).
+        assertTrue(luminance(UltramarineDarkRecessed) < luminance(UltramarineDarkBackground))
+        assertTrue(luminance(UltramarineDarkBackground) < luminance(UltramarineDarkSurface))
+        assertTrue(luminance(UltramarineDarkCavity) < luminance(UltramarineDarkRecessed))
+        assertTrue("tanpa putih silau #F1F5F9/putih murni", UltramarineDarkIce != Color(0xFFF1F5F9) && UltramarineDarkIce != Color.White)
+        val c = colorsFor(ThemeIdentity.ULTRAMARINE, true)
+        assertEquals(UltramarineDarkRecessed, c.surfaceContainerLow)
+        assertEquals(UltramarineDarkBevel, c.outlineVariant)
     }
 
     @Test
