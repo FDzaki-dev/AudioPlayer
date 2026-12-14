@@ -1,5 +1,9 @@
 # Changelog
 
+## Batch 768 — Perbaikan gagal kompilasi v767 (log_fail_741)
+- Akar: `ReliefEngine.kt:166` memakai `vararg backgrounds: Color`; `Color` adalah value class, Kotlin melarangnya (`compileReleaseKotlin` gagal).
+- Perbaikan: `readableOnDark(foreground, first, second)`; perilaku sama (4 pemanggil memang selalu 2 latar). Kompilasi/tes/CI NOT VERIFIED.
+
 ## Batch 767 — Mesin relief 3D modular agnostik tema (fase 1, belum diverifikasi kompilasi)
 - Acuan: `Modular_3D_Relief_Engine_Spec.txt`. Berlaku untuk semua identitas selain Klein (sudah memakai `BrutalTile.kt`).
 - Baru `ui/theme/ReliefEngine.kt`: token permukaan/dasar/rongga/bibir/pengunci/dinding, ekstrusi padat, pahatan 45 derajat, sumur, sumur aksen, kunci geser.

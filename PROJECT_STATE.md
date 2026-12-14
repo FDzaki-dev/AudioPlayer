@@ -9,9 +9,11 @@ Arsip batch lama: `docs/archive/PROJECT_STATE_ARCHIVE.md` (Batch <=219 + Batch 4
 
 **Justifikasi file (Batch 767):** 5 berkas = 2 baru (`ui/theme/ReliefEngine.kt`, `ReliefEngineTest.kt`) + 3 diubah (`ui/theme/TactileDepth.kt`, `ui/theme/Theme.kt`, `MainActivity.kt`).
 
+**Catatan Batch 768 [user: `log_fail_741.zip`]:** **VERIFIED dari log:** v767 gagal `compileReleaseKotlin` — satu galat `ReliefEngine.kt:166:48 Prohibited vararg parameter type 'Color'`. Diperbaiki (dua parameter eksplisit). Aturan: jangan `vararg` pada value class (`Color`, `Dp`, `Offset`). NOT VERIFIED: kompilasi v768, kompilasi tes + hasil tes (belum pernah jalan sejak v767).
+
 **Catatan Batch 767 [user: `SONIX_v766.zip` + `Modular_3D_Relief_Engine_Spec.txt` + "rombak ulang mesin kedalaman tema bersama"]:** FASE 1 = inti mesin: tangga luminansi skema gelap (`onReliefLadder()`), lempeng timbul, sumur cekung, tombol taktil, sumur aksen (tombol play), palung + kunci tab, panel kaca, indication tekan. Tanpa blur/bitmap; tanda tangan publik tetap. Klein tidak disentuh. Kontras disimulasikan (Aurora `secondary`/`onSurfaceVariant` + Space `tertiary` diterangkan otomatis). NOT VERIFIED: kompilasi, tes, CI, perangkat.
 
-[RESUME POINT: Mesin relief 3D (spec) -> fase 1 diterapkan v767, BELUM diverifikasi CI/perangkat -> push v767, kirim `SONIX_laporan-untuk-claude_run<N>` (cek compile + `ReliefEngineTest` + `ThemeContrastTest` + `BrutalTileTest`) + screenshot mode gelap; lalu FASE 2 (tunggu instruksi): alur pahat (divider/progress/slider/saklar), tipografi dwi-sumbu (ekstrusi + pahat), widget/bubble]
+[RESUME POINT: Mesin relief 3D fase 1 + perbaikan kompilasi -> v768 diterapkan, BELUM diverifikasi CI/perangkat -> push v768, kirim `SONIX_laporan-untuk-claude_run<N>` atau log gagal (cek compile + `ReliefEngineTest` + `ThemeContrastTest` + `BrutalTileTest`) + screenshot mode gelap; lalu FASE 2 (tunggu instruksi): alur pahat (divider/progress/slider/saklar), tipografi dwi-sumbu, widget/bubble]
 
 **Justifikasi >5 file (Batch 766):** palet + kedalaman Klein gelap = SATU kontrak `ThemeIdentity` (nilai token di `Color.kt` dibaca skema `Theme.kt`, tepi/bibir tile `BrutalTile.kt`, bayangan panel+tile `UltramarineWell.kt`, latar gambar); 8 berkas = 4 source (`Color.kt`, `Theme.kt`, `BrutalTile.kt`, `UltramarineWell.kt`) + 1 aset diganti (`res/drawable-nodpi/bg_klein_brutalist_dark.webp`) + 3 tes diubah (`ThemeContrastTest.kt`, `BrutalTileTest.kt`, `BrutalReliefTest.kt`); `BlurUtils.kt`, `BrutalRelief.kt`, `SettingsPagesTest.kt` TIDAK disentuh.
 

@@ -162,11 +162,12 @@ private fun reliefContrast(a: Color, b: Color): Float {
     return (max(la, lb) + 0.05f) / (min(la, lb) + 0.05f)
 }
 
-/** Terangkan [foreground] secukupnya sampai terbaca >= 4,5:1 di atas semua [backgrounds] (skema gelap). */
-internal fun readableOnDark(foreground: Color, vararg backgrounds: Color): Color {
+/** Terangkan [foreground] secukupnya sampai terbaca >= 4,5:1 di atas [first] dan [second] (skema gelap).
+ *  Dua parameter eksplisit: `Color` = value class, dilarang sebagai `vararg` (log CI 741). */
+internal fun readableOnDark(foreground: Color, first: Color, second: Color): Color {
     var color = foreground
     var mix = 0f
-    while (mix < 1f && backgrounds.any { reliefContrast(color, it) < 4.6f }) {
+    while (mix < 1f && (reliefContrast(color, first) < 4.6f || reliefContrast(color, second) < 4.6f)) {
         mix += 0.05f
         color = lerp(foreground, Color.White, mix.coerceAtMost(1f))
     }
