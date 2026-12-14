@@ -1,5 +1,12 @@
 # Changelog
 
+## Batch 767 — Mesin relief 3D modular agnostik tema (fase 1, belum diverifikasi kompilasi)
+- Acuan: `Modular_3D_Relief_Engine_Spec.txt`. Berlaku untuk semua identitas selain Klein (sudah memakai `BrutalTile.kt`).
+- Baru `ui/theme/ReliefEngine.kt`: token permukaan/dasar/rongga/bibir/pengunci/dinding, ekstrusi padat, pahatan 45 derajat, sumur, sumur aksen, kunci geser.
+- `TactileDepth.kt`: mesin bayangan Gaussian ber-bitmap + thread latar dihapus; tekan = geser masuk + cekung (60/120 ms).
+- `Theme.kt`: skema gelap memakai tangga luminansi (kanvas >= 9%, permukaan >= 14%); `primary` + skema terang tak berubah. `MainActivity.kt`: gradien Tactile gelap tak lagi turun ke #070A0F.
+- Tes baru `ReliefEngineTest` (9). Validasi: kontras skema disimulasikan 0 gagal, kurung seimbang; kompilasi/tes/CI/perangkat NOT VERIFIED.
+
 ## Batch 766 — Klein Brutalist gelap: paket v5 Calm Dark (fase 1)
 - Acuan: `Paket_Lengkap_Neo_Brutalist_Klein-v5.txt` (kalem + anti-kamuflase 3D). Kanvas #12161F, permukaan timbul #1B212E, dasar cekung #0B0E14, Klein #1B3B96, teks/garis Alabaster #CBD5E1, sekunder #94A3B8, Frost #67B7DC, Void #05070B; token baru Bevel #3B465C, Rim #2D3648, ExtrudeWall #080A10.
 - Kedalaman: tepi berarah tile (timbul atas/kiri Bevel + bawah/kanan Void; cekung dibalik), bibir dalam Bevel, dasar cekung ~ Recessed, bayangan gelap bertingkat dinding + Klein + bibir slate (tile 4dp = 2+1+1, panel/kartu 5dp = 2+2+1; offset total tetap). Terang + tema lain tak berubah.

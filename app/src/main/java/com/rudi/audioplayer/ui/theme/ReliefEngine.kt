@@ -1,0 +1,356 @@
+package com.rudi.audioplayer.ui.theme
+
+import androidx.compose.material3.ColorScheme
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.State
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.CacheDrawScope
+import androidx.compose.ui.draw.DrawResult
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.unit.dp
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+
+// Batch 767 — MESIN RELIEF 3D MODULAR, AGNOSTIK TEMA (spesifikasi `Modular_3D_Relief_Engine_Spec.txt`).
+// Tiga pilar anti-kamuflase: (1) tangga luminansi cekung < kanvas < timbul, (2) pahatan cahaya 45 derajat
+// dari kiri-atas TANPA blur, (3) garis pengunci tepi ganda. Warna diturunkan dari permukaan tema aktif
+// (rona tema tetap), geometri sama untuk semua bentuk (kotak, membulat, bundar).
+// Murni vektor: tanpa bitmap, tanpa thread latar, tanpa gradien.
+
+/** Angka tangga luminansi (lightness HSL) dan geometri relief. */
+internal object ReliefSpec {
+    const val CANVAS_MIN_L = 0.09f
+    const val RAISED_MIN_L = 0.14f
+    const val STEP_MIN_L = 0.04f
+    const val VARIANT_STEP_L = 0.03f
+    const val FLOOR_L = 0.05f
+    const val CAVITY_L = 0.025f
+    const val WALL_L = 0.04f
+    const val BEVEL_DELTA_L = 0.13f
+    const val RIM_DELTA_L = 0.065f
+
+    const val LIFT_MAX_SATURATION = 0.5f
+    const val EDGE_MAX_SATURATION = 0.35f
+
+    /** Kanvas dengan luminance di atas ini = skema terang (tangga gelap tak diterapkan). */
+    const val LIGHT_SCHEME_LUMINANCE = 0.2f
+
+    const val LIT_EDGE_DP = 1.5f
+    const val SHADE_EDGE_DP = 2f
+    const val PUSH_INSET_DP = 3f
+    const val WELL_INSET_DP = 5f
+    const val ACCENT_DEPTH_DP = 4
+    const val PRESS_IN_MS = 60
+    const val PRESS_OUT_MS = 120
+
+    /** Kedalaman ekstrusi total (dp, termasuk 1dp garis pengunci) menurut `elevation` pemanggil. */
+    fun depthDp(elevationDp: Float): Int = when {
+        elevationDp >= 8f -> 5
+        elevationDp >= 4f -> 3
+        else -> 2
+    }
+}
+
+/** Warna satu permukaan relief. */
+@Immutable
+internal data class ReliefTokens(
+    val face: Color,
+    val floor: Color,
+    val cavity: Color,
+    val bevel: Color,
+    val rim: Color,
+    val wall: Color
+)
+
+internal fun hslLightness(color: Color): Float =
+    (maxOf(color.red, color.green, color.blue) + minOf(color.red, color.green, color.blue)) / 2f
+
+/** Warna dengan rona yang sama pada lightness [lightness]; saturasi dibatasi [maxSaturation]. */
+internal fun withLightness(color: Color, lightness: Float, maxSaturation: Float = ReliefSpec.EDGE_MAX_SATURATION): Color {
+    val r = color.red
+    val g = color.green
+    val b = color.blue
+    val hi = maxOf(r, g, b)
+    val lo = minOf(r, g, b)
+    val delta = hi - lo
+    val oldL = (hi + lo) / 2f
+    val saturation = if (delta <= 0f) 0f else (delta / (1f - abs(2f * oldL - 1f))).coerceIn(0f, 1f)
+    val hue = when {
+        delta <= 0f -> 0f
+        hi == r -> 60f * (((g - b) / delta).mod(6f))
+        hi == g -> 60f * ((b - r) / delta + 2f)
+        else -> 60f * ((r - g) / delta + 4f)
+    }
+    val l = lightness.coerceIn(0f, 1f)
+    val chroma = (1f - abs(2f * l - 1f)) * min(saturation, maxSaturation)
+    val x = chroma * (1f - abs((hue / 60f).mod(2f) - 1f))
+    val m = l - chroma / 2f
+    val (r1, g1, b1) = when {
+        hue < 60f -> Triple(chroma, x, 0f)
+        hue < 120f -> Triple(x, chroma, 0f)
+        hue < 180f -> Triple(0f, chroma, x)
+        hue < 240f -> Triple(0f, x, chroma)
+        hue < 300f -> Triple(x, 0f, chroma)
+        else -> Triple(chroma, 0f, x)
+    }
+    return Color(
+        red = (r1 + m).coerceIn(0f, 1f),
+        green = (g1 + m).coerceIn(0f, 1f),
+        blue = (b1 + m).coerceIn(0f, 1f),
+        alpha = color.alpha
+    )
+}
+
+/** Angkat [color] sampai lightness minimal [minLightness]; tak pernah menggelapkan. */
+internal fun atLeastLightness(color: Color, minLightness: Float): Color =
+    if (hslLightness(color) >= minLightness - 0.004f) color
+    else withLightness(color, minLightness, ReliefSpec.LIFT_MAX_SATURATION)
+
+/** Token relief dari satu warna permukaan tema. [liftFace] = false mempertahankan permukaan apa adanya. */
+internal fun reliefTokens(surface: Color, isDark: Boolean, liftFace: Boolean = true): ReliefTokens {
+    val opaque = surface.copy(alpha = 1f)
+    return if (isDark) {
+        val face = if (liftFace) atLeastLightness(opaque, ReliefSpec.RAISED_MIN_L) else opaque
+        val l = hslLightness(face)
+        ReliefTokens(
+            face = face,
+            floor = withLightness(face, ReliefSpec.FLOOR_L),
+            cavity = withLightness(face, ReliefSpec.CAVITY_L),
+            bevel = withLightness(face, l + ReliefSpec.BEVEL_DELTA_L),
+            rim = withLightness(face, l + ReliefSpec.RIM_DELTA_L),
+            wall = withLightness(face, ReliefSpec.WALL_L)
+        )
+    } else {
+        val l = hslLightness(opaque)
+        ReliefTokens(
+            face = opaque,
+            floor = withLightness(opaque, l - 0.07f),
+            cavity = withLightness(opaque, l - 0.30f),
+            bevel = Color.White,
+            rim = withLightness(opaque, l - 0.24f),
+            wall = withLightness(opaque, l - 0.17f)
+        )
+    }
+}
+
+/** Token aksen: dinding = aksen digelapkan, bibir = aksen diterangkan; rona tema tetap. */
+internal fun accentReliefTokens(accent: Color): ReliefTokens {
+    val face = accent.copy(alpha = 1f)
+    val wall = lerp(face, Color.Black, 0.40f)
+    val lip = lerp(face, Color.White, 0.45f)
+    return ReliefTokens(face = face, floor = face, cavity = wall, bevel = lip, rim = lip, wall = wall)
+}
+
+private fun reliefContrast(a: Color, b: Color): Float {
+    val la = a.luminance()
+    val lb = b.luminance()
+    return (max(la, lb) + 0.05f) / (min(la, lb) + 0.05f)
+}
+
+/** Terangkan [foreground] secukupnya sampai terbaca >= 4,5:1 di atas semua [backgrounds] (skema gelap). */
+internal fun readableOnDark(foreground: Color, vararg backgrounds: Color): Color {
+    var color = foreground
+    var mix = 0f
+    while (mix < 1f && backgrounds.any { reliefContrast(color, it) < 4.6f }) {
+        mix += 0.05f
+        color = lerp(foreground, Color.White, mix.coerceAtMost(1f))
+    }
+    return color
+}
+
+/**
+ * Pilar 1 untuk skema warna gelap: kanvas >= 9%, permukaan >= 14% dan >= kanvas + 4%, varian di atasnya.
+ * `primary` TIDAK diubah (dipakai penanda identitas tema). Skema terang diteruskan apa adanya.
+ */
+internal fun ColorScheme.onReliefLadder(): ColorScheme {
+    if (background.luminance() > ReliefSpec.LIGHT_SCHEME_LUMINANCE) return this
+    val canvas = atLeastLightness(background, ReliefSpec.CANVAS_MIN_L)
+    val raised = atLeastLightness(
+        surface,
+        max(ReliefSpec.RAISED_MIN_L, hslLightness(canvas) + ReliefSpec.STEP_MIN_L)
+    )
+    val variant = atLeastLightness(surfaceVariant, hslLightness(raised) + ReliefSpec.VARIANT_STEP_L)
+    return copy(
+        background = canvas,
+        surface = raised,
+        surfaceVariant = variant,
+        secondary = readableOnDark(secondary, canvas, raised),
+        onSurfaceVariant = readableOnDark(onSurfaceVariant, raised, variant),
+        tertiary = readableOnDark(tertiary, raised, variant),
+        error = readableOnDark(error, canvas, raised)
+    )
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// PRIMITIF GAMBAR
+// ---------------------------------------------------------------------------------------------------------------------------
+
+/** Pembungkus blok `drawWithCache` yang `equals`-nya = kesamaan KUNCI: rekomposisi dengan kunci sama tak
+ *  membangun ulang cache gambar. Kunci = SEMUA masukan blok kecuali state yang dibaca di fase gambar. */
+private class ReliefDrawBlock(
+    private val keys: List<Any?>,
+    private val block: CacheDrawScope.() -> DrawResult
+) : (CacheDrawScope) -> DrawResult {
+    override fun invoke(scope: CacheDrawScope): DrawResult = scope.block()
+
+    override fun equals(other: Any?): Boolean = other is ReliefDrawBlock && other.keys == keys
+
+    override fun hashCode(): Int = keys.hashCode()
+}
+
+private fun Modifier.reliefDraw(vararg keys: Any?, block: CacheDrawScope.() -> DrawResult): Modifier =
+    this.drawWithCache(ReliefDrawBlock(keys.toList(), block))
+
+private fun Outline.toReliefPath(): Path = when (val outline = this) {
+    is Outline.Rectangle -> Path().apply { addRect(outline.rect) }
+    is Outline.Rounded -> Path().apply { addRoundRect(outline.roundRect) }
+    is Outline.Generic -> outline.path
+}
+
+private fun shifted(base: Path, shift: Float): Path = Path().apply { addPath(base, Offset(shift, shift)) }
+
+private fun difference(from: Path, cut: Path): Path = Path().apply { op(from, cut, PathOperation.Difference) }
+
+/** Sabit pahatan: bagian bentuk yang tak tertutup salinannya yang digeser. [shift] > 0 = tepi kiri-atas,
+ *  [shift] < 0 = tepi kanan-bawah. */
+private fun chisel(base: Path, shift: Float): Path = difference(base, shifted(base, shift))
+
+/** Ekstrusi padat 45 derajat: dinding berlapis + garis pengunci di ujung terluar. */
+private fun DrawScope.drawExtrusion(outline: Outline, step: Float, depth: Int, wall: Color, rim: Color) {
+    if (step * depth < 0.5f) return
+    for (i in depth downTo 1) {
+        translate(step * i, step * i) { drawOutline(outline, if (i == depth) rim else wall) }
+    }
+}
+
+/**
+ * Lempeng timbul (+Z): ekstrusi di belakang elemen. Saat [press] naik, SELURUH elemen bergeser masuk sejauh
+ * ekstrusinya (hanya di fase gambar, area sentuh tetap). Pasang SEBELUM `.clip(shape)`.
+ */
+internal fun Modifier.reliefCast(shape: Shape, tokens: ReliefTokens, depthDp: Int, press: State<Float>?): Modifier =
+    reliefDraw("cast", shape, tokens, depthDp, press) {
+        val outline = shape.createOutline(size, layoutDirection, this)
+        val unit = 1.dp.toPx()
+        onDrawWithContent {
+            val t = press?.value ?: 0f
+            val shift = depthDp * unit * t
+            translate(shift, shift) {
+                drawExtrusion(outline, unit * (1f - t), depthDp, tokens.wall, tokens.rim)
+                this@onDrawWithContent.drawContent()
+            }
+        }
+    }
+
+/** Ekstrusi untuk panel tembus pandang: hanya bagian DI LUAR bentuk yang digambar (isi kaca tak digelapkan). */
+internal fun Modifier.reliefCastHollow(shape: Shape, tokens: ReliefTokens, depthDp: Int): Modifier =
+    reliefDraw("castHollow", shape, tokens, depthDp) {
+        val base = shape.createOutline(size, layoutDirection, this).toReliefPath()
+        val unit = 1.dp.toPx()
+        val lock = difference(shifted(base, unit * depthDp), base)
+        val walls = Path().apply { for (i in 1 until depthDp) addPath(base, Offset(unit * i, unit * i)) }
+        val wallRing = difference(walls, base)
+        onDrawBehind {
+            drawPath(lock, tokens.rim)
+            drawPath(wallRing, tokens.wall)
+        }
+    }
+
+/**
+ * Permukaan relief di dalam bentuk. Diam = bibir cahaya kiri-atas + tepi gelap kanan-bawah. Cekung ([sunken]
+ * atau [press] = 1) = dasar gelap + bayangan dalam padat kiri-atas + bibir pantul kanan-bawah.
+ * [paintFace] = false untuk panel kaca (tint sudah digambar pemanggil; tepi dilebihkan 1dp untuk border tema).
+ */
+internal fun Modifier.reliefFace(
+    shape: Shape,
+    tokens: ReliefTokens,
+    press: State<Float>?,
+    sunken: Boolean = false,
+    paintFace: Boolean = true,
+    insetDp: Float = ReliefSpec.PUSH_INSET_DP
+): Modifier = reliefDraw("face", shape, tokens, press, sunken, paintFace, insetDp) {
+    val edge = min(size.width, size.height)
+    if (edge < 4f) {
+        onDrawBehind { }
+    } else {
+        val base = shape.createOutline(size, layoutDirection, this).toReliefPath()
+        val cover = if (paintFace) 0f else 1.dp.toPx()
+        val cap = edge / 8f
+        val lit = min(ReliefSpec.LIT_EDGE_DP.dp.toPx() + cover, cap)
+        val shade = min(ReliefSpec.SHADE_EDGE_DP.dp.toPx() + cover, cap)
+        val litPath = chisel(base, lit)
+        val shadePath = chisel(base, -shade)
+        val canSink = sunken || press != null
+        val insetPath = if (canSink) chisel(base, min(insetDp.dp.toPx(), cap)) else null
+        val lipPath = if (canSink) chisel(base, -lit) else null
+        onDrawBehind {
+            val t = if (sunken) 1f else press?.value ?: 0f
+            if (paintFace) drawRect(lerp(tokens.face, tokens.floor, t))
+            if (t < 0.99f) {
+                drawPath(shadePath, tokens.cavity, alpha = 1f - t)
+                drawPath(litPath, tokens.bevel, alpha = 1f - t)
+            }
+            if (t > 0.01f && insetPath != null && lipPath != null) {
+                drawPath(lipPath, tokens.rim, alpha = t)
+                drawPath(insetPath, tokens.cavity, alpha = t)
+            }
+        }
+    }
+}
+
+/**
+ * Kunci timbul yang meluncur di dalam palung (bilah tab). [position] = pusat kunci dalam satuan tab, dibaca
+ * di fase gambar. [overlay] digambar di dalam bentuk kunci (lebar, tinggi); semua masukannya WAJIB ada di [overlayKey].
+ */
+internal fun Modifier.reliefKey(
+    shape: Shape,
+    tokens: ReliefTokens,
+    count: Int,
+    widthFraction: Float,
+    heightFraction: Float,
+    depthDp: Int,
+    position: () -> Float,
+    overlayKey: Any,
+    overlay: DrawScope.(Float, Float) -> Unit
+): Modifier = reliefDraw("key", shape, tokens, count, widthFraction, heightFraction, depthDp, overlayKey) {
+    val slot = size.width / count.coerceAtLeast(1)
+    val kw = slot * widthFraction
+    val kh = size.height * heightFraction
+    if (kw < 4f || kh < 4f) {
+        onDrawBehind { }
+    } else {
+        val outline = shape.createOutline(Size(kw, kh), layoutDirection, this)
+        val base = outline.toReliefPath()
+        val unit = 1.dp.toPx()
+        val cap = min(kw, kh) / 8f
+        val litPath = chisel(base, min(ReliefSpec.LIT_EDGE_DP.dp.toPx(), cap))
+        val shadePath = chisel(base, -min(ReliefSpec.SHADE_EDGE_DP.dp.toPx(), cap))
+        onDrawBehind {
+            val x = (position() * slot - kw / 2f).coerceIn(0f, max(0f, size.width - kw)).roundToInt().toFloat()
+            val y = ((size.height - kh) / 2f).roundToInt().toFloat()
+            translate(x, y) {
+                drawExtrusion(outline, unit, depthDp, tokens.wall, tokens.rim)
+                drawPath(base, tokens.face)
+                clipPath(base) {
+                    drawPath(shadePath, tokens.cavity)
+                    drawPath(litPath, tokens.bevel)
+                    overlay(kw, kh)
+                }
+            }
+        }
+    }
+}

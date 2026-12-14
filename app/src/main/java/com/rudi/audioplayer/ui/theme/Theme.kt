@@ -123,7 +123,7 @@ private val AppleDarkColors = darkColorScheme(
     // accent. Explicit surfaceTint fixes that leak for every M3 elevation overlay app-wide.
     surfaceTint = AppleAccent,
     error = Color(0xFFFF453A)
-)
+).onReliefLadder()
 
 private val AppleLightColors = lightColorScheme(
     primary = AppleAccentLight,
@@ -166,7 +166,7 @@ private val TactileDarkColors = darkColorScheme(
     outline = TactileSurfaceVariant,
     surfaceTint = TactileAccent,
     error = TactileError
-)
+).onReliefLadder()
 
 // Batch 61 — Tactile's own LIGHT expression (Color.kt "TACTILE — LIGHT VARIANT"). Same accent/
 // success/error tokens as the dark variant (shared across both, see comment above); only the
@@ -237,7 +237,7 @@ private val SkeuDarkColors = darkColorScheme(
     error = SkeuDarkError,
     errorContainer = Color(0xFF5C2620),
     onErrorContainer = Color(0xFFFFDAD4)
-)
+).onReliefLadder()
 
 // Batch 61 — Skeuomorphism's own LIGHT expression (Color.kt "SKEUOMORPHISM — LIGHT VARIANT").
 private val SkeuLightColors = lightColorScheme(
@@ -303,7 +303,7 @@ private val CalmRetroColors = darkColorScheme(
     // (Dusty Rose) — token milik Calm Retro sendiri (sudah dipakai di calmAberration()),
     // dipakai ulang di peran semantik error, bukan warna asing dari identitas lain.
     error = CalmRetroAberrationLeft
-)
+).onReliefLadder()
 
 // Batch 279/280 — Liquid Glass, otonom di kedua mode (pola sama Apple/Tactile/Skeu, bukan
 // terkunci gelap spt Calm Retro). error pakai token M3 iOS-merah standar (sama seperti Apple)
@@ -326,7 +326,7 @@ private val LiquidGlassDarkColors = darkColorScheme(
     outline = LiquidGlassDarkSurfaceVariant,
     surfaceTint = LiquidGlassAccent,
     error = Color(0xFFFF453A)
-)
+).onReliefLadder()
 
 private val LiquidGlassLightColors = lightColorScheme(
     primary = LiquidGlassAccentLight,
@@ -372,7 +372,7 @@ private val AuroraColors = darkColorScheme(
     outline = AuroraSurfaceVariant,
     surfaceTint = AuroraAccent,
     error = AuroraMagenta
-)
+).onReliefLadder()
 
 // Batch 656 — SPACE: 1 colorScheme gelap saja (terkunci gelap; `colorsFor()` mengabaikan isDark). onPrimary hitam:
 // luma SpaceAccent (#5CD6FF) ≈0.78 jauh di atas ambang 0.55. tertiary = nebula violet, error = nebula rose (derivasi palet
@@ -396,7 +396,7 @@ private val SpaceColors = darkColorScheme(
     surfaceTint = SpaceAccent,
     error = SpaceNebulaRose,
     onError = SpaceBackground
-)
+).onReliefLadder()
 
 // Batch 759 — NEO-BRUTALIST KLEIN TERANG (Batch 760: pasangan gelapnya = `UltramarineDarkColors` di bawah). Role
 // container/surfaceContainer*/inverse*/outline* diisi EKSPLISIT (role yang dibiarkan = baseline M3 ungu menyelinap).

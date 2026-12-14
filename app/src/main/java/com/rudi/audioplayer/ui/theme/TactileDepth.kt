@@ -1,10 +1,5 @@
 package com.rudi.audioplayer.ui.theme
 
-import android.graphics.Bitmap
-import android.graphics.BlurMaskFilter
-import android.os.Handler
-import android.os.Looper
-import android.os.Process
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -23,41 +18,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.CacheDrawScope
-import androidx.compose.ui.draw.DrawResult
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Canvas as GfxCanvas
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.ImageBitmapConfig
 import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Paint
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TileMode
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.nativePaint
 import androidx.compose.ui.graphics.drawOutline
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -66,20 +45,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import java.util.concurrent.Executors
-import java.util.concurrent.atomic.AtomicBoolean
-import kotlin.math.abs
-import kotlin.math.ceil
-import kotlin.math.cos
-import kotlin.math.hypot
-import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.roundToInt
-import kotlin.math.sin
 import kotlin.random.Random
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.IndicationNodeFactory
@@ -129,56 +97,21 @@ import kotlinx.coroutines.launch
 // identical for both identities — only the four surface colors differ — so this avoids a second
 // hand-copied 55-line function drifting out of sync with the original the next time either one
 // gets a polish pass.
-// Batch 551 — `embossSurface()` kini hanya bungkus tipis: SKALA tekan (0.985f, sama seperti
-// sebelumnya) + mesin kedalaman Neumorphism bersama `neuDepth()` (bagian bawah file ini, port
-// dari Boomly B180-B190: permukaan pelat LEBIH TERANG dari kanvas, bevel facet per-sisi menurut
-// cahaya kiri-atas, bayangan jatuh Gaussian 3 lapis, sumur cekung saat ditekan). Parameter lama
-// (4 alpha border + 2 alpha shadow, Batch 58/62) DIHAPUS karena seluruh gambar border/gradien/
-// drop-shadow tangan lama diganti mesin itu — fungsi ini private, satu-satunya pemanggil
-// `tactileEmboss()` di bawah, tanda tangan publik tidak berubah.
-@Composable
-private fun Modifier.embossSurface(
-    shape: Shape,
-    elevation: Dp,
-    pressed: Boolean,
-    surfaceTop: Color,
-    surfaceBottom: Color,
-    label: String
-): Modifier {
-    val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.985f else 1f,
-        label = "${label}Scale"
-    )
-    return this
-        .scale(scale)
-        .neuDepth(
-            shape = shape,
-            elevation = elevation,
-            faceTop = surfaceTop,
-            faceBottom = surfaceBottom,
-            pressed = pressed
-        )
-}
-
 @Composable
 fun Modifier.tactileEmboss(
     shape: Shape = MaterialTheme.shapes.medium,
     elevation: Dp = 8.dp,
     pressed: Boolean = false
 ): Modifier {
-    // Batch 61 — identitas Tactile otonom di kedua mode (lihat Theme.kt): token light/dark dipilih
-    // lewat LocalIsDarkTheme, bukan parameter baru di tiap call site.
-    // Batch 551 — nada border/shadow Batch 62 (alpha 0.16/0.55/0.90 dst) digantikan profil mesin
-    // `neuDepth()` (alpha bevel/bayangan diturunkan dari warna permukaan Tactile sendiri, mode
-    // terang memakai kekuatan bayangan 0.42x supaya tidak jadi noda gelap di kanvas terang).
+    // Batch 61 — identitas Tactile otonom di kedua mode: token light/dark dipilih lewat LocalIsDarkTheme.
+    // Batch 767 — kedalaman sepenuhnya dari mesin relief bersama ([neuDepth]); skala tekan diganti geser + cekung.
     val isDark = LocalIsDarkTheme.current
-    return this.embossSurface(
+    return this.neuDepth(
         shape = shape,
         elevation = elevation,
-        pressed = pressed,
-        surfaceTop = if (isDark) TactileSurfaceVariant else TactileLightSurfaceVariant,
-        surfaceBottom = if (isDark) TactileSurface else TactileLightSurface,
-        label = "tactileEmboss"
+        faceTop = if (isDark) TactileSurfaceVariant else TactileLightSurfaceVariant,
+        faceBottom = if (isDark) TactileSurface else TactileLightSurface,
+        pressed = pressed
     )
 }
 
@@ -241,10 +174,6 @@ fun Modifier.skeuEmboss(
     val isDark = LocalIsDarkTheme.current
     val panelFill = if (isDark) SkeuNeuSurfaceDark else SkeuNeuSurfaceLight
 
-    val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.978f else 1f,
-        label = "skeuEmbossScale"
-    )
     val pressT by animateFloatAsState(
         targetValue = if (pressed) 1f else 0f,
         animationSpec = tween(durationMillis = if (pressed) 70 else 160),
@@ -260,7 +189,6 @@ fun Modifier.skeuEmboss(
     val tailored = remember(shape) { SkeuCappedShape(shape) }
 
     return this
-        .scale(scale)
         .neuDepth(
             shape = tailored,
             elevation = elevation,
@@ -425,7 +353,7 @@ internal fun DrawScope.drawSkeuSocket(center: Offset, radius: Float, isDark: Boo
  * ke [capDp] (default 12dp); pil/lingkaran (radius >= setengah sisi terpendek) TIDAK disentuh. Idempoten
  * (memangkas ulang bentuk yang sudah <= batas = tak berubah) sehingga aman bagi pemanggil yang sudah memakai
  * `MaterialTheme.shapes.*` baru. Bentuk non-membulat (Rectangle/Generic) diteruskan apa adanya. Data class:
- * `equals` mengikuti [base] (RoundedCornerShape punya equals) -> aman sebagai kunci `NeuBitmapStore`.
+ * `equals` mengikuti [base] (RoundedCornerShape punya equals) -> aman sebagai kunci cache gambar mesin relief.
  */
 internal data class SkeuCappedShape(val base: Shape, val capDp: Float = 12f) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
@@ -643,640 +571,15 @@ fun Modifier.auroraGlow(): Modifier {
 }
 
 // ============================================================================
-// Batch 551 — MESIN KEDALAMAN NEUMORPHISM BERSAMA (port dari Boomly B180-B190, request user:
-// "Terapkan effect kedalaman Neumorphism punya project Boomly ke semua theme yang ada di project
-// SONIX"). Bukan tema baru: ini mekanisme KEDALAMAN yang dipakai SEMUA 6 identitas (Apple, Tactile,
-// Neumorphism/Skeu, Calm Retro, Liquid Glass, Aurora) lewat 3 pintu — (1) `tactileEmboss()` /
-// `skeuEmboss()` (panel padat Tactile & Neumorphism), (2) `frostedGlass()` (BlurUtils.kt: panel
-// kaca Apple/Calm Retro/Liquid Glass/Aurora, lewat `neuHollowShadow()` + `neuBevelOnly()`),
-// (3) `neuSurface()` (kartu datar Apple/Calm Retro/Aurora di Home/Statistik/preview tema).
-// Palet/identitas tiap tema TIDAK diganti — mesin menurunkan warna bevel/bayangan/lantai sumur dari
-// warna permukaan tema itu sendiri (prinsip Boomly B187: "mesin & aturan SAMA, palet/kekuatan
-// mengikuti identitas tema").
-//
-// 3 sumber kedalaman yang terbaca (alasan Boomly B180 \"nyaru\": panel hanya +-3 level dari kanvas
-// + bayangan sehue kanvas = kedalaman nyaris tak terlihat):
-//  1. LUMINANSI — permukaan pelat diangkat lebih terang dari kanvas (`neuStyle()`), lantai sumur
-//     jauh lebih gelap.
-//  2. BEVEL FACET per-sisi menurut cahaya kiri-atas (-0.5522, -0.8337): sisi menghadap cahaya =
-//     sorot, membelakangi = gelap, alpha berskala cos sudut (bukan gradien miring palsu).
-//  3. BAYANGAN JATUH Gaussian 3 lapis (kontak / tengah / ambient) di bitmap perangkat lunak
-//     (`Canvas(ImageBitmap)` + `BlurMaskFilter` — BUKAN canvas hardware), di-cache GLOBAL ber-batas
-//     (LRU 48) sehingga elemen berukuran sama berbagi 1 bitmap & 0 render blur per frame.
-// Pressed = sumur CEKUNG (lantai gelap + bayangan dalam + bibir terang), di-crossfade 110ms.
-//
-// Beda dari port Boomly (sengaja, scope lebih ramping): TANPA tekstur butiran, alur ukir bingkai,
-// kubah knob/rim pil/tab, dan TANPA template 9-slice (bitmap per-ukuran saja — kartu SONIX tidak
-// beranimasi ukuran). Alpha/warna = simulasi statis, BELUM dituning di device.
-// Batch 555: bilah tab bawah = `neuTrough()` (palung cekung permanen) + `neuSlidingKey()` (kunci timbul yang
-// meluncur, referensi `SkeuTabBar` Boomly B191) — SEMUA 6 tema; mesin/cache bitmap sama dgn `neuDepth()`.
+// Batch 767 — PINTU MESIN KEDALAMAN BERSAMA (semua identitas). Gambar relief ada di `ReliefEngine.kt`
+// (spesifikasi Modular 3D Relief: tangga luminansi, pahatan 45 derajat tanpa blur, garis pengunci tepi).
+// Menggantikan mesin bayangan Gaussian ber-bitmap (Batch 551-700). Identitas Klein tetap lewat `BrutalTile.kt`.
 // ============================================================================
 
-private const val NeuLightX = -0.5522f
-private const val NeuLightY = -0.8337f
-private const val NeuCornerSteps = 4
-private const val NeuSmallScale = 0.75f
-private const val NeuBigScale = 0.3333f
-private const val NeuHugeScale = 0.2f
-private const val NeuWellScale = 0.75f
-
-/** Profil kedalaman turunan dari 2 warna permukaan + mode. [shadowStrength] 1f (gelap) / 0.42f
- *  (terang): bayangan hitam pekat di kanvas terang jadi noda kasar. */
-internal data class NeuStyle(
-    val faceTop: Color,
-    val faceBottom: Color,
-    val rimLight: Color,
-    val rimLightAlpha: Float,
-    val rimShade: Color,
-    val rimShadeAlpha: Float,
-    val bevelWidth: Dp,
-    val castShadow: Color,
-    val shadowStrength: Float,
-    val wellFloor: Color
-)
-
-private fun neuStyle(faceTop: Color, faceBottom: Color, isDark: Boolean): NeuStyle {
-    val top = faceTop.copy(alpha = 1f)
-    val bottom = faceBottom.copy(alpha = 1f)
-    return if (isDark) {
-        NeuStyle(
-            faceTop = lerp(top, Color.White, 0.09f),
-            faceBottom = lerp(bottom, Color.White, 0.04f),
-            rimLight = lerp(top, Color.White, 0.88f),
-            rimLightAlpha = 0.40f,
-            rimShade = lerp(bottom, Color.Black, 0.92f),
-            rimShadeAlpha = 0.58f,
-            bevelWidth = 1.5.dp,
-            castShadow = lerp(bottom, Color.Black, 0.95f),
-            shadowStrength = 1f,
-            wellFloor = lerp(bottom, Color.Black, 0.55f)
-        )
-    } else {
-        NeuStyle(
-            faceTop = lerp(top, Color.White, 0.55f),
-            faceBottom = bottom,
-            rimLight = Color.White,
-            rimLightAlpha = 0.95f,
-            rimShade = lerp(bottom, Color.Black, 0.55f),
-            rimShadeAlpha = 0.30f,
-            bevelWidth = 1.5.dp,
-            castShadow = lerp(bottom, Color.Black, 0.60f),
-            shadowStrength = 0.42f,
-            wellFloor = lerp(bottom, Color.Black, 0.12f)
-        )
-    }
-}
-
-/** Satu lapis bayangan jatuh. [dx]/[dy] = offset (dp, + = kanan/bawah, menjauhi cahaya kiri-atas),
- *  [blur] = lebar blur (~2 sigma, dp), [alpha] = kepekatan lapis. */
-private data class NeuShadowLayer(val dx: Float, val dy: Float, val blur: Float, val alpha: Float)
-
-private data class NeuShadowSpec(val layers: List<NeuShadowLayer>, val bleedDp: Float)
-
-/** Lapisan = pelat Boomly (kontak tajam + tengah + ambient lebar), diskalakan ke `elevation`
- *  (8.dp = 1x, dikuantisasi 0.25 supaya spec/bitmap dibagi antar elemen berelevasi mirip). */
-private fun neuShadowSpec(elevation: Dp, strength: Float): NeuShadowSpec {
-    val k = ((elevation.value / 8f).coerceIn(0.5f, 2f) * 4f).roundToInt() / 4f
-    return NeuShadowSpec(
-        layers = listOf(
-            NeuShadowLayer(1.0f * k, 1.5f * k, 2.0f * k, 0.85f * strength),
-            NeuShadowLayer(4.0f * k, 6.0f * k, 8.0f * k, 0.62f * strength),
-            NeuShadowLayer(10.0f * k, 15.0f * k, 18.0f * k, 0.50f * strength)
-        ),
-        bleedDp = ceil(34f * k)
-    )
-}
-
-/** `BlurMaskFilter.radius` -> sigma = 0.57735 * radius + 0.5 (konversi Skia), dibalik supaya
- *  parameter layer = sigma yang diinginkan (px bitmap); minimal 0.5 (radius <= 0 melempar). */
-private fun neuBlurRadius(sigmaPx: Float): Float = ((sigmaPx - 0.5f) / 0.57735f).coerceAtLeast(0.5f)
-
-private fun Outline.toNeuPath(): Path {
-    val o = this
-    return when (o) {
-        is Outline.Rectangle -> Path().apply { addRect(o.rect) }
-        is Outline.Rounded -> Path().apply { addRoundRect(o.roundRect) }
-        is Outline.Generic -> o.path
-    }
-}
-
-/** Kunci cache global. [kind]: 2 bayangan jatuh per-ukuran (hollow ikut di `extra`), 3 bayangan dalam sumur,
- *  4 permukaan, 5 lapisan cahaya panel kaca (seluruh permukaan, Batch 553). */
-private data class NeuStoreKey(
-    val kind: Int,
-    val w: Int,
-    val h: Int,
-    val density: Float,
-    val shape: Shape?,
-    val style: NeuStyle?,
-    val extra: Any?
-)
-
-/** Cache GLOBAL bitmap efek (LRU, maks 48 entri). [get] = render SINKRON di thread UI (hanya untuk bitmap kecil/murah,
- *  mis. permukaan 48x48). [getAsync] (Batch 700) = bayangan jatuh / sumur / wash: dirender di thread latar karena memakai
- *  `BlurMaskFilter` + `Canvas(ImageBitmap)` (canvas PERANGKAT LUNAK) — log v698: `BaseCanvas.nDrawPath` <- `NeuDrawBlock.invoke`
- *  dalam pesan thread utama 204 ms (frame `gambar`=183 ms). Semua properti `val` (tanpa `var` static). */
-private object NeuBitmapStore {
-    private const val MAX_ENTRIES = 48
-    private const val BUMP_COALESCE_MS = 120L
-    private val map = object : LinkedHashMap<Any, ImageBitmap>(64, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Any, ImageBitmap>?): Boolean =
-            size > MAX_ENTRIES
-    }
-
-    /** Kunci yang sedang dirender (dijaga kunci [map]) supaya satu kunci tak dirender dua kali. */
-    private val pending = HashSet<Any>()
-
-    /** Naik tiap batch render latar selesai. DIBACA di [getAsync] (di dalam blok `drawWithCache` pemanggil) sehingga cache
-     *  gambar dievaluasi ulang dan bitmap yang sudah jadi terpakai. */
-    private val ready = mutableIntStateOf(0)
-    private val bumpScheduled = AtomicBoolean(false)
-    private val mainHandler = Handler(Looper.getMainLooper())
-    private val bumpRunnable = Runnable {
-        bumpScheduled.set(false)
-        ready.intValue = ready.intValue + 1
-    }
-    private val executor = Executors.newSingleThreadExecutor { task ->
-        Thread(
-            {
-                Process.setThreadPriority(Process.THREAD_PRIORITY_LESS_FAVORABLE)
-                task.run()
-            },
-            "NeuRender"
-        ).apply { isDaemon = true }
-    }
-
-    fun get(key: Any, build: () -> ImageBitmap): ImageBitmap = synchronized(map) {
-        val hit = map[key]
-        if (hit != null) {
-            hit
-        } else {
-            val fresh = build()
-            map[key] = fresh
-            fresh
-        }
-    }
-
-    /** Bitmap bila sudah ada di cache; bila belum -> `null` SEKARANG dan render dijadwalkan di thread latar (gambar elemen
-     *  tanpa bayangan dulu, bayangan muncul begitu jadi). Hanya dipanggil dari blok cache gambar (thread UI). */
-    fun getAsync(key: Any, build: () -> ImageBitmap): ImageBitmap? {
-        // Membaca state = mendaftarkan blok `drawWithCache` pemanggil sebagai pengamat; nilainya tak pernah negatif.
-        if (ready.intValue < 0) return null
-        val hit: ImageBitmap?
-        val schedule: Boolean
-        synchronized(map) {
-            hit = map[key]
-            schedule = hit == null && pending.add(key)
-        }
-        if (schedule) executor.execute { renderInBackground(key, build) }
-        return hit
-    }
-
-    private fun renderInBackground(key: Any, build: () -> ImageBitmap) {
-        val fresh: ImageBitmap? = try {
-            build()
-        } catch (e: Exception) {
-            null
-        }
-        val idle: Boolean
-        synchronized(map) {
-            if (fresh != null) map[key] = fresh
-            pending.remove(key)
-            idle = pending.isEmpty()
-        }
-        if (fresh == null) return
-        if (idle) {
-            mainHandler.removeCallbacks(bumpRunnable)
-            mainHandler.post(bumpRunnable)
-        } else if (bumpScheduled.compareAndSet(false, true)) {
-            mainHandler.postDelayed(bumpRunnable, BUMP_COALESCE_MS)
-        }
-    }
-}
-
-/** Pembungkus blok `drawWithCache` yang `equals`-nya = kesamaan KUNCI (pola Boomly B190): rantai
- *  modifier yang diulang saat rekomposisi dgn kunci sama dianggap SAMA -> node tak di-update &
- *  cache gambar tak di-invalidate (tanpa `composed`). Kunci = SEMUA parameter yang dipakai blok. */
-private class NeuDrawBlock(
-    private val keys: List<Any?>,
-    private val block: CacheDrawScope.() -> DrawResult
-) : (CacheDrawScope) -> DrawResult {
-    override fun invoke(scope: CacheDrawScope): DrawResult = scope.block()
-
-    override fun equals(other: Any?): Boolean = other is NeuDrawBlock && other.keys == keys
-
-    override fun hashCode(): Int = keys.hashCode()
-}
-
-private fun Modifier.neuDraw(tag: String, vararg keys: Any?, block: CacheDrawScope.() -> DrawResult): Modifier =
-    this.drawWithCache(NeuDrawBlock(listOf(tag, *keys), block))
-
-/** Permukaan pelat ter-bake 48x48 (tak bergantung ukuran, di-skala bilinear): gradien
- *  kiri-atas -> kanan-bawah + peredupan lembut ke kanan-bawah + kilau lembut dari sisi cahaya.
- *  1 `drawImage` opak menggantikan beberapa pengisian gradien layar penuh per kartu. */
-private fun renderNeuFace(style: NeuStyle): ImageBitmap {
-    val n = 48
-    val top = style.faceTop.toArgb()
-    val bottom = style.faceBottom.toArgb()
-    val lit = style.rimLight.toArgb()
-    val shade = style.rimShade.toArgb()
-    val shifts = intArrayOf(16, 8, 0)
-    val px = IntArray(n * n)
-    for (y in 0 until n) {
-        val v = (y + 0.5f) / n
-        for (x in 0 until n) {
-            val u = (x + 0.5f) / n
-            val t = (u + v) * 0.5f
-            val dv = hypot(u - 0.40f, v - 0.35f).coerceIn(0f, 1f)
-            val va = dv * 0.14f
-            val ds = (hypot(u - 0.20f, v - 0.05f) / 0.85f).coerceIn(0f, 1f)
-            val sa = (1f - ds) * 0.07f
-            var rgb = 0
-            for (shift in shifts) {
-                val c0 = ((top shr shift) and 255).toFloat()
-                val c1 = ((bottom shr shift) and 255).toFloat()
-                var c = c0 + (c1 - c0) * t
-                c = c * (1f - va) + ((shade shr shift) and 255).toFloat() * va
-                c = c * (1f - sa) + ((lit shr shift) and 255).toFloat() * sa
-                rgb = rgb or (c.roundToInt().coerceIn(0, 255) shl shift)
-            }
-            px[y * n + x] = (0xFF shl 24) or rgb
-        }
-    }
-    return Bitmap.createBitmap(px, n, n, Bitmap.Config.ARGB_8888).asImageBitmap()
-}
-
-/** Render bayangan jatuh (timbul) ke bitmap perangkat lunak. Bitmap = bentuk + margin seragam
- *  `spec.bleedDp` di semua sisi; semua panjang dihitung dalam px-bitmap (`dp * density * scale`),
- *  `Density(k)` membuat sudut (dalam dp) ikut skala. */
-private fun renderNeuCastShadow(
-    shape: Shape,
-    wPx: Float,
-    hPx: Float,
-    density: Float,
-    style: NeuStyle,
-    spec: NeuShadowSpec,
-    scale: Float,
-    hollow: Boolean
-): ImageBitmap {
-    val k = density * scale
-    val m = spec.bleedDp
-    val bw = ceil((wPx + 2f * m * density) * scale).toInt().coerceAtLeast(2)
-    val bh = ceil((hPx + 2f * m * density) * scale).toInt().coerceAtLeast(2)
-    val bmp = ImageBitmap(bw, bh, ImageBitmapConfig.Argb8888)
-    val canvas = GfxCanvas(bmp)
-    val base = shape.createOutline(Size(wPx * scale, hPx * scale), LayoutDirection.Ltr, Density(k)).toNeuPath()
-    for (layer in spec.layers) {
-        val path = Path().apply { addPath(base, Offset(m * k + layer.dx * k, m * k + layer.dy * k)) }
-        val paint = Paint().apply {
-            isAntiAlias = true
-            color = style.castShadow.copy(alpha = layer.alpha)
-        }
-        paint.nativePaint.maskFilter =
-            BlurMaskFilter(neuBlurRadius(layer.blur * 0.5f * k), BlurMaskFilter.Blur.NORMAL)
-        canvas.drawPath(path, paint)
-    }
-    if (hollow) {
-        // Batch 553 — panel kaca: area DALAM bentuk dikecualikan dibakar ke bitmap (DstOut), bukan
-        // lagi `clipPath(ClipOp.Difference)` tiap frame gambar (clip path-AA per frame saat sheet/
-        // panel beranimasi). Bayangan tak lagi menggelapkan isi kaca, tanpa biaya clip saat gambar.
-        val cut = Paint().apply {
-            isAntiAlias = true
-            color = Color.Black
-            blendMode = BlendMode.DstOut
-        }
-        canvas.drawPath(Path().apply { addPath(base, Offset(m * k, m * k)) }, cut)
-    }
-    return bmp
-}
-
-/** Render bayangan DALAM (cekung): oklusi ambien merata + bayangan gelap dari dinding sisi
- *  kiri-atas + bibir terang tipis di dinding sisi kanan-bawah, dipotong ke bentuk (`DstOut` pada
- *  area luar = tepi tetap mulus). */
-private fun renderNeuWellInner(shape: Shape, wPx: Float, hPx: Float, density: Float, style: NeuStyle): ImageBitmap {
-    val bw = (wPx * NeuWellScale).roundToInt().coerceAtLeast(1)
-    val bh = (hPx * NeuWellScale).roundToInt().coerceAtLeast(1)
-    val k = density * NeuWellScale
-    val bmp = ImageBitmap(bw, bh, ImageBitmapConfig.Argb8888)
-    val canvas = GfxCanvas(bmp)
-    val shapePath = shape.createOutline(Size(bw.toFloat(), bh.toFloat()), LayoutDirection.Ltr, Density(k)).toNeuPath()
-    val pad = 48f * k
-    fun outside(dx: Float, dy: Float): Path = Path().apply {
-        fillType = PathFillType.EvenOdd
-        addRect(Rect(-pad + dx, -pad + dy, bw + pad + dx, bh + pad + dy))
-        addPath(shapePath, Offset(dx, dy))
-    }
-    val ao = Paint().apply {
-        isAntiAlias = true
-        color = style.castShadow.copy(alpha = 0.40f)
-    }
-    ao.nativePaint.maskFilter = BlurMaskFilter(neuBlurRadius(2.6f * k), BlurMaskFilter.Blur.NORMAL)
-    canvas.drawPath(outside(0.4f * k, 0.6f * k), ao)
-    val shadow = Paint().apply {
-        isAntiAlias = true
-        color = style.castShadow.copy(alpha = 0.85f)
-    }
-    shadow.nativePaint.maskFilter = BlurMaskFilter(neuBlurRadius(1.6f * k), BlurMaskFilter.Blur.NORMAL)
-    canvas.drawPath(outside(2.0f * k, 2.6f * k), shadow)
-    val lip = Paint().apply {
-        isAntiAlias = true
-        color = style.rimLight.copy(alpha = 0.20f)
-    }
-    lip.nativePaint.maskFilter = BlurMaskFilter(neuBlurRadius(0.5f * k), BlurMaskFilter.Blur.NORMAL)
-    canvas.drawPath(outside(-1.0f * k, -1.2f * k), lip)
-    val cut = Paint().apply {
-        isAntiAlias = true
-        color = Color.Black
-        blendMode = BlendMode.DstOut
-    }
-    canvas.drawPath(outside(0f, 0f), cut)
-    return bmp
-}
-
-/** Batch 553 — lapisan cahaya SELURUH permukaan panel kaca (bevel 1.5dp saja = kedalaman cuma tampak
- *  di garis tepi). Satu bitmap kecil ber-cache: wash diagonal sorot kiri-atas -> teduh kanan-bawah +
- *  4 pita tepi-dalam (atas/kiri terang, bawah/kanan gelap, lebar ~14dp, memudar ke dalam), dipotong ke
- *  bentuk (`DstOut` pada area luar). [bevelScale] = pengali alpha seperti bevel. */
-private fun renderNeuGlassWash(
-    shape: Shape,
-    wPx: Float,
-    hPx: Float,
-    density: Float,
-    style: NeuStyle,
-    bevelScale: Float
-): ImageBitmap {
-    val scale = when {
-        wPx * hPx > (480f * density) * (480f * density) -> NeuHugeScale
-        max(wPx, hPx) > 160f * density -> NeuBigScale
-        else -> NeuSmallScale
-    }
-    val bw = (wPx * scale).roundToInt().coerceAtLeast(2)
-    val bh = (hPx * scale).roundToInt().coerceAtLeast(2)
-    val k = density * scale
-    val bmp = ImageBitmap(bw, bh, ImageBitmapConfig.Argb8888)
-    val canvas = GfxCanvas(bmp)
-    val wf = bw.toFloat()
-    val hf = bh.toFloat()
-    val lightA = style.rimLightAlpha * bevelScale
-    val shadeA = style.rimShadeAlpha * bevelScale
-    val lightClear = style.rimLight.copy(alpha = 0f).toArgb()
-    val shadeClear = style.rimShade.copy(alpha = 0f).toArgb()
-    fun gradientPaint(x0: Float, y0: Float, x1: Float, y1: Float, from: Int, to: Int): Paint =
-        Paint().apply {
-            nativePaint.shader = android.graphics.LinearGradient(
-                x0, y0, x1, y1, from, to, android.graphics.Shader.TileMode.CLAMP
-            )
-        }
-    // Wash diagonal: sorot (kiri-atas) -> bening (tengah) -> teduh (kanan-bawah).
-    val diag = Paint().apply {
-        nativePaint.shader = android.graphics.LinearGradient(
-            0f, 0f, wf, hf,
-            intArrayOf(
-                style.rimLight.copy(alpha = lightA * 0.40f).toArgb(),
-                lightClear,
-                style.rimShade.copy(alpha = shadeA * 0.45f).toArgb()
-            ),
-            floatArrayOf(0f, 0.5f, 1f),
-            android.graphics.Shader.TileMode.CLAMP
-        )
-    }
-    canvas.drawRect(0f, 0f, wf, hf, diag)
-    // Pita tepi-dalam: tebal 14dp (maks 1/4 sisi terpendek), memudar ke dalam panel.
-    val band = min(14f * k, min(wf, hf) * 0.25f).coerceAtLeast(1f)
-    val top = gradientPaint(0f, 0f, 0f, band, style.rimLight.copy(alpha = lightA * 0.90f).toArgb(), lightClear)
-    canvas.drawRect(0f, 0f, wf, band, top)
-    val left = gradientPaint(0f, 0f, band, 0f, style.rimLight.copy(alpha = lightA * 0.60f).toArgb(), lightClear)
-    canvas.drawRect(0f, 0f, band, hf, left)
-    val bottom = gradientPaint(0f, hf - band, 0f, hf, shadeClear, style.rimShade.copy(alpha = shadeA * 0.80f).toArgb())
-    canvas.drawRect(0f, hf - band, wf, hf, bottom)
-    val right = gradientPaint(wf - band, 0f, wf, 0f, shadeClear, style.rimShade.copy(alpha = shadeA * 0.60f).toArgb())
-    canvas.drawRect(wf - band, 0f, wf, hf, right)
-    // Potong ke bentuk: area luar dihapus (tepi tetap mulus, sudut membulat ikut bentuk).
-    val shapePath = shape.createOutline(Size(wf, hf), LayoutDirection.Ltr, Density(k)).toNeuPath()
-    val pad = 48f * k
-    val outside = Path().apply {
-        fillType = PathFillType.EvenOdd
-        addRect(Rect(-pad, -pad, wf + pad, hf + pad))
-        addPath(shapePath)
-    }
-    val cut = Paint().apply {
-        isAntiAlias = true
-        color = Color.Black
-        blendMode = BlendMode.DstOut
-    }
-    canvas.drawPath(outside, cut)
-    return bmp
-}
-
-/** Gambar bitmap bayangan per-ukuran (margin seragam [bleedDp] di semua sisi). */
-private fun DrawScope.drawNeuShadow(bmp: ImageBitmap, density: Float, scale: Float, bleedDp: Float, alpha: Float) {
-    val m = (bleedDp * density).roundToInt()
-    drawImage(
-        image = bmp,
-        dstOffset = IntOffset(-m, -m),
-        dstSize = IntSize((bmp.width / scale).roundToInt(), (bmp.height / scale).roundToInt()),
-        alpha = alpha
-    )
-}
-
-private fun neuQuad(x0: Float, y0: Float, x1: Float, y1: Float, x2: Float, y2: Float, x3: Float, y3: Float): Path =
-    Path().apply {
-        moveTo(x0, y0)
-        lineTo(x1, y1)
-        lineTo(x2, y2)
-        lineTo(x3, y3)
-        close()
-    }
-
-/** Bevel FACET untuk pelat bersudut radius [r] (0 = persegi), lebar [b]: 4 sisi lurus + 4 sudut
- *  yang dipecah [NeuCornerSteps] irisan busur; tiap facet diwarnai menurut `dot(normal, arahCahaya)`
- *  (sisi menghadap cahaya = sorot, membelakangi = gelap). [scale] mengecilkan alpha bevel (panel
- *  kaca memakai < 1 supaya tak bertumpuk berat dgn border tema). */
-private fun neuRoundFacets(
-    out: MutableList<Pair<Path, Color>>,
-    w: Float,
-    h: Float,
-    r: Float,
-    b: Float,
-    style: NeuStyle,
-    scale: Float
-) {
-    fun colorFor(nx: Float, ny: Float): Color {
-        val l = nx * NeuLightX + ny * NeuLightY
-        val scaled = min(1f, abs(l) / 0.83f)
-        return if (l > 0f) {
-            style.rimLight.copy(alpha = style.rimLightAlpha * scaled * scale)
-        } else {
-            style.rimShade.copy(alpha = style.rimShadeAlpha * scaled * scale)
-        }
-    }
-    val bi = (r - b).coerceAtLeast(0f)
-    if (w - 2f * r > 0.5f) {
-        out.add(Pair(neuQuad(r, 0f, w - r, 0f, w - r, b, r, b), colorFor(0f, -1f)))
-        out.add(Pair(neuQuad(r, h, w - r, h, w - r, h - b, r, h - b), colorFor(0f, 1f)))
-    }
-    if (h - 2f * r > 0.5f) {
-        out.add(Pair(neuQuad(w, r, w, h - r, w - b, h - r, w - b, r), colorFor(1f, 0f)))
-        out.add(Pair(neuQuad(0f, r, 0f, h - r, b, h - r, b, r), colorFor(-1f, 0f)))
-    }
-    if (r < 0.5f) return
-    // Pusat busur & sudut awal (derajat, y ke bawah): kiri-atas 180->270, kanan-atas 270->360,
-    // kanan-bawah 0->90, kiri-bawah 90->180.
-    val cxs = floatArrayOf(r, w - r, w - r, r)
-    val cys = floatArrayOf(r, r, h - r, h - r)
-    val starts = floatArrayOf(180f, 270f, 0f, 90f)
-    val step = 90f / NeuCornerSteps
-    for (i in 0 until 4) {
-        val cx = cxs[i]
-        val cy = cys[i]
-        val outerRect = Rect(cx - r, cy - r, cx + r, cy + r)
-        val innerRect = Rect(cx - bi, cy - bi, cx + bi, cy + bi)
-        for (s in 0 until NeuCornerSteps) {
-            val a0 = starts[i] + s * step
-            val mid = Math.toRadians((a0 + step / 2f).toDouble())
-            val path = Path().apply {
-                arcTo(outerRect, a0, step, true)
-                if (bi > 0.05f) {
-                    arcTo(innerRect, a0 + step, -step, false)
-                } else {
-                    lineTo(cx, cy)
-                }
-                close()
-            }
-            out.add(Pair(path, colorFor(cos(mid).toFloat(), sin(mid).toFloat())))
-        }
-    }
-}
-
-/** Bayangan jatuh (digambar DI BELAKANG, boleh keluar batas — jangan di-clip di atasnya).
- *  [press] = progres tekan 0..1 (null = tak pernah ditekan): bayangan memudar saat pressed, bibir
- *  sumur (garis terang tipis di tepi kanan-bawah LUAR) muncul. [hollow] = permukaan di atasnya
- *  tembus pandang (panel kaca): area DALAM bentuk dikecualikan (dibakar ke bitmap, Batch 553) supaya
- *  bayangan tak menggelapkan isi kaca. */
-private fun Modifier.neuCastShadow(
-    shape: Shape,
-    style: NeuStyle,
-    spec: NeuShadowSpec,
-    press: State<Float>?,
-    hollow: Boolean
-): Modifier = neuDraw("neuCast", shape, style, spec, press, hollow) {
-    val w = size.width
-    val h = size.height
-    val d = density
-    if (w < 2f || h < 2f) {
-        onDrawBehind { }
-    } else {
-        val wi = w.roundToInt()
-        val hi = h.roundToInt()
-        // Panel raksasa (sheet kaca layar-penuh) memakai skala 0.2f: bayangannya sangat buram,
-        // jadi bitmap kecil di-upsample tetap mulus & memori per entri cache tetap < ~0.6 MB.
-        val scale = when {
-            w * h > (480f * d) * (480f * d) -> NeuHugeScale
-            max(w, h) > 160f * d -> NeuBigScale
-            else -> NeuSmallScale
-        }
-        val bmp = NeuBitmapStore.getAsync(NeuStoreKey(2, wi, hi, d, shape, style, Pair(spec, hollow))) {
-            renderNeuCastShadow(shape, w, h, d, style, spec, scale, hollow)
-        }
-        val base = shape.createOutline(size, layoutDirection, this).toNeuPath()
-        val lip: Path? = if (!hollow && press != null) {
-            Path().apply { addPath(base, Offset(0.7f * d, 1.0f * d)) }
-        } else {
-            null
-        }
-        onDrawBehind {
-            val t = press?.value ?: 0f
-            val raisedAlpha = 1f - t
-            if (bmp != null && raisedAlpha > 0.01f) {
-                drawNeuShadow(bmp, d, scale, spec.bleedDp, raisedAlpha)
-            }
-            if (t > 0.01f && lip != null) {
-                drawPath(lip, style.rimLight.copy(alpha = 0.22f * t))
-            }
-        }
-    }
-}
-
-/** Permukaan pelat + bevel + (saat pressed) sumur cekung, digambar DI DALAM bentuk (pasang SETELAH
- *  `.clip(shape)` bila [paintFace]). [paintFace] false = hanya bevel (panel kaca: tint tema sudah
- *  digambar `frostedGlass()`, pasang SETELAH `.background(...)`). [bevelScale] = pengali alpha bevel. */
-private fun Modifier.neuFace(
-    shape: Shape,
-    style: NeuStyle,
-    press: State<Float>?,
-    paintFace: Boolean,
-    bevelScale: Float
-): Modifier = neuDraw("neuFace", shape, style, press, paintFace, bevelScale) {
-    val w = size.width
-    val h = size.height
-    val d = density
-    if (w < 4f || h < 4f) {
-        onDrawBehind { }
-    } else {
-        val wi = w.roundToInt()
-        val hi = h.roundToInt()
-        val face: ImageBitmap? =
-            if (paintFace) NeuBitmapStore.get(NeuStoreKey(4, 0, 0, 1f, null, style, null)) { renderNeuFace(style) } else null
-        val well: ImageBitmap? =
-            if (paintFace && press != null) {
-                NeuBitmapStore.getAsync(NeuStoreKey(3, wi, hi, d, shape, style, null)) {
-                    renderNeuWellInner(shape, wi.toFloat(), hi.toFloat(), d, style)
-                }
-            } else {
-                null
-            }
-        // Batch 553 — panel kaca (paintFace=false): cahaya seluruh permukaan, bukan cuma garis bevel.
-        val wash: ImageBitmap? =
-            if (!paintFace) {
-                NeuBitmapStore.getAsync(NeuStoreKey(5, wi, hi, d, shape, style, bevelScale)) {
-                    renderNeuGlassWash(shape, wi.toFloat(), hi.toFloat(), d, style, bevelScale)
-                }
-            } else {
-                null
-            }
-        val b = style.bevelWidth.toPx()
-        val outline = shape.createOutline(size, layoutDirection, this)
-        val radius: Float = when (outline) {
-            is Outline.Rounded -> min(outline.roundRect.topLeftCornerRadius.x, min(w, h) / 2f)
-            is Outline.Rectangle -> 0f
-            is Outline.Generic -> -1f
-        }
-        val facets = ArrayList<Pair<Path, Color>>(4 + 4 * NeuCornerSteps)
-        if (radius >= 0f) neuRoundFacets(facets, w, h, radius, b, style, bevelScale)
-        val fallbackPath: Path? = if (radius < 0f) outline.toNeuPath() else null
-        val fallbackBrush = Brush.linearGradient(
-            0.00f to style.rimLight.copy(alpha = style.rimLightAlpha * bevelScale),
-            0.50f to Color.Transparent,
-            1.00f to style.rimShade.copy(alpha = style.rimShadeAlpha * bevelScale),
-            start = Offset(0f, 0f),
-            end = Offset(w, h)
-        )
-        onDrawBehind {
-            val t = press?.value ?: 0f
-            if (face != null) drawImage(face, dstSize = IntSize(wi, hi))
-            if (wash != null) drawImage(wash, dstSize = IntSize(wi, hi))
-            if (t > 0.01f) {
-                drawRect(style.wellFloor.copy(alpha = t))
-                if (well != null) drawImage(well, dstSize = IntSize(wi, hi), alpha = t)
-            }
-            val bevelAlpha = 1f - t
-            if (bevelAlpha > 0.01f) {
-                for (f in facets) {
-                    drawPath(f.first, f.second.copy(alpha = f.second.alpha * bevelAlpha))
-                }
-                if (fallbackPath != null) {
-                    drawPath(fallbackPath, brush = fallbackBrush, alpha = bevelAlpha, style = Stroke(width = b))
-                }
-            }
-        }
-    }
-}
-
 /**
- * Panel PADAT berkedalaman (Tactile, Neumorphism, dan kartu datar Apple/Calm Retro/Aurora):
- * bayangan jatuh Gaussian di belakang -> `.clip(shape)` -> permukaan pelat ter-angkat + bevel
- * facet. [pressed] non-null = elemen interaktif (sumur cekung saat true); null = statis (tanpa
- * bitmap sumur). [faceTop]/[faceBottom] = warna permukaan tema (mesin mengangkat luminansinya);
+ * Lempeng timbul (+Z) berkedalaman: ekstrusi padat di belakang -> `.clip(shape)` -> permukaan + pahatan 45 derajat.
+ * [pressed] non-null = elemen interaktif (bergeser masuk lalu cekung saat true); null = statis.
+ * [faceTop]/[faceBottom] = warna permukaan tema (mesin memakai titik tengahnya dan menegakkan tangga luminansi);
  * [isDark] default = mode tema aktif (preview picker tema mengirim mode preview-nya sendiri).
  */
 @Composable
@@ -1288,24 +591,22 @@ fun Modifier.neuDepth(
     pressed: Boolean? = null,
     isDark: Boolean = LocalIsDarkTheme.current
 ): Modifier {
-    val style = remember(faceTop, faceBottom, isDark) { neuStyle(faceTop, faceBottom, isDark) }
-    val spec = remember(elevation, style.shadowStrength) { neuShadowSpec(elevation, style.shadowStrength) }
-    val press: State<Float>? = if (pressed != null) {
-        animateFloatAsState(
-            targetValue = if (pressed) 1f else 0f,
-            // Batch 561 — masuk 70ms (terasa INSTAN saat jari menyentuh), keluar 160ms (lembut);
-            // dulu simetris 110ms: tap singkat (<110ms) tak sempat tenggelam penuh.
-            animationSpec = tween(durationMillis = if (pressed) 70 else 160),
-            label = "neuDepthPress"
-        )
-    } else {
-        null
-    }
+    val face = lerp(faceTop, faceBottom, 0.5f)
+    val tokens = remember(face, isDark) { reliefTokens(face, isDark) }
+    val press: State<Float>? = if (pressed != null) reliefPress(pressed, "neuDepthPress") else null
     return this
-        .neuCastShadow(shape, style, spec, press, false)
+        .reliefCast(shape, tokens, ReliefSpec.depthDp(elevation.value), press)
         .clip(shape)
-        .neuFace(shape, style, press, true, 1f)
+        .reliefFace(shape, tokens, press)
 }
+
+/** Progres tekan 0..1: masuk 60ms (instan di ujung jari), keluar 120ms. */
+@Composable
+private fun reliefPress(pressed: Boolean, label: String): State<Float> = animateFloatAsState(
+    targetValue = if (pressed) 1f else 0f,
+    animationSpec = tween(durationMillis = if (pressed) ReliefSpec.PRESS_IN_MS else ReliefSpec.PRESS_OUT_MS),
+    label = label
+)
 
 /** Kartu datar tema non-panel (Apple, Calm Retro, Aurora) — warna permukaan dari `colorScheme.surface`.
  *  Pasangkan dengan `Surface(color = Color.Transparent, tonalElevation = 0.dp)` (pola yang sama
@@ -1418,16 +719,10 @@ internal fun Modifier.neuInstantPress(
 
 /**
  * Batch 561 — KUNCI AKSEN timbul untuk tombol aksi utama (play/pause NowPlaying), SEMUA tema.
- * Akar bug "tombol masih datar saat diam": `FilledIconButton` mengecat `containerColor` OPAK di atas
- * lapisan permukaan/bevel `tactileEmboss()`/`skeuEmboss()` (yang digambar `drawBehind`) -> yang tersisa
- * hanya bayangan jatuh; tema lain (Apple/Calm Retro/Liquid Glass/Aurora) bahkan tanpa modifier depth.
- * Di sini permukaan = [accent] APA ADANYA (tanpa angkat luminansi `neuStyle`, ikon tetap kontras) +
- * vignette/kilau lembut + bevel rim kiri-atas terang / kanan-bawah gelap; [pressed] = sumur cekung
- * (lantai gelap + bayangan dalam kiri-atas + bibir terang kanan-bawah, bevel memudar). Bayangan jatuh
- * dari mesin bersama dgn gaya NETRAL dari `colorScheme.background` (pola [neuCastOnly]).
- * [accent] beranimasi per frame (`animateColorAsState` 700ms) -> permukaan/bevel digambar LANGSUNG
- * (tanpa `NeuBitmapStore`): style berbasis accent akan merender ulang bitmap blur tiap frame dan
- * menguras cache LRU 48 entri. Sudah mengandung `.clip(shape)`; konten digambar di atasnya.
+ * Batch 767 — primitif aksen mesin relief: diam = lempeng aksen timbul (dinding = aksen digelapkan, bibir =
+ * aksen diterangkan, garis pengunci dari tema); tekan = bergeser masuk menjadi sumur aksen (bayangan dalam
+ * aksen gelap + bibir terang). Permukaan = [accent] apa adanya (kontras ikon tak berubah). Sudah mengandung
+ * `.clip(shape)`; konten digambar di atasnya.
  */
 @Composable
 fun Modifier.neuAccentKey(
@@ -1443,130 +738,42 @@ fun Modifier.neuAccentKey(
         return this.brutalAccentKey(accent, pressed, isDark)
     }
     val canvas = MaterialTheme.colorScheme.background
-    val style = remember(canvas, isDark) { neuStyle(canvas, canvas, isDark) }
-    val spec = remember(elevation, style.shadowStrength) { neuShadowSpec(elevation, style.shadowStrength) }
-    val press = animateFloatAsState(
-        targetValue = if (pressed) 1f else 0f,
-        animationSpec = tween(durationMillis = if (pressed) 70 else 160),
-        label = "neuAccentKeyPress"
-    )
+    val outerRim = remember(canvas, isDark) { reliefTokens(canvas, isDark).rim }
+    val tokens = accentReliefTokens(accent)
+    val press = reliefPress(pressed, "neuAccentKeyPress")
+    val depth = min(ReliefSpec.depthDp(elevation.value), ReliefSpec.ACCENT_DEPTH_DP)
     return this
-        .neuCastShadow(shape, style, spec, press, false)
+        .reliefCast(shape, tokens.copy(rim = outerRim), depth, press)
         .clip(shape)
-        .drawBehind { drawNeuAccentFace(shape, accent, isDark, press.value, bezel) }
+        .reliefFace(shape, tokens, press, insetDp = ReliefSpec.WELL_INSET_DP)
+        .drawBehind { if (bezel != null) drawNeuBezel(shape, bezel, press.value) }
 }
 
-// Batch 565 — [bezel] (opsional, dipakai HANYA Neumorphism = gilt): cincin tipis 1.25dp di dalam bevel, menjadikan tombol
-// aksi utama "medali" (bingkai emas di atas permukaan aksen dinamis per-lagu; warna aksen TIDAK diganti). Memudar
-// setengah saat ditekan. null = perilaku Batch 561 persis.
-private fun DrawScope.drawNeuAccentFace(shape: Shape, accent: Color, isDark: Boolean, t: Float, bezel: Color? = null) {
-    val w = size.width
-    val h = size.height
-    if (w < 4f || h < 4f) return
-    val base = accent.copy(alpha = 1f)
-    val shade = lerp(base, Color.Black, if (isDark) 0.92f else 0.55f)
-    val lit = if (isDark) lerp(base, Color.White, 0.88f) else Color.White
-    val edge = min(w, h)
-    val b = 1.5.dp.toPx()
-    // 1. permukaan + vignette (pusat 0.40/0.35) + kilau (pusat 0.20/0.05), angka = renderNeuFace().
-    drawRect(base)
-    drawRect(
-        brush = Brush.radialGradient(
-            colors = listOf(shade.copy(alpha = 0f), shade.copy(alpha = 0.14f)),
-            center = Offset(0.40f * w, 0.35f * h),
-            radius = edge
-        )
-    )
-    drawRect(
-        brush = Brush.radialGradient(
-            colors = listOf(lit.copy(alpha = 0.07f), lit.copy(alpha = 0f)),
-            center = Offset(0.20f * w, 0.05f * h),
-            radius = edge * 0.85f
-        )
-    )
-    // 2. bevel rim (memudar saat ditekan): Stroke 2b dipusatkan di tepi, separuh luarnya ter-clip.
-    val bevelAlpha = 1f - t
-    if (bevelAlpha > 0.01f) {
-        val rim = shape.createOutline(size, layoutDirection, this).toNeuPath()
-        drawPath(
-            path = rim,
+// Batch 565 — [bezel] (dipakai HANYA Neumorphism = gilt): cincin tipis 1.25dp inset 5dp, menjadikan tombol aksi utama
+// "medali". Memudar setengah saat ditekan.
+private fun DrawScope.drawNeuBezel(shape: Shape, bezel: Color, t: Float) {
+    val inset = 5.dp.toPx()
+    val rw = size.width - 2f * inset
+    val rh = size.height - 2f * inset
+    if (rw <= 8f || rh <= 8f) return
+    val ringA = 1f - 0.5f * t
+    translate(left = inset, top = inset) {
+        drawOutline(
+            outline = shape.createOutline(Size(rw, rh), layoutDirection, this),
             brush = Brush.linearGradient(
-                0.00f to lit.copy(alpha = (if (isDark) 0.40f else 0.95f) * bevelAlpha),
-                0.50f to Color.Transparent,
-                1.00f to shade.copy(alpha = (if (isDark) 0.58f else 0.30f) * bevelAlpha),
+                0.00f to bezel.copy(alpha = 0.85f * ringA),
+                0.50f to bezel.copy(alpha = 0.22f * ringA),
+                1.00f to bezel.copy(alpha = 0.60f * ringA),
                 start = Offset(0f, 0f),
-                end = Offset(w, h)
+                end = Offset(rw, rh)
             ),
-            style = Stroke(width = 2f * b)
-        )
-    }
-    // 2b. bezel gilt (Batch 565): cincin diagonal terang -> redup -> terang, inset 5dp dari tepi.
-    if (bezel != null) {
-        val inset = 5.dp.toPx()
-        val rw = w - 2f * inset
-        val rh = h - 2f * inset
-        if (rw > 8f && rh > 8f) {
-            val ringA = 1f - 0.5f * t
-            val ring = shape.createOutline(Size(rw, rh), layoutDirection, this).toNeuPath()
-            translate(left = inset, top = inset) {
-                drawPath(
-                    path = ring,
-                    brush = Brush.linearGradient(
-                        0.00f to bezel.copy(alpha = 0.85f * ringA),
-                        0.50f to bezel.copy(alpha = 0.22f * ringA),
-                        1.00f to bezel.copy(alpha = 0.60f * ringA),
-                        start = Offset(0f, 0f),
-                        end = Offset(rw, rh)
-                    ),
-                    style = Stroke(width = 1.25.dp.toPx())
-                )
-            }
-        }
-    }
-    // 3. sumur cekung saat ditekan.
-    if (t > 0.01f) {
-        val band = 8.dp.toPx().coerceAtMost(edge / 2f)
-        drawRect(Color.Black.copy(alpha = 0.18f * t))
-        drawRect(
-            brush = Brush.verticalGradient(
-                colors = listOf(Color.Black.copy(alpha = 0.34f * t), Color.Transparent),
-                startY = 0f,
-                endY = band
-            ),
-            size = Size(w, band)
-        )
-        drawRect(
-            brush = Brush.horizontalGradient(
-                colors = listOf(Color.Black.copy(alpha = 0.34f * t), Color.Transparent),
-                startX = 0f,
-                endX = band
-            ),
-            size = Size(band, h)
-        )
-        drawRect(
-            brush = Brush.verticalGradient(
-                colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.14f * t)),
-                startY = h - band,
-                endY = h
-            ),
-            topLeft = Offset(0f, h - band),
-            size = Size(w, band)
-        )
-        drawRect(
-            brush = Brush.horizontalGradient(
-                colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.14f * t)),
-                startX = w - band,
-                endX = w
-            ),
-            topLeft = Offset(w - band, 0f),
-            size = Size(band, h)
+            style = Stroke(width = 1.25.dp.toPx())
         )
     }
 }
 
-/** Bayangan jatuh SAJA untuk konten OPAK yang menggambar dirinya sendiri (hero album art): tanpa
- *  permukaan/bevel (art menutupi bagian belakang), tanpa `.clip()` — pasang SEBELUM `.clip(shape)`
- *  milik pemanggil. Warna bayangan diturunkan dari `colorScheme.background` (hue tema). */
+/** Ekstrusi SAJA untuk konten OPAK yang menggambar dirinya sendiri (hero album art): tanpa permukaan/pahatan,
+ *  tanpa `.clip()` — pasang SEBELUM `.clip(shape)` milik pemanggil. Warna diturunkan dari kanvas tema. */
 @Composable
 fun Modifier.neuCastOnly(
     shape: Shape,
@@ -1574,13 +781,11 @@ fun Modifier.neuCastOnly(
     isDark: Boolean = LocalIsDarkTheme.current
 ): Modifier {
     val canvas = MaterialTheme.colorScheme.background
-    val style = remember(canvas, isDark) { neuStyle(canvas, canvas, isDark) }
-    val spec = remember(elevation, style.shadowStrength) { neuShadowSpec(elevation, style.shadowStrength) }
-    return this.neuCastShadow(shape, style, spec, null, false)
+    val tokens = remember(canvas, isDark) { reliefTokens(canvas, isDark) }
+    return this.reliefCast(shape, tokens, ReliefSpec.depthDp(elevation.value), null)
 }
 
-/** Bayangan jatuh untuk panel KACA (tint di atasnya tembus pandang) — dipakai `frostedGlass()`
- *  SEBELUM `.background(tint)`. Area dalam bentuk dikecualikan (lihat [neuCastShadow]). */
+/** Ekstrusi untuk panel KACA (tint di atasnya tembus pandang) — dipakai `frostedGlass()` SEBELUM `.background(tint)`. */
 @Composable
 internal fun Modifier.neuHollowShadow(
     shape: Shape,
@@ -1588,32 +793,25 @@ internal fun Modifier.neuHollowShadow(
     elevation: Dp = 8.dp,
     isDark: Boolean = LocalIsDarkTheme.current
 ): Modifier {
-    val style = remember(tint, isDark) { neuStyle(tint, tint, isDark) }
-    val spec = remember(elevation, style.shadowStrength) { neuShadowSpec(elevation, style.shadowStrength) }
-    return this.neuCastShadow(shape, style, spec, null, true)
+    val tokens = remember(tint, isDark) { reliefTokens(tint, isDark) }
+    return this.reliefCastHollow(shape, tokens, ReliefSpec.depthDp(elevation.value))
 }
 
-/** Bevel facet untuk panel KACA — dipakai `frostedGlass()` SETELAH `.background(tint)` supaya
- *  tidak tertimbun tint. Alpha 0.7x (border tema tetap digambar sesudahnya). */
+/** Pahatan tepi untuk panel KACA — dipakai `frostedGlass()` SETELAH `.background(tint)` supaya tak tertimbun tint. */
 @Composable
 internal fun Modifier.neuBevelOnly(
     shape: Shape,
     tint: Color,
     isDark: Boolean = LocalIsDarkTheme.current
 ): Modifier {
-    val style = remember(tint, isDark) { neuStyle(tint, tint, isDark) }
-    return this.neuFace(shape, style, null, false, 0.7f)
+    val tokens = remember(tint, isDark) { reliefTokens(tint, isDark) }
+    return this.reliefFace(shape, tokens, press = null, paintFace = false)
 }
 
 /**
- * Batch 555 — PALUNG CEKUNG permanen untuk bilah tab bawah (referensi `SkeuTabBar` Boomly B191:
- * palung cekung + SATU kunci timbul yang meluncur). Sama dengan keadaan `pressed = true` milik
- * [neuDepth] (lantai sumur gelap + bayangan dalam + bibir terang di tepi kanan-bawah luar) tetapi TETAP:
- * tanpa bevel luar, tanpa bayangan jatuh. [base] = warna permukaan bilah tema aktif (lantai sumur
- * diturunkan darinya, palet/identitas tema tidak diganti). Sudah mengandung `.clip(shape)` — modifier
- * sesudahnya ter-clip ke bentuk palung.
- * Batch 762 — identitas Klein Brutalist: palung bertepi bersudut potong ([brutalTrough]; [shape] bulat dari pemanggil diganti
- * [BrutalTileShape]). Tema lain: 0 perubahan.
+ * Batch 555 — PALUNG CEKUNG (-Z) permanen untuk bilah tab bawah: dasar gelap + bayangan dalam padat kiri-atas +
+ * bibir pantul kanan-bawah. [base] = warna permukaan bilah tema aktif. Sudah mengandung `.clip(shape)`.
+ * Batch 762 — identitas Klein Brutalist: palung bertepi bersudut potong ([brutalTrough]).
  */
 @Composable
 fun Modifier.neuTrough(
@@ -1623,30 +821,18 @@ fun Modifier.neuTrough(
 ): Modifier = if (isUltramarineTheme()) {
     this.brutalTrough(base = base, shape = brutalTileShapeFor(shape), isDark = isDark)
 } else {
-    this.neuDepth(
-        shape = shape,
-        elevation = 8.dp,
-        faceTop = base,
-        faceBottom = base,
-        pressed = true,
-        isDark = isDark
-    )
+    val tokens = remember(base, isDark) { reliefTokens(base, isDark) }
+    this
+        .clip(shape)
+        .reliefFace(shape, tokens, press = null, sunken = true, insetDp = ReliefSpec.WELL_INSET_DP)
 }
 
 /**
- * Batch 555 — KUNCI TIMBUL (pill) yang meluncur di dalam [neuTrough]: bayangan jatuh Gaussian 3 lapis +
- * permukaan pelat ter-angkat + bevel facet, semuanya dari cache bitmap global yang sama dengan
- * [neuDepth] (0 render blur per frame). Digambar DI BELAKANG konten node (`onDrawBehind`) sehingga ikon/label
- * tetap di atas kunci; syarat: node yang dipasangi modifier ini tidak boleh punya latar opak sendiri.
- * [count] = jumlah tab; [widthFraction] = lebar kunci relatif terhadap SATU slot tab; [heightFraction] =
- * tinggi kunci relatif terhadap tinggi node; [position] = posisi PUSAT kunci dalam satuan tab (0.5f =
- * tengah tab pertama), dibaca di fase GAMBAR (0 rekomposisi per frame; di-clamp ke tepi node).
- * [base] = warna permukaan kunci (mesin mengangkat luminansinya).
- * Batch 565 — [wine] = true (HANYA Neumorphism): kunci diberi lapisan aksen burgundy yang sama dgn tile Pengaturan
- * ([drawSkeuKeyWine]: wash anggur diagonal + hairline gilt tepi atas + pendar ruby di belakang ikon). Lapisan
- * digambar DI ATAS permukaan kunci, di dalam clip-nya, di BELAKANG ikon/label; alpha dijaga rendah supaya kontras
- * `onSecondaryContainer` di atas kunci tetap >= 4.5:1 (hitungan offline, wash + pendar ditumpuk = kasus terburuk:
- * 6.7:1 gelap / 6.1:1 terang). Default false = perilaku Batch 555 persis.
+ * Batch 555 — KUNCI TIMBUL yang meluncur di dalam [neuTrough]: ekstrusi padat + permukaan [base] apa adanya
+ * (kontras label tak berubah) + pahatan 45 derajat. Digambar DI BELAKANG konten node; node ini tak boleh punya
+ * latar opak sendiri. [count] = jumlah tab; [widthFraction] = lebar relatif SATU slot tab; [heightFraction] =
+ * tinggi relatif tinggi node; [position] = pusat kunci dalam satuan tab, dibaca di fase GAMBAR.
+ * [wine] = true (HANYA Neumorphism): lapisan aksen burgundy ([drawSkeuKeyWine]) di atas permukaan kunci.
  */
 @Composable
 fun Modifier.neuSlidingKey(
@@ -1661,85 +847,21 @@ fun Modifier.neuSlidingKey(
     position: () -> Float
 ): Modifier {
     // Batch 762 — identitas Klein Brutalist: kunci datar bersudut potong + border + bayangan keras ([brutalSlidingKey]); warna
-    // permukaan = [base] apa adanya (kontras ikon/label tak berubah). Tema lain jatuh ke mesin kedalaman di bawah.
+    // permukaan = [base] apa adanya (kontras ikon/label tak berubah). Tema lain jatuh ke mesin relief di bawah.
     if (isUltramarineTheme()) {
         return this.brutalSlidingKey(base, count, widthFraction, heightFraction, isDark, position)
     }
-    // Mode gelap: [neuStyle] mengangkat permukaan 9%/4% ke putih (kunci akan lebih terang dari warna [base] dan
-    // menurunkan kontras label berwarna di atasnya, mis. primary di tema gelap ~3.6:1 -> ~2.9:1 hitungan offline).
-    // Basis dibalik-angkat dulu supaya warna permukaan kunci TETAP = [base]; kedalaman tetap datang dari
-    // vignette/sorot, bevel facet, dan bayangan jatuh. Mode terang: angkat ke putih dibiarkan (kontras naik).
-    val style = remember(base, isDark) {
-        if (isDark) neuStyle(neuUnlift(base, 0.09f), neuUnlift(base, 0.04f), true) else neuStyle(base, base, false)
-    }
-    val spec = remember(elevation, style.shadowStrength) { neuShadowSpec(elevation, style.shadowStrength) }
-    return this.neuKeyDraw(shape, style, spec, count, widthFraction, heightFraction, wine, isDark, position)
-}
-
-/** Kebalikan `lerp(c, Color.White, t)` per kanal (hasil dijepit 0..1; alpha 1). */
-private fun neuUnlift(c: Color, t: Float): Color = Color(
-    red = ((c.red - t) / (1f - t)).coerceIn(0f, 1f),
-    green = ((c.green - t) / (1f - t)).coerceIn(0f, 1f),
-    blue = ((c.blue - t) / (1f - t)).coerceIn(0f, 1f),
-    alpha = 1f
-)
-
-/** Isi [neuSlidingKey]. Kunci cache = SEMUA parameter selain [position] (lambda dibaca di fase gambar dan
- *  hanya menutup state yang stabil — pola Boomly B190). */
-private fun Modifier.neuKeyDraw(
-    shape: Shape,
-    style: NeuStyle,
-    spec: NeuShadowSpec,
-    count: Int,
-    widthFraction: Float,
-    heightFraction: Float,
-    wine: Boolean,
-    isDark: Boolean,
-    position: () -> Float
-): Modifier = neuDraw("neuKey", shape, style, spec, count, widthFraction, heightFraction, wine, isDark) {
-    val d = density
-    val slotW = size.width / count.coerceAtLeast(1)
-    val kw = slotW * widthFraction
-    val kh = size.height * heightFraction
-    if (kw < 4f || kh < 4f) {
-        onDrawBehind { }
-    } else {
-        val wi = kw.roundToInt()
-        val hi = kh.roundToInt()
-        val scale = when {
-            kw * kh > (480f * d) * (480f * d) -> NeuHugeScale
-            max(kw, kh) > 160f * d -> NeuBigScale
-            else -> NeuSmallScale
-        }
-        val shadow = NeuBitmapStore.getAsync(NeuStoreKey(2, wi, hi, d, shape, style, Pair(spec, false))) {
-            renderNeuCastShadow(shape, kw, kh, d, style, spec, scale, false)
-        }
-        val face = NeuBitmapStore.get(NeuStoreKey(4, 0, 0, 1f, null, style, null)) { renderNeuFace(style) }
-        val outline = shape.createOutline(Size(kw, kh), layoutDirection, this)
-        val keyPath = outline.toNeuPath()
-        val radius: Float = when (outline) {
-            is Outline.Rounded -> min(outline.roundRect.topLeftCornerRadius.x, min(kw, kh) / 2f)
-            is Outline.Rectangle -> 0f
-            is Outline.Generic -> -1f
-        }
-        val facets = ArrayList<Pair<Path, Color>>(4 + 4 * NeuCornerSteps)
-        if (radius >= 0f) neuRoundFacets(facets, kw, kh, radius, style.bevelWidth.toPx(), style, 1f)
-        val bleedDp = spec.bleedDp
-        onDrawBehind {
-            val x = (position() * slotW - kw / 2f).coerceIn(0f, max(0f, size.width - kw))
-            val y = (size.height - kh) / 2f
-            translate(left = x, top = y) {
-                if (shadow != null) drawNeuShadow(shadow, d, scale, bleedDp, 1f)
-                clipPath(keyPath) {
-                    drawImage(face, dstSize = IntSize(wi, hi))
-                    for (f in facets) {
-                        drawPath(f.first, f.second)
-                    }
-                    if (wine) drawSkeuKeyWine(kw, kh, isDark)
-                }
-            }
-        }
-    }
+    val tokens = remember(base, isDark) { reliefTokens(base, isDark, liftFace = false) }
+    return this.reliefKey(
+        shape = shape,
+        tokens = tokens,
+        count = count,
+        widthFraction = widthFraction,
+        heightFraction = heightFraction,
+        depthDp = ReliefSpec.depthDp(elevation.value),
+        position = position,
+        overlayKey = wine to isDark
+    ) { kw, kh -> if (wine) drawSkeuKeyWine(kw, kh, isDark) }
 }
 
 /** Batch 565 — lapisan aksen burgundy kunci geser bilah tab Neumorphism (lihat KDoc [neuSlidingKey]). [kw]/[kh] =
@@ -1786,9 +908,9 @@ private fun DrawScope.drawSkeuKeyWine(kw: Float, kh: Float, isDark: Boolean) {
 }
 
 /**
- * Batch 560 — pengganti ripple SELURUH app ("refactor total ripple ke effect depth"): saat jari
- * menekan, area klik TERBENAM — redaman tipis + bayangan dalam di tepi kiri-atas dan pantulan terang
- * di tepi kanan-bawah (sumur cekung Neumorphism), masuk cepat (90ms) dan keluar lembut (240ms).
+ * Batch 560 — pengganti ripple SELURUH app: saat jari menekan, area klik TERBENAM — redaman tipis +
+ * bayangan dalam padat di tepi kiri-atas dan bibir pantul di tepi kanan-bawah (Batch 767), masuk 60ms,
+ * keluar 120ms.
  * Dipasang di `AudioPlayerTheme` lewat `LocalIndication` + `LocalRippleConfiguration = null` (yang
  * kedua mematikan ripple M3 yang di-hardcode komponen, mis. `IconButton`). Bentuk mengikuti clip
  * pemilik klik (persegi bila tak ada clip). Tile `neuPressTile()` memakai `indication = null`: sumur
@@ -1816,11 +938,11 @@ private class NeuDepthIndicationNode(
                 when (interaction) {
                     is PressInteraction.Press -> {
                         held++
-                        launch { depth.animateTo(1f, tween(durationMillis = 90)) }
+                        launch { depth.animateTo(1f, tween(durationMillis = ReliefSpec.PRESS_IN_MS)) }
                     }
                     is PressInteraction.Release, is PressInteraction.Cancel -> {
                         held = (held - 1).coerceAtLeast(0)
-                        if (held == 0) launch { depth.animateTo(0f, tween(durationMillis = 240)) }
+                        if (held == 0) launch { depth.animateTo(0f, tween(durationMillis = ReliefSpec.PRESS_OUT_MS)) }
                     }
                 }
             }
@@ -1834,42 +956,16 @@ private class NeuDepthIndicationNode(
         val w = size.width
         val h = size.height
         if (w <= 0f || h <= 0f) return
-        val band = 8.dp.toPx().coerceAtMost(minOf(w, h) / 2f)
-        drawRect(color = Color.Black.copy(alpha = 0.08f * p))
-        drawRect(
-            brush = Brush.verticalGradient(
-                colors = listOf(Color.Black.copy(alpha = 0.28f * p), Color.Transparent),
-                startY = 0f,
-                endY = band
-            ),
-            size = Size(w, band)
-        )
-        drawRect(
-            brush = Brush.horizontalGradient(
-                colors = listOf(Color.Black.copy(alpha = 0.28f * p), Color.Transparent),
-                startX = 0f,
-                endX = band
-            ),
-            size = Size(band, h)
-        )
-        drawRect(
-            brush = Brush.verticalGradient(
-                colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.10f * p)),
-                startY = h - band,
-                endY = h
-            ),
-            topLeft = Offset(0f, h - band),
-            size = Size(w, band)
-        )
-        drawRect(
-            brush = Brush.horizontalGradient(
-                colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.10f * p)),
-                startX = w - band,
-                endX = w
-            ),
-            topLeft = Offset(w - band, 0f),
-            size = Size(band, h)
-        )
+        // Batch 767 — pahatan padat tanpa gradien: bayangan dalam kiri-atas + bibir pantul kanan-bawah.
+        val band = ReliefSpec.PUSH_INSET_DP.dp.toPx().coerceAtMost(minOf(w, h) / 4f)
+        val lip = ReliefSpec.LIT_EDGE_DP.dp.toPx().coerceAtMost(band)
+        val shade = Color.Black.copy(alpha = 0.45f * p)
+        val lit = Color.White.copy(alpha = 0.16f * p)
+        drawRect(color = Color.Black.copy(alpha = 0.10f * p))
+        drawRect(color = shade, size = Size(w, band))
+        drawRect(color = shade, topLeft = Offset(0f, band), size = Size(band, h - band))
+        drawRect(color = lit, topLeft = Offset(band, h - lip), size = Size(w - band, lip))
+        drawRect(color = lit, topLeft = Offset(w - lip, band), size = Size(lip, h - band - lip))
     }
 }
 

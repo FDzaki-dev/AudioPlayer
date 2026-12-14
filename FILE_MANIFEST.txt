@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 767: + app/src/main/java/com/rudi/audioplayer/ui/theme/ReliefEngine.kt + app/src/test/java/com/rudi/audioplayer/ui/theme/ReliefEngineTest.kt (mesin relief 3D agnostik tema; ui/theme/TactileDepth.kt, ui/theme/Theme.kt, MainActivity.kt diubah). Total 322 -> 324.
 # Batch 766: tanpa berkas baru (Klein Brutalist gelap paket v5: ui/theme/Color.kt, ui/theme/Theme.kt, ui/theme/BrutalTile.kt, ui/theme/UltramarineWell.kt, res/drawable-nodpi/bg_klein_brutalist_dark.webp diganti, test ui/theme/ThemeContrastTest.kt, ui/theme/BrutalTileTest.kt, ui/theme/BrutalReliefTest.kt diubah). Total tetap.
 # Batch 765: tanpa berkas baru (keterbacaan Klein gelap + peran Space: ui/theme/Color.kt, ui/theme/Theme.kt, test ui/theme/ThemeContrastTest.kt; analisis CI satu invocation: .github/workflows/android-artifact.yml diubah). Total 322.
 # Batch 763: tanpa berkas baru (Klein Brutalist fase 4, efek tekan 3D: ui/theme/BrutalTile.kt, ui/theme/TactileDepth.kt, ui/theme/Theme.kt, ui/SettingsComponents.kt, test ui/theme/BrutalTileTest.kt diubah). Total 322.
@@ -355,6 +356,7 @@ app/src/main/java/com/rudi/audioplayer/ui/theme/Color.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/HapticPacing.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/IosScrollPhysics.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/Motion.kt
+app/src/main/java/com/rudi/audioplayer/ui/theme/ReliefEngine.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/SpaceCosmos.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/Spacing.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/TactileDepth.kt
@@ -487,6 +489,7 @@ app/src/test/java/com/rudi/audioplayer/ui/UtilsTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/theme/BrutalReliefTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/theme/BrutalTileTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/theme/HapticPacingTest.kt
+app/src/test/java/com/rudi/audioplayer/ui/theme/ReliefEngineTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/theme/ThemeContrastTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/theme/UiScaleTest.kt
 app/src/test/java/com/rudi/audioplayer/update/DownloadRetryPolicyTest.kt

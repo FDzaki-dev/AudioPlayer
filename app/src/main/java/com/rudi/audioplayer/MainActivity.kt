@@ -160,7 +160,6 @@ import com.rudi.audioplayer.ui.theme.resolveIsDark
 import com.rudi.audioplayer.ui.theme.MidnightBlue
 import com.rudi.audioplayer.ui.theme.MidnightBlueAmbientAlpha
 import com.rudi.audioplayer.ui.theme.MidnightBlueLightAmbientAlpha
-import com.rudi.audioplayer.ui.theme.AmoledSurface
 import com.rudi.audioplayer.ui.theme.TactileLightSurfaceVariant
 import com.rudi.audioplayer.ui.theme.SkeuAccent
 import com.rudi.audioplayer.ui.theme.TitaniumDark
@@ -604,7 +603,8 @@ class MainActivity : FragmentActivity() {
                                 listOf(
                                     rootBackgroundColor,
                                     MidnightBlue.copy(alpha = MidnightBlueAmbientAlpha),
-                                    AmoledSurface
+                                    // Batch 767 — kanvas tak boleh jatuh di bawah tangga luminansi (bayangan lebur).
+                                    rootBackgroundColor
                                 )
                             else
                                 listOf(
