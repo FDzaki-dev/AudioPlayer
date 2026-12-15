@@ -1,5 +1,10 @@
 # Changelog
 
+## Batch 780 — Latar Klein ditenangkan (FASE 1 dari 3 permintaan tema)
+- User: tiga permintaan (1. perbanyak ornamen di tema yang masih hampa, 2. perkuat identitas tiap tema, 3. latar Klein terlalu menyita fokus). Dikerjakan SATU fase per sesi: fase ini = poin 3.
+- `bg_klein_brutalist.webp` dan `bg_klein_brutalist_dark.webp` dicampur ke warna kanvas (pita konten 80% terang / 72% gelap, atas 35%, dasar 12% / 15% agar blok Klein di balik mini player + bilah tab tetap kuat). Grid, terowongan, huruf raksasa, halftone, tanda silang tetap ada tapi redup. Terang 50,7 -> 52,7 KB, gelap 115,4 -> 178,5 KB (batas tes 300 KB). Tanpa perubahan kode (hanya komentar KDoc di `UltramarineWell.kt`).
+- Validasi: kedua gambar dirender ulang dan diperiksa visual (terang + gelap, 300x676). Kompilasi/CI/tampilan perangkat NOT VERIFIED.
+
 ## Batch 779 — CI analisis: tanpa dorny/paths-filter, satu artifact (laporan + waktu compile)
 - Peringatan Actions: `dorny/paths-filter@v3` memakai Node.js 20 (dipaksa ke Node 24). Dibuang; mode cepat/penuh kini diputuskan langkah `Tentukan mode analisis` lewat `git fetch --depth=1 <before>` + `git diff --name-only` (gagal mendeteksi = penuh). Tanpa action pihak ketiga.
 - Artifact `waktu-compile_analisis_run<N>` DIHAPUS; ringkasan waktu compile jadi bagian `--- WAKTU COMPILE ---` di `laporan-untuk-claude.txt`, dan folder `waktu-compile/` (profile Gradle + laporan Kotlin mentah) ikut di artifact `SONIX_laporan-untuk-claude_run<N>` yang sama. `build.yml` tak diubah (artifact waktu rilis tetap terpisah).

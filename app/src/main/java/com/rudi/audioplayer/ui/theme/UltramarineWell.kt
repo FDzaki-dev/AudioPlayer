@@ -37,6 +37,11 @@ import kotlin.math.min
 // Batch 760 — MODE GELAP (paket Klein v3 Dark Mode): latar kedua = `bg_klein_brutalist_dark.webp` (Abyssal Void, parit grid ganda,
 // huruf pahat tenggelam, terowongan wireframe Ice/Cyan, blok Klein di dasar). Dipilih lewat `LocalIsDarkTheme`; kedua gambar
 // tetap STATIS (anggaran GPU sama), hanya satu yang didekode pada satu waktu.
+// Batch 780 — user: "Background tema klein terlalu menyita fokus/perhatian". Kedua WebP DITENANGKAN (dipanggang ke gambar, 0 biaya runtime):
+// tiap piksel dicampur ke warna kanvas (terang #F1F5F9, gelap #12161F) dengan kekuatan 80% (terang) / 72% (gelap) di pita konten
+// (±12%-80% tinggi), 35% di atas, dan hanya 12% / 15% di dasar supaya blok Klein di balik mini player + bilah tab tetap jadi jangkar
+// identitas. Komposisi (grid, terowongan, huruf raksasa, halftone, tanda silang) sama, kini jadi tekstur redup, bukan objek utama.
+// Ukuran berkas tetap dalam anggaran (terang ~53 KB, gelap ~178 KB < 300 KB, dijaga SettingsPagesTest).
 // Batch 766 — latar gelap di-recolor ke palet v5 (kanvas Deep Basalt Slate #12161F, Klein #1B3B96, garis Alabaster #CBD5E1, Frost
 // #67B7DC, dasar cekung #0B0E14); komposisi gambar sama, WebP lossless 1080x2436.
 
