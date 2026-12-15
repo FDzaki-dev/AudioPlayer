@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 782: tanpa berkas baru (ui/theme/ThemeOrnaments.kt + test/.../ThemeOrnamentsTest.kt diubah). Total 335 -> 335.
 # Batch 781: + app/src/main/java/com/rudi/audioplayer/ui/theme/ThemeOrnaments.kt (ornamen latar 5 tema) + app/src/test/java/com/rudi/audioplayer/ui/theme/ThemeOrnamentsTest.kt (MainActivity.kt diubah). Total 333 -> 335.
 # Batch 780: tanpa berkas baru (res/drawable-nodpi/bg_klein_brutalist.webp + bg_klein_brutalist_dark.webp ditenangkan; ui/theme/UltramarineWell.kt hanya komentar). Total 333 -> 333.
 # Batch 779: tanpa berkas baru (.github/workflows/android-artifact.yml diubah: deteksi mode via git diff + satu artifact laporan). Total 333 -> 333.

@@ -65,7 +65,8 @@ class ThemeOrnamentsTest {
         assumeTrue("Dilewati: direktori sumber tak ditemukan (cwd=" + File("").absolutePath + ")", dir != null)
         val src = code(File(dir, "ui/theme/ThemeOrnaments.kt"))
         assertTrue(src.contains("CompositingStrategy.Offscreen"))
-        assertTrue(src.contains("DecorBudget.level"))
+        // Batch 782 — tak boleh bergantung pada DecorBudget: level MINIMAL menyembunyikan motif (laporan user: \"kadang muncul kadang nggak\").
+        assertFalse(src.contains("DecorBudget"))
         assertTrue(src.contains("drawWithCache"))
         listOf(".blur(", "RenderEffect", "BlurEffect(", "infiniteRepeatable(", "rememberInfiniteTransition(", "withFrameNanos", "animate").forEach {
             assertFalse("ThemeOrnaments.kt memakai $it (melanggar anggaran GPU Batch 740)", src.contains(it))

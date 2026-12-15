@@ -1,5 +1,10 @@
 # Changelog
 
+## Batch 782 — Motif ornamen tak lagi hilang-timbul
+- User: "Motifnya kadang muncul kadang nggak". Akar (dari kode, BELUM dikonfirmasi di perangkat): `ThemeOrnamentBackdrop` (Batch 781) tidak menggambar apa pun saat `DecorBudget.level == MINIMAL`; `FrameMonitor` menurunkan level setelah rentetan gulir GPU-berat berturut-turut (perangkat Mali) dan memulihkannya lambat (8 rentetan tenang + jeda 2 menit) => motif lenyap sesudah gulir berat, kembali sendiri beberapa menit kemudian.
+- Perbaikan: gerbang `DecorBudget` dibuang dari `ThemeOrnaments.kt` (lapisan Offscreen statis berbiaya per-frame tetap; menyembunyikannya tak menghemat apa pun). `ThemeOrnamentsTest` kini menjaga berkas itu TIDAK menyebut `DecorBudget`.
+- Belum diubah: Now Playing menimpa latar dengan wash 75-97% opak (`accentWashBrush`), jadi motif di sana memang nyaris tak terlihat. Validasi: kompilasi + render ulang terhadap stub Compose; kompilasi Android/CI/perangkat NOT VERIFIED.
+
 ## Batch 781 — Ornamen latar Apple, Tactile, Calm Retro, Liquid Glass, Aurora (FASE 2 dari 3 permintaan tema)
 - User: "Mulai dari: Apple, Tactile, calm retro, liquid glass, dan aurora" (lanjutan poin 1 + 2: ornamen tema hampa + identitas tiap tema). Neumorphism, Space, Klein belum.
 - `ThemeOrnaments.kt` (BARU): `ThemeOrnamentBackdrop(identity)` = lapisan statis di belakang semua layar, satu motif per identitas: Apple = cincin aktivitas + halo aksen; Tactile = pita kaca diagonal + penggaris putar bergerigi + braket bezel sudut; Calm Retro = kisi titik + radar HUD (tepi cincin beraberasi rose/denim) + tanda registrasi + garis putus-putus; Liquid Glass = bola kaca bersorot + dua kapsul miring; Aurora = tiga tirai pita (hijau/teal/ungu) + bintang + pendar cakrawala.

@@ -19,7 +19,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
-import com.rudi.audioplayer.util.DecorBudget
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
@@ -35,7 +34,10 @@ import kotlin.random.Random
 //  - AURORA      : tiga tirai pita aurora (hijau, teal, ungu) + bintang + pendar cakrawala.
 // ANGGARAN GPU (Batch 740; perangkat Mali jank bila ornamen digambar ulang tiap frame): SEMUA statis. 0 animasi, 0 blur/RenderEffect, 0 bitmap;
 // seluruh lapisan = `CompositingStrategy.Offscreen` sehingga digambar SEKALI lalu dikomposit sebagai satu tekstur (pola `UltramarineWellBackdrop`).
-// Geometri dihitung sekali per ukuran (`drawWithCache`); titik massal lewat satu `drawPoints`. `DecorBudget.MINIMAL` = tanpa ornamen sama sekali.
+// Geometri dihitung sekali per ukuran (`drawWithCache`); titik massal lewat satu `drawPoints`.
+// Batch 782 — SENGAJA TIDAK mengikuti `DecorBudget`: Batch 781 sempat menyembunyikan seluruh lapisan di level MINIMAL, padahal `FrameMonitor`
+// menurunkan level setelah rentetan gulir berat di perangkat Mali => motif "kadang muncul kadang nggak" (user). Lapisan Offscreen statis berbiaya
+// per-frame tetap (satu tekstur ter-cache), isinya tak mengubah biaya itu; menyembunyikannya tak menghemat apa pun selain motifnya.
 // Alpha sengaja rendah (<= 0,22) agar teks di atasnya tetap terbaca; nilai awal = simulasi, BELUM dituning di perangkat.
 
 /** Identitas yang memakai [ThemeOrnamentBackdrop]. Space + Klein punya latar sendiri (`SpaceCosmosBackdrop`, `UltramarineWellBackdrop`); Neumorphism belum. */
@@ -97,7 +99,7 @@ fun hasOrnamentBackdrop(): Boolean {
 @Composable
 fun ThemeOrnamentBackdrop(identity: ThemeIdentity) {
     val kind = OrnamentTheme.of(identity)
-    if (kind == null || DecorBudget.level == DecorBudget.MINIMAL) return
+    if (kind == null) return
     // Calm Retro + Aurora terkunci gelap (skema warna selalu gelap walau sistem terang), jadi tak mengikuti `LocalIsDarkTheme`.
     val dark = LocalIsDarkTheme.current || kind == OrnamentTheme.CALM_RETRO || kind == OrnamentTheme.AURORA
     val accent = MaterialTheme.colorScheme.primary
