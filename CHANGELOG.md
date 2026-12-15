@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 779 — CI analisis: tanpa dorny/paths-filter, satu artifact (laporan + waktu compile)
+- Peringatan Actions: `dorny/paths-filter@v3` memakai Node.js 20 (dipaksa ke Node 24). Dibuang; mode cepat/penuh kini diputuskan langkah `Tentukan mode analisis` lewat `git fetch --depth=1 <before>` + `git diff --name-only` (gagal mendeteksi = penuh). Tanpa action pihak ketiga.
+- Artifact `waktu-compile_analisis_run<N>` DIHAPUS; ringkasan waktu compile jadi bagian `--- WAKTU COMPILE ---` di `laporan-untuk-claude.txt`, dan folder `waktu-compile/` (profile Gradle + laporan Kotlin mentah) ikut di artifact `SONIX_laporan-untuk-claude_run<N>` yang sama. `build.yml` tak diubah (artifact waktu rilis tetap terpisah).
+- Run #205 (v778, mode penuh): jam dinding Gradle 2m 42s (run #204: 3m 49s); lint 1m 29s, SpotBugs 1m 03s, kompilasi debug 42s, tes 20,5s. Hasil temuan SpotBugs run 205 NOT VERIFIED (hanya data waktu yang dikirim).
+- Validasi: deteksi mode diuji dengan repo git nyata (kode saja/docs = cepat; manifest, `*.gradle.kts`, `config/`, workflow = penuh; before nol/ngawur/kosong, `[full]`, run kelipatan 5, manual) dan langkah laporan disimulasikan dgn ringkasan waktu run 205. Perilaku di runner NOT VERIFIED.
+
 ## Batch 778 — Temuan SpotBugs dibereskan, placeholder sampul piringan hitam, CI analisis mode cepat
 - CI run 204 (v777): ArchUnit 7, detekt 0, lint 0, Kotlin 0 peringatan, 723 tes lulus; SpotBugs 1 = `ST_WRITE_TO_STATIC_FROM_INSTANCE_METHOD @ util/RecentsGuard.kt:47`. `enabledSource` (`var` di `object` = field static) -> `AtomicReference` (pola `excluded`/`playing`); perilaku sama, tanpa menyaring di `exclude.xml`.
 - Placeholder "tanpa sampul" (`AlbumArtPlaceholder.kt`, dipakai `AlbumArt` di semua layar): ikon not polos -> piringan hitam + lengan pemutar + label bernot; warna dari `colorScheme` (primary/surfaceVariant/onPrimary), statis (tanpa blur/animasi/bitmap), brush di-cache per ukuran (`drawWithCache`), muat di klip lingkaran dan kotak non-persegi.

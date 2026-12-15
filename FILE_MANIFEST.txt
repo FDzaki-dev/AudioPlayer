@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 779: tanpa berkas baru (.github/workflows/android-artifact.yml diubah: deteksi mode via git diff + satu artifact laporan). Total 333 -> 333.
 # Batch 778: + app/src/main/java/com/rudi/audioplayer/ui/AlbumArtPlaceholder.kt (placeholder sampul piringan hitam; ui/Utils.kt, util/RecentsGuard.kt, .github/workflows/android-artifact.yml diubah). Total 332 -> 333.
 # Batch 777: tanpa berkas baru (Library dirombak struktur; ui/LibraryModels.kt, ui/LibraryLists.kt, ui/LibraryScreen.kt, ui/LibraryModelsTest.kt diubah). Total 332 -> 332.
 # Batch 776: tanpa berkas baru (penjaga ui/LibraryModelsTest.kt diselaraskan). Total 332 -> 332.

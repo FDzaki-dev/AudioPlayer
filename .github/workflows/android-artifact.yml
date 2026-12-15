@@ -46,7 +46,8 @@ name: Android CI Artifact for Claude
 #  - CEPAT (push biasa): kompilasi + tes unit + ArchUnit + detekt. lintDebug dan SpotBugs ditulis `DILEWATI` (BUKAN lulus);
 #  - PENUH: + lintDebug + SpotBugs. Otomatis bila manifest / *.gradle.kts / gradle.properties / config / workflow ini berubah, pesan commit
 #    memuat `[full]`, nomor run kelipatan 5 (menangkap temuan dari kode Kotlin), deteksi perubahan gagal, atau Run workflow manual.
-# Perkiraan mode cepat ±2m 00s - 2m 20s (BELUM diukur). Mengembalikan "selalu penuh": paksa `full=true` di langkah "Tentukan mode analisis".
+# Perkiraan mode cepat ±2m 00s - 2m 20s (BELUM diukur; run #205 mode penuh = 2m 42s). Mengembalikan "selalu penuh": paksa `full=true` di langkah "Tentukan mode analisis".
+# Batch 779 — artifact waktu compile DIGABUNG ke `SONIX_laporan-untuk-claude_run<N>` (ringkasan di laporan + folder `waktu-compile/` mentah).
 #
 # Beda dari berkas contoh (alasan):
 #  - `gradle` (setup-gradle 8.14.3, sama dgn build.yml) bukan `./gradlew`: proyek belum punya Gradle Wrapper.
@@ -118,42 +119,37 @@ jobs:
         with:
           gradle-version: 8.14.3
 
-      # Batch 778 — pilih mode (lihat header). Gagal mendeteksi = PENUH (aman).
-      - name: Deteksi perubahan pemicu analisis penuh
-        id: changes
-        if: github.event_name == 'push'
-        continue-on-error: true
-        uses: dorny/paths-filter@v3
-        with:
-          filters: |
-            full:
-              - 'app/src/main/AndroidManifest.xml'
-              - '**/*.gradle.kts'
-              - 'gradle.properties'
-              - 'config/**'
-              - '.github/workflows/android-artifact.yml'
-
+      # Batch 778 — pilih mode (lihat header). Batch 779: tanpa action pihak ketiga (dorny/paths-filter@v3 = Node 20, dipaksa ke Node 24);
+      # daftar berkas yang berubah dari `git diff` commit sebelum push. Gagal mendeteksi = PENUH (aman).
       - name: Tentukan mode analisis
         id: mode
         env:
           EVENT: ${{ github.event_name }}
           INPUT_FULL: ${{ inputs.full_analysis }}
-          FILTER_OUTCOME: ${{ steps.changes.outcome }}
-          FILTER_FULL: ${{ steps.changes.outputs.full }}
+          BEFORE: ${{ github.event.before }}
           COMMIT_MSG: ${{ github.event.head_commit.message }}
           RUN_NUMBER: ${{ github.run_number }}
         run: |
           reason=""
           if [ "$EVENT" != "push" ]; then
             if [ "$INPUT_FULL" != "false" ]; then reason="manual"; fi
-          elif [ "$FILTER_OUTCOME" != "success" ]; then
-            reason="deteksi perubahan gagal"
-          elif [ "$FILTER_FULL" = "true" ]; then
-            reason="manifest/gradle/config/workflow berubah"
-          elif [[ "$COMMIT_MSG" == *"[full]"* ]]; then
-            reason="commit bertanda [full]"
-          elif [ $((RUN_NUMBER % 5)) -eq 0 ]; then
-            reason="berkala, run kelipatan 5"
+          else
+            changed=""
+            diff_ok=0
+            if [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ] \
+              && git fetch --no-tags --depth=1 origin "$BEFORE" > /dev/null 2>&1 \
+              && changed="$(git diff --name-only "$BEFORE" HEAD 2> /dev/null)"; then
+              diff_ok=1
+            fi
+            if [ "$diff_ok" != "1" ]; then
+              reason="deteksi perubahan gagal"
+            elif grep -E -q '^(app/src/main/AndroidManifest\.xml|gradle\.properties|config/.*|\.github/workflows/android-artifact\.yml|.*\.gradle\.kts)$' <<< "$changed"; then
+              reason="manifest/gradle/config/workflow berubah"
+            elif [[ "$COMMIT_MSG" == *"[full]"* ]]; then
+              reason="commit bertanda [full]"
+            elif [ $((RUN_NUMBER % 5)) -eq 0 ]; then
+              reason="berkala, run kelipatan 5"
+            fi
           fi
           if [ -n "$reason" ]; then
             echo "full=true" >> "$GITHUB_OUTPUT"
@@ -287,16 +283,6 @@ jobs:
             --steps waktu-langkah.txt --log gradle-all.log \
             --profile-dir build/reports/profile --profile-dir app/build/reports/profile --kotlin-dir waktu-compile/kotlin-build-report
           { echo '### Waktu compile'; echo '```'; head -45 waktu-compile/ringkasan-waktu-compile.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Upload artifact waktu compile
-        if: always()
-        continue-on-error: true
-        uses: actions/upload-artifact@v6
-        with:
-          name: waktu-compile_analisis_run${{ github.run_number }}
-          path: waktu-compile/
-          if-no-files-found: ignore
-          retention-days: 7
 
       - name: Create Compact Report for Claude
         id: report
@@ -529,6 +515,15 @@ jobs:
               echo "--- PERINGATAN KOMPILATOR KOTLIN ---"
               cat report-kwarn.tmp
             fi
+            # Batch 779 — ringkasan waktu compile ikut di laporan yang sama (satu artifact, bukan dua); mentahnya (profile + laporan Kotlin)
+            # ada di folder waktu-compile/ dalam artifact itu juga.
+            echo ""
+            echo "--- WAKTU COMPILE ---"
+            if [ -s waktu-compile/ringkasan-waktu-compile.txt ]; then
+              grep -v -E '^\s+Time metrics:$' waktu-compile/ringkasan-waktu-compile.txt
+            else
+              echo "NOT VERIFIED (ringkasan waktu compile tidak terbentuk)"
+            fi
           } > laporan-untuk-claude.txt
 
           echo "::notice::$ARCH_SUMMARY · $SARIF_SUMMARY · $DET_SUMMARY · $LINT_SUMMARY · $TESTS_SUMMARY · $KWARN_SUMMARY"
@@ -568,6 +563,8 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: SONIX_laporan-untuk-claude_run${{ github.run_number }}
-          path: laporan-untuk-claude.txt
+          path: |
+            laporan-untuk-claude.txt
+            waktu-compile/
           retention-days: 14
           if-no-files-found: warn
