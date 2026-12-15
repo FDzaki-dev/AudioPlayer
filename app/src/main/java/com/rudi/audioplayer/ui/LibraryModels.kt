@@ -14,7 +14,7 @@ import kotlin.math.abs
  */
 internal object LibraryRowMetrics {
     const val ROW_MARGIN_H_DP = 12
-    const val ROW_MARGIN_V_DP = 5
+    const val ROW_MARGIN_V_DP = 6
     const val ROW_PADDING_H_DP = 10
 
     /** Padding ujung kanan baris — tombol opsi sudah membawa 12dp ruang ikonnya sendiri, jadi ujung cukup tipis. */
@@ -37,6 +37,12 @@ internal object LibraryRowMetrics {
     /** Target sentuh minimum tombol ikon (Material) — TIDAK dikurangi demi lebar teks. */
     const val ACTION_BUTTON_DP = 48
 
+    /**
+     * Batch 777 — tombol di ujung kanan baris lagu: SATU (opsi ⋮). Favorit pindah ke menu ⋮ + penanda hati kecil di baris artis
+     * (v775 masih dua tombol 48dp -> kolom teks hanya 152dp, hampir tak beda dari v774 = keluhan "apa bedanya sebelum dirombak").
+     */
+    const val TRAILING_BUTTONS = 1
+
     /** Padding vertikal dalam chip tab (dulu 8) — tinggi chip ±38dp. */
     const val CHIP_PADDING_V_DP = 10
 
@@ -46,10 +52,10 @@ internal object LibraryRowMetrics {
     /** Jarak antar-baris = 2 x margin luar. */
     fun rowGapDp(): Int = 2 * ROW_MARGIN_V_DP
 
-    /** Lebar kolom teks (judul/artis) baris lagu untuk lebar layar [screenWidthDp] — dua tombol 48dp (favorit + opsi) di kanan. */
+    /** Lebar kolom teks (judul/artis) baris lagu untuk lebar layar [screenWidthDp] — [TRAILING_BUTTONS] tombol 48dp di kanan. */
     fun textWidthDp(screenWidthDp: Int): Int =
         screenWidthDp - 2 * ROW_MARGIN_H_DP - ROW_PADDING_H_DP - ROW_PADDING_END_DP - ART_SIZE_DP - ART_TEXT_GAP_DP -
-            TRAILING_GAP_DP - 2 * ACTION_BUTTON_DP
+            TRAILING_GAP_DP - TRAILING_BUTTONS * ACTION_BUTTON_DP
 }
 
 /**
@@ -71,6 +77,19 @@ internal object LibraryLayout {
     const val CHIP_ROW_V_DP = 8
     const val CHIP_ROW_V_COMPACT_DP = 2
     const val LIST_TOP_DP = 4
+
+    /** Batch 777 — baris "Putar Semua" + "Acak" di atas daftar Lagu (item pertama, ikut tergulir). */
+    const val PLAY_ROW_V_DP = 8
+    const val PLAY_GAP_DP = 12
+    const val PLAY_BUTTON_DP = 48
+    const val PLAY_ICON_DP = 20
+
+    /** Batch 777 — huruf pemisah A–Z saat daftar Lagu diurut Judul/Artis/Album. */
+    const val SECTION_TOP_DP = 14
+    const val SECTION_BOTTOM_DP = 2
+
+    /** Batch 777 — hati kecil penanda favorit di baris artis. */
+    const val FAVORITE_MARK_DP = 13
     const val LIST_BOTTOM_DP = 16
     const val ALBUM_GRID_TOP_DP = 8
     const val ALBUM_GAP_H_DP = 14
@@ -145,4 +164,27 @@ internal fun albumSubtitle(artists: Collection<String>, songCount: Int): String 
     }
     val count = "$songCount lagu"
     return if (who.isEmpty()) count else "$who · $count"
+}
+
+/** Huruf pemisah bagian: karakter pertama (setelah trim) bila huruf -> kapital; selain itu (angka/simbol/kosong) -> "#". */
+internal fun sectionLetter(text: String): String {
+    val first = text.trim().firstOrNull() ?: return "#"
+    return if (first.isLetter()) first.uppercaseChar().toString() else "#"
+}
+
+/**
+ * Label pemisah per indeks: non-null HANYA pada elemen pertama tiap rentetan label sama (null = tak ada pemisah di atas baris itu).
+ * Mengikuti urutan [items] apa adanya — bila urutan tak mengelompokkan huruf, pemisah muncul di tiap pergantian (tetap benar).
+ */
+internal fun <T> sectionStartLabels(items: List<T>, labelOf: (T) -> String): List<String?> {
+    var previous: String? = null
+    return items.map { item ->
+        val label = labelOf(item)
+        if (label == previous) {
+            null
+        } else {
+            previous = label
+            label
+        }
+    }
 }

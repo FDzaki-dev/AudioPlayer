@@ -95,6 +95,12 @@ import kotlinx.coroutines.withContext
 private val SONG_SORT_LABELS = SongSort.values().map { it.label }
 private val ALBUM_SORT_LABELS = AlbumSort.values().map { it.label }
 
+// Batch 777 — pemilih huruf pemisah daftar Lagu per urutan (instans tunggal: `remember(songs, sectionOf)` di SongListView
+// tak menghitung ulang tiap komposisi). Urutan lain (Bawaan/Terbaru/Terpanjang) tak punya huruf = tanpa pemisah.
+private val SECTION_BY_TITLE: (Song) -> String = { sectionLetter(it.title) }
+private val SECTION_BY_ARTIST: (Song) -> String = { sectionLetter(it.artist) }
+private val SECTION_BY_ALBUM: (Song) -> String = { sectionLetter(it.album) }
+
 // Batch 538 (T11) — `selectedIds` bertipe `PersistentSet<Long>` (bukan tipe Bundle) -> disimpan sbg LongArray.
 private val SelectedIdsSaver: Saver<PersistentSet<Long>, LongArray> = Saver(
     save = { it.toLongArray() },
@@ -494,6 +500,15 @@ fun LibraryScreen(
             )
             selectedTab == 0 -> SongListView(
                 songs = sortedSongs,
+                // Hasil pencarian = urutan relevansi (bukan huruf) -> tanpa pemisah.
+                sectionOf = when {
+                    searchQuery.isNotBlank() -> null
+                    songSort == SongSort.TITLE -> SECTION_BY_TITLE
+                    songSort == SongSort.ARTIST -> SECTION_BY_ARTIST
+                    songSort == SongSort.ALBUM -> SECTION_BY_ALBUM
+                    else -> null
+                },
+                showPlayRow = true,
                 favoriteIds = favoriteIds,
                 onFavoriteToggle = onToggleFavorite,
                 onSongClick = onSongClick,

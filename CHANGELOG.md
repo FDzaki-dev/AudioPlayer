@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 777 — Library dirombak struktur: satu tombol per baris, baris Putar/Acak, huruf pemisah A–Z
+- Keluhan: "Apa coba bedanya sebelum dirombak?!" — v775 hanya menggeser angka (kolom teks 148 -> 152dp, dua tombol 48dp tetap menjepit). Kini baris lagu hanya punya tombol opsi ⋮ (kolom teks 200dp di 360dp); favorit = item pertama menu ⋮ + hati kecil penanda di baris artis. Baris 84dp/jarak 12dp.
+- Daftar Lagu: baris "Putar Semua" + "Acak" di atas (ikut tergulir), huruf pemisah A–Z/# saat urutan Judul/Artis/Album (di dalam item lagu: indeks/sweep-select tak bergeser).
+- `LibraryModels.kt`, `LibraryLists.kt`, `LibraryScreen.kt`; `LibraryModelsTest` 17 -> 19. CI run 203 (v776): 721 tes lulus; SpotBugs 1 (RecentsGuard, Batch 770, tak disentuh).
+- Validasi: kelas tes asli `LibraryModelsTest` (19) + `A11yTextTest` (9) + `ListRowA11yTest` (6) lulus lewat stub JUnit terhadap sumber final, parser Kotlin tanpa galat sintaks baru; kompilasi Android/CI/perangkat NOT VERIFIED.
+
 ## Batch 776 — Perbaikan penjaga tes Library (CI run 749)
 - CI run 749 (v775): kompilasi lulus, 720/721 tes lulus; satu gagal: penjaga `LibraryModelsTest` masih mencari `searchActive -> emptyList()` padahal sumber memakai `emptyList<String>()`. Penjaga diselaraskan; source tak berubah.
 

@@ -10,16 +10,17 @@ import java.io.File
 /**
  * Batch 756 — tata letak tab Library lega: metrik baris/chip + penjaga sumber (pola `HomeModelsTest`).
  * Batch 775 — kepala besar + ringkasan, ikon urutan, baris lebih lega, avatar grup (logika murni + penjaga sumber).
+ * Batch 777 — perombakan struktur (keluhan "apa bedanya sebelum dirombak?"): satu tombol per baris, baris Putar/Acak, huruf pemisah.
  */
 class LibraryModelsTest {
 
     @Test
     fun `baris lagu lebih lega daripada v774`() {
-        // Batch 756: tinggi 76dp (sampul 52 + padding 8 + margin 4), jarak 8dp. Batch 775: sampul 56, margin 5 -> 82dp / jarak 10dp.
-        assertEquals(82, LibraryRowMetrics.rowHeightDp())
-        assertEquals(10, LibraryRowMetrics.rowGapDp())
+        // Batch 756: tinggi 76dp (sampul 52 + padding 8 + margin 4), jarak 8dp. Batch 777: sampul 56, margin 6 -> 84dp / jarak 12dp.
+        assertEquals(84, LibraryRowMetrics.rowHeightDp())
+        assertEquals(12, LibraryRowMetrics.rowGapDp())
         assertTrue(LibraryRowMetrics.rowHeightDp() > 76)
-        assertTrue(LibraryRowMetrics.rowGapDp() > 8)
+        assertTrue(LibraryRowMetrics.rowGapDp() >= 12)
         assertTrue(LibraryRowMetrics.ART_SIZE_DP >= 56)
     }
 
@@ -32,10 +33,12 @@ class LibraryModelsTest {
     }
 
     @Test
-    fun `kolom teks baris lagu lebih lebar dari v774 dan tombol tetap 48dp`() {
-        // v774 di 360dp: 360 - 24 (margin) - 20 (padding 10+10) - 52 (sampul) - 12 - 8 - 96 (2 tombol) = 148dp. Kini 152dp.
-        assertEquals(152, LibraryRowMetrics.textWidthDp(360))
-        assertTrue(LibraryRowMetrics.textWidthDp(360) >= 150)
+    fun `kolom teks baris lagu jauh lebih lebar dari v774 dan tombol tetap 48dp`() {
+        // v774 di 360dp: 360 - 24 (margin) - 20 (padding 10+10) - 52 (sampul) - 12 - 8 - 96 (2 tombol) = 148dp.
+        // v775 (masih 2 tombol) hanya 152dp = nyaris tak terlihat. Batch 777 (satu tombol opsi): 200dp = +35%.
+        assertEquals(1, LibraryRowMetrics.TRAILING_BUTTONS)
+        assertEquals(200, LibraryRowMetrics.textWidthDp(360))
+        assertTrue(LibraryRowMetrics.textWidthDp(360) >= 148 * 13 / 10)
         assertTrue(LibraryRowMetrics.textWidthDp(411) > LibraryRowMetrics.textWidthDp(360))
         assertEquals(48, LibraryRowMetrics.ACTION_BUTTON_DP)
     }
@@ -45,6 +48,9 @@ class LibraryModelsTest {
         // Bayangan keras Klein maks 4-5dp (BrutalTileMath) harus < jarak antar baris dan margin samping.
         assertTrue(LibraryRowMetrics.rowGapDp() > 5)
         assertTrue(LibraryRowMetrics.ROW_MARGIN_H_DP > 5)
+        // Tile = tinggi baris - jarak = 72dp (ambang "besar" BrutalTileMath -> bayangan gelap 5dp): sisa celah >= 7dp.
+        assertEquals(72, LibraryRowMetrics.rowHeightDp() - LibraryRowMetrics.rowGapDp())
+        assertTrue(LibraryRowMetrics.rowGapDp() - 5 >= 7)
     }
 
     @Test
@@ -179,9 +185,21 @@ class LibraryModelsTest {
         val favorite = row.indexOf("Icons.Default.FavoriteBorder")
         assertTrue(duration in 0 until favorite)
         assertTrue(row.contains("a11yDuration(song.duration)"))
-        // Tombol favorit + opsi TETAP ada (perilaku satu-ketukan tak berubah).
-        assertTrue(row.contains("onFavoriteToggle()"))
+        // Batch 777 — SATU tombol di kanan (opsi ⋮); hati 48dp dibuang dari baris.
+        assertEquals("hanya tombol opsi yang tersisa", 1, Regex("""IconButton\(""").findAll(row).count())
         assertTrue(row.contains("contentDescription = \"Opsi lagu lainnya\""))
+        assertFalse("tombol hati lama tak boleh kembali", row.contains("\"Hapus dari favorit\""))
+        // Favorit tetap terjangkau: item pertama menu ⋮ (sebelum "Putar Berikutnya") + haptik, dan aksi yang sama dipanggil.
+        val menu = row.indexOf("DropdownMenu(expanded = showMenu")
+        val favItem = row.indexOf("Hapus dari Favorit", menu)
+        val playNext = row.indexOf("Putar Berikutnya", menu)
+        assertTrue("item favorit harus ada di menu", favItem > menu)
+        assertTrue("item favorit harus SEBELUM Putar Berikutnya", favItem < playNext)
+        assertTrue(row.contains("Tambah ke Favorit"))
+        assertEquals(1, Regex("""onFavoriteToggle\(\)""").findAll(row).count())
+        // Status favorit tetap terlihat & terbaca: hati kecil di baris artis.
+        assertTrue(row.contains("LibraryLayout.FAVORITE_MARK_DP.dp"))
+        assertTrue(row.contains("contentDescription = \"Favorit\""))
     }
 
     @Test
@@ -259,5 +277,62 @@ class LibraryModelsTest {
         // Chip memakai celah + tepi dari LibraryLayout (bukan angka lepas).
         assertTrue(search.contains("Arrangement.spacedBy(LibraryLayout.CHIP_GAP_DP.dp)"))
         assertFalse("parameter `trailing` dibuang", search.contains("trailing()"))
+    }
+
+    @Test
+    fun `huruf pemisah bagian dan pelabelan awal rentetan`() {
+        assertEquals("A", sectionLetter("adele"))
+        assertEquals("B", sectionLetter("  Bruno"))
+        assertEquals("Ä", sectionLetter("äpfel"))
+        assertEquals("#", sectionLetter("2Pac"))
+        assertEquals("#", sectionLetter("(I Can't Get No)"))
+        assertEquals("#", sectionLetter(""))
+        assertEquals("#", sectionLetter("   "))
+        val titles = listOf("Alpha", "apple", "Beta", "bravo", "Bold", "#1", "Zed", "")
+        assertEquals(
+            listOf("A", null, "B", null, null, "#", "Z", "#"),
+            sectionStartLabels(titles) { sectionLetter(it) }
+        )
+        assertEquals(emptyList<String?>(), sectionStartLabels(emptyList<String>()) { sectionLetter(it) })
+        // Urutan tak mengelompok -> pemisah tiap pergantian (tetap benar, tak pernah menghilangkan bagian).
+        assertEquals(listOf("A", "B", "A"), sectionStartLabels(listOf("a", "b", "a")) { sectionLetter(it) })
+    }
+
+    @Test
+    fun `daftar Lagu punya baris Putar Acak dan huruf pemisah tanpa menggeser indeks`() {
+        val src = read("LibraryLists.kt")
+        val screen = read("LibraryScreen.kt")
+        assumeTrue("Dilewati: direktori sumber tak ditemukan (cwd=" + File("").absolutePath + ")", src != null && screen != null)
+        val list = src!!.substring(src.indexOf("internal fun SongListView("), src.indexOf("internal fun GroupedListView("))
+        // Baris Putar/Acak = item sebelum daftar lagu; tetap tampil (nonaktif) saat mode pilih agar daftar tak melompat.
+        val playItem = list.indexOf("item(key = \"library-play-row\")")
+        val songs = list.indexOf("itemsIndexed(songs")
+        assertTrue(playItem in 0 until songs)
+        assertTrue(list.contains("enabled = !selectionMode"))
+        assertTrue(list.contains("onPlay = { onSongClick(songs, 0) }"))
+        assertTrue(list.contains("playlistPlayQueue(songs, shuffle = true)?.let { onSongClick(it, 0) }"))
+        // Huruf pemisah DI DALAM item lagu (satu item per lagu): batas baris untuk sweep-select tetap milik SongRow.
+        val header = list.indexOf("sectionLabels?.get(index)?.let { LibrarySectionHeader(it) }")
+        val row = list.indexOf("SongRow(", header)
+        val bounds = list.indexOf("rowBoundsInRoot[index] =", header)
+        assertTrue(header in 0 until row)
+        assertTrue("batas baris dipasang pada SongRow, bukan pada pembungkus + pemisah", bounds > row)
+        // Dua composable baru dekoratif/bermakna dan tanpa beban GPU.
+        val playRowStart = src.indexOf("private fun LibraryPlayRow(")
+        val playRow = src.substring(playRowStart, src.indexOf("\n}\n", playRowStart))
+        assertTrue(playRow.contains("LibraryLayout.PLAY_BUTTON_DP.dp"))
+        assertTrue(playRow.contains("\"Putar Semua\"") && playRow.contains("\"Acak\""))
+        val headerStart = src.indexOf("private fun LibrarySectionHeader(")
+        val sectionHeader = src.substring(headerStart, src.indexOf("\n}\n", headerStart))
+        assertTrue(sectionHeader.contains("heading()"))
+        for (banned in listOf("Brush.", "blur(", "RenderEffect", "shadow(", "graphicsLayer", "animate")) {
+            assertFalse("pemisah/aksi tak boleh memakai $banned", playRow.contains(banned) || sectionHeader.contains(banned))
+        }
+        // Layar: huruf hanya untuk urutan Judul/Artis/Album dan bukan saat mencari; baris Putar hanya di tab Lagu.
+        assertTrue(screen!!.contains("searchQuery.isNotBlank() -> null"))
+        assertTrue(screen.contains("songSort == SongSort.TITLE -> SECTION_BY_TITLE"))
+        assertTrue(screen.contains("songSort == SongSort.ARTIST -> SECTION_BY_ARTIST"))
+        assertTrue(screen.contains("songSort == SongSort.ALBUM -> SECTION_BY_ALBUM"))
+        assertEquals(1, Regex("""showPlayRow = true""").findAll(screen).count())
     }
 }

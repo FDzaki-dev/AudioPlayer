@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 777: tanpa berkas baru (Library dirombak struktur; ui/LibraryModels.kt, ui/LibraryLists.kt, ui/LibraryScreen.kt, ui/LibraryModelsTest.kt diubah). Total 332 -> 332.
 # Batch 776: tanpa berkas baru (penjaga ui/LibraryModelsTest.kt diselaraskan). Total 332 -> 332.
 # Batch 775: tanpa berkas baru (tab Library lebih lega dan premium; ui/LibraryModels.kt, ui/LibrarySearch.kt, ui/LibraryLists.kt, ui/LibraryScreen.kt, ui/LibraryModelsTest.kt diubah). Total 332 -> 332.
 # Batch 774: + app/src/main/java/com/rudi/audioplayer/ui/PlaylistModels.kt + app/src/main/java/com/rudi/audioplayer/ui/PlaylistHeader.kt + app/src/test/java/com/rudi/audioplayer/ui/PlaylistHeaderTest.kt (detail playlist adaptasi panduan DiscoverWeekly; ui/PlaylistScreen.kt, ui/SmartPlaylistScreen.kt diubah). Total 329 -> 332.

@@ -27,7 +27,9 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -53,6 +55,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -69,6 +72,59 @@ import kotlinx.collections.immutable.toPersistentSet
 // Batch 517 — Wave 2 T8a (MOVE-ONLY): AlbumGridView/SongListView/GroupedListView/SongRow dipindah dari
 // LibraryScreen.kt. Badan fungsi identik karakter-per-karakter; satu-satunya beda = `private` -> `internal`
 // pada 4 deklarasi fungsi (dipanggil dari LibraryScreen.kt / SearchResultsView). Lihat CHANGELOG Batch 517.
+
+/**
+ * Batch 777 — baris aksi di atas daftar Lagu: "Putar Semua" (primer) + "Acak" (tonal), tinggi 48dp = target sentuh penuh. Antrean
+ * Acak = salinan teracak (`playlistPlayQueue`, sama dengan playlist); urutan daftar asli tak berubah.
+ */
+@Composable
+private fun LibraryPlayRow(enabled: Boolean, onPlay: () -> Unit, onShuffle: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = LibraryLayout.EDGE_DP.dp, vertical = LibraryLayout.PLAY_ROW_V_DP.dp),
+        horizontalArrangement = Arrangement.spacedBy(LibraryLayout.PLAY_GAP_DP.dp)
+    ) {
+        Button(
+            onClick = onPlay,
+            enabled = enabled,
+            modifier = Modifier.weight(1f).height(LibraryLayout.PLAY_BUTTON_DP.dp)
+        ) {
+            Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(LibraryLayout.PLAY_ICON_DP.dp))
+            Spacer(modifier = Modifier.width(8.dp))
+            Text("Putar Semua", maxLines = 1)
+        }
+        FilledTonalButton(
+            onClick = onShuffle,
+            enabled = enabled,
+            modifier = Modifier.weight(1f).height(LibraryLayout.PLAY_BUTTON_DP.dp)
+        ) {
+            Icon(Icons.Default.Shuffle, contentDescription = null, modifier = Modifier.size(LibraryLayout.PLAY_ICON_DP.dp))
+            Spacer(modifier = Modifier.width(8.dp))
+            Text("Acak", maxLines = 1)
+        }
+    }
+}
+
+/** Batch 777 — huruf pemisah bagian (A, B, ... #) di atas baris pertama tiap bagian; teks sejajar tepi kepala (20dp). */
+@Composable
+private fun LibrarySectionHeader(label: String) {
+    Text(
+        label,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.ExtraBold,
+        color = MaterialTheme.colorScheme.primary,
+        maxLines = 1,
+        modifier = Modifier
+            .padding(
+                start = LibraryLayout.EDGE_DP.dp,
+                top = LibraryLayout.SECTION_TOP_DP.dp,
+                bottom = LibraryLayout.SECTION_BOTTOM_DP.dp
+            )
+            // Judul bagian bagi pembaca layar (lompat per-huruf lewat navigasi heading).
+            .semantics { heading() }
+    )
+}
 
 /** Bentuk sampul baris lagu (satu instance; jari-jari dari [LibraryRowMetrics.ART_RADIUS_DP]). */
 private val SONG_ART_SHAPE = RoundedCornerShape(LibraryRowMetrics.ART_RADIUS_DP.dp)
@@ -182,9 +238,16 @@ internal fun SongListView(
     onToggleSelect: (Long) -> Unit = {},
     onEnterSelectionMode: (Long) -> Unit = {},
     onSweepSelectRange: (ImmutableSet<Long>) -> Unit = {},
-    currentSongId: Long? = null
+    currentSongId: Long? = null,
+    // Batch 777 — huruf pemisah (null = tanpa) dan baris "Putar Semua"/"Acak" (hanya tab Lagu). Keduanya ikut tergulir sebagai
+    // item/lapis DI DALAM item yang sama: indeks item = indeks lagu tetap (sweep-select, kunci, `rowBoundsInRoot` tak bergeser).
+    sectionOf: ((Song) -> String)? = null,
+    showPlayRow: Boolean = false
 ) {
     val haptic = LocalHapticFeedback.current
+    val sectionLabels = remember(songs, sectionOf) {
+        if (sectionOf == null) null else sectionStartLabels(songs, sectionOf)
+    }
     // Batch 70 — root-coordinate bounds of every currently-composed row, refreshed as
     // LazyColumn recycles/composes items. Keyed by index (not song id) since that's what a
     // contiguous "from here to here" range is naturally expressed in.
@@ -320,6 +383,17 @@ internal fun SongListView(
         // long-press) tidak tersentuh: `sweepAnchorIndex` baru terisi SETELAH long-press terkonfirmasi.
         userScrollEnabled = sweepAnchorIndex == null
     ) {
+        if (showPlayRow && songs.isNotEmpty()) {
+            item(key = "library-play-row") {
+                // Tetap tampil (dinonaktifkan) saat mode pilih: bila baris ini hilang, seluruh daftar melompat ke atas di bawah jari
+                // yang sedang menyapu pilihan.
+                LibraryPlayRow(
+                    enabled = !selectionMode,
+                    onPlay = { onSongClick(songs, 0) },
+                    onShuffle = { playlistPlayQueue(songs, shuffle = true)?.let { onSongClick(it, 0) } }
+                )
+            }
+        }
         itemsIndexed(songs, key = { _, song -> song.id }) { index, song ->
             // Batch 78 — fix: rowBoundsInRoot only ever got entries WRITTEN (onGloballyPositioned),
             // never REMOVED. Once a row scrolled far enough to leave composition (LazyColumn
@@ -337,32 +411,35 @@ internal fun SongListView(
             DisposableEffect(index) {
                 onDispose { rowBoundsInRoot.remove(index) }
             }
-            SongRow(
-                modifier = Modifier.onGloballyPositioned { coords ->
-                    val top = coords.positionInRoot().y
-                    rowBoundsInRoot[index] = top..(top + coords.size.height)
-                },
-                song = song,
-                isFavorite = favoriteIds.contains(song.id),
-                onFavoriteToggle = { onFavoriteToggle(song.id) },
-                onClick = {
-                    if (suppressClickForId == song.id) suppressClickForId = null
-                    else onSongClick(songs, index)
-                },
-                onPlayNext = { onPlayNext(song) },
-                onAddToQueue = { onAddToQueue(song) },
-                onAddToPlaylist = { onAddToPlaylist(song) },
-                onHideSong = { onHideSong(song) },
-                onDeleteSong = { onDeleteSong(song) },
-                selectionMode = selectionMode,
-                isSelected = selectedIds.contains(song.id),
-                onToggleSelect = {
-                    if (suppressClickForId == song.id) suppressClickForId = null
-                    else onToggleSelect(song.id)
-                },
-                onEnterSelectionMode = { onEnterSelectionMode(song.id) },
-                isPlaying = song.id == currentSongId
-            )
+            Column {
+                sectionLabels?.get(index)?.let { LibrarySectionHeader(it) }
+                SongRow(
+                    modifier = Modifier.onGloballyPositioned { coords ->
+                        val top = coords.positionInRoot().y
+                        rowBoundsInRoot[index] = top..(top + coords.size.height)
+                    },
+                    song = song,
+                    isFavorite = favoriteIds.contains(song.id),
+                    onFavoriteToggle = { onFavoriteToggle(song.id) },
+                    onClick = {
+                        if (suppressClickForId == song.id) suppressClickForId = null
+                        else onSongClick(songs, index)
+                    },
+                    onPlayNext = { onPlayNext(song) },
+                    onAddToQueue = { onAddToQueue(song) },
+                    onAddToPlaylist = { onAddToPlaylist(song) },
+                    onHideSong = { onHideSong(song) },
+                    onDeleteSong = { onDeleteSong(song) },
+                    selectionMode = selectionMode,
+                    isSelected = selectedIds.contains(song.id),
+                    onToggleSelect = {
+                        if (suppressClickForId == song.id) suppressClickForId = null
+                        else onToggleSelect(song.id)
+                    },
+                    onEnterSelectionMode = { onEnterSelectionMode(song.id) },
+                    isPlaying = song.id == currentSongId
+                )
+            }
             // Batch 558 — divider antar baris dibuang: baris = tile berkedalaman (Batch 557), celah
             // 6dp + bayangan sudah jadi pemisah.
         }
@@ -654,6 +731,17 @@ internal fun SongRow(
                 // favorit + opsi sehingga judul dapat ±50dp lebih lebar dan durasi panjang ("480:13") tak lagi
                 // menjepit judul. Artis boleh terpotong elipsis, durasi tidak.
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    // Batch 777 — penanda favorit (hati kecil): tombol hati 48dp dibuang dari baris (kolom teks +48dp);
+                    // mengubah favorit kini lewat menu ⋮ (item pertama). Dibacakan sebagai "Favorit" lewat baris yang menyatu.
+                    if (isFavorite) {
+                        Icon(
+                            Icons.Default.Favorite,
+                            contentDescription = "Favorit",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(LibraryLayout.FAVORITE_MARK_DP.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                    }
                     Text(
                         song.artist,
                         maxLines = 1,
@@ -675,19 +763,6 @@ internal fun SongRow(
             }
             Spacer(modifier = Modifier.width(LibraryRowMetrics.TRAILING_GAP_DP.dp))
             if (!selectionMode) {
-                IconButton(onClick = {
-                    // Was the only place this toggle fired with zero haptic — Now Playing's
-                    // identical favorite button already had it (see below). Same action,
-                    // same feedback, regardless of which screen it's tapped from.
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onFavoriteToggle()
-                }) {
-                    Icon(
-                        if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                        contentDescription = if (isFavorite) "Hapus dari favorit" else "Tambah ke favorit",
-                        tint = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary
-                    )
-                }
                 // Batch 265 (v263 session Batch2) — user lapor "gak bisa pilih lagu langsung dari
                 // tab favorit/playlist". Root cause SUNGGUHAN, bukan gap per-tab: `showMenu`
                 // (DropdownMenu di bawah, isinya termasuk "Pilih" -> onEnterSelectionMode()) TIDAK
@@ -710,6 +785,24 @@ internal fun SongRow(
                         )
                     }
                     DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+                        // Batch 777 — favorit dari tombol hati di baris -> item pertama menu (haptik sama seperti tombol lama
+                        // dan Now Playing: aksi yang sama, umpan balik yang sama).
+                        DropdownMenuItem(
+                            text = { Text(if (isFavorite) "Hapus dari Favorit" else "Tambah ke Favorit") },
+                            leadingIcon = {
+                                Icon(
+                                    if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                                    contentDescription = null,
+                                    tint = if (isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            },
+                            onClick = {
+                                showMenu = false
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onFavoriteToggle()
+                            }
+                        )
+                        HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
                         DropdownMenuItem(
                             text = { Text("Putar Berikutnya") },
                             leadingIcon = { Icon(Icons.AutoMirrored.Filled.PlaylistPlay, contentDescription = null) },
