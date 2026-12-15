@@ -180,6 +180,8 @@ import com.rudi.audioplayer.ui.theme.neuTrough
 import com.rudi.audioplayer.ui.theme.auroraGlow
 import com.rudi.audioplayer.ui.theme.SpaceCosmosBackdrop
 import com.rudi.audioplayer.ui.theme.UltramarineWellBackdrop
+import com.rudi.audioplayer.ui.theme.ThemeOrnamentBackdrop
+import com.rudi.audioplayer.ui.theme.hasOrnamentBackdrop
 import com.rudi.audioplayer.ui.theme.isSpaceTheme
 import com.rudi.audioplayer.ui.theme.isUltramarineTheme
 import com.rudi.audioplayer.ui.theme.LocalHazeState
@@ -686,7 +688,8 @@ class MainActivity : FragmentActivity() {
                     modifier = Modifier
                         .fillMaxSize()
                         .then(
-                            if (identityRootBrush != null) Modifier.background(identityRootBrush) else Modifier
+                            // Batch 781 — kanvas opak dulu: Scaffold kini transparan di 5 tema ornamen, sedangkan gradien wash punya stop tembus pandang.
+                            if (identityRootBrush != null) Modifier.background(rootBackgroundColor).background(identityRootBrush) else Modifier
                         )
                         // v3 upgrade (palet_warna_calm_retro_v3.md, Pilar D — Organic Grain
                         // Overlay) — "lapisi seluruh kanvas aplikasi" secara literal berarti
@@ -703,13 +706,14 @@ class MainActivity : FragmentActivity() {
                         // batch ini animasi gradien mengalirnya baru benar-benar terlihat di layar
                         // — sebelumnya (Batch 306-307) fungsinya ada tapi tampilan tetap flat.
                         .then(
-                            if (appThemeIdentity == ThemeIdentity.AURORA) Modifier.auroraGlow() else Modifier
+                            // Batch 781 — Surface root kini transparan utk Aurora (di bawah): tanpa ini warna opak Surface menutup pendar ini.
+                            if (appThemeIdentity == ThemeIdentity.AURORA) Modifier.background(rootBackgroundColor).auroraGlow() else Modifier
                         )
                         // Batch 736 — refresh rate tinggi untuk SEMUA layer root (gulir + transisi), bukan hanya saat jari menyentuh.
                         .then(
                             if (highRefreshOn) Modifier.preferredFrameRate(FrameRateCategory.High) else Modifier
                         ),
-                    color = if (identityRootBrush != null) Color.Transparent else MaterialTheme.colorScheme.background,
+                    color = if (identityRootBrush != null || appThemeIdentity == ThemeIdentity.AURORA) Color.Transparent else MaterialTheme.colorScheme.background,
                     contentColor = MaterialTheme.colorScheme.onBackground
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
@@ -721,6 +725,8 @@ class MainActivity : FragmentActivity() {
                         // Batch 759 — latar Neo-Brutalist Klein (statis, anak pertama Box = di belakang semua layar);
                         // Batch 760 — gambar terang/gelap dipilih di dalam `UltramarineWellBackdrop()` lewat `LocalIsDarkTheme`.
                         if (appThemeIdentity == ThemeIdentity.ULTRAMARINE) UltramarineWellBackdrop()
+                        // Batch 781 — ornamen statis Apple/Tactile/Calm Retro/Liquid Glass/Aurora (ThemeOrnaments.kt); identitas lain: tak menggambar apa pun.
+                        ThemeOrnamentBackdrop(appThemeIdentity)
                         when {
                             needsUnlock -> LockScreen(
                                 biometricEnabled = biometricEnabled && biometricAvailable,
@@ -1231,7 +1237,8 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
     Scaffold(
         // Batch 656 — nilai default M3 = `background`; HANYA Space transparan supaya latar kosmos di belakang terlihat.
         // Batch 759 — Klein Brutalist juga transparan supaya latar gambarnya terlihat.
-        containerColor = if (isSpaceTheme() || isUltramarineTheme()) Color.Transparent else MaterialTheme.colorScheme.background,
+        // Batch 781 — lima tema ornamen (Apple/Tactile/Calm Retro/Liquid Glass/Aurora) juga transparan agar `ThemeOrnamentBackdrop` terlihat.
+        containerColor = if (isSpaceTheme() || isUltramarineTheme() || hasOrnamentBackdrop()) Color.Transparent else MaterialTheme.colorScheme.background,
         snackbarHost = {
             SnackbarHost(snackbarHostState) { data ->
                 Snackbar(

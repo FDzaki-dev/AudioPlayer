@@ -1,0 +1,364 @@
+package com.rudi.audioplayer.ui.theme
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PointMode
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
+import com.rudi.audioplayer.util.DecorBudget
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.random.Random
+
+// Batch 781 — ORNAMEN LATAR lima identitas yang tadinya hampa (user: "Perbanyak ornamen di seluruh tema yang masih hampa", "Perkuat
+// masing-masing identitas tema"; urutan: Apple, Tactile, Calm Retro, Liquid Glass, Aurora). Tiap identitas = satu motif yang memang
+// miliknya, bukan hiasan generik:
+//  - APPLE       : cincin aktivitas (trek tipis + busur tebal) di pojok kanan-atas + halo aksen lembut kiri-bawah. Sengaja paling jarang.
+//  - TACTILE     : pita kaca diagonal, penggaris putar bergerigi di tepi kanan, braket bezel di empat sudut.
+//  - CALM_RETRO  : kisi titik matriks, radar HUD di kanan-bawah (cincin + gerigi, tepi cincin dengan aberasi rose/denim), tanda registrasi
+//                  di sudut, garis putus-putus.
+//  - LIQUID_GLASS: bola kaca bersorot (gradien radial + bibir + kilau) dan dua kapsul garis miring.
+//  - AURORA      : tiga tirai pita aurora (hijau, teal, ungu) + bintang + pendar cakrawala.
+// ANGGARAN GPU (Batch 740; perangkat Mali jank bila ornamen digambar ulang tiap frame): SEMUA statis. 0 animasi, 0 blur/RenderEffect, 0 bitmap;
+// seluruh lapisan = `CompositingStrategy.Offscreen` sehingga digambar SEKALI lalu dikomposit sebagai satu tekstur (pola `UltramarineWellBackdrop`).
+// Geometri dihitung sekali per ukuran (`drawWithCache`); titik massal lewat satu `drawPoints`. `DecorBudget.MINIMAL` = tanpa ornamen sama sekali.
+// Alpha sengaja rendah (<= 0,22) agar teks di atasnya tetap terbaca; nilai awal = simulasi, BELUM dituning di perangkat.
+
+/** Identitas yang memakai [ThemeOrnamentBackdrop]. Space + Klein punya latar sendiri (`SpaceCosmosBackdrop`, `UltramarineWellBackdrop`); Neumorphism belum. */
+internal enum class OrnamentTheme {
+    APPLE, TACTILE, CALM_RETRO, LIQUID_GLASS, AURORA;
+
+    companion object {
+        fun of(identity: ThemeIdentity): OrnamentTheme? = when (identity) {
+            ThemeIdentity.APPLE -> APPLE
+            ThemeIdentity.TACTILE -> TACTILE
+            ThemeIdentity.CALM_RETRO -> CALM_RETRO
+            ThemeIdentity.LIQUID_GLASS -> LIQUID_GLASS
+            ThemeIdentity.AURORA -> AURORA
+            else -> null
+        }
+    }
+}
+
+/** Hitungan murni (diuji di JVM): batas jumlah titik kisi dan sudut gerigi radar. */
+internal object OrnamentMath {
+    /** Batas atas titik kisi Calm Retro agar satu `drawPoints` tetap kecil di layar sangat tinggi. */
+    const val MAX_GRID_POINTS = 4_000
+
+    /** Jumlah kolom x baris kisi berjarak [step] (>= 1) yang menutupi [width] x [height]; tak pernah melewati [MAX_GRID_POINTS]. */
+    fun gridSize(width: Float, height: Float, step: Float): Pair<Int, Int> {
+        if (width <= 0f || height <= 0f || step <= 0f) return 0 to 0
+        var cols = (width / step).toInt() + 1
+        var rows = (height / step).toInt() + 1
+        while (cols * rows > MAX_GRID_POINTS && rows > 1) rows--
+        while (cols * rows > MAX_GRID_POINTS && cols > 1) cols--
+        return cols to rows
+    }
+
+    /** Sudut (derajat) gerigi dari [from] sampai [to] (inklusif) tiap [step] derajat. */
+    fun tickAngles(from: Float, to: Float, step: Float): List<Float> {
+        if (step <= 0f || to < from) return emptyList()
+        val out = ArrayList<Float>()
+        var a = from
+        while (a <= to + 0.001f) {
+            out.add(a)
+            a += step
+        }
+        return out
+    }
+}
+
+/** True bila identitas aktif memakai latar ornamen: Scaffold AppNavHost harus transparan agar lapisan ini terlihat. */
+@Composable
+fun hasOrnamentBackdrop(): Boolean {
+    val primary = MaterialTheme.colorScheme.primary
+    return primary == AppleAccent || primary == AppleAccentLight ||
+        isTactileTheme() || isCalmRetroTheme() || isLiquidGlassTheme() || isAuroraTheme()
+}
+
+/**
+ * Latar ornamen statis. Anak PERTAMA `Box` root (MainActivity) = tergambar di belakang semua layar; Scaffold dibuat transparan
+ * lewat [hasOrnamentBackdrop]. Identitas selain lima yang terdaftar di [OrnamentTheme]: tidak menggambar apa pun.
+ */
+@Composable
+fun ThemeOrnamentBackdrop(identity: ThemeIdentity) {
+    val kind = OrnamentTheme.of(identity)
+    if (kind == null || DecorBudget.level == DecorBudget.MINIMAL) return
+    // Calm Retro + Aurora terkunci gelap (skema warna selalu gelap walau sistem terang), jadi tak mengikuti `LocalIsDarkTheme`.
+    val dark = LocalIsDarkTheme.current || kind == OrnamentTheme.CALM_RETRO || kind == OrnamentTheme.AURORA
+    val accent = MaterialTheme.colorScheme.primary
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithCache {
+                val art = OrnamentArt(kind, size, dark, accent, density)
+                onDrawBehind { with(art) { drawOrnaments() } }
+            }
+    )
+}
+
+/** Geometri + brush satu ukuran; `dp` = piksel per dp, `k` = pengali alpha (mode terang sedikit lebih rendah di atas latar putih). */
+private class OrnamentArt(
+    private val kind: OrnamentTheme,
+    canvas: Size,
+    private val dark: Boolean,
+    private val accent: Color,
+    private val dp: Float
+) {
+    private val w = canvas.width
+    private val h = canvas.height
+    private val k = if (dark) 1f else 0.8f
+
+    // Titik massal dibangun SEKALI per ukuran (bukan tiap gambar).
+    private val retroGrid: List<Offset> = if (kind == OrnamentTheme.CALM_RETRO) {
+        val step = 28f * dp
+        val (cols, rows) = OrnamentMath.gridSize(w, h, step)
+        val inset = 14f * dp
+        buildList { for (c in 0 until cols) for (r in 0 until rows) add(Offset(inset + c * step, inset + r * step)) }
+    } else {
+        emptyList()
+    }
+    private val stars: List<Offset> = if (kind == OrnamentTheme.AURORA) {
+        val rnd = Random(7)
+        List(46) { Offset(rnd.nextFloat() * w, rnd.nextFloat() * h * 0.55f) }
+    } else {
+        emptyList()
+    }
+    private val brightStars: List<Offset> = if (kind == OrnamentTheme.AURORA) {
+        val rnd = Random(11)
+        List(9) { Offset(rnd.nextFloat() * w, rnd.nextFloat() * h * 0.42f) }
+    } else {
+        emptyList()
+    }
+
+    fun DrawScope.drawOrnaments() {
+        if (w <= 0f || h <= 0f) return
+        when (kind) {
+            OrnamentTheme.APPLE -> drawApple()
+            OrnamentTheme.TACTILE -> drawTactile()
+            OrnamentTheme.CALM_RETRO -> drawCalmRetro()
+            OrnamentTheme.LIQUID_GLASS -> drawLiquidGlass()
+            OrnamentTheme.AURORA -> drawAurora()
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------------------
+    // APPLE — cincin aktivitas
+    // ---------------------------------------------------------------------------------------------------------------------------
+    private fun DrawScope.drawApple() {
+        val ringCenter = Offset(w * 0.90f, h * 0.085f)
+        val radii = floatArrayOf(w * 0.15f, w * 0.25f, w * 0.35f)
+        val sweeps = floatArrayOf(270f, 205f, 140f)
+        val arcAlpha = floatArrayOf(0.20f, 0.15f, 0.11f)
+        for (i in radii.indices) {
+            val r = radii[i]
+            drawCircle(color = accent.copy(alpha = 0.07f * k), radius = r, center = ringCenter, style = Stroke(width = 5f * dp))
+            drawArc(
+                color = accent.copy(alpha = arcAlpha[i] * k),
+                startAngle = -90f,
+                sweepAngle = sweeps[i],
+                useCenter = false,
+                topLeft = ringCenter - Offset(r, r),
+                size = Size(r * 2f, r * 2f),
+                style = Stroke(width = 5f * dp, cap = StrokeCap.Round)
+            )
+        }
+        val halo = Offset(w * 0.04f, h * 0.93f)
+        val haloRadius = w * 0.55f
+        drawCircle(
+            brush = Brush.radialGradient(listOf(accent.copy(alpha = 0.16f * k), Color.Transparent), center = halo, radius = haloRadius),
+            radius = haloRadius,
+            center = halo
+        )
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------------------
+    // TACTILE — kaca premium + kontrol taktil
+    // ---------------------------------------------------------------------------------------------------------------------------
+    private fun DrawScope.drawTactile() {
+        val glass = if (dark) Color.White else MidnightBlue
+        // Tiga pita kaca (jajar genjang) naik ke kanan: posisi-x dasar, lebar, alpha.
+        val bands = arrayOf(floatArrayOf(0.06f, 0.20f, 0.060f), floatArrayOf(0.44f, 0.12f, 0.045f), floatArrayOf(0.80f, 0.08f, 0.035f))
+        val skew = w * 0.55f
+        for (b in bands) {
+            val x0 = w * b[0]
+            val x1 = w * (b[0] + b[1])
+            val path = Path().apply {
+                moveTo(x0, h)
+                lineTo(x1, h)
+                lineTo(x1 + skew, 0f)
+                lineTo(x0 + skew, 0f)
+                close()
+            }
+            drawPath(path, Brush.verticalGradient(listOf(Color.Transparent, glass.copy(alpha = b[2] * k)), startY = 0f, endY = h))
+            drawLine(glass.copy(alpha = b[2] * 1.6f * k), Offset(x0, h), Offset(x0 + skew, 0f), strokeWidth = 1f * dp)
+        }
+        // Penggaris putar bergerigi di tepi kanan (gerigi besar tiap 6).
+        val ticks = 49
+        val x = w - 6f * dp
+        for (i in 0 until ticks) {
+            val y = h * (0.08f + 0.84f * i / (ticks - 1))
+            val major = i % 6 == 0
+            val len = (if (major) 12f else 6f) * dp
+            drawLine(accent.copy(alpha = (if (major) 0.20f else 0.11f) * k), Offset(x - len, y), Offset(x, y), strokeWidth = 1f * dp)
+        }
+        // Braket bezel di empat sudut.
+        val inset = 16f * dp
+        val arm = 20f * dp
+        val bracket = accent.copy(alpha = 0.16f * k)
+        val stroke = 1.5f * dp
+        drawLine(bracket, Offset(inset, inset), Offset(inset + arm, inset), strokeWidth = stroke)
+        drawLine(bracket, Offset(inset, inset), Offset(inset, inset + arm), strokeWidth = stroke)
+        drawLine(bracket, Offset(w - inset, inset), Offset(w - inset - arm, inset), strokeWidth = stroke)
+        drawLine(bracket, Offset(w - inset, inset), Offset(w - inset, inset + arm), strokeWidth = stroke)
+        drawLine(bracket, Offset(inset, h - inset), Offset(inset + arm, h - inset), strokeWidth = stroke)
+        drawLine(bracket, Offset(inset, h - inset), Offset(inset, h - inset - arm), strokeWidth = stroke)
+        drawLine(bracket, Offset(w - inset, h - inset), Offset(w - inset - arm, h - inset), strokeWidth = stroke)
+        drawLine(bracket, Offset(w - inset, h - inset), Offset(w - inset, h - inset - arm), strokeWidth = stroke)
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------------------
+    // CALM RETRO — Lo-Fi Sci-Fi: kisi titik + radar HUD
+    // ---------------------------------------------------------------------------------------------------------------------------
+    private fun DrawScope.drawCalmRetro() {
+        drawPoints(retroGrid, PointMode.Points, CalmRetroAccent.copy(alpha = 0.16f), strokeWidth = 2.2f * dp, cap = StrokeCap.Round)
+        val radar = Offset(w * 0.96f, h * 0.90f)
+        val outer = w * 0.50f
+        val ring = Stroke(width = 1.2f * dp)
+        drawCircle(color = CalmRetroAccent.copy(alpha = 0.13f), radius = w * 0.20f, center = radar, style = ring)
+        drawCircle(color = CalmRetroAccent.copy(alpha = 0.13f), radius = w * 0.34f, center = radar, style = ring)
+        // Aberrasi kromatik pada tepi cincin terluar: rose bergeser kiri, denim kanan, lalu sage di tengah.
+        drawCircle(color = CalmRetroAberrationLeft.copy(alpha = 0.16f), radius = outer, center = radar - Offset(1.6f * dp, 0f), style = ring)
+        drawCircle(color = CalmRetroAberrationRight.copy(alpha = 0.16f), radius = outer, center = radar + Offset(1.6f * dp, 0f), style = ring)
+        drawCircle(color = CalmRetroAccent.copy(alpha = 0.20f), radius = outer, center = radar, style = ring)
+        for (deg in OrnamentMath.tickAngles(180f, 270f, 4f)) {
+            val rad = Math.toRadians(deg.toDouble())
+            val dx = cos(rad).toFloat()
+            val dy = sin(rad).toFloat()
+            val long = deg.toInt() % 20 == 0
+            val len = (if (long) 12f else 6f) * dp
+            drawLine(
+                CalmRetroAccent.copy(alpha = 0.16f),
+                radar + Offset(dx * outer, dy * outer),
+                radar + Offset(dx * (outer + len), dy * (outer + len)),
+                strokeWidth = 1f * dp
+            )
+        }
+        // Tanda registrasi (+) di empat sudut.
+        val mark = CalmRetroAccent.copy(alpha = 0.22f)
+        val arm = 7f * dp
+        val inset = 20f * dp
+        for (cx in floatArrayOf(inset, w - inset)) {
+            for (cy in floatArrayOf(inset, h - inset)) {
+                drawLine(mark, Offset(cx - arm, cy), Offset(cx + arm, cy), strokeWidth = 1f * dp)
+                drawLine(mark, Offset(cx, cy - arm), Offset(cx, cy + arm), strokeWidth = 1f * dp)
+            }
+        }
+        // Garis putus-putus tipis di dekat atas.
+        val y = h * 0.12f
+        val dash = 10f * dp
+        val gap = 8f * dp
+        var x = 28f * dp
+        val line = CalmRetroAccent.copy(alpha = 0.10f)
+        while (x + dash < w - 28f * dp) {
+            drawLine(line, Offset(x, y), Offset(x + dash, y), strokeWidth = 1f * dp)
+            x += dash + gap
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------------------
+    // LIQUID GLASS — bola kaca + kapsul
+    // ---------------------------------------------------------------------------------------------------------------------------
+    private fun DrawScope.drawLiquidGlass() {
+        val shine = if (dark) Color.White else accent
+        // cx, cy (pecahan layar), jari-jari (pecahan lebar).
+        val orbs = arrayOf(
+            floatArrayOf(0.86f, 0.12f, 0.20f), floatArrayOf(0.10f, 0.30f, 0.12f), floatArrayOf(0.92f, 0.46f, 0.09f),
+            floatArrayOf(0.18f, 0.70f, 0.22f), floatArrayOf(0.80f, 0.86f, 0.15f), floatArrayOf(0.50f, 0.97f, 0.10f)
+        )
+        for (o in orbs) {
+            val c = Offset(w * o[0], h * o[1])
+            val r = w * o[2]
+            drawCircle(
+                brush = Brush.radialGradient(
+                    listOf(shine.copy(alpha = 0.16f * k), accent.copy(alpha = 0.06f * k), accent.copy(alpha = 0.02f * k)),
+                    center = c - Offset(r * 0.35f, r * 0.35f),
+                    radius = r * 1.4f
+                ),
+                radius = r,
+                center = c
+            )
+            drawCircle(color = shine.copy(alpha = 0.11f * k), radius = r, center = c, style = Stroke(width = 1f * dp))
+            drawArc(
+                color = shine.copy(alpha = 0.26f * k),
+                startAngle = 200f,
+                sweepAngle = 55f,
+                useCenter = false,
+                topLeft = c - Offset(r * 0.82f, r * 0.82f),
+                size = Size(r * 1.64f, r * 1.64f),
+                style = Stroke(width = 2f * dp, cap = StrokeCap.Round)
+            )
+        }
+        val pill = accent.copy(alpha = 0.10f * k)
+        val stroke = Stroke(width = 1.2f * dp)
+        val a = Size(w * 0.80f, 56f * dp)
+        rotate(-16f, Offset(w * 0.65f, h * 0.52f)) {
+            drawRoundRect(color = pill, topLeft = Offset(w * 0.25f, h * 0.52f - a.height / 2f), size = a, cornerRadius = CornerRadius(a.height / 2f), style = stroke)
+        }
+        val b = Size(w * 0.70f, 44f * dp)
+        rotate(-16f, Offset(w * 0.15f, h * 0.20f)) {
+            drawRoundRect(color = pill, topLeft = Offset(-w * 0.20f, h * 0.20f - b.height / 2f), size = b, cornerRadius = CornerRadius(b.height / 2f), style = stroke)
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------------------
+    // AURORA — tirai pita + bintang + cakrawala
+    // ---------------------------------------------------------------------------------------------------------------------------
+    private fun DrawScope.drawAurora() {
+        drawStars()
+        // baris: y dasar (pecahan tinggi), amplitudo, tinggi tirai, alpha.
+        curtain(h * 0.10f, h * 0.050f, h * 0.29f, AuroraGreen, 0.14f)
+        curtain(h * 0.20f, h * 0.060f, h * 0.25f, AuroraTeal, 0.11f)
+        curtain(h * 0.30f, h * 0.050f, h * 0.22f, AuroraViolet, 0.10f)
+        curtain(h * 0.06f, h * 0.030f, h * 0.17f, AuroraMagenta, 0.07f)
+        drawRect(
+            brush = Brush.verticalGradient(listOf(Color.Transparent, AuroraTeal.copy(alpha = 0.07f)), startY = h * 0.80f, endY = h),
+            topLeft = Offset(0f, h * 0.80f),
+            size = Size(w, h * 0.20f)
+        )
+    }
+
+    private fun DrawScope.curtain(y0: Float, amp: Float, curtainHeight: Float, color: Color, alpha: Float) {
+        val path = Path().apply {
+            moveTo(-0.05f * w, y0)
+            cubicTo(0.25f * w, y0 - amp, 0.55f * w, y0 + amp, 1.05f * w, y0 - amp * 0.4f)
+            lineTo(1.05f * w, y0 - amp * 0.4f + curtainHeight)
+            cubicTo(0.55f * w, y0 + amp + curtainHeight, 0.25f * w, y0 - amp + curtainHeight, -0.05f * w, y0 + curtainHeight)
+            close()
+        }
+        drawPath(
+            path,
+            Brush.verticalGradient(listOf(color.copy(alpha = alpha), Color.Transparent), startY = y0 - amp, endY = y0 + amp + curtainHeight)
+        )
+    }
+
+    private fun DrawScope.drawStars() {
+        drawPoints(stars, PointMode.Points, Color.White.copy(alpha = 0.40f), strokeWidth = 1.6f * dp, cap = StrokeCap.Round)
+        drawPoints(brightStars, PointMode.Points, Color.White.copy(alpha = 0.65f), strokeWidth = 3f * dp, cap = StrokeCap.Round)
+    }
+}

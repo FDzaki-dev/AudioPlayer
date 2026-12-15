@@ -1,5 +1,13 @@
 # Changelog
 
+## Batch 781 — Ornamen latar Apple, Tactile, Calm Retro, Liquid Glass, Aurora (FASE 2 dari 3 permintaan tema)
+- User: "Mulai dari: Apple, Tactile, calm retro, liquid glass, dan aurora" (lanjutan poin 1 + 2: ornamen tema hampa + identitas tiap tema). Neumorphism, Space, Klein belum.
+- `ThemeOrnaments.kt` (BARU): `ThemeOrnamentBackdrop(identity)` = lapisan statis di belakang semua layar, satu motif per identitas: Apple = cincin aktivitas + halo aksen; Tactile = pita kaca diagonal + penggaris putar bergerigi + braket bezel sudut; Calm Retro = kisi titik + radar HUD (tepi cincin beraberasi rose/denim) + tanda registrasi + garis putus-putus; Liquid Glass = bola kaca bersorot + dua kapsul miring; Aurora = tiga tirai pita (hijau/teal/ungu) + bintang + pendar cakrawala.
+- Anggaran GPU (Batch 740): 0 animasi, 0 blur/RenderEffect, 0 bitmap; lapisan `CompositingStrategy.Offscreen` (digambar sekali), geometri di-cache per ukuran (`drawWithCache`), titik massal = satu `drawPoints` (kisi dibatasi 4.000 titik), `DecorBudget.MINIMAL` = tanpa ornamen.
+- `MainActivity.kt`: backdrop dipasang sebagai anak pertama `Box` root; Scaffold AppNavHost kini transparan juga untuk lima tema ini (`hasOrnamentBackdrop()`), karena sebelumnya Scaffold opak menutup semua latar root. Efek samping yang disengaja: (a) wash gradien Tactile + Neumorphism diberi kanvas opak di bawahnya (`background(rootBackgroundColor)`), (b) Surface root Aurora transparan + kanvas opak sendiri sehingga pendar animasi `auroraGlow()` (sebelumnya tertutup warna opak Surface menurut urutan modifier Material3) kini terlihat.
+- Tes: `ThemeOrnamentsTest` (5 tes: hitungan kisi/gerigi, pemetaan identitas, penjaga sumber). Jumlah tes 723 -> 728 (prediksi).
+- Validasi: kode asli `ThemeOrnaments.kt` dikompilasi (Kotlin 2.0.21) terhadap stub Compose dan dirender 8 kombinasi tema/mode (Apple gelap+terang, Tactile gelap+terang, Calm Retro, Liquid Glass gelap+terang, Aurora); alpha dituning dari render itu. Kompilasi Android, CI, tampilan perangkat NOT VERIFIED.
+
 ## Batch 780 — Latar Klein ditenangkan (FASE 1 dari 3 permintaan tema)
 - User: tiga permintaan (1. perbanyak ornamen di tema yang masih hampa, 2. perkuat identitas tiap tema, 3. latar Klein terlalu menyita fokus). Dikerjakan SATU fase per sesi: fase ini = poin 3.
 - `bg_klein_brutalist.webp` dan `bg_klein_brutalist_dark.webp` dicampur ke warna kanvas (pita konten 80% terang / 72% gelap, atas 35%, dasar 12% / 15% agar blok Klein di balik mini player + bilah tab tetap kuat). Grid, terowongan, huruf raksasa, halftone, tanda silang tetap ada tapi redup. Terang 50,7 -> 52,7 KB, gelap 115,4 -> 178,5 KB (batas tes 300 KB). Tanpa perubahan kode (hanya komentar KDoc di `UltramarineWell.kt`).
