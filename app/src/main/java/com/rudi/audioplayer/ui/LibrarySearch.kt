@@ -13,18 +13,22 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Album
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.draw.clip
@@ -37,10 +41,12 @@ import com.rudi.audioplayer.ui.theme.SkeuAccentLight
 import com.rudi.audioplayer.ui.theme.SkeuGilt
 import com.rudi.audioplayer.ui.theme.Radius
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.rudi.audioplayer.data.Song
 import kotlinx.collections.immutable.ImmutableSet
 
@@ -55,31 +61,60 @@ internal fun LibraryHeader(
     onToggleSearch: () -> Unit,
     onRescan: () -> Unit,
     onOpenFolderManager: () -> Unit,
-    // Batch 635 — layar pendek (landscape HP, tinggi < 480dp): label "LIBRARY" + padding atas/bawah dibuang supaya
-    // daftar lagu mendapat ruang (screen recording 360291: daftar hanya ±1 baris). Default false = tampilan lama.
-    compactHeight: Boolean = false
+    // Batch 635 — layar pendek (landscape HP, tinggi < 480dp): ringkasan + padding atas/bawah dibuang supaya daftar
+    // mendapat ruang (screen recording 360291: daftar hanya ±1 baris). Default false = tampilan potret.
+    compactHeight: Boolean = false,
+    // Batch 775 — ringkasan pustaka ("1.248 lagu · 86 album · 54 artis"); kosong = baris ditahan agar tinggi tak melompat.
+    summary: String = "",
+    // Batch 775 — pilihan urutan tab aktif (Lagu/Album); kosong = tanpa ikon urutan. Menggantikan baris "Urutkan" sendiri.
+    sortOptions: List<String> = emptyList(),
+    sortSelectedIndex: Int = 0,
+    onSortSelect: (Int) -> Unit = {}
 ) {
+    // Batch 775 — judul besar (pola `PlaylistHeroLayout` Batch 774: turunan `titleLarge` tema agar keluarga huruf tak berubah).
+    val baseTitle = MaterialTheme.typography.titleLarge
+    val titleStyle = remember(baseTitle, compactHeight) {
+        if (compactHeight) baseTitle
+        else baseTitle.copy(
+            fontSize = LibraryLayout.TITLE_SP.sp,
+            lineHeight = LibraryLayout.TITLE_LINE_SP.sp,
+            letterSpacing = LibraryLayout.TITLE_TRACKING_SP.sp,
+            fontWeight = FontWeight.ExtraBold
+        )
+    }
+    val baseSummary = MaterialTheme.typography.bodySmall
+    val summaryStyle = remember(baseSummary) {
+        baseSummary.copy(fontSize = LibraryLayout.SUMMARY_SP.sp, lineHeight = LibraryLayout.SUMMARY_LINE_SP.sp)
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(
-                start = 20.dp,
+                start = LibraryLayout.EDGE_DP.dp,
                 end = 8.dp,
-                top = if (compactHeight) 4.dp else 20.dp,
-                bottom = if (compactHeight) 0.dp else 8.dp
+                top = (if (compactHeight) LibraryLayout.HEADER_TOP_COMPACT_DP else LibraryLayout.HEADER_TOP_DP).dp,
+                bottom = (if (compactHeight) 0 else LibraryLayout.HEADER_BOTTOM_DP).dp
             ),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
+            Text(
+                "Musik Saya",
+                style = titleStyle,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() }
+            )
             if (!compactHeight) {
+                Spacer(modifier = Modifier.height(LibraryLayout.TITLE_SUMMARY_GAP_DP.dp))
                 Text(
-                    "LIBRARY",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.secondary
+                    summary.ifEmpty { " " },
+                    style = summaryStyle,
+                    color = MaterialTheme.colorScheme.secondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-                Spacer(modifier = Modifier.height(2.dp))
             }
-            Text("Musik Saya", style = MaterialTheme.typography.titleLarge)
         }
         IconButton(onClick = onToggleSearch) {
             Icon(
@@ -87,11 +122,69 @@ internal fun LibraryHeader(
                 contentDescription = "Cari"
             )
         }
-        IconButton(onClick = onOpenFolderManager) {
-            Icon(Icons.Default.Tune, contentDescription = "Kelola folder")
+        if (sortOptions.isNotEmpty()) {
+            LibrarySortMenuButton(options = sortOptions, selectedIndex = sortSelectedIndex, onSelect = onSortSelect)
         }
-        IconButton(onClick = onRescan) {
-            Icon(Icons.Default.Refresh, contentDescription = "Pindai ulang")
+        LibraryOverflowMenuButton(onOpenFolderManager = onOpenFolderManager, onRescan = onRescan)
+    }
+}
+
+/** Batch 775 — ikon urutan di kepala (menu radio; pilihan aktif bertanda centang); label a11y memuat urutan aktif. */
+@Composable
+private fun LibrarySortMenuButton(options: List<String>, selectedIndex: Int, onSelect: (Int) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    // Menu dibungkus `Box` sebesar tombol supaya popup berjangkar ke tombol, bukan ke seluruh baris (pelajaran Batch 726).
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            Icon(
+                Icons.Default.SwapVert,
+                contentDescription = "Urutkan: ${options.getOrElse(selectedIndex) { "" }}"
+            )
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            options.forEachIndexed { index, label ->
+                DropdownMenuItem(
+                    text = { Text(label) },
+                    onClick = {
+                        expanded = false
+                        onSelect(index)
+                    },
+                    trailingIcon = if (index == selectedIndex) {
+                        { Icon(Icons.Default.Check, contentDescription = "Dipilih") }
+                    } else {
+                        null
+                    }
+                )
+            }
+        }
+    }
+}
+
+/** Batch 775 — menu opsi pustaka: "Kelola folder" + "Pindai ulang" (aksi jarang; dulu dua ikon permanen di kepala). */
+@Composable
+private fun LibraryOverflowMenuButton(onOpenFolderManager: () -> Unit, onRescan: () -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            Icon(Icons.Default.MoreVert, contentDescription = "Opsi pustaka")
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { Text("Kelola folder") },
+                leadingIcon = { Icon(Icons.Default.Tune, contentDescription = null) },
+                onClick = {
+                    expanded = false
+                    onOpenFolderManager()
+                }
+            )
+            DropdownMenuItem(
+                text = { Text("Pindai ulang") },
+                leadingIcon = { Icon(Icons.Default.Refresh, contentDescription = null) },
+                onClick = {
+                    expanded = false
+                    onRescan()
+                }
+            )
         }
     }
 }
@@ -172,10 +265,9 @@ private fun libraryChipLabelColor(selected: Boolean): Color = when {
 internal fun LibraryFilterChips(
     selectedTab: Int,
     onSelect: (Int) -> Unit,
-    // Batch 635 — layar pendek: jarak vertikal baris chip dipersempit + [trailing] (baris "Urutkan") ditaruh SEJAJAR di ujung
-    // kanan baris chip (hemat 1 baris tinggi). Default (false, kosong) = tata letak lama persis: chip memenuhi lebar.
-    compactHeight: Boolean = false,
-    trailing: @Composable () -> Unit = {}
+    // Batch 635 — layar pendek: jarak vertikal baris chip dipersempit. Batch 775 — parameter `trailing` (baris "Urutkan" sejajar
+    // chip pada layar pendek) dibuang: urutan kini ikon di kepala untuk SEMUA tinggi layar.
+    compactHeight: Boolean = false
 ) {
     var showMoreMenu by remember { mutableStateOf(false) }
     val moreSelected = selectedTab in 3..6
@@ -190,68 +282,68 @@ internal fun LibraryFilterChips(
     // `Radius.xxl` seperti sebelumnya, 0 perubahan visual buat mereka.
     val chipRadius = if (isLiquidGlassTheme()) Radius.liquidPill else Radius.xxl
 
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        LazyRow(
-            modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = if (compactHeight) 2.dp else 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            itemsIndexed(LIBRARY_PRIMARY_TAB_LABELS) { index, label ->
-                val selected = selectedTab == index
-                Box(
+    LazyRow(
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(
+            horizontal = LibraryLayout.EDGE_DP.dp,
+            vertical = (if (compactHeight) LibraryLayout.CHIP_ROW_V_COMPACT_DP else LibraryLayout.CHIP_ROW_V_DP).dp
+        ),
+        horizontalArrangement = Arrangement.spacedBy(LibraryLayout.CHIP_GAP_DP.dp)
+    ) {
+        itemsIndexed(LIBRARY_PRIMARY_TAB_LABELS) { index, label ->
+            val selected = selectedTab == index
+            Box(
+                modifier = Modifier
+                    .libraryChipSurface(selected, chipRadius)
+                    // Batch 751 — chip tab = `selectable(Role.Tab)`: pembaca layar mengumumkan "dipilih"/"tidak dipilih" (sebelumnya
+                    // `clickable` polos: tab aktif tak terbedakan dari yang lain).
+                    .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(index) })
+                    .padding(horizontal = 16.dp, vertical = LibraryRowMetrics.CHIP_PADDING_V_DP.dp)
+            ) {
+                Text(
+                    label,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = libraryChipLabelColor(selected)
+                )
+            }
+        }
+        item {
+            Box {
+                Row(
                     modifier = Modifier
-                        .libraryChipSurface(selected, chipRadius)
-                        // Batch 751 — chip tab = `selectable(Role.Tab)`: pembaca layar mengumumkan "dipilih"/"tidak dipilih" (sebelumnya
-                        // `clickable` polos: tab aktif tak terbedakan dari yang lain).
-                        .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(index) })
-                        .padding(horizontal = 16.dp, vertical = LibraryRowMetrics.CHIP_PADDING_V_DP.dp)
+                        .libraryChipSurface(moreSelected, chipRadius)
+                        // Batch 751 — chip "Lainnya" membuka menu (bukan memilih): tombol + status "Dipilih" saat salah satu isinya aktif.
+                        .semantics { if (moreSelected) stateDescription = "Dipilih" }
+                        .clickable(onClickLabel = "Buka tab lainnya", role = Role.Button) { showMoreMenu = true }
+                        .padding(horizontal = 16.dp, vertical = LibraryRowMetrics.CHIP_PADDING_V_DP.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
+                    val moreLabelColor = libraryChipLabelColor(moreSelected)
                     Text(
-                        label,
+                        moreChipLabel,
                         style = MaterialTheme.typography.bodySmall,
-                        color = libraryChipLabelColor(selected)
+                        color = moreLabelColor
+                    )
+                    Icon(
+                        Icons.Default.ExpandMore,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                        tint = moreLabelColor
                     )
                 }
-            }
-            item {
-                Box {
-                    Row(
-                        modifier = Modifier
-                            .libraryChipSurface(moreSelected, chipRadius)
-                            // Batch 751 — chip "Lainnya" membuka menu (bukan memilih): tombol + status "Dipilih" saat salah satu isinya aktif.
-                            .semantics { if (moreSelected) stateDescription = "Dipilih" }
-                            .clickable(onClickLabel = "Buka tab lainnya", role = Role.Button) { showMoreMenu = true }
-                            .padding(horizontal = 16.dp, vertical = LibraryRowMetrics.CHIP_PADDING_V_DP.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        val moreLabelColor = libraryChipLabelColor(moreSelected)
-                        Text(
-                            moreChipLabel,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = moreLabelColor
+                DropdownMenu(expanded = showMoreMenu, onDismissRequest = { showMoreMenu = false }) {
+                    LIBRARY_MORE_TAB_LABELS.forEachIndexed { offset, label ->
+                        DropdownMenuItem(
+                            text = { Text(label) },
+                            onClick = {
+                                onSelect(3 + offset)
+                                showMoreMenu = false
+                            }
                         )
-                        Icon(
-                            Icons.Default.ExpandMore,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                            tint = moreLabelColor
-                        )
-                    }
-                    DropdownMenu(expanded = showMoreMenu, onDismissRequest = { showMoreMenu = false }) {
-                        LIBRARY_MORE_TAB_LABELS.forEachIndexed { offset, label ->
-                            DropdownMenuItem(
-                                text = { Text(label) },
-                                onClick = {
-                                    onSelect(3 + offset)
-                                    showMoreMenu = false
-                                }
-                            )
-                        }
                     }
                 }
             }
         }
-        trailing()
     }
 }
 

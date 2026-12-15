@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 775 — Tab Library lebih lega dan premium (kepala besar, ikon urutan, baris 82dp, avatar Artis/Folder)
+- Keluhan: "terlalu berdesakan, bertumpuk ke bawah, tak terasa premium". Kepala = judul 30sp + ringkasan "N lagu · N album · N artis" (label "LIBRARY" dibuang); baris "Urutkan" diganti ikon di kepala (Lagu/Album); "Kelola folder"/"Pindai ulang" masuk menu opsi.
+- Baris lagu: sampul 56dp berjari-jari 12dp, tinggi 82dp/jarak 10dp, kolom teks 152dp di 360dp (tombol favorit + opsi tetap 48dp). Grid Album: celah lebih lega + baris "Artis · N lagu". Tab Artis/Folder: baris bermetrik baris lagu + avatar (huruf/ikon folder) + chevron.
+- `LibraryModels.kt` (`LibraryRowMetrics`, `LibraryLayout`, ringkasan/format/avatar/subjudul murni), `LibrarySearch.kt`, `LibraryLists.kt`, `LibraryScreen.kt`; `LibraryModelsTest` 4 -> 17.
+- Validasi: kelas tes asli `LibraryModelsTest` (17) + `A11yTextTest` (9) + `ListRowA11yTest` (6) dijalankan lulus lewat stub JUnit, parser Kotlin 0 galat sintaks; kompilasi Android/tes lain/CI/perangkat NOT VERIFIED.
+
 ## Batch 774 — Detail playlist: adaptasi panduan DiscoverWeekly (banner, deskripsi + lencana, kontrol, chip aksi)
 - Dari panduan `DiscoverWeeklyScreen.kt`: detail playlist manual dan otomatis kini berheader banner judul besar (38sp, maks 2 baris; Klein Brutalist = blok datar), deskripsi (jumlah lagu + durasi) + lencana, baris kontrol (sampul lagu pertama, Acak, Putar) dan chip aksi (manual: Ganti Nama/Tambah Lagu/Hapus; otomatis: Ubah Aturan/Hapus). Warna/ikon Spotify tidak dipakai (semua dari `colorScheme`).
 - Ikon pensil/hapus di baris atas dan FAB (+) dipindah ke chip (dialog hapus playlist manual sama); "< Kembali" tetap baris tetap; baris lagu (geser-urut, naik/turun, hapus) tak diubah. Putar/Acak memakai `onSongClick` yang sama.

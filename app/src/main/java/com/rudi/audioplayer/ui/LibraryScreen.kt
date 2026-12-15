@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.CheckCircleOutline
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.GraphicEq
@@ -89,6 +90,10 @@ import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+
+// Batch 775 — label urutan untuk ikon urutan di kepala (dialokasi sekali per proses, bukan tiap komposisi).
+private val SONG_SORT_LABELS = SongSort.values().map { it.label }
+private val ALBUM_SORT_LABELS = AlbumSort.values().map { it.label }
 
 // Batch 538 (T11) — `selectedIds` bertipe `PersistentSet<Long>` (bukan tipe Bundle) -> disimpan sbg LongArray.
 private val SelectedIdsSaver: Saver<PersistentSet<Long>, LongArray> = Saver(
@@ -279,20 +284,29 @@ fun LibraryScreen(
 
     // Batch 635 — screen recording landscape (360291): header + chip + baris "Urutkan" memakan hampir seluruh tinggi
     // (~360dp) sehingga daftar lagu hanya ±1 baris. Tinggi jendela < 480dp (pola sama DiagnosticLogSheet) -> header
-    // diringkas dan "Urutkan" dipindah sejajar baris chip. Potret/tablet (tinggi >= 480dp) TIDAK berubah.
+    // diringkas. Potret/tablet (tinggi >= 480dp) memakai kepala penuh.
+    // Batch 775 — baris "Urutkan" (dan varian sejajar-chip landscape) DIBUANG: urutan = ikon di kepala untuk tab Lagu/Album.
     val compactHeight = LocalWindowInfo.current.containerDpSize.height < 480.dp
-    val sortInChipRow = compactHeight && selectedTab == 0
-    val songSortBar: @Composable (Boolean) -> Unit = { fillWidth ->
-        LibrarySortBar(
-            options = SongSort.values().map { it.label },
-            selectedIndex = songSort.ordinal,
-            onSelect = { index ->
-                val chosen = SongSort.values()[index]
-                songSort = chosen
-                filterStore.setSongSort(chosen)
-            },
-            fillWidth = fillWidth
-        )
+    // Batch 775 — ringkasan "N lagu · N album · N artis" dihitung di Dispatchers.Default (satu lintasan atas `songs`);
+    // sebelum selesai kosong (kepala menahan satu baris sehingga tinggi tak melompat).
+    val summaryText by produceState("", songs) {
+        value = withContext(Dispatchers.Default) {
+            formatLibrarySummary(
+                librarySummaryOf(songs, { it.album.ifBlank { LIBRARY_UNKNOWN_ALBUM } }, { it.artist })
+            )
+        }
+    }
+    // Hasil pencarian selalu urutan relevansi (lihat `sortedSongs`) -> ikon urutan disembunyikan saat mencari.
+    val headerSortOptions = when {
+        searchActive -> emptyList<String>()
+        selectedTab == 0 -> SONG_SORT_LABELS
+        selectedTab == 1 -> ALBUM_SORT_LABELS
+        else -> emptyList<String>()
+    }
+    val headerSortSelected = when (selectedTab) {
+        0 -> songSort.ordinal
+        1 -> albumSort.ordinal
+        else -> 0
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -313,7 +327,21 @@ fun LibraryScreen(
                 },
                 onRescan = onRescan,
                 onOpenFolderManager = { showFolderManager = true },
-                compactHeight = compactHeight
+                compactHeight = compactHeight,
+                summary = summaryText,
+                sortOptions = headerSortOptions,
+                sortSelectedIndex = headerSortSelected,
+                onSortSelect = { index ->
+                    if (selectedTab == 0) {
+                        val chosen = SongSort.values()[index]
+                        songSort = chosen
+                        filterStore.setSongSort(chosen)
+                    } else if (selectedTab == 1) {
+                        val chosen = AlbumSort.values()[index]
+                        albumSort = chosen
+                        filterStore.setAlbumSort(chosen)
+                    }
+                }
             )
         }
 
@@ -329,13 +357,8 @@ fun LibraryScreen(
             LibraryFilterChips(
                 selectedTab = selectedTab,
                 onSelect = { selectedTab = it },
-                compactHeight = compactHeight,
-                trailing = { if (sortInChipRow) songSortBar(false) }
+                compactHeight = compactHeight
             )
-        }
-
-        if (!searchActive && selectedTab == 0 && !sortInChipRow) {
-            songSortBar(true)
         }
 
         if (!searchActive && showLibraryHint) {
@@ -486,14 +509,11 @@ fun LibraryScreen(
                 onSweepSelectRange = { ids -> selectionMode = true; selectedIds = ids.toPersistentSet() },
                 currentSongId = currentSongId
             )
+            // Batch 775 — grid tanpa penangan urutan sendiri: baris "Urutkan" grid dibuang, urutan Album di ikon kepala.
             selectedTab == 1 -> AlbumGridView(
                 songs = filteredSongs,
                 onSongClick = onSongClick,
-                albumSort = albumSort,
-                onAlbumSortChange = { chosen ->
-                    albumSort = chosen
-                    filterStore.setAlbumSort(chosen)
-                }
+                albumSort = albumSort
             )
             selectedTab == 2 -> GroupedListView(
                 songs = filteredSongs,
@@ -516,6 +536,7 @@ fun LibraryScreen(
             else -> GroupedListView(
                 songs = filteredSongs,
                 groupOf = { it.folderName },
+                leadingIcon = Icons.Default.Folder,
                 favoriteIds = favoriteIds,
                 onFavoriteToggle = onToggleFavorite,
                 onSongClick = onSongClick,
