@@ -41,7 +41,7 @@ enum class ThemeIdentity(val storageKey: String, val displayName: String, val de
     APPLE("apple", "Apple", "Tampilan bersih khas iOS, mengikuti mode terang/gelap yang dipilih"),
     TACTILE("tactile_lite", "Tactile", "Kaca premium dengan sentuhan Midnight Blue tipis dan kontrol taktil — kini otonom di mode terang maupun gelap"),
     SKEU_DARK_LITE("skeu_dark_lite", "Neumorphism", "Panel lembut menyatu dgn kanvas, dual soft-shadow ultra realistic, aksen Burgundy dominan dgn sekunder Champagne yang tenang — kesan old money, otonom di mode terang maupun gelap"),
-    CALM_RETRO("calm_retro", "Calm Retro", "Lo-Fi Sci-Fi teduh, aksen Muted Sage — selalu gelap, tidak mengikuti toggle Mode"),
+    CALM_RETRO("calm_retro", "Phosphor CRT", "Monitor CRT fosfor hijau sage + amber redup, low-glare — selalu gelap, tidak mengikuti toggle Mode"),
     // Batch 279/280 — ROADMAP_LIQUID_GLASS_REDESIGN.md, §3 dikonfirmasi user: TAMBAH sebagai
     // opsi ke-5 (bukan ganti/konsolidasi 4 di atas), Opsi B (shape+typography+palet statis,
     // tanpa blur asli). Otonom di kedua mode seperti Apple/Tactile/Skeu.
@@ -277,32 +277,27 @@ private val SkeuLightColors = lightColorScheme(
     onErrorContainer = Color(0xFF5C1A12)
 )
 
-// Calm Retro — 1 colorScheme saja (bukan pasangan Dark/Light seperti Tactile/Skeu), karena
-// identitas ini sengaja terkunci gelap permanen (lihat colorsFor() — param isDark diabaikan
-// untuk identity ini). onPrimary Color.Black: luma CalmRetroAccent (#7FA99B) ≈0.61, di atas
-// ambang 0.55 yang sudah dipakai identitas lain di file ini.
+// Phosphor CRT (kunci identitas masih CALM_RETRO, lihat Color.kt) — 1 colorScheme saja (bukan pasangan Dark/Light seperti Tactile/Skeu), karena
+// identitas ini sengaja terkunci gelap permanen (lihat colorsFor() — param isDark diabaikan untuk identity ini). Batch 783: kaca CRT #080C0A =
+// kanvas, bingkai #111514 = permukaan, bodi #181D1B = varian; teks = pendar puncak #B8DFCD; aksen = fosfor #84BCA2 (label gelap di atasnya 9,1:1);
+// amber #C99A63 = peringatan/error (label gelap 7,8:1); `tertiary` = pendar puncak. `outline` = phosphor-dim (garis grid osiloskop, 2,4-2,6:1: dekorasi).
 private val CalmRetroColors = darkColorScheme(
     primary = CalmRetroAccent,
-    onPrimary = Color.Black,
+    onPrimary = PhosphorGlass,
     secondary = CalmRetroSecondaryText,
     onSecondary = CalmRetroBackground,
-    // Batch 130 — pemurnian: dulu reuse SkeuDarkSuccess (token identitas LAIN, mengaburkan
-    // batas visual antar-identitas). Sekarang 100% derivasi dari palet Calm Retro sendiri —
-    // reuse CalmRetroAccent (Muted Sage sudah cukup "hijau positif" tanpa perlu warna asing).
-    tertiary = CalmRetroAccent,
-    onTertiary = Color.Black,
+    tertiary = PhosphorBright,
+    onTertiary = PhosphorGlass,
     background = CalmRetroBackground,
     onBackground = CalmRetroText,
     surface = CalmRetroSurface,
     onSurface = CalmRetroText,
     surfaceVariant = CalmRetroBorder,
     onSurfaceVariant = CalmRetroSecondaryText,
-    outline = CalmRetroBorder,
+    outline = PhosphorDim,
     surfaceTint = CalmRetroAccent,
-    // Batch 130 — pemurnian: dulu reuse SkeuDarkError. Sekarang CalmRetroAberrationLeft
-    // (Dusty Rose) — token milik Calm Retro sendiri (sudah dipakai di calmAberration()),
-    // dipakai ulang di peran semantik error, bukan warna asing dari identitas lain.
-    error = CalmRetroAberrationLeft
+    error = PhosphorAmber,
+    onError = PhosphorGlass
 ).onReliefLadder()
 
 // Batch 279/280 — Liquid Glass, otonom di kedua mode (pola sama Apple/Tactile/Skeu, bukan

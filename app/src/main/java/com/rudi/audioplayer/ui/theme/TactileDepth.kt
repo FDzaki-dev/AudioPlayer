@@ -380,6 +380,8 @@ internal data class SkeuCappedShape(val base: Shape, val capDp: Float = 12f) : S
 }
 
 // ============================================================================
+// Batch 783 — PHOSPHOR CRT: dua lingkaran bias kini = pendar konvergensi tabung (amber hangat kiri/atas alpha 0,16, fosfor dingin kanan/bawah
+// alpha 0,20 = `--glow-soft` blueprint; dulu rose/denim 0,35 = terlalu menusuk di latar fosfor). Nama fungsi dipertahankan (pemakai tak berubah).
 // CALM RETRO — bias aberrasi CTA (Batch 129). Terjemahan Compose dari CSS box-shadow ganda di
 // spec (`.calm-play-button`) — Compose tidak punya colored box-shadow native, jadi didekati
 // lewat 2 lingkaran radial-gradient tipis diposisikan offset kiri-atas (Dusty Rose)/kanan-bawah
@@ -417,7 +419,7 @@ fun Modifier.calmAberration(bias: Dp = 3.dp): Modifier {
             val center = Offset(size.width / 2f, size.height / 2f)
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(CalmRetroAberrationLeft.copy(alpha = 0.35f), Color.Transparent),
+                    colors = listOf(CalmRetroAberrationLeft.copy(alpha = PhosphorGlowAlpha * 0.8f), Color.Transparent),
                     center = center - Offset(off, off),
                     radius = radius
                 ),
@@ -426,7 +428,7 @@ fun Modifier.calmAberration(bias: Dp = 3.dp): Modifier {
             )
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(CalmRetroAberrationRight.copy(alpha = 0.35f), Color.Transparent),
+                    colors = listOf(CalmRetroAberrationRight.copy(alpha = PhosphorGlowAlpha), Color.Transparent),
                     center = center + Offset(off, off),
                     radius = radius
                 ),

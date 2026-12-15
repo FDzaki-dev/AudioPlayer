@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlin.random.Random
 
 // Batch 781 — ORNAMEN LATAR lima identitas yang tadinya hampa (user: "Perbanyak ornamen di seluruh tema yang masih hampa", "Perkuat
@@ -28,8 +29,8 @@ import kotlin.random.Random
 // miliknya, bukan hiasan generik:
 //  - APPLE       : cincin aktivitas (trek tipis + busur tebal) di pojok kanan-atas + halo aksen lembut kiri-bawah. Sengaja paling jarang.
 //  - TACTILE     : pita kaca diagonal, penggaris putar bergerigi di tepi kanan, braket bezel di empat sudut.
-//  - CALM_RETRO  : kisi titik matriks, radar HUD di kanan-bawah (cincin + gerigi, tepi cincin dengan aberasi rose/denim), tanda registrasi
-//                  di sudut, garis putus-putus.
+//  - CALM_RETRO  : (Batch 783, PHOSPHOR CRT) graticule titik osiloskop, gelombang sinus fosfor + penanda puncak amber di sepertiga bawah,
+//                  vignette tepi tabung, empat sekrup sudut bodi monitor, kisi ventilasi + LED daya amber di kanan-atas.
 //  - LIQUID_GLASS: bola kaca bersorot (gradien radial + bibir + kilau) dan dua kapsul garis miring.
 //  - AURORA      : tiga tirai pita aurora (hijau, teal, ungu) + bintang + pendar cakrawala.
 // ANGGARAN GPU (Batch 740; perangkat Mali jank bila ornamen digambar ulang tiap frame): SEMUA statis. 0 animasi, 0 blur/RenderEffect, 0 bitmap;
@@ -135,6 +136,23 @@ private class OrnamentArt(
     } else {
         emptyList()
     }
+    // Batch 783 — gelombang osiloskop Phosphor CRT: sinus 3,5 siklus di sepertiga bawah; Path dibangun SEKALI per ukuran.
+    private val scopeMidY = h * 0.80f
+    private val scopeAmp = h * 0.032f
+    private val scopeCycles = 3.5f
+    private val scopeWave: Path? = if (kind == OrnamentTheme.CALM_RETRO) {
+        Path().apply {
+            val step = 4f * dp
+            moveTo(0f, scopeMidY)
+            var x = 0f
+            while (x <= w) {
+                lineTo(x, scopeMidY - scopeAmp * sin(x / w * scopeCycles * 2f * Math.PI.toFloat()))
+                x += step
+            }
+        }
+    } else {
+        null
+    }
     private val stars: List<Offset> = if (kind == OrnamentTheme.AURORA) {
         val rnd = Random(7)
         List(46) { Offset(rnd.nextFloat() * w, rnd.nextFloat() * h * 0.55f) }
@@ -238,49 +256,59 @@ private class OrnamentArt(
     // CALM RETRO — Lo-Fi Sci-Fi: kisi titik + radar HUD
     // ---------------------------------------------------------------------------------------------------------------------------
     private fun DrawScope.drawCalmRetro() {
-        drawPoints(retroGrid, PointMode.Points, CalmRetroAccent.copy(alpha = 0.16f), strokeWidth = 2.2f * dp, cap = StrokeCap.Round)
-        val radar = Offset(w * 0.96f, h * 0.90f)
-        val outer = w * 0.50f
-        val ring = Stroke(width = 1.2f * dp)
-        drawCircle(color = CalmRetroAccent.copy(alpha = 0.13f), radius = w * 0.20f, center = radar, style = ring)
-        drawCircle(color = CalmRetroAccent.copy(alpha = 0.13f), radius = w * 0.34f, center = radar, style = ring)
-        // Aberrasi kromatik pada tepi cincin terluar: rose bergeser kiri, denim kanan, lalu sage di tengah.
-        drawCircle(color = CalmRetroAberrationLeft.copy(alpha = 0.16f), radius = outer, center = radar - Offset(1.6f * dp, 0f), style = ring)
-        drawCircle(color = CalmRetroAberrationRight.copy(alpha = 0.16f), radius = outer, center = radar + Offset(1.6f * dp, 0f), style = ring)
-        drawCircle(color = CalmRetroAccent.copy(alpha = 0.20f), radius = outer, center = radar, style = ring)
-        for (deg in OrnamentMath.tickAngles(180f, 270f, 4f)) {
-            val rad = Math.toRadians(deg.toDouble())
-            val dx = cos(rad).toFloat()
-            val dy = sin(rad).toFloat()
-            val long = deg.toInt() % 20 == 0
-            val len = (if (long) 12f else 6f) * dp
-            drawLine(
-                CalmRetroAccent.copy(alpha = 0.16f),
-                radar + Offset(dx * outer, dy * outer),
-                radar + Offset(dx * (outer + len), dy * (outer + len)),
-                strokeWidth = 1f * dp
-            )
-        }
-        // Tanda registrasi (+) di empat sudut.
-        val mark = CalmRetroAccent.copy(alpha = 0.22f)
-        val arm = 7f * dp
-        val inset = 20f * dp
-        for (cx in floatArrayOf(inset, w - inset)) {
-            for (cy in floatArrayOf(inset, h - inset)) {
-                drawLine(mark, Offset(cx - arm, cy), Offset(cx + arm, cy), strokeWidth = 1f * dp)
-                drawLine(mark, Offset(cx, cy - arm), Offset(cx, cy + arm), strokeWidth = 1f * dp)
+        // 1) Graticule osiloskop: kisi titik phosphor-dim (dibangun sekali di `retroGrid`).
+        drawPoints(retroGrid, PointMode.Points, PhosphorDim.copy(alpha = 0.55f), strokeWidth = 2f * dp, cap = StrokeCap.Round)
+        // 2) Gelombang fosfor: sumbu tengah, pendar lebar lembut (`--glow-soft`), garis inti, penanda puncak amber.
+        val wave = scopeWave
+        if (wave != null) {
+            drawLine(PhosphorDim.copy(alpha = 0.50f), Offset(0f, scopeMidY), Offset(w, scopeMidY), strokeWidth = 1f * dp)
+            drawPath(wave, PhosphorCore.copy(alpha = PhosphorGlowAlpha * 0.5f), style = Stroke(width = 7f * dp))
+            drawPath(wave, PhosphorCore.copy(alpha = 0.16f), style = Stroke(width = 1.8f * dp, cap = StrokeCap.Round))
+            for (n in 0 until 4) {
+                val cx = w * (0.25f + n) / scopeCycles
+                if (cx < w) {
+                    val top = scopeMidY - scopeAmp
+                    drawLine(PhosphorAmber.copy(alpha = 0.30f), Offset(cx - 6f * dp, top - 5f * dp), Offset(cx + 6f * dp, top - 5f * dp), strokeWidth = 1.6f * dp, cap = StrokeCap.Round)
+                }
             }
         }
-        // Garis putus-putus tipis di dekat atas.
-        val y = h * 0.12f
-        val dash = 10f * dp
-        val gap = 8f * dp
-        var x = 28f * dp
-        val line = CalmRetroAccent.copy(alpha = 0.10f)
-        while (x + dash < w - 28f * dp) {
-            drawLine(line, Offset(x, y), Offset(x + dash, y), strokeWidth = 1f * dp)
-            x += dash + gap
+        // 3) Kisi ventilasi + LED daya amber di kanan-atas.
+        val louverW = 44f * dp
+        val louverX = w - 28f * dp - louverW
+        for (i in 0 until 6) {
+            val y = 60f * dp + i * 6f * dp
+            drawLine(PhosphorDim.copy(alpha = 0.70f), Offset(louverX, y), Offset(louverX + louverW, y), strokeWidth = 2.2f * dp, cap = StrokeCap.Round)
         }
+        val led = Offset(louverX - 16f * dp, 60f * dp + 15f * dp)
+        drawCircle(
+            brush = Brush.radialGradient(listOf(PhosphorAmber.copy(alpha = 0.22f), Color.Transparent), center = led, radius = 12f * dp),
+            radius = 12f * dp,
+            center = led
+        )
+        drawCircle(color = PhosphorAmber.copy(alpha = 0.60f), radius = 3f * dp, center = led)
+        // 4) Sekrup sudut bodi monitor (kepala Phillips, silang miring).
+        val screwR = 6f * dp
+        val screwInset = 18f * dp
+        val cross = screwR * 0.55f
+        for (cx in floatArrayOf(screwInset, w - screwInset)) {
+            for (cy in floatArrayOf(screwInset, h - screwInset)) {
+                val c = Offset(cx, cy)
+                drawCircle(color = PhosphorCasing, radius = screwR, center = c)
+                drawCircle(color = PhosphorDim.copy(alpha = 0.75f), radius = screwR, center = c, style = Stroke(width = 1.2f * dp))
+                drawLine(PhosphorDim.copy(alpha = 0.80f), c + Offset(-cross, -cross), c + Offset(cross, cross), strokeWidth = 1.4f * dp, cap = StrokeCap.Round)
+                drawLine(PhosphorDim.copy(alpha = 0.80f), c + Offset(-cross, cross), c + Offset(cross, -cross), strokeWidth = 1.4f * dp, cap = StrokeCap.Round)
+            }
+        }
+        // 5) Vignette tepi tabung kaca: terakhir, supaya ikut menggelapkan ornamen di pinggir.
+        val half = sqrt(w * w + h * h) / 2f
+        drawRect(
+            brush = Brush.radialGradient(
+                0.55f to Color.Transparent,
+                1f to Color.Black.copy(alpha = 0.50f),
+                center = Offset(w / 2f, h / 2f),
+                radius = half
+            )
+        )
     }
 
     // ---------------------------------------------------------------------------------------------------------------------------

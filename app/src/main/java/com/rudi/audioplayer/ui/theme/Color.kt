@@ -329,23 +329,30 @@ val SkeuLightAmbientOcclusion = Color(0xFF2A2024).copy(alpha = 0.22f)
 val SkeuLightSpecularPressed = Color.White.copy(alpha = 0.25f)
 
 // ============================================================================
-// CALM RETRO — "Calm Retro-Futurism / Lo-Fi Sci-Fi" — dari palet_warna_calm_retro_v2.md
-// user. Identitas ke-3, TERKUNCI GELAP PERMANEN (instruksi eksplisit user) — beda dari
-// Tactile/Skeu (Batch 61, otonom di kedua mode), theme ini sengaja HANYA punya 1 set warna,
-// dipakai apa pun ThemeMode yang aktif. Nilai HEX di bawah literal dari tabel spesifikasi
-// markdown, 0 turunan/tebakan.
+// PHOSPHOR CRT — Batch 783: tema "Calm Retro" DIGANTI `blueprint-phosphor-crt-player-v3.txt` (Phosphor CRT Music Player V3, palet
+// "Calm Phosphor Dark"). Kunci identitas TETAP `ThemeIdentity.CALM_RETRO` / id "calm_retro" (id itu tersimpan di DataStore pengguna: mengganti
+// id = pengguna lama jatuh ke tema bawaan) dan token `CalmRetro*` di bawah dipertahankan sebagai ALIAS agar ~40 pemakai (`isCalmRetroTheme()`,
+// skema warna, aberasi/scanline) tak berubah. Hanya NILAI + label tampil ("Phosphor CRT") yang diganti. Terkunci GELAP permanen.
+// Nilai HEX = literal blueprint; satu-satunya turunan: `CalmRetroSecondaryText` (lihat catatan di barisnya).
 // ============================================================================
-val CalmRetroBackground = Color(0xFF0F1015) // Midnight Dust
-val CalmRetroSurface = Color(0xFF161822) // Obsidian Gray
-val CalmRetroBorder = Color(0xFF232635) // border .song-card di spec — dipakai outline/surfaceVariant
-val CalmRetroText = Color(0xFFE2E4E9) // Silk White
-val CalmRetroSecondaryText = Color(0xFF8C92A6) // Slate Mist — Batch 744: dinaikkan dari 0xFF6A6F82 (3,54:1 di permukaan = di bawah 4,5:1); kini 5,71:1 (permukaan) / 4,84:1 (varian/border), hue sama
-val CalmRetroAccent = Color(0xFF7FA99B) // Muted Sage
-// Bias aberrasi CTA utama (spec §"Contoh Kode CSS" .calm-play-button box-shadow) — alpha
-// diterapkan saat dipakai (bukan di sini) supaya konsisten dgn pola Highlight/Edge/Shadow lain
-// di file ini; guideline markdown eksplisit minta alpha 30%-40% ("Panduan Desain Penting" §1).
-val CalmRetroAberrationLeft = Color(0xFFA87C8F) // Dusty Rose — bias kiri/atas
-val CalmRetroAberrationRight = Color(0xFF7C96A8) // Dusty Denim — bias kanan/bawah
+val PhosphorCasing = Color(0xFF181D1B) // --casing-outer: bodi plastik/logam monitor gelap
+val PhosphorBezel = Color(0xFF111514) // --casing-bezel: bingkai dalam layar
+val PhosphorGlass = Color(0xFF080C0A) // --crt-glass: kaca tabung fosfor gelap
+val PhosphorCore = Color(0xFF84BCA2) // --phosphor-core: hijau fosfor sage kalem
+val PhosphorBright = Color(0xFFB8DFCD) // --phosphor-bright: pendar puncak teks
+val PhosphorDim = Color(0xFF3E594E) // --phosphor-dim: grid osiloskop & teks redup (HANYA dekorasi/garis: 2,57:1 di atas kaca = di bawah 4,5:1 sbg teks)
+val PhosphorAmber = Color(0xFFC99A63) // --amber-alert: indikator peak / tape reel
+const val PhosphorGlowAlpha = 0.20f // --glow-soft: rgba(132, 188, 162, 0.20)
+val CalmRetroBackground = PhosphorGlass
+val CalmRetroSurface = PhosphorBezel
+val CalmRetroBorder = PhosphorCasing // surfaceVariant (bodi luar); garis `outline` = PhosphorDim
+val CalmRetroText = PhosphorBright // 13,56:1 (kaca) / 12,68:1 (bingkai) / 11,76:1 (bodi)
+// Teks sekunder TURUNAN: 65% jalur phosphor-dim -> phosphor-core (blueprint tak punya teks sekunder; phosphor-dim sendiri 2,4:1). 6,12:1 (kaca) / 5,72:1 (bingkai) / 5,31:1 (bodi).
+val CalmRetroSecondaryText = Color(0xFF6C9985)
+val CalmRetroAccent = PhosphorCore // 9,08:1 (kaca) / 8,50:1 (bingkai) / 7,88:1 (bodi)
+// Bias "aberasi" CTA = pendar konvergensi tabung: hangat amber di kiri/atas, dingin fosfor di kanan/bawah (dulu rose/denim). Alpha diterapkan saat dipakai.
+val CalmRetroAberrationLeft = PhosphorAmber
+val CalmRetroAberrationRight = PhosphorCore
 
 // ============================================================================
 // LIQUID GLASS — Batch 279/280, ROADMAP_LIQUID_GLASS_REDESIGN.md §5 fase 2. §3b Opsi B

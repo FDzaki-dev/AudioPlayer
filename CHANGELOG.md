@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 783 — Tema Calm Retro diganti Phosphor CRT (FASE 1: palet + ornamen statis)
+- User: "ganti tema calm retro dengan config terkini yang saya unggah" (`blueprint-phosphor-crt-player-v3.txt`). Tema tampil sebagai "Phosphor CRT"; kunci identitas + id tersimpan `calm_retro` dan alias token `CalmRetro*` tetap (preferensi tema pengguna lama tidak reset).
+- Palet blueprint: kaca #080C0A, bingkai #111514, bodi #181D1B, fosfor #84BCA2, pendar puncak #B8DFCD, redup #3E594E, amber #C99A63, glow 0,20. Semua peran teks >= 4,5:1; teks sekunder turunan #6C9985 (redup blueprint 2,4:1 hanya utk garis).
+- Latar: graticule + gelombang osiloskop + penanda puncak amber + kisi ventilasi + LED + 4 sekrup + vignette (statis, tanpa animasi). Aberasi CTA = pendar konvergensi amber/fosfor. +1 tes token.
+- Belum: tombol daya + garis kolaps, bezel melengkung Now Playing, mode Osiloskop/Spektrum, cover dithered + dek pita, knob rotary, LOAD_FILE, tipografi mono. NOT VERIFIED: kompilasi/tes/CI/perangkat.
+
 ## Batch 782 — Motif ornamen tak lagi hilang-timbul
 - User: "Motifnya kadang muncul kadang nggak". Akar (dari kode, BELUM dikonfirmasi di perangkat): `ThemeOrnamentBackdrop` (Batch 781) tidak menggambar apa pun saat `DecorBudget.level == MINIMAL`; `FrameMonitor` menurunkan level setelah rentetan gulir GPU-berat berturut-turut (perangkat Mali) dan memulihkannya lambat (8 rentetan tenang + jeda 2 menit) => motif lenyap sesudah gulir berat, kembali sendiri beberapa menit kemudian.
 - Perbaikan: gerbang `DecorBudget` dibuang dari `ThemeOrnaments.kt` (lapisan Offscreen statis berbiaya per-frame tetap; menyembunyikannya tak menghemat apa pun). `ThemeOrnamentsTest` kini menjaga berkas itu TIDAK menyebut `DecorBudget`.

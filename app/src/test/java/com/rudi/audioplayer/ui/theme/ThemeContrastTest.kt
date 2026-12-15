@@ -239,4 +239,52 @@ class ThemeContrastTest {
         }
         assertTrue("Kontras peran di bawah ambang:\n" + failures.joinToString("\n"), failures.isEmpty())
     }
+
+    // Batch 783 — tema "Calm Retro" DIGANTI Phosphor CRT (`blueprint-phosphor-crt-player-v3.txt`). Kunci identitas + id tersimpan HARUS tetap
+    // (preferensi tema pengguna lama), nilai token = literal blueprint, dan semua peran teks lolos 4,5:1 (phosphor-dim hanya dekorasi).
+    @Test
+    fun `Phosphor CRT memakai token blueprint v3, kunci identitas tetap, dan peran teks lolos 4,5 banding 1`() {
+        assertEquals("id tersimpan tak boleh berubah", "calm_retro", ThemeIdentity.CALM_RETRO.storageKey)
+        assertEquals("Phosphor CRT", ThemeIdentity.CALM_RETRO.displayName)
+        assertEquals(Color(0xFF181D1B), PhosphorCasing)
+        assertEquals(Color(0xFF111514), PhosphorBezel)
+        assertEquals(Color(0xFF080C0A), PhosphorGlass)
+        assertEquals(Color(0xFF84BCA2), PhosphorCore)
+        assertEquals(Color(0xFFB8DFCD), PhosphorBright)
+        assertEquals(Color(0xFF3E594E), PhosphorDim)
+        assertEquals(Color(0xFFC99A63), PhosphorAmber)
+        assertEquals(0.20f, PhosphorGlowAlpha, 0f)
+        assertEquals("alias dipertahankan utk isCalmRetroTheme()", PhosphorCore, CalmRetroAccent)
+        val c = colorsFor(ThemeIdentity.CALM_RETRO, false)
+        assertEquals(PhosphorGlass, c.background)
+        assertEquals(PhosphorBezel, c.surface)
+        assertEquals(PhosphorCasing, c.surfaceVariant)
+        assertEquals(PhosphorBright, c.onSurface)
+        assertEquals(PhosphorCore, c.primary)
+        assertEquals(PhosphorAmber, c.error)
+        assertEquals(PhosphorDim, c.outline)
+        val failures = mutableListOf<String>()
+        listOf(
+            Triple("onBackground/background", c.onBackground, c.background),
+            Triple("onSurface/surface", c.onSurface, c.surface),
+            Triple("onSurface/surfaceVariant", c.onSurface, c.surfaceVariant),
+            Triple("onSurfaceVariant/background", c.onSurfaceVariant, c.background),
+            Triple("onSurfaceVariant/surface", c.onSurfaceVariant, c.surface),
+            Triple("onSurfaceVariant/surfaceVariant", c.onSurfaceVariant, c.surfaceVariant),
+            Triple("primary/background", c.primary, c.background),
+            Triple("primary/surface", c.primary, c.surface),
+            Triple("primary/surfaceVariant", c.primary, c.surfaceVariant),
+            Triple("onPrimary/primary", c.onPrimary, c.primary),
+            Triple("onTertiary/tertiary", c.onTertiary, c.tertiary),
+            Triple("tertiary/surface", c.tertiary, c.surface),
+            Triple("onError/error", c.onError, c.error),
+            Triple("error/surface", c.error, c.surface)
+        ).forEach { (name, fg, bg) ->
+            val r = ratio(fg, bg)
+            if (r < 4.5) failures += "CALM_RETRO: $name = ${"%.2f".format(r)}:1 (min 4.5:1)"
+        }
+        assertTrue("Kontras Phosphor CRT di bawah ambang:\n" + failures.joinToString("\n"), failures.isEmpty())
+        assertTrue("phosphor-dim sengaja hanya dekorasi (bukan teks)", ratio(PhosphorDim, PhosphorGlass) < 4.5)
+        assertTrue("glow-soft rgba(132,188,162,0.20) = fosfor inti", PhosphorCore.toArgb() == 0xFF84BCA2.toInt())
+    }
 }
