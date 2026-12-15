@@ -243,7 +243,7 @@ class LibraryModelsTest {
         assertTrue(screen.contains("withContext(Dispatchers.Default)"))
         assertFalse(screen.contains("sortInChipRow"))
         assertFalse(screen.contains("songSortBar"))
-        assertTrue(screen.contains("searchActive -> emptyList()"))
+        assertTrue(screen.contains("searchActive -> emptyList<String>()"))
     }
 
     @Test

@@ -1,5 +1,8 @@
 # Changelog
 
+## Batch 776 — Perbaikan penjaga tes Library (CI run 749)
+- CI run 749 (v775): kompilasi lulus, 720/721 tes lulus; satu gagal: penjaga `LibraryModelsTest` masih mencari `searchActive -> emptyList()` padahal sumber memakai `emptyList<String>()`. Penjaga diselaraskan; source tak berubah.
+
 ## Batch 775 — Tab Library lebih lega dan premium (kepala besar, ikon urutan, baris 82dp, avatar Artis/Folder)
 - Keluhan: "terlalu berdesakan, bertumpuk ke bawah, tak terasa premium". Kepala = judul 30sp + ringkasan "N lagu · N album · N artis" (label "LIBRARY" dibuang); baris "Urutkan" diganti ikon di kepala (Lagu/Album); "Kelola folder"/"Pindai ulang" masuk menu opsi.
 - Baris lagu: sampul 56dp berjari-jari 12dp, tinggi 82dp/jarak 10dp, kolom teks 152dp di 360dp (tombol favorit + opsi tetap 48dp). Grid Album: celah lebih lega + baris "Artis · N lagu". Tab Artis/Folder: baris bermetrik baris lagu + avatar (huruf/ikon folder) + chevron.

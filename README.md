@@ -1,6 +1,7 @@
 # SONIX
 
 > **Status verifikasi** (ringkas; daftar lengkap + konteks tiap batch: `PROJECT_STATE.md`; teks README lama: `docs/archive/README_ARCHIVE.md`):
+> - Batch 776: perbaikan penjaga tes Library (CI run 749 v775: kompilasi + 720/721 tes lulus) — NOT VERIFIED (menunggu CI).
 > - Batch 775: tab Library lebih lega dan premium (kepala judul besar + ringkasan, ikon urutan, baris 82dp, avatar Artis/Folder) — NOT VERIFIED (menunggu CI + uji di perangkat).
 > - Batch 774: detail playlist (manual + otomatis) mengadaptasi panduan DiscoverWeekly (banner judul besar, deskripsi + lencana, sampul/acak/putar, chip aksi) — NOT VERIFIED (menunggu CI + uji di perangkat).
 > - Batch 773: Beranda mengadaptasi panduan Spotify (pil filter seksi, grid pintasan 2 kolom, sampul 8dp) — NOT VERIFIED (menunggu CI + uji di perangkat).
