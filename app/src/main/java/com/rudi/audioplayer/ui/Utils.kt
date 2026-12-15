@@ -13,13 +13,10 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -47,7 +44,7 @@ import java.util.Locale
  * Shared album-art loader with one themed "no cover" fallback, used everywhere art is shown
  * (Home, Library, MiniPlayerBar, Now Playing) instead of each screen leaving a blank space
  * when a song simply has no embedded artwork. [modifier] should already carry the caller's
- * size + clip — this only layers a tinted background and a centered fallback icon behind/
+ * size + clip — this only layers the placeholder ([AlbumArtPlaceholder], Batch 778) behind/
  * instead of the image, so the "no cover" look is identical everywhere. [showIcon] is false
  * for decorative/blurred usages (e.g. Now Playing's full-screen blurred backdrop), where a
  * note icon would just smear into a shapeless blob once blurred — the tinted background alone
@@ -88,7 +85,7 @@ import java.util.Locale
  * scrolling (Library/Home) where many `AlbumArt` instances mount/recompose in quick succession.
  * `loading = {}` (blank, unchanged) needs no representation at all — a null/loading image draws
  * nothing already, matching prior behavior exactly. `error = { AlbumArtFallbackIcon() }` doesn't
- * fit `AsyncImage`'s `error: Painter?` param directly ([AlbumArtFallbackIcon] resolves
+ * fit `AsyncImage`'s `error: Painter?` param directly (the old fallback icon resolves
  * `MaterialTheme.colorScheme` and draws a vector, not expressible as a static Painter without
  * its own composable context) — tracked via `onState` into a plain `remember`-ed flag instead,
  * so the icon renders as a normal sibling composable in the same [Box], visually identical to
@@ -131,19 +128,9 @@ fun AlbumArt(
             )
         }
         if (showIcon && showFallback) {
-            AlbumArtFallbackIcon()
+            AlbumArtPlaceholder()
         }
     }
-}
-
-@Composable
-private fun AlbumArtFallbackIcon() {
-    Icon(
-        Icons.Default.MusicNote,
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-        modifier = Modifier.fillMaxSize(0.4f)
-    )
 }
 
 /**

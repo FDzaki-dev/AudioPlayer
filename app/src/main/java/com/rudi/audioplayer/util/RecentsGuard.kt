@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Batch 623 — "exclude from recent apps" DINAMIS supaya sesi pemutaran tak ikut terbunuh saat user tak sengaja
@@ -39,17 +40,17 @@ object RecentsGuard {
     private val token = Any()
 
     // Batch 770 — sumber nilai saklar. Default `true` (perilaku Batch 623) sampai `AudioPlayerApplication` memasangnya.
-    @Volatile
-    private var enabledSource: (Context) -> Boolean = { true }
+    // Batch 778 — `AtomicReference` (bukan `var`): di `object`, `var` jadi field static yang ditulis metode instance (SpotBugs ST_WRITE).
+    private val enabledSource = AtomicReference<(Context) -> Boolean>({ true })
 
     /** Dipasang SEKALI di `Application.onCreate` (sebelum Activity/Service mana pun): [source] membaca saklar Pengaturan. */
     fun configure(source: (Context) -> Boolean) {
-        enabledSource = source
+        enabledSource.set(source)
     }
 
     // Galat membaca saklar tak boleh mengubah perilaku lama: anggap NYALA.
     private fun isEnabled(context: Context): Boolean = try {
-        enabledSource(context)
+        enabledSource.get().invoke(context)
     } catch (e: Exception) {
         AppLogger.e(TAG, "Gagal membaca saklar exclude-from-recents, dianggap nyala", e)
         true

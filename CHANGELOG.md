@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 778 — Temuan SpotBugs dibereskan, placeholder sampul piringan hitam, CI analisis mode cepat
+- CI run 204 (v777): ArchUnit 7, detekt 0, lint 0, Kotlin 0 peringatan, 723 tes lulus; SpotBugs 1 = `ST_WRITE_TO_STATIC_FROM_INSTANCE_METHOD @ util/RecentsGuard.kt:47`. `enabledSource` (`var` di `object` = field static) -> `AtomicReference` (pola `excluded`/`playing`); perilaku sama, tanpa menyaring di `exclude.xml`.
+- Placeholder "tanpa sampul" (`AlbumArtPlaceholder.kt`, dipakai `AlbumArt` di semua layar): ikon not polos -> piringan hitam + lengan pemutar + label bernot; warna dari `colorScheme` (primary/surfaceVariant/onPrimary), statis (tanpa blur/animasi/bitmap), brush di-cache per ukuran (`drawWithCache`), muat di klip lingkaran dan kotak non-persegi.
+- Waktu compile (run #204: 3m 49s; lint 2m 08s + SpotBugs 1m 41s berebut 4 vCPU): `android-artifact.yml` punya mode CEPAT (kompilasi + tes + ArchUnit + detekt; lint + SpotBugs ditulis `DILEWATI`) dan PENUH (manifest/*.gradle.kts/gradle.properties/config/workflow berubah, `[full]` di pesan commit, run kelipatan 5, Run workflow manual). Perkiraan mode cepat ±2m 00s-2m 20s (BELUM diukur).
+- Validasi: kode asli `AlbumArtPlaceholder.kt` dikompilasi (Kotlin 2.0.21) terhadap stub API Compose dan dirender 3 palet x 4 ukuran; pola `AtomicReference` dikompilasi + dijalankan; langkah mode/analisis/laporan workflow disimulasikan dgn `gradle` tiruan (7 kasus mode, 3 skenario). Kompilasi Android, CI, tampilan perangkat NOT VERIFIED.
+
 ## Batch 777 — Library dirombak struktur: satu tombol per baris, baris Putar/Acak, huruf pemisah A–Z
 - Keluhan: "Apa coba bedanya sebelum dirombak?!" — v775 hanya menggeser angka (kolom teks 148 -> 152dp, dua tombol 48dp tetap menjepit). Kini baris lagu hanya punya tombol opsi ⋮ (kolom teks 200dp di 360dp); favorit = item pertama menu ⋮ + hati kecil penanda di baris artis. Baris 84dp/jarak 12dp.
 - Daftar Lagu: baris "Putar Semua" + "Acak" di atas (ikut tergulir), huruf pemisah A–Z/# saat urutan Judul/Artis/Album (di dalam item lagu: indeks/sweep-select tak bergeser).

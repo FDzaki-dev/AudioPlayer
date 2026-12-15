@@ -41,6 +41,13 @@ name: Android CI Artifact for Claude
 # Pemicu `push` kini punya `paths`: push yang HANYA mengubah dokumen (README/CHANGELOG/PROJECT_STATE/FILE_MANIFEST/docs) tidak menjalankan analisis;
 # `workflow_dispatch` selalu bisa dipakai manual.
 #
+# Batch 778 — user: "Waktu compile dipangkas lebih hemat lagi!!" (run #204: 3m 49s; lint 2m 08s + SpotBugs 1m 41s berebut 4 vCPU, total
+# waktu task 12m 10s = paralelisme sudah mentok, tinggal mengurangi kerja). DUA MODE:
+#  - CEPAT (push biasa): kompilasi + tes unit + ArchUnit + detekt. lintDebug dan SpotBugs ditulis `DILEWATI` (BUKAN lulus);
+#  - PENUH: + lintDebug + SpotBugs. Otomatis bila manifest / *.gradle.kts / gradle.properties / config / workflow ini berubah, pesan commit
+#    memuat `[full]`, nomor run kelipatan 5 (menangkap temuan dari kode Kotlin), deteksi perubahan gagal, atau Run workflow manual.
+# Perkiraan mode cepat ±2m 00s - 2m 20s (BELUM diukur). Mengembalikan "selalu penuh": paksa `full=true` di langkah "Tentukan mode analisis".
+#
 # Beda dari berkas contoh (alasan):
 #  - `gradle` (setup-gradle 8.14.3, sama dgn build.yml) bukan `./gradlew`: proyek belum punya Gradle Wrapper.
 #  - Task `spotbugsDebug` (Batch 749; sebelumnya `spotbugsRelease`) TIDAK ada di proyek Android bila plugin `com.github.spotbugs` dipakai langsung;
@@ -68,6 +75,11 @@ on:
       - 'gradle/**'
       - '.github/workflows/android-artifact.yml'
   workflow_dispatch:
+    inputs:
+      full_analysis:
+        description: "Analisis penuh (+ lintDebug + SpotBugs)"
+        type: boolean
+        default: true
 
 concurrency:
   group: android-artifact-${{ github.ref }}
@@ -106,6 +118,51 @@ jobs:
         with:
           gradle-version: 8.14.3
 
+      # Batch 778 — pilih mode (lihat header). Gagal mendeteksi = PENUH (aman).
+      - name: Deteksi perubahan pemicu analisis penuh
+        id: changes
+        if: github.event_name == 'push'
+        continue-on-error: true
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            full:
+              - 'app/src/main/AndroidManifest.xml'
+              - '**/*.gradle.kts'
+              - 'gradle.properties'
+              - 'config/**'
+              - '.github/workflows/android-artifact.yml'
+
+      - name: Tentukan mode analisis
+        id: mode
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_FULL: ${{ inputs.full_analysis }}
+          FILTER_OUTCOME: ${{ steps.changes.outcome }}
+          FILTER_FULL: ${{ steps.changes.outputs.full }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          reason=""
+          if [ "$EVENT" != "push" ]; then
+            if [ "$INPUT_FULL" != "false" ]; then reason="manual"; fi
+          elif [ "$FILTER_OUTCOME" != "success" ]; then
+            reason="deteksi perubahan gagal"
+          elif [ "$FILTER_FULL" = "true" ]; then
+            reason="manifest/gradle/config/workflow berubah"
+          elif [[ "$COMMIT_MSG" == *"[full]"* ]]; then
+            reason="commit bertanda [full]"
+          elif [ $((RUN_NUMBER % 5)) -eq 0 ]; then
+            reason="berkala, run kelipatan 5"
+          fi
+          if [ -n "$reason" ]; then
+            echo "full=true" >> "$GITHUB_OUTPUT"
+            echo "label=penuh ($reason)" >> "$GITHUB_OUTPUT"
+          else
+            echo "full=false" >> "$GITHUB_OUTPUT"
+            echo "label=cepat (lintDebug + SpotBugs dilewati)" >> "$GITHUB_OUTPUT"
+          fi
+
       # 1. Tiga invocation Gradle TERPISAH (kegagalan satu tak menjatuhkan yang lain). Exit code disimpan ke
       #    berkas; langkah ini SELALU sukses.
       # Batch 737 — pengukuran waktu compile (lihat catatan di build.yml): laporan build Kotlin + `--profile` pada 4 invocation di bawah.
@@ -123,8 +180,19 @@ jobs:
         timeout-minutes: 35
         env:
           SONIX_ARCH_REPORT: "1"
+          FULL: ${{ steps.mode.outputs.full }}
         run: |
           set +e
+          # Batch 778 — apa pun selain "false" = penuh.
+          if [ "$FULL" = "false" ]; then
+            TASKS="testDebugUnitTest detekt"
+            SB_FLAG=""
+            STATIC_REPORT=app/build/reports/detekt/detekt.xml
+          else
+            TASKS="testDebugUnitTest detekt lintDebug spotbugsDebug"
+            SB_FLAG="-Psonix.spotbugs=true"
+            STATIC_REPORT=app/build/reports/lint-results-debug.xml
+          fi
           SECONDS=0
           : > waktu-langkah.txt
           # Batch 720 — run #146: SpotBugs/detekt/lint NOT VERIFIED karena runner gagal mengunduh dependensi (`Could not find
@@ -139,8 +207,10 @@ jobs:
           missing_tasks() {
             local t=""
             [ -f app/build/reports/detekt/detekt.xml ] || t="$t detekt"
-            [ -f app/build/reports/lint-results-debug.xml ] || t="$t lintDebug"
-            [ -f app/build/reports/spotbugs/spotbugs.sarif ] || t="$t spotbugsDebug"
+            if [ "$FULL" != "false" ]; then
+              [ -f app/build/reports/lint-results-debug.xml ] || t="$t lintDebug"
+              [ -f app/build/reports/spotbugs/spotbugs.sarif ] || t="$t spotbugsDebug"
+            fi
             echo "$t"
           }
           # exit per alat: ada baris `> Task :app:<tugas> FAILED` (dan tak dipulihkan oleh ulang) -> 1.
@@ -162,7 +232,8 @@ jobs:
           #    dipakai ulang (UP-TO-DATE); SpotBugs terakhir karena `-P` mengubah konfigurasi (bukti run #175: tes -> SpotBugs
           #    = kompilasi UP-TO-DATE; arah sebaliknya tidak teruji, jadi dihindari).
           # Batch 765 — SATU invocation (lihat header): kompilasi sekali, lalu tes + lint + SpotBugs + detekt paralel.
-          gradle testDebugUnitTest detekt lintDebug spotbugsDebug -Psonix.spotbugs=true --continue --no-daemon --no-build-cache --profile > gradle-all.log 2>&1
+          # shellcheck disable=SC2086
+          gradle $TASKS $SB_FLAG --continue --no-daemon --no-build-cache --profile > gradle-all.log 2>&1
           ALL_RC=$?
           echo "GRADLE_GABUNGAN_DETIK=$SECONDS" >> waktu-langkah.txt
           RETRY=0
@@ -174,7 +245,7 @@ jobs:
             echo "[ULANG] dependensi gagal diunduh (bukan temuan kode); laporan belum terbentuk untuk:$MISS; percobaan $((RETRY + 1))/3 setelah jeda $((RETRY * 45)) dtk dengan --refresh-dependencies" >> gradle-all.log
             sleep $((RETRY * 45))
             # shellcheck disable=SC2086
-            gradle $MISS -Psonix.spotbugs=true --continue --no-daemon --no-build-cache --profile --refresh-dependencies > gradle-retry.log 2>&1
+            gradle $MISS $SB_FLAG --continue --no-daemon --no-build-cache --profile --refresh-dependencies > gradle-retry.log 2>&1
             ALL_RC=$?
             cat gradle-retry.log >> gradle-all.log
             LAST=gradle-retry.log
@@ -184,11 +255,13 @@ jobs:
           # Berkas kontrak lama untuk langkah laporan = salinan satu log.
           for f in gradle-tests.log gradle-arch.log gradle-static.log gradle-spotbugs.log; do cp gradle-all.log "$f"; done
           TESTS_RC=$(tool_rc 'kspDebugKotlin|compileDebugKotlin|compileDebugJavaWithJavac|compileDebugUnitTestKotlin|testDebugUnitTest' app/build/test-results/testDebugUnitTest)
-          STATIC_RC=$(tool_rc 'detekt|lintAnalyzeDebug|lintReportDebug|lintDebug|generateDebugLintReportModel' app/build/reports/lint-results-debug.xml)
-          SPOTBUGS_RC=$(tool_rc 'spotbugsDebug' app/build/reports/spotbugs/spotbugs.sarif)
+          STATIC_RC=$(tool_rc 'detekt|lintAnalyzeDebug|lintReportDebug|lintDebug|generateDebugLintReportModel' "$STATIC_REPORT")
+          SPOTBUGS_RC=0
+          [ "$FULL" != "false" ] && SPOTBUGS_RC=$(tool_rc 'spotbugsDebug' app/build/reports/spotbugs/spotbugs.sarif)
           if [ "$ALL_RC" != "0" ] && [ "$TESTS_RC$STATIC_RC$SPOTBUGS_RC" = "000" ]; then
             TESTS_RC=$ALL_RC; STATIC_RC=$ALL_RC; SPOTBUGS_RC=$ALL_RC
           fi
+          [ "$FULL" = "false" ] && SPOTBUGS_RC=skip
           echo "TESTS_EXIT=$TESTS_RC" > gradle-exit.txt
           ARCH_XML=app/build/test-results/testDebugUnitTest/TEST-com.rudi.audioplayer.ArchitectureTest.xml
           if [ -f "$ARCH_XML" ]; then
@@ -207,8 +280,10 @@ jobs:
       - name: Ringkas waktu compile
         if: always()
         continue-on-error: true
+        env:
+          MODE_LABEL: ${{ steps.mode.outputs.label }}
         run: |
-          python3 scripts/ci_timing_summary.py --out waktu-compile --label "android-artifact.yml (ArchUnit, tes, SpotBugs, detekt/lint)" \
+          python3 scripts/ci_timing_summary.py --out waktu-compile --label "android-artifact.yml, mode $MODE_LABEL" \
             --steps waktu-langkah.txt --log gradle-all.log \
             --profile-dir build/reports/profile --profile-dir app/build/reports/profile --kotlin-dir waktu-compile/kotlin-build-report
           { echo '### Waktu compile'; echo '```'; head -45 waktu-compile/ringkasan-waktu-compile.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
@@ -226,6 +301,9 @@ jobs:
       - name: Create Compact Report for Claude
         id: report
         if: always()
+        env:
+          FULL: ${{ steps.mode.outputs.full }}
+          MODE_LABEL: ${{ steps.mode.outputs.label }}
         run: |
           set +e
           ARCH=app/build/reports/archunit/archunit-report.txt
@@ -285,7 +363,9 @@ jobs:
 
           # --- SpotBugs (SARIF): 1 baris per titik, duplikat digabung "xN" ---
           NEED_SB_LOG=0
-          if [ -s "$SARIF" ] && jq -e '.runs' "$SARIF" > /dev/null 2>&1 && S_COUNT=$(jq '[.runs[].results[]?] | length' "$SARIF" 2>/dev/null) && [ -n "$S_COUNT" ]; then
+          if [ "$FULL" = "false" ]; then
+            SARIF_SUMMARY="SpotBugs: DILEWATI (mode cepat)"
+          elif [ -s "$SARIF" ] && jq -e '.runs' "$SARIF" > /dev/null 2>&1 && S_COUNT=$(jq '[.runs[].results[]?] | length' "$SARIF" 2>/dev/null) && [ -n "$S_COUNT" ]; then
             if [ "$S_COUNT" = "0" ]; then
               SARIF_SUMMARY="SpotBugs: LULUS (0 temuan)"
             else
@@ -305,7 +385,7 @@ jobs:
             echo "Berkas $SARIF tidak ada atau tidak bisa dibaca." > report-sarif.tmp
             NEED_SB_LOG=1
           fi
-          if [ "$NEED_SB_LOG" = "1" ] || [ "$SPOTBUGS_EXIT" != "0" ]; then
+          if [ "$FULL" != "false" ] && { [ "$NEED_SB_LOG" = "1" ] || [ "$SPOTBUGS_EXIT" != "0" ]; }; then
             { echo ""; excerpt gradle-spotbugs.log; } >> report-sarif.tmp
           fi
 
@@ -328,7 +408,9 @@ jobs:
             echo "Berkas $DET_XML tidak ada." >> report-static.tmp
             NEED_STATIC_LOG=1
           fi
-          if [ -f "$LINT_XML" ]; then
+          if [ "$FULL" = "false" ]; then
+            LINT_SUMMARY="lintDebug: DILEWATI (mode cepat)"
+          elif [ -f "$LINT_XML" ]; then
             LNT=$(grep -c '<issue ' "$LINT_XML" 2>/dev/null)
             LNE=$(grep -c 'severity="Error"\|severity="Fatal"' "$LINT_XML" 2>/dev/null)
             LNW=$(grep -c 'severity="Warning"' "$LINT_XML" 2>/dev/null)
@@ -412,6 +494,7 @@ jobs:
             echo "Proyek: ${{ github.event.repository.name }} · Commit: ${{ github.sha }} · Run: #${{ github.run_number }} · Cabang: ${{ github.ref_name }}"
             echo "Dibuat (UTC): $(date -u +%Y-%m-%dT%H:%M:%SZ)"
             echo "Gradle exit: ArchUnit=$ARCH_EXIT · Tes=$TESTS_EXIT · SpotBugs=$SPOTBUGS_EXIT · detekt+lintDebug=$STATIC_EXIT"
+            echo "Mode analisis: $MODE_LABEL"
             echo ""
             echo "--- RINGKASAN ---"
             echo "$ARCH_SUMMARY"
@@ -420,7 +503,7 @@ jobs:
             echo "$LINT_SUMMARY"
             echo "$TESTS_SUMMARY"
             echo "$KWARN_SUMMARY"
-            echo "Catatan: NOT VERIFIED = alat tidak jalan / laporan tidak ada; BUKAN berarti bersih."
+            echo "Catatan: NOT VERIFIED = alat tidak jalan / laporan tidak ada; DILEWATI = sengaja tak dijalankan (mode cepat). Keduanya BUKAN berarti bersih."
             if [ "$A_VIOL" != "0" ] || [ "$NEED_ARCH_LOG" = "1" ] || [ "$ARCH_EXIT" != "0" ]; then
               echo ""
               echo "--- ARSITEKTUR (ARCHUNIT) ---"
@@ -452,6 +535,7 @@ jobs:
           {
             echo "### 🔎 Laporan untuk Claude (non-blocking)"
             echo ""
+            echo "- Mode: $MODE_LABEL"
             echo "- $ARCH_SUMMARY"
             echo "- $SARIF_SUMMARY"
             echo "- $DET_SUMMARY"
