@@ -39,6 +39,8 @@ import androidx.compose.ui.unit.sp
 import com.rudi.audioplayer.data.LibraryFilterStore
 import com.rudi.audioplayer.data.Song
 import com.rudi.audioplayer.data.VaultStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.rudi.audioplayer.ui.theme.tactileEmboss
 import com.rudi.audioplayer.ui.theme.skeuEmboss
 import com.rudi.audioplayer.ui.theme.isTactileTheme
@@ -157,19 +159,32 @@ fun HomeScreen(
     currentSongId: Long? = null
 ) {
     val context = LocalContext.current
-    // Roadmap #14 — vaulted songs are excluded here the same one-line way hidden songs already
-    // are; VaultStore.apply is a no-op pass-through whenever the vault is empty/unused.
-    val songs = remember(rawSongs) {
-        VaultStore(context).apply(LibraryFilterStore(context).apply(rawSongs))
+    // Batch 788 — AKAR jank pindah tab: seluruh turunan Beranda (filter sembunyi + vault, Favorit, 15 terbaru, 4 provider statistik,
+    // Lanjutkan) dulu dihitung sinkron di Main tiap masuk tab. Kini di Dispatchers.Default; saat kunci berubah nilai lama tetap
+    // tampil sampai hasil baru siap (tanpa kilatan). Roadmap #14 — lagu vault tetap dikeluarkan (VaultStore.apply = no-op bila kosong).
+    val computed by produceState<HomeSections?>(initialValue = null, rawSongs, favoriteIds, statsVersion) {
+        value = withContext(Dispatchers.Default) {
+            computeHomeSections(
+                visibleSongs = VaultStore(context).apply(LibraryFilterStore(context).apply(rawSongs)),
+                favoriteIds = favoriteIds,
+                resumePreview = resumePreview,
+                recentSongs = recentSongsProvider,
+                mostPlayed = mostPlayedProvider,
+                topArtistMix = topArtistMixProvider,
+                flashback = flashbackProvider
+            )
+        }
     }
-
-    val continueSong = remember(songs) { if (songs.isEmpty()) null else resumePreview(songs) }
-    val favoriteSongs = remember(songs, favoriteIds) { songs.filter { favoriteIds.contains(it.id) } }
-    val recentlyAdded = remember(songs) { songs.sortedByDescending { it.dateAdded }.take(15) }
-    val recentlyPlayed = remember(songs, statsVersion) { recentSongsProvider(songs) }
-    val mostPlayed = remember(songs, statsVersion) { mostPlayedProvider(songs) }
-    val artistMix = remember(songs, statsVersion) { topArtistMixProvider(songs) }
-    val flashback = remember(songs, statsVersion) { flashbackProvider(songs) }
+    val ready = computed != null
+    val sections = computed ?: HomeSections.EMPTY
+    val songs = sections.songs
+    val continueSong = sections.continueSong
+    val favoriteSongs = sections.favoriteSongs
+    val recentlyAdded = sections.recentlyAdded
+    val recentlyPlayed = sections.recentlyPlayed
+    val mostPlayed = sections.mostPlayed
+    val artistMix = sections.artistMix
+    val flashback = sections.flashback
 
     // Batch 773 — filter pil: kunci disimpan lintas rotasi/process recreation; filter yang seksinya kosong jatuh ke ALL.
     var selectedFilterKey by rememberSaveable { mutableStateOf(HomeFilter.ALL.key) }
@@ -293,7 +308,7 @@ fun HomeScreen(
             }
         }
 
-        if (!loading && songs.isEmpty()) {
+        if (!loading && ready && songs.isEmpty()) {
             item(key = "home_empty", contentType = "empty") {
                 EmptyState(
                     title = "Belum ada musik",

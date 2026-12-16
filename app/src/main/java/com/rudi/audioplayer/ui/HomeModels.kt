@@ -1,5 +1,7 @@
 package com.rudi.audioplayer.ui
 
+import com.rudi.audioplayer.data.Song
+
 /**
  * Batch 755 — logika murni tab Beranda (tanpa Compose/Android) supaya bisa dites di JVM.
  */
@@ -108,3 +110,43 @@ internal fun shortcutTileCount(candidates: Int): Int {
     val capped = candidates.coerceAtMost(HomeLayout.SHORTCUT_MAX)
     return if (capped < HomeLayout.SHORTCUT_COLUMNS) 0 else capped - capped % HomeLayout.SHORTCUT_COLUMNS
 }
+
+/**
+ * Batch 788 — turunan data Beranda dalam SATU objek yang dihitung di thread latar (bukan di komposisi/Main).
+ * [songs] = pustaka setelah filter sembunyi + vault. Dulu tujuh `remember` menghitung ini sinkron di Main tiap masuk tab
+ * (4 provider: `associateBy` x4 + `prefs.all` disalin penuh + sort) -> satu bingkai tersendat saat pindah tab.
+ */
+internal class HomeSections(
+    val songs: List<Song>,
+    val continueSong: Song?,
+    val favoriteSongs: List<Song>,
+    val recentlyAdded: List<Song>,
+    val recentlyPlayed: List<Song>,
+    val mostPlayed: List<Song>,
+    val artistMix: Pair<String, List<Song>>?,
+    val flashback: Pair<String, List<Song>>?
+) {
+    companion object {
+        val EMPTY = HomeSections(emptyList(), null, emptyList(), emptyList(), emptyList(), emptyList(), null, null)
+    }
+}
+
+/** Isi seksi Beranda; aturan tiap seksi IDENTIK dengan versi inline sebelumnya (Favorit, 15 terbaru ditambahkan, tiga provider statistik, Kilas Balik, Lanjutkan). */
+internal fun computeHomeSections(
+    visibleSongs: List<Song>,
+    favoriteIds: Set<Long>,
+    resumePreview: (List<Song>) -> Song?,
+    recentSongs: (List<Song>) -> List<Song>,
+    mostPlayed: (List<Song>) -> List<Song>,
+    topArtistMix: (List<Song>) -> Pair<String, List<Song>>?,
+    flashback: (List<Song>) -> Pair<String, List<Song>>?
+): HomeSections = HomeSections(
+    songs = visibleSongs,
+    continueSong = if (visibleSongs.isEmpty()) null else resumePreview(visibleSongs),
+    favoriteSongs = visibleSongs.filter { favoriteIds.contains(it.id) },
+    recentlyAdded = visibleSongs.sortedByDescending { it.dateAdded }.take(15),
+    recentlyPlayed = recentSongs(visibleSongs),
+    mostPlayed = mostPlayed(visibleSongs),
+    artistMix = topArtistMix(visibleSongs),
+    flashback = flashback(visibleSongs)
+)

@@ -1,5 +1,12 @@
 # Changelog
 
+## Batch 788 — Jank pindah tab, fase 2: turunan Beranda dihitung di thread latar
+- Verifikasi v787 (CI run #214, commit 38359e0): kompilasi OK (`ReliefCastMath` ada di laporan build Kotlin), 747 tes lulus (745 + 2), ArchUnit 7, detekt 0, peringatan Kotlin 0. Dampak ke GPU di perangkat masih NOT VERIFIED.
+- Akar #2: tiap masuk Beranda, `HomeScreen` menghitung SINKRON di Main: filter sembunyi + vault, Favorit, 15 terbaru (sort), 4 provider statistik (`associateBy` x4 + `prefs.all` disalin penuh), Lanjutkan -> satu bingkai tersendat saat pindah tab (NavHost membuang komposisi tab lama, jadi dihitung ulang tiap masuk).
+- `ui/HomeModels.kt`: `HomeSections` + `computeHomeSections` (logika murni, aturan seksi identik). `ui/HomeScreen.kt`: `produceState` + `Dispatchers.Default` (nilai lama bertahan saat kunci berubah; tanpa cache lintas-masuk supaya filter sembunyi/vault selalu segar; seksi muncul setelah hasil siap, empty state menunggu hasil).
+- Tes: `HomeModelsTest` (+3: aturan seksi, pustaka kosong, penjaga sumber). Logika murni DIKOMPILASI + DIJALANKAN lokal (Kotlin 2.0.21): lulus. NOT VERIFIED: kompilasi Android, CI, perangkat.
+- Terbuka: (3) masuk Library: 5 Store + filter + vault + sort di Main; (4) crossfade NavHost = 2 lapisan alpha layar penuh; (5) `background` di bawah sampul + `reliefFace`.
+
 ## Batch 787 — Jank gulir/tab: akar #1 = overdraw ekstrusi relief (GPU)
 - User: jank saat pindah tab & gulir album; \"mulai dari penyumbang terbesar\". Bukti kode + log lama (Batch 740/741: terikat=GPU, `ui` p90 3,6-6,1 ms vs `gpu` p90 8,5-31 ms): `reliefCast` menggambar `depthDp` (3-5) siluet PENUH opak berlapis di bawah muka opak tiap tile tiap bingkai (grid Album: 5 lapis x ~7 tile ≈ 8 Mpx/bingkai terbuang; baris lagu 3 lapis x ~9).
 - `ui/theme/ReliefEngine.kt`: saat diam (press = 0) hanya 2 cincin tipis di luar bentuk (bibir + dinding; geometri sama dengan `reliefCastHollow`), dibangun sekali per ukuran dan dipakai bersama (`CastRingCache`, LRU 48); selama ditekan tetap tumpukan siluet bergeser (tampilan identik). `ReliefCastMath` (ambang murni, teruji).

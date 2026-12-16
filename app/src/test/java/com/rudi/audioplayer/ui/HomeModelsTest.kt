@@ -1,11 +1,14 @@
 package com.rudi.audioplayer.ui
 
+import android.net.Uri
+import com.rudi.audioplayer.data.Song
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
+import org.mockito.Mockito.mock
 import java.io.File
 
 /** Batch 755 — logika murni Beranda + penjaga sumber atas refactor tata letak (tanpa marquee, hierarki teks, ritme). */
@@ -97,5 +100,63 @@ class HomeModelsTest {
         val at = main.indexOf("HomeScreen(")
         assertTrue("HomeScreen( tak ditemukan di MainActivity.kt", at >= 0)
         assertTrue(main.substring(at, minOf(main.length, at + 2500)).contains("currentSongId = uiState.currentSong?.id"))
+    }
+
+    // --- Batch 788: turunan Beranda dihitung di thread latar --------------------------------------------------------
+
+    private fun song(id: Long, dateAdded: Long = 0L, artist: String = "Artis") = Song(
+        id = id, title = "Lagu $id", artist = artist, album = "Album", albumId = 1L, duration = 200_000L,
+        dateAdded = dateAdded, uri = mock(Uri::class.java), folderName = "Musik", folderPath = "/Musik"
+    )
+
+    @Test
+    fun `computeHomeSections - aturan tiap seksi sama dengan versi inline`() {
+        val lib = (1L..20L).map { song(it, dateAdded = it) }
+        var seen: List<Song>? = null
+        val result = computeHomeSections(
+            visibleSongs = lib,
+            favoriteIds = setOf(2L, 4L, 99L),
+            resumePreview = { it.firstOrNull { s -> s.id == 7L } },
+            recentSongs = { seen = it; it.take(3) },
+            mostPlayed = { it.takeLast(2) },
+            topArtistMix = { "Artis" to it },
+            flashback = { null }
+        )
+        assertEquals(lib, result.songs)
+        assertEquals(lib, seen)
+        assertEquals(listOf(2L, 4L), result.favoriteSongs.map { it.id })
+        assertEquals((20L downTo 6L).toList(), result.recentlyAdded.map { it.id })
+        assertEquals(7L, result.continueSong?.id)
+        assertEquals(listOf(1L, 2L, 3L), result.recentlyPlayed.map { it.id })
+        assertEquals(listOf(19L, 20L), result.mostPlayed.map { it.id })
+        assertEquals("Artis", result.artistMix?.first)
+        assertEquals(null, result.flashback)
+    }
+
+    @Test
+    fun `computeHomeSections - pustaka kosong tidak memanggil resumePreview dan menghasilkan seksi kosong`() {
+        var resumeCalled = false
+        val result = computeHomeSections(
+            visibleSongs = emptyList(), favoriteIds = setOf(1L),
+            resumePreview = { resumeCalled = true; null },
+            recentSongs = { emptyList() }, mostPlayed = { emptyList() }, topArtistMix = { null }, flashback = { null }
+        )
+        assertFalse(resumeCalled)
+        assertTrue(result.songs.isEmpty() && result.favoriteSongs.isEmpty() && result.recentlyAdded.isEmpty())
+        assertEquals(null, result.continueSong)
+        assertTrue(HomeSections.EMPTY.songs.isEmpty())
+    }
+
+    @Test
+    fun `HomeScreen menghitung seksi di Dispatchers Default bukan di komposisi`() {
+        val dir = sourceDir()
+        assumeTrue("Dilewati: direktori sumber tak ditemukan (cwd=" + File("").absolutePath + ")", dir != null)
+        val home = File(dir, "HomeScreen.kt").readText()
+        assertTrue(home.contains("produceState<HomeSections?>"))
+        assertTrue(home.contains("withContext(Dispatchers.Default)"))
+        assertTrue(home.contains("computeHomeSections("))
+        assertFalse("provider tak boleh kembali dipanggil sinkron di komposisi", home.contains("remember(songs, statsVersion) { recentSongsProvider(songs) }"))
+        assertFalse("filter vault tak boleh kembali di remember Main", Regex("""remember\(rawSongs\) \{\s*VaultStore""").containsMatchIn(home))
+        assertTrue("empty state hanya setelah hasil siap", home.contains("!loading && ready && songs.isEmpty()"))
     }
 }
