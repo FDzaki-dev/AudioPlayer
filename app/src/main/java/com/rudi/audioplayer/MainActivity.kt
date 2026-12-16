@@ -143,6 +143,7 @@ import com.rudi.audioplayer.data.LastTabStore
 import com.rudi.audioplayer.data.LockRetention
 import com.rudi.audioplayer.data.LockRetentionPolicy
 import com.rudi.audioplayer.data.PowerSavingStore
+import com.rudi.audioplayer.util.AmbientMotion
 import com.rudi.audioplayer.util.FrameMonitor
 import com.rudi.audioplayer.util.HighRefreshMode
 import com.rudi.audioplayer.util.RecentsGuard
@@ -707,7 +708,10 @@ class MainActivity : FragmentActivity() {
                         // — sebelumnya (Batch 306-307) fungsinya ada tapi tampilan tetap flat.
                         .then(
                             // Batch 781 — Surface root kini transparan utk Aurora (di bawah): tanpa ini warna opak Surface menutup pendar ini.
-                            if (appThemeIdentity == ThemeIdentity.AURORA) Modifier.background(rootBackgroundColor).auroraGlow() else Modifier
+                            // Batch 784 — aliran warna hanya berjalan saat Now Playing tampil + lagu diputar (`AmbientMotion`); selain itu beku.
+                            if (appThemeIdentity == ThemeIdentity.AURORA) {
+                                Modifier.background(rootBackgroundColor).auroraGlow(animated = { AmbientMotion.animating })
+                            } else Modifier
                         )
                         // Batch 736 — refresh rate tinggi untuk SEMUA layer root (gulir + transisi), bukan hanya saat jari menyentuh.
                         .then(
@@ -1097,6 +1101,13 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
     val showTwoPane = widthClass == AppWidthClass.EXPANDED &&
         uiState.currentSong != null &&
         currentRoute != "now_playing"
+
+    // Batch 784 — gerbang animasi dekoratif (AmbientMotion): terbuka HANYA saat Now Playing tampil (layar penuh atau panel tablet) DAN
+    // lagu diputar; Space/Aurora membaca gerbang ini (latar statis di layar lain). `reset` saat AppNavHost keluar komposisi (kunci layar).
+    val nowPlayingVisible = currentRoute == "now_playing" || showTwoPane
+    val songPlaying = uiState.isPlaying
+    SideEffect { AmbientMotion.update(nowPlayingVisible, songPlaying) }
+    DisposableEffect(Unit) { onDispose { AmbientMotion.reset() } }
 
     val snackbarHostState = remember { SnackbarHostState() }
 

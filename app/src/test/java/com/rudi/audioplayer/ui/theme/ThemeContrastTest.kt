@@ -256,9 +256,12 @@ class ThemeContrastTest {
         assertEquals(0.20f, PhosphorGlowAlpha, 0f)
         assertEquals("alias dipertahankan utk isCalmRetroTheme()", PhosphorCore, CalmRetroAccent)
         val c = colorsFor(ThemeIdentity.CALM_RETRO, false)
-        assertEquals(PhosphorGlass, c.background)
-        assertEquals(PhosphorBezel, c.surface)
-        assertEquals(PhosphorCasing, c.surfaceVariant)
+        // Batch 784 — `onReliefLadder()` (Batch 767) mengangkat kanvas/permukaan/varian skema gelap ke tangga luminansi relief (kaca #080C0A
+        // -> #121C17 dst; CI run 757 gagal di sini): token literal blueprint tetap di konstanta Phosphor* (diuji di atas), sedangkan skema
+        // diuji menurut sifatnya = tak lebih gelap dari token, dan kaca < bingkai < bodi.
+        assertTrue("kanvas tak boleh lebih gelap dari kaca blueprint", luminance(c.background) >= luminance(PhosphorGlass))
+        assertTrue("permukaan di atas kanvas", luminance(c.surface) > luminance(c.background))
+        assertTrue("varian di atas permukaan", luminance(c.surfaceVariant) > luminance(c.surface))
         assertEquals(PhosphorBright, c.onSurface)
         assertEquals(PhosphorCore, c.primary)
         assertEquals(PhosphorAmber, c.error)

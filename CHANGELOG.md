@@ -1,5 +1,12 @@
 # Changelog
 
+## Batch 784 — Animasi dekoratif hanya di Now Playing saat lagu diputar + perbaikan tes Phosphor CRT
+- User: "Izinkan penerapan animasi hanya di layar Now Playing saat lagu diputar" (+ `log_fail_757.zip`). Tafsir: animasi dekoratif yang berjalan terus (kedip bintang + meteor tema Space, aliran warna tema Aurora, sebelumnya hidup di SEMUA layar) kini hanya berjalan bila Now Playing tampil (layar penuh atau panel tablet) DAN lagu diputar DAN anggaran dekorasi FULL; selain itu latar beku di bingkai terakhir.
+- `util/AmbientMotion.kt` (BARU): gerbang tunggal (state Compose). Penulis satu-satunya = `AppNavHost` (`SideEffect`; `reset` saat keluar komposisi, mis. kunci layar). `SpaceCosmosBackdrop` membaca `AmbientMotion.animating`; jam kosmos lanjut dari nilai terakhir (bintang tak melompat). `auroraGlow(animated)`: `Animatable` + loop di `snapshotFlow` (dijeda tanpa reset fase, kecepatan sama 20 dtk per 0..1), fase dibaca di fase gambar (`drawBehind`) = 0 rekomposisi; transisi tak berhingga dicabut dari `TactileDepth.kt`.
+- Tidak dikenai gerbang: shimmer pemuat, transisi navigasi/sheet, umpan sentuh, bubble overlay, ornamen statis.
+- Perbaikan CI v783 (run 757): `ThemeContrastTest > Phosphor CRT ...` gagal karena `colorsFor(CALM_RETRO)` melewati `onReliefLadder()` (kaca #080C0A menjadi #121C17); tes kini memeriksa urutan luminansi, token literal tetap diuji pada konstanta `Phosphor*`.
+- Tes: `DecorBudgetTest` +5 (logika gerbang, status update/reset, dua penjaga sumber) dan daftar izin animasi tak berhingga diperketat (TactileDepth dicabut). NOT VERIFIED: kompilasi Android/CI/perangkat; Now Playing menimpa latar root dengan wash 75-97% opak sehingga animasi di sana tampak samar.
+
 ## Batch 783 — Tema Calm Retro diganti Phosphor CRT (FASE 1: palet + ornamen statis)
 - User: "ganti tema calm retro dengan config terkini yang saya unggah" (`blueprint-phosphor-crt-player-v3.txt`). Tema tampil sebagai "Phosphor CRT"; kunci identitas + id tersimpan `calm_retro` dan alias token `CalmRetro*` tetap (preferensi tema pengguna lama tidak reset).
 - Palet blueprint: kaca #080C0A, bingkai #111514, bodi #181D1B, fosfor #84BCA2, pendar puncak #B8DFCD, redup #3E594E, amber #C99A63, glow 0,20. Semua peran teks >= 4,5:1; teks sekunder turunan #6C9985 (redup blueprint 2,4:1 hanya utk garis).

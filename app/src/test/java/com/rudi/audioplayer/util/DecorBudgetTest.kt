@@ -1,6 +1,7 @@
 package com.rudi.audioplayer.util
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -133,8 +134,9 @@ class DecorBudgetTest {
     @Test
     fun `penjaga - animasi tak berhingga hanya di berkas yang diizinkan`() {
         // berkas -> jumlah pemakaian yang diizinkan (rememberInfiniteTransition( + infiniteRepeatable().
+        // Batch 784 — auroraGlow tak lagi memakai transisi tak berhingga (Animatable + loop yang bisa dijeda lewat gerbang AmbientMotion),
+        // jadi TactileDepth.kt dicabut dari daftar izin: pemakaian baru di sana = gagal.
         val allowed = mapOf(
-            "ui/theme/TactileDepth.kt" to 2, // auroraGlow (tema Aurora, 20 dtk/siklus)
             "ui/SharedComponents.kt" to 2 // shimmer placeholder
         )
         val offenders = kotlinSources().mapNotNull { (path, t) ->
@@ -173,5 +175,70 @@ class DecorBudgetTest {
         val sources = kotlinSources().toMap()
         assertTrue("FrameMonitor harus mengumpan DecorBudget.Governor", sources.getValue("util/FrameMonitor.kt").contains("DecorBudget.Governor"))
         assertTrue("SpaceCosmos harus membaca DecorBudget.level", sources.getValue("ui/theme/SpaceCosmos.kt").contains("DecorBudget.level"))
+    }
+
+    // ---------------------------------------------------------------------------------------------------------------------------
+    // Batch 784 — GERBANG ANIMASI AMBIENT: hidup hanya di Now Playing saat lagu diputar
+    // ---------------------------------------------------------------------------------------------------------------------------
+
+    @Test
+    fun `gerbang animasi terbuka hanya saat Now Playing tampil dan lagu diputar`() {
+        assertTrue(AmbientMotion.gateOpen(onNowPlaying = true, playing = true))
+        assertFalse(AmbientMotion.gateOpen(onNowPlaying = true, playing = false))
+        assertFalse(AmbientMotion.gateOpen(onNowPlaying = false, playing = true))
+        assertFalse(AmbientMotion.gateOpen(onNowPlaying = false, playing = false))
+    }
+
+    @Test
+    fun `animasi berjalan hanya bila gerbang terbuka dan level dekorasi penuh`() {
+        assertTrue(AmbientMotion.shouldAnimate(gateOpen = true, decorLevel = DecorBudget.FULL))
+        assertFalse(AmbientMotion.shouldAnimate(gateOpen = true, decorLevel = DecorBudget.LITE))
+        assertFalse(AmbientMotion.shouldAnimate(gateOpen = true, decorLevel = DecorBudget.MINIMAL))
+        assertFalse(AmbientMotion.shouldAnimate(gateOpen = false, decorLevel = DecorBudget.FULL))
+    }
+
+    @Test
+    fun `status gerbang mengikuti update reset dan level dekorasi`() {
+        DecorBudget.apply(DecorBudget.FULL)
+        AmbientMotion.reset()
+        assertFalse(AmbientMotion.active)
+        assertFalse(AmbientMotion.animating)
+        AmbientMotion.update(onNowPlaying = true, playing = true)
+        assertTrue(AmbientMotion.active)
+        assertTrue(AmbientMotion.animating)
+        DecorBudget.apply(DecorBudget.LITE)
+        assertTrue("gerbang tetap terbuka, tetapi level LITE menghentikan animasi", AmbientMotion.active)
+        assertFalse(AmbientMotion.animating)
+        DecorBudget.apply(DecorBudget.FULL)
+        AmbientMotion.update(onNowPlaying = true, playing = false) // jeda
+        assertFalse(AmbientMotion.animating)
+        AmbientMotion.update(onNowPlaying = false, playing = true) // keluar dari Now Playing
+        assertFalse(AmbientMotion.animating)
+        AmbientMotion.update(onNowPlaying = true, playing = true)
+        AmbientMotion.reset() // AppNavHost keluar dari komposisi (kunci layar)
+        assertFalse(AmbientMotion.active)
+    }
+
+    @Test
+    fun `penjaga - animasi ambient hanya lewat gerbang AmbientMotion`() {
+        val sources = kotlinSources().toMap()
+        val cosmos = sources.getValue("ui/theme/SpaceCosmos.kt")
+        assertTrue("Latar kosmos harus menanyakan gerbang", cosmos.contains("AmbientMotion.animating"))
+        assertFalse("Jam kosmos tak boleh hidup hanya karena level FULL", cosmos.contains("val animated = level == DecorBudget.FULL"))
+        val depth = sources.getValue("ui/theme/TactileDepth.kt")
+        assertTrue("auroraGlow harus menerima gerbang", depth.contains("fun Modifier.auroraGlow(animated: () -> Boolean"))
+        assertTrue("Gerbang Aurora dibaca lewat snapshotFlow (tanpa rekomposisi)", depth.contains("snapshotFlow { gate() }"))
+        assertFalse("Aurora tak boleh kembali ke transisi tak berhingga", depth.contains("rememberInfiniteTransition("))
+        val main = sources.getValue("MainActivity.kt")
+        assertTrue("Root harus memasang gerbang ke Aurora", main.contains("auroraGlow(animated = { AmbientMotion.animating })"))
+        assertTrue("AppNavHost harus menulis gerbang", main.contains("AmbientMotion.update(nowPlayingVisible, songPlaying)"))
+        assertTrue("AppNavHost harus menutup gerbang saat keluar komposisi", main.contains("AmbientMotion.reset()"))
+        assertTrue("Now Playing = route now_playing atau panel dua-panel", main.contains("currentRoute == \"now_playing\" || showTwoPane"))
+    }
+
+    @Test
+    fun `penjaga - hanya AppNavHost yang menulis gerbang animasi`() {
+        val writers = kotlinSources().filter { (_, t) -> t.contains("AmbientMotion.update(") || t.contains("AmbientMotion.reset(") }.map { it.first }
+        assertEquals(listOf("MainActivity.kt"), writers)
     }
 }

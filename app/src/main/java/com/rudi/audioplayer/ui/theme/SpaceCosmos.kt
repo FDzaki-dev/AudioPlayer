@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
+import com.rudi.audioplayer.util.AmbientMotion
 import com.rudi.audioplayer.util.DecorBudget
 import com.rudi.audioplayer.util.PowerProbe
 import kotlinx.coroutines.delay
@@ -93,13 +94,18 @@ fun SpaceCosmosBackdrop() {
     val clock = remember { mutableFloatStateOf(0f) }
     // Batch 740 — level dibaca di komposisi (berubah paling sering sekali per menit): FULL = animasi hidup.
     val level = DecorBudget.level
-    val animated = level == DecorBudget.FULL
+    // Batch 784 — kebijakan user "animasi hanya di layar Now Playing saat lagu diputar": selain level FULL, gerbang [AmbientMotion]
+    // harus terbuka (Now Playing tampil + lagu diputar). Gerbang tutup = loop jam berhenti dan langit BEKU di bingkai terakhir
+    // (meteor tak digambar); dibaca di komposisi ini saja (berubah hanya saat masuk/keluar Now Playing atau putar/jeda).
+    val animated = AmbientMotion.animating
     LaunchedEffect(animated) {
         if (!animated) return@LaunchedEffect
+        // Batch 784 — lanjut dari jam terakhir (bukan 0) supaya kedipan bintang tak melompat tiap animasi dihidupkan lagi.
+        val base = clock.floatValue
         val origin = withFrameNanos { it }
         while (isActive) {
             withFrameNanos { now ->
-                clock.floatValue = (now - origin) / NANOS_PER_SECOND
+                clock.floatValue = base + (now - origin) / NANOS_PER_SECOND
                 PowerProbe.hit(PowerProbe.Hit.COSMOS_FRAME) // Batch 669 — penghitung frame untuk catcher daya
             }
             delay(if (meteorActive(clock.floatValue)) SPACE_METEOR_GAP_MS else SPACE_IDLE_GAP_MS)

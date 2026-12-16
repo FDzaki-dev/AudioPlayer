@@ -1,13 +1,8 @@
 package com.rudi.audioplayer.ui.theme
 
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -15,11 +10,14 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -47,6 +45,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 import kotlin.math.min
 import kotlin.random.Random
 import androidx.compose.animation.core.Animatable
@@ -56,6 +55,8 @@ import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DrawModifierNode
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
@@ -539,8 +540,7 @@ fun Modifier.calmGrain(): Modifier {
 // bersebelahan seiring `phase` (0f<->1f, infinite, Reverse — bolak-balik halus, bukan
 // Restart yang lompat patah di ujung siklus). Stop pertama & terakhir tetap Color.Transparent
 // permanen supaya wash ini berbaur ke tepi kanvas, bukan kotak warna bertepi tegas.
-// `rememberInfiniteTransition`+`animateFloat` adalah pola yang SUDAH terbukti compile+jalan di
-// app ini (ShimmerBrush(), LibraryScreen.kt) — dipakai lagi di sini apa adanya, bukan API baru.
+// (Batch 784: mekanisme fase kini `Animatable` + loop terstruktur yang bisa dijeda; lihat blok Batch 784 di bawah.)
 // Durasi 20000ms (20 detik) SATU ARAH, direverse (~40 detik/siklus penuh) — sengaja lambat/tenang
 // krn ini elemen ambient di BELAKANG seluruh konten, bukan aksen yang butuh menarik perhatian;
 // titik awal, seperti semua tuning ambient lain di file/project ini, WAJIB dikonfirmasi ulang
@@ -548,29 +548,41 @@ fun Modifier.calmGrain(): Modifier {
 //
 // BELUM dipasang ke root Surface (MainActivity.kt, protected/parsial) — itu fase berikutnya,
 // sesudah ThemeIdentity.AURORA + AuroraColors terdaftar (fase 2).
+// Batch 784 — kebijakan user "animasi hanya di layar Now Playing saat lagu diputar": aliran warna HANYA berjalan selama [animated]
+// bernilai true (dari `MainActivity`: `AmbientMotion.animating`); gerbang tutup = loop dibatalkan dan fase BEKU di nilai terakhir
+// (latar statis, tanpa lompatan), gerbang buka lagi = lanjut dari fase itu dengan kecepatan sama (20 dtk per 0..1, bolak-balik).
+// `Animatable` + loop terstruktur menggantikan `rememberInfiniteTransition` (tak bisa dijeda tanpa mereset fase). Fase dibaca di FASE
+// GAMBAR (`drawBehind`), bukan komposisi: tiap frame hanya menggambar ulang kotak root, 0 rekomposisi (pelajaran Batch 328).
+// `animated` default true = perilaku lama bagi pemanggil lain; dibaca lewat `snapshotFlow` sehingga perubahan gerbang tak merekomposisi.
 @Composable
-fun Modifier.auroraGlow(): Modifier {
-    val transition = rememberInfiniteTransition(label = "auroraGlow")
-    val phase by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 20000, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "auroraPhase"
-    )
-    val brush = Brush.linearGradient(
-        colorStops = arrayOf(
-            0.00f to Color.Transparent,
-            0.22f to lerp(AuroraGreen, AuroraTeal, phase).copy(alpha = AuroraGlowAlpha),
-            0.48f to lerp(AuroraTeal, AuroraViolet, phase).copy(alpha = AuroraGlowAlpha * 0.85f),
-            0.74f to lerp(AuroraViolet, AuroraMagenta, phase).copy(alpha = AuroraGlowAlpha * 0.6f),
-            1.00f to Color.Transparent
-        )
-    )
-    return this.background(brush)
+fun Modifier.auroraGlow(animated: () -> Boolean = { true }): Modifier {
+    val phase = remember { Animatable(0f) }
+    val gate by rememberUpdatedState(animated)
+    LaunchedEffect(Unit) {
+        snapshotFlow { gate() }.collectLatest { on ->
+            if (!on) return@collectLatest
+            while (isActive) {
+                val target = if (phase.value < 0.5f) 1f else 0f
+                val legMs = (abs(target - phase.value) * AURORA_LEG_MS).toInt().coerceAtLeast(1)
+                phase.animateTo(target, tween(durationMillis = legMs, easing = LinearEasing))
+            }
+        }
+    }
+    return this.drawBehind { drawRect(brush = auroraGlowBrush(phase.value)) }
 }
+
+/** Durasi satu arah penuh (fase 0 -> 1) aliran warna Aurora: 20 dtk, sengaja lambat/tenang (elemen ambient di belakang konten). */
+private const val AURORA_LEG_MS = 20_000f
+
+private fun auroraGlowBrush(phase: Float): Brush = Brush.linearGradient(
+    colorStops = arrayOf(
+        0.00f to Color.Transparent,
+        0.22f to lerp(AuroraGreen, AuroraTeal, phase).copy(alpha = AuroraGlowAlpha),
+        0.48f to lerp(AuroraTeal, AuroraViolet, phase).copy(alpha = AuroraGlowAlpha * 0.85f),
+        0.74f to lerp(AuroraViolet, AuroraMagenta, phase).copy(alpha = AuroraGlowAlpha * 0.6f),
+        1.00f to Color.Transparent
+    )
+)
 
 // ============================================================================
 // Batch 767 — PINTU MESIN KEDALAMAN BERSAMA (semua identitas). Gambar relief ada di `ReliefEngine.kt`
