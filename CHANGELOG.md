@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 787 — Jank gulir/tab: akar #1 = overdraw ekstrusi relief (GPU)
+- User: jank saat pindah tab & gulir album; \"mulai dari penyumbang terbesar\". Bukti kode + log lama (Batch 740/741: terikat=GPU, `ui` p90 3,6-6,1 ms vs `gpu` p90 8,5-31 ms): `reliefCast` menggambar `depthDp` (3-5) siluet PENUH opak berlapis di bawah muka opak tiap tile tiap bingkai (grid Album: 5 lapis x ~7 tile ≈ 8 Mpx/bingkai terbuang; baris lagu 3 lapis x ~9).
+- `ui/theme/ReliefEngine.kt`: saat diam (press = 0) hanya 2 cincin tipis di luar bentuk (bibir + dinding; geometri sama dengan `reliefCastHollow`), dibangun sekali per ukuran dan dipakai bersama (`CastRingCache`, LRU 48); selama ditekan tetap tumpukan siluet bergeser (tampilan identik). `ReliefCastMath` (ambang murni, teruji).
+- Tes: `ReliefEngineTest` (+2). NOT VERIFIED: CI + perangkat (ukur `FrameStats` gpu p90 gulir Album/Lagu).
+- Terbuka (fase berikut, urut dampak): (2) Beranda/Library menghitung 4 provider + `prefs.all` + sort di thread Main tiap masuk tab; (3) crossfade NavHost = 2 lapisan alpha layar penuh 150-200 ms; (4) overdraw `background` di bawah sampul + jalur `reliefFace`.
+
 ## Batch 786 — Animasi tak lagi membeku + widget Phosphor CRT berbingkai dinamis
 - Animasi ambient: level dekorasi hanya memperjarang frame (tak membekukan); rentetan selama animasi berjalan tak menurunkan level (`AmbientMotion`, `FrameMonitor`, `PhosphorCrtMotion`).
 - Widget: desain Phosphor CRT penuh dekorasi, bingkai digambar seukuran widget (`CrtWidgetSkin.kt` baru); 5 layout + 4 drawable diganti, 5 drawable terang/compact dihapus.

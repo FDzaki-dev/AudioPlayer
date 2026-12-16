@@ -258,20 +258,87 @@ private fun DrawScope.drawExtrusion(outline: Outline, step: Float, depth: Int, w
 /**
  * Lempeng timbul (+Z): ekstrusi di belakang elemen. Saat [press] naik, SELURUH elemen bergeser masuk sejauh
  * ekstrusinya (hanya di fase gambar, area sentuh tetap). Pasang SEBELUM `.clip(shape)`.
+ *
+ * Batch 787 — AKAR jank gulir (anggaran GPU): dulu tiap bingkai menggambar `depthDp` (3-5) siluet PENUH opak berlapis di
+ * bawah muka yang opak juga = 3-5x luas tile terbuang sebagai overdraw (grid Album: 5 lapis x ~7 tile). Kini DIAM (press = 0)
+ * hanya menggambar dua CINCIN tipis di luar bentuk (bibir terjauh + dinding), dibangun SEKALI per ukuran dan dipakai bersama
+ * semua tile berukuran sama ([CastRingCache]). Selama ditekan/kembali (press > 0) tetap jalur lama (tumpukan siluet bergeser).
  */
 internal fun Modifier.reliefCast(shape: Shape, tokens: ReliefTokens, depthDp: Int, press: State<Float>?): Modifier =
     reliefDraw("cast", shape, tokens, depthDp, press) {
         val outline = shape.createOutline(size, layoutDirection, this)
         val unit = 1.dp.toPx()
+        val restRings = lazy(LazyThreadSafetyMode.NONE) {
+            CastRingCache.rings(castRingKey(outline, unit, depthDp)) { buildCastRings(outline, unit, depthDp) }
+        }
         onDrawWithContent {
             val t = press?.value ?: 0f
-            val shift = depthDp * unit * t
-            translate(shift, shift) {
-                drawExtrusion(outline, unit * (1f - t), depthDp, tokens.wall, tokens.rim)
-                this@onDrawWithContent.drawContent()
+            if (ReliefCastMath.isRest(t)) {
+                if (ReliefCastMath.hasExtrusion(unit, depthDp)) {
+                    val rings = restRings.value
+                    drawPath(rings.rim, tokens.rim)
+                    drawPath(rings.wall, tokens.wall)
+                }
+                drawContent()
+            } else {
+                val shift = depthDp * unit * t
+                translate(shift, shift) {
+                    drawExtrusion(outline, unit * (1f - t), depthDp, tokens.wall, tokens.rim)
+                    this@onDrawWithContent.drawContent()
+                }
             }
         }
     }
+
+/** Ambang murni jalur diam [reliefCast] (diuji di JVM tanpa Compose). */
+internal object ReliefCastMath {
+    /** Di bawah ini press dianggap 0 (geser < 0,005dp pada kedalaman 10dp = tak terlihat). */
+    const val REST_EPSILON = 0.0005f
+
+    /** Kapasitas cache cincin (ukuran tile berbeda per layar: baris lagu, sampul album, tombol, dst). */
+    const val RING_CACHE_CAPACITY = 48
+
+    fun isRest(press: Float): Boolean = press <= REST_EPSILON
+
+    /** Ekstrusi < 0,5 px tak terlihat (aturan sama dengan [drawExtrusion]). */
+    fun hasExtrusion(unitPx: Float, depthDp: Int): Boolean = unitPx * depthDp >= 0.5f
+
+    /** Luas ekstrusi lama (siluet penuh x [depthDp]) dibanding cincin baru: dasar klaim penghematan di CHANGELOG. */
+    fun legacyFillPx(widthPx: Float, heightPx: Float, depthDp: Int): Float = widthPx * heightPx * depthDp
+}
+
+/** Dua cincin ekstrusi diam: [rim] = bibir terjauh, [wall] = dinding berlapis; keduanya hanya DI LUAR bentuk. */
+private class CastRings(val rim: Path, val wall: Path)
+
+/** Kunci cincin: geometri bentuk (Rect/RoundRect bernilai-sama), px per dp, kedalaman. Bentuk Generic tak di-cache (kunci null). */
+private data class CastRingKey(val bounds: Any, val unit: Float, val depth: Int)
+
+private fun castRingKey(outline: Outline, unit: Float, depth: Int): CastRingKey? = when (outline) {
+    is Outline.Rectangle -> CastRingKey(outline.rect, unit, depth)
+    is Outline.Rounded -> CastRingKey(outline.roundRect, unit, depth)
+    is Outline.Generic -> null
+}
+
+/** Sama dengan cincin `reliefCastHollow` (terbukti di panel kaca): bibir = salinan terjauh dikurangi bentuk, dinding = gabungan salinan 1..depth-1 dikurangi bentuk. */
+private fun buildCastRings(outline: Outline, unit: Float, depth: Int): CastRings {
+    val base = outline.toReliefPath()
+    val rim = difference(shifted(base, unit * depth), base)
+    val walls = Path().apply { for (i in 1 until depth) addPath(base, Offset(unit * i, unit * i)) }
+    return CastRings(rim, difference(walls, base))
+}
+
+/** LRU kecil bersama seluruh node: Path hanya DIBACA saat menggambar, jadi aman dipakai ulang antar-tile berukuran sama. */
+private object CastRingCache {
+    private val entries = object : LinkedHashMap<CastRingKey, CastRings>(32, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<CastRingKey, CastRings>?): Boolean =
+            size > ReliefCastMath.RING_CACHE_CAPACITY
+    }
+
+    fun rings(key: CastRingKey?, build: () -> CastRings): CastRings {
+        if (key == null) return build()
+        return synchronized(entries) { entries.getOrPut(key, build) }
+    }
+}
 
 /** Ekstrusi untuk panel tembus pandang: hanya bagian DI LUAR bentuk yang digambar (isi kaca tak digelapkan). */
 internal fun Modifier.reliefCastHollow(shape: Shape, tokens: ReliefTokens, depthDp: Int): Modifier =

@@ -156,4 +156,32 @@ class ReliefEngineTest {
         assertTrue(settings.contains("reliefRowWell(RoundedCornerShape(Radius.md), tokens, reliefWellLip(tokens, dark), press)"))
         assertTrue(settings.contains("rememberHeldPress(touching)"))
     }
+
+    @Test
+    fun `jalur diam reliefCast - ambang dan luas`() {
+        assertTrue(ReliefCastMath.isRest(0f))
+        assertTrue(ReliefCastMath.isRest(ReliefCastMath.REST_EPSILON))
+        assertFalse(ReliefCastMath.isRest(0.01f))
+        assertTrue(ReliefCastMath.hasExtrusion(2.475f, 2))
+        assertFalse(ReliefCastMath.hasExtrusion(0.2f, 2))
+        // Sampul album 473x473 px, kedalaman 5: luas siluet lama = 5x luas tile (dasar klaim overdraw)
+        assertEquals(473f * 473f * 5f, ReliefCastMath.legacyFillPx(473f, 473f, 5), 1f)
+        assertTrue(ReliefCastMath.RING_CACHE_CAPACITY >= 16)
+    }
+
+    @Test
+    fun `reliefCast diam menggambar cincin bersama - bukan tumpukan siluet penuh`() {
+        val dir = listOf("src/main/java/com/rudi/audioplayer/ui/theme", "app/src/main/java/com/rudi/audioplayer/ui/theme")
+            .map { File(it) }.firstOrNull { it.isDirectory }
+        assumeTrue("Dilewati: direktori sumber tak ditemukan", dir != null)
+        fun codeOnly(text: String): String = text.replace(Regex("/\\*[\\s\\S]*?\\*/"), "")
+            .lines().joinToString("\n") { it.substringBefore("//") }
+        val engine = codeOnly(File(dir, "ReliefEngine.kt").readText())
+        val cast = engine.substringAfter("internal fun Modifier.reliefCast(").substringBefore("internal object ReliefCastMath")
+        val rest = cast.substringAfter("if (ReliefCastMath.isRest(t))").substringBefore("} else {")
+        assertTrue("jalur diam memakai cincin ber-cache", rest.contains("restRings.value") && rest.contains("drawPath(rings.rim") && rest.contains("drawPath(rings.wall"))
+        assertFalse("jalur diam tak boleh menumpuk siluet penuh", rest.contains("drawExtrusion") || rest.contains("drawOutline") || rest.contains("translate("))
+        assertTrue("jalur tekan tetap memakai ekstrusi bergeser", cast.substringAfter("} else {").contains("drawExtrusion"))
+        assertTrue("cache cincin bersama dibatasi (LRU)", engine.contains("removeEldestEntry") && engine.contains("CastRingCache.rings("))
+    }
 }
