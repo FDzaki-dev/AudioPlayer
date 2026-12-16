@@ -223,7 +223,7 @@ Build otomatis lewat GitHub Actions setiap push ke `main`. Hasil APK release diu
   lanjutan. Detail: `PROJECT_STATE.md` Batch 329, `docs/archive/ROADMAP_LIQUID_GLASS_REDESIGN.md`,
   `docs/archive/LIQUID_GLASS_BLUR_ENGINE_DESIGN.md`.
 - **Animasi dekoratif hanya di Now Playing (Batch 784)** — latar yang bergerak terus (kedip bintang + meteor tema Space, aliran warna
-  tema Aurora) hanya hidup saat layar Now Playing tampil DAN lagu diputar; Beranda/Library/Pengaturan/sheet dan saat jeda tampil statis
+  tema Aurora, pita pindai + jejak osiloskop tema Phosphor CRT [Batch 785]) hanya hidup saat layar Now Playing tampil DAN lagu diputar; Beranda/Library/Pengaturan/sheet dan saat jeda tampil statis
   (beku di bingkai terakhir, lanjut mulus saat hidup lagi). Gerbang tunggal: `util/AmbientMotion.kt`; animasi baru wajib lewat gerbang ini.
 - **Tema ke-6 "Aurora"** — arah baru sejak Batch 306, permintaan user eksplisit "100% ide sendiri,
   tanpa contek gaya desain visual apapun manapun". Mekanisme orisinal: warna gradien ambient yang

@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 785: + app/src/main/java/com/rudi/audioplayer/ui/theme/PhosphorCrtMotion.kt + app/src/test/java/com/rudi/audioplayer/ui/theme/PhosphorCrtMotionTest.kt (animasi Phosphor CRT hanya di Now Playing saat lagu diputar; ui/NowPlayingScreen.kt, util/AmbientMotion.kt (KDoc), test util/DecorBudgetTest.kt diubah). Total 336 -> 338.
 # Batch 784: + app/src/main/java/com/rudi/audioplayer/util/AmbientMotion.kt (gerbang animasi dekoratif: hanya Now Playing + lagu diputar; MainActivity.kt, ui/theme/SpaceCosmos.kt, ui/theme/TactileDepth.kt, test util/DecorBudgetTest.kt, test ui/theme/ThemeContrastTest.kt diubah). Total 335 -> 336.
 # Batch 783: tanpa berkas baru (ui/theme/Color.kt, Theme.kt, TactileDepth.kt, ThemeOrnaments.kt + test/.../ThemeContrastTest.kt diubah). Total 335 -> 335.
 # Batch 782: tanpa berkas baru (ui/theme/ThemeOrnaments.kt + test/.../ThemeOrnamentsTest.kt diubah). Total 335 -> 335.
@@ -377,6 +378,7 @@ app/src/main/java/com/rudi/audioplayer/ui/theme/Color.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/HapticPacing.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/IosScrollPhysics.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/Motion.kt
+app/src/main/java/com/rudi/audioplayer/ui/theme/PhosphorCrtMotion.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/ReliefEngine.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/SpaceCosmos.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/Spacing.kt
@@ -514,6 +516,7 @@ app/src/test/java/com/rudi/audioplayer/ui/SheetA11yTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/SongInfoFormatTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/UtilsTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/theme/BrutalReliefTest.kt
+app/src/test/java/com/rudi/audioplayer/ui/theme/PhosphorCrtMotionTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/theme/ThemeOrnamentsTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/theme/BrutalTileTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/theme/HapticPacingTest.kt

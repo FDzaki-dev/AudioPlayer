@@ -151,10 +151,14 @@ class DecorBudgetTest {
     }
 
     @Test
-    fun `penjaga - loop withFrameNanos hanya di latar kosmos dengan jeda minimal 33 ms`() {
+    fun `penjaga - loop withFrameNanos hanya di latar kosmos dan animasi Phosphor dengan jeda minimal 33 ms`() {
         val loops = kotlinSources().filter { (_, t) -> Regex("while\\s*\\([^)]*\\)\\s*\\{[^}]*withFrameNanos").containsMatchIn(t) }
-        assertEquals(listOf("ui/theme/SpaceCosmos.kt"), loops.map { it.first })
-        val cosmos = loops.single().second
+        // Batch 785 — + animasi Phosphor CRT (hanya Now Playing, lewat gerbang AmbientMotion).
+        assertEquals(listOf("ui/theme/PhosphorCrtMotion.kt", "ui/theme/SpaceCosmos.kt"), loops.map { it.first }.sorted())
+        val crt = loops.first { it.first == "ui/theme/PhosphorCrtMotion.kt" }.second
+        val crtGaps = Regex("FRAME_GAP_MS\\s*=\\s*(\\d+)L").findAll(crt).map { it.groupValues[1].toLong() }.toList()
+        assertTrue("Jeda antarframe Phosphor harus >= 33 ms, ditemukan $crtGaps", crtGaps.isNotEmpty() && crtGaps.all { it >= 33L })
+        val cosmos = loops.first { it.first == "ui/theme/SpaceCosmos.kt" }.second
         val gaps = Regex("(?:IDLE|METEOR)_GAP_MS\\s*=\\s*(\\d+)L").findAll(
             // konstanta ada di berkas asli; stripComments tak menyentuhnya.
             cosmos
@@ -229,6 +233,7 @@ class DecorBudgetTest {
         assertTrue("auroraGlow harus menerima gerbang", depth.contains("fun Modifier.auroraGlow(animated: () -> Boolean"))
         assertTrue("Gerbang Aurora dibaca lewat snapshotFlow (tanpa rekomposisi)", depth.contains("snapshotFlow { gate() }"))
         assertFalse("Aurora tak boleh kembali ke transisi tak berhingga", depth.contains("rememberInfiniteTransition("))
+        assertTrue("Animasi Phosphor CRT harus menanyakan gerbang", sources.getValue("ui/theme/PhosphorCrtMotion.kt").contains("AmbientMotion.animating"))
         val main = sources.getValue("MainActivity.kt")
         assertTrue("Root harus memasang gerbang ke Aurora", main.contains("auroraGlow(animated = { AmbientMotion.animating })"))
         assertTrue("AppNavHost harus menulis gerbang", main.contains("AmbientMotion.update(nowPlayingVisible, songPlaying)"))

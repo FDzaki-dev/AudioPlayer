@@ -116,6 +116,7 @@ import com.rudi.audioplayer.ui.theme.SkeuGilt
 import com.rudi.audioplayer.ui.theme.SkeuGiltDeep
 import com.rudi.audioplayer.ui.theme.drawSkeuGem
 import com.rudi.audioplayer.ui.theme.isCalmRetroTheme
+import com.rudi.audioplayer.ui.theme.PhosphorCrtMotion
 import com.rudi.audioplayer.ui.theme.calmAberration
 import com.rudi.audioplayer.ui.theme.Radius
 import kotlinx.coroutines.delay
@@ -440,6 +441,9 @@ fun NowPlayingScreen(
                 .fillMaxSize()
                 .background(accentWashBrush)
         )
+        // Batch 785 — Phosphor CRT: pita pindai + jejak osiloskop bergerak; HANYA hidup saat lagu diputar (gerbang `AmbientMotion`, beku bila jeda).
+        // Di atas wash, di bawah konten, tak menangkap sentuhan. Tema lain: 0 perubahan.
+        if (isCalmRetro) PhosphorCrtMotion(modifier = Modifier.fillMaxSize())
 
         Column(
             modifier = Modifier
