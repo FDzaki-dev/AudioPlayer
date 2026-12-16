@@ -153,7 +153,8 @@ class FrameMonitor(
             val quiet = SystemClock.elapsedRealtime() < quietUntilMs
             val newDecor = decor?.onBurst(
                 frames = n,
-                gpuBound = bound == "GPU",
+                // Batch 786 — rentetan selama animasi ambient berjalan bukan bukti jank gulir: tak boleh menurunkan level dekorasi.
+                gpuBound = bound == "GPU" && !AmbientMotion.active,
                 gpuP90Ms = gpu,
                 miss60 = FramePacer.missFraction(totals, HZ_60),
                 quiet = quiet,

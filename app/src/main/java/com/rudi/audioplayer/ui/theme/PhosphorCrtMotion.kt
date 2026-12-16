@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import com.rudi.audioplayer.util.AmbientMotion
+import com.rudi.audioplayer.util.DecorBudget
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlin.math.PI
@@ -43,7 +44,7 @@ fun PhosphorCrtMotion(modifier: Modifier = Modifier) {
         val origin = withFrameNanos { it }
         while (isActive) {
             withFrameNanos { now -> clock.floatValue = base + (now - origin) / PhosphorMotion.NANOS_PER_SECOND }
-            delay(PhosphorMotion.FRAME_GAP_MS)
+            delay(AmbientMotion.frameGapMs(PhosphorMotion.FRAME_GAP_MS, DecorBudget.level))
         }
     }
     Spacer(

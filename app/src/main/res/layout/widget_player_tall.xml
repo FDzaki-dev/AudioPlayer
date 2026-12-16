@@ -25,6 +25,14 @@
     android:layout_height="match_parent"
     android:clipToOutline="true">
 
+    <!-- Batch 786 — bingkai CRT: bitmap digambar seukuran widget oleh CrtWidgetPainter. -->
+    <ImageView
+        android:id="@+id/widget_frame"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY" />
+
     <LinearLayout
         android:id="@+id/widget_root"
         android:layout_width="match_parent"
@@ -63,7 +71,10 @@
                     android:id="@+id/widget_title_static"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:textColor="#FFFFFF"
+                    android:textColor="#B8DFCD"
+                    android:typeface="monospace"
+                    android:shadowColor="#8084BCA2"
+                    android:shadowRadius="4"
                     android:textSize="14sp"
                     android:textStyle="bold"
                     android:maxLines="1"
@@ -82,7 +93,10 @@
                         android:id="@+id/widget_title"
                         android:layout_width="4000dp"
                         android:layout_height="wrap_content"
-                        android:textColor="#FFFFFF"
+                        android:textColor="#B8DFCD"
+                        android:typeface="monospace"
+                        android:shadowColor="#8084BCA2"
+                        android:shadowRadius="4"
                         android:textSize="14sp"
                         android:textStyle="bold"
                         android:maxLines="1"
@@ -98,7 +112,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="1dp"
-                android:textColor="#98989D"
+                android:textColor="#6C9985"
+                android:typeface="monospace"
                 android:textSize="12sp"
                 android:maxLines="1"
                 android:includeFontPadding="false"

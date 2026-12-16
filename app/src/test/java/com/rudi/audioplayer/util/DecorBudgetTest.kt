@@ -194,11 +194,10 @@ class DecorBudgetTest {
     }
 
     @Test
-    fun `animasi berjalan hanya bila gerbang terbuka dan level dekorasi penuh`() {
-        assertTrue(AmbientMotion.shouldAnimate(gateOpen = true, decorLevel = DecorBudget.FULL))
-        assertFalse(AmbientMotion.shouldAnimate(gateOpen = true, decorLevel = DecorBudget.LITE))
-        assertFalse(AmbientMotion.shouldAnimate(gateOpen = true, decorLevel = DecorBudget.MINIMAL))
-        assertFalse(AmbientMotion.shouldAnimate(gateOpen = false, decorLevel = DecorBudget.FULL))
+    fun `level dekorasi hanya memperjarang frame, tidak membekukan`() {
+        assertEquals(33L, AmbientMotion.frameGapMs(33L, DecorBudget.FULL))
+        assertEquals(49L, AmbientMotion.frameGapMs(33L, DecorBudget.LITE))
+        assertEquals(66L, AmbientMotion.frameGapMs(33L, DecorBudget.MINIMAL))
     }
 
     @Test
@@ -211,8 +210,7 @@ class DecorBudgetTest {
         assertTrue(AmbientMotion.active)
         assertTrue(AmbientMotion.animating)
         DecorBudget.apply(DecorBudget.LITE)
-        assertTrue("gerbang tetap terbuka, tetapi level LITE menghentikan animasi", AmbientMotion.active)
-        assertFalse(AmbientMotion.animating)
+        assertTrue("level LITE tak boleh membekukan animasi (Batch 786)", AmbientMotion.animating)
         DecorBudget.apply(DecorBudget.FULL)
         AmbientMotion.update(onNowPlaying = true, playing = false) // jeda
         assertFalse(AmbientMotion.animating)
@@ -239,6 +237,12 @@ class DecorBudgetTest {
         assertTrue("AppNavHost harus menulis gerbang", main.contains("AmbientMotion.update(nowPlayingVisible, songPlaying)"))
         assertTrue("AppNavHost harus menutup gerbang saat keluar komposisi", main.contains("AmbientMotion.reset()"))
         assertTrue("Now Playing = route now_playing atau panel dua-panel", main.contains("currentRoute == \"now_playing\" || showTwoPane"))
+    }
+
+    @Test
+    fun `penjaga - frame animasi ambient tak menurunkan level dekorasi`() {
+        val monitor = kotlinSources().first { it.first == "util/FrameMonitor.kt" }.second
+        assertTrue(monitor.contains("gpuBound = bound == \"GPU\" && !AmbientMotion.active"))
     }
 
     @Test

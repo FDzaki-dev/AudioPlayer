@@ -1,5 +1,10 @@
 # Changelog
 
+## Batch 786 — Animasi tak lagi membeku + widget Phosphor CRT berbingkai dinamis
+- Animasi ambient: level dekorasi hanya memperjarang frame (tak membekukan); rentetan selama animasi berjalan tak menurunkan level (`AmbientMotion`, `FrameMonitor`, `PhosphorCrtMotion`).
+- Widget: desain Phosphor CRT penuh dekorasi, bingkai digambar seukuran widget (`CrtWidgetSkin.kt` baru); 5 layout + 4 drawable diganti, 5 drawable terang/compact dihapus.
+- Tes: `CrtFrameGeometryTest` (+5), `DecorBudgetTest` (+1). NOT VERIFIED: CI + perangkat.
+
 ## Batch 785 — Animasi tema Phosphor CRT (hanya Now Playing saat lagu diputar)
 - User: "Salah tafsir lu... Seharusnya phosphor CRT kedapatan animasi juga!!" — permintaan Batch 784 ("Izinkan penerapan animasi hanya di layar Now Playing saat lagu diputar") dimaksudkan untuk memberi Phosphor CRT animasi. Gerbang Batch 784 (`AmbientMotion`) dipertahankan (Space + Aurora tetap hanya hidup di Now Playing saat diputar).
 - `ui/theme/PhosphorCrtMotion.kt` (BARU): (1) pita pindai fosfor turun pelan (7 dtk/putaran), (2) jejak osiloskop bergulir dengan amplitudo bernapas. Dipasang `NowPlayingScreen` hanya untuk Phosphor CRT, di atas wash latar dan di bawah konten (tak menangkap sentuhan; latar root memang tertutup wash 75-97% di layar itu). Jam <= 30 fps, hanya berjalan selama `AmbientMotion.animating` (Now Playing + diputar + level FULL); jeda/keluar = beku, lanjut mulus. Tanpa blur/bitmap/offscreen; brush + Path dibangun sekali per ukuran.

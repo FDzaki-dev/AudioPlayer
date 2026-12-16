@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 786: + widget/CrtWidgetSkin.kt + test/.../widget/CrtFrameGeometryTest.kt; - 5 drawable widget terang/compact (bingkai CRT). Total 338 -> 335.
 # Batch 785: + app/src/main/java/com/rudi/audioplayer/ui/theme/PhosphorCrtMotion.kt + app/src/test/java/com/rudi/audioplayer/ui/theme/PhosphorCrtMotionTest.kt (animasi Phosphor CRT hanya di Now Playing saat lagu diputar; ui/NowPlayingScreen.kt, util/AmbientMotion.kt (KDoc), test util/DecorBudgetTest.kt diubah). Total 336 -> 338.
 # Batch 784: + app/src/main/java/com/rudi/audioplayer/util/AmbientMotion.kt (gerbang animasi dekoratif: hanya Now Playing + lagu diputar; MainActivity.kt, ui/theme/SpaceCosmos.kt, ui/theme/TactileDepth.kt, test util/DecorBudgetTest.kt, test ui/theme/ThemeContrastTest.kt diubah). Total 335 -> 336.
 # Batch 783: tanpa berkas baru (ui/theme/Color.kt, Theme.kt, TactileDepth.kt, ThemeOrnaments.kt + test/.../ThemeContrastTest.kt diubah). Total 335 -> 335.
@@ -413,6 +414,7 @@ app/src/main/java/com/rudi/audioplayer/util/ShizukuBridge.kt
 app/src/main/java/com/rudi/audioplayer/util/StartupKind.kt
 app/src/main/java/com/rudi/audioplayer/util/StartupTrace.kt
 app/src/main/java/com/rudi/audioplayer/util/ThumbnailMemo.kt
+app/src/main/java/com/rudi/audioplayer/widget/CrtWidgetSkin.kt
 app/src/main/java/com/rudi/audioplayer/widget/PlayerWidgetProvider.kt
 app/src/main/java/com/rudi/audioplayer/widget/WidgetMarquee.kt
 app/src/main/java/com/rudi/audioplayer/widget/WidgetUpdater.kt
@@ -428,15 +430,10 @@ app/src/main/res/drawable/ic_widget_pause.png
 app/src/main/res/drawable/ic_widget_play.png
 app/src/main/res/drawable/ic_widget_previous.png
 app/src/main/res/drawable/widget_background.xml
-app/src/main/res/drawable/widget_background_compact_dark.xml
-app/src/main/res/drawable/widget_background_compact_light.xml
 app/src/main/res/drawable/widget_background_dark.xml
-app/src/main/res/drawable/widget_background_light.xml
 app/src/main/res/drawable/widget_key_bg.xml
-app/src/main/res/drawable/widget_key_bg_light.xml
 app/src/main/res/drawable/widget_play_button_bg.xml
 app/src/main/res/drawable/widget_well.xml
-app/src/main/res/drawable/widget_well_light.xml
 app/src/main/res/layout/bubble_mini_player.xml
 app/src/main/res/layout/bubble_minimized.xml
 app/src/main/res/layout/widget_player.xml
@@ -538,6 +535,7 @@ app/src/test/java/com/rudi/audioplayer/util/RecentsGuardTest.kt
 app/src/test/java/com/rudi/audioplayer/util/ShizukuInstallOutputTest.kt
 app/src/test/java/com/rudi/audioplayer/util/StartupKindTest.kt
 app/src/test/java/com/rudi/audioplayer/util/ThumbnailMemoTest.kt
+app/src/test/java/com/rudi/audioplayer/widget/CrtFrameGeometryTest.kt
 app/src/test/java/com/rudi/audioplayer/widget/WidgetMarqueeMathTest.kt
 app/src/test/java/com/rudi/audioplayer/widget/WidgetStripSizingTest.kt
 build.gradle.kts

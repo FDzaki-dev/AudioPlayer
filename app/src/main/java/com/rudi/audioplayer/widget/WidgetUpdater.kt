@@ -9,14 +9,9 @@ import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
-import android.graphics.LinearGradient
 import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
-import android.graphics.PorterDuffXfermode
-import android.graphics.RectF
-import android.graphics.Shader
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.SystemClock
@@ -26,9 +21,7 @@ import android.widget.RemoteViews
 import android.widget.TextView
 import com.rudi.audioplayer.MainActivity
 import com.rudi.audioplayer.R
-import com.rudi.audioplayer.data.ThemeStore
 import com.rudi.audioplayer.playback.PlaybackService
-import com.rudi.audioplayer.ui.theme.ThemeMode
 import com.rudi.audioplayer.util.AppLogger
 import com.rudi.audioplayer.util.ArtFailureLog
 import com.rudi.audioplayer.util.ChangeGate
@@ -38,6 +31,7 @@ import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.abs
 import kotlin.math.ceil
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
@@ -92,8 +86,8 @@ object WidgetUpdater {
     // memakai margin halo 3dp + rim 2dp di dalam batas widget, jadi isi sudah menjorok ke dalam). `CORNER_INSET_FRACTION` = 1 - 1/sqrt(2):
     // jarak minimum dari tepi agar sudut siku isi tidak keluar dari busur sudut berradius R (launcher meng-clip
     // widget ke radius sistem). `MAX_CORNER_INSET_DP` mencegah layout compact terdesak pada radius ekstrem.
-    private const val FULL_PADDING_DP = 10f
-    private const val COMPACT_PADDING_DP = 8f
+    private const val MIN_FRAME_DP = 40
+    private const val MAX_FRAME_DP = 720
     private const val CORNER_INSET_FRACTION = 0.2929f
     private const val MAX_CORNER_INSET_DP = 16f
 
@@ -128,58 +122,8 @@ object WidgetUpdater {
     private const val STRIP_TITLE_ROW_DP = 28
     private const val STRIP_TITLE_FIXED_WIDTH_DP = 28f
 
-    // Batch 68: fix "widget nggak pernah sinkron pas ganti tema" — widget_player(.compact).xml
-    // used to hardcode the dark palette permanently (no light counterpart, and nothing ever
-    // called updateAll() when the user flipped the in-app theme toggle), so the widget just
-    // never moved regardless of ThemeMode. Root cause was 2-fold, fixed together: (1) no call
-    // path from PlayerViewModel.setThemeMode/setThemeIdentity to WidgetUpdater.updateAll —
-    // added there — and (2) the layout itself had no light variant to switch to — added here.
-    //
-    // Batch 583 — ROMBAK Neumorphism burgundy: kelima warna di bawah = hex PERSIS token Color.kt
-    // (Batch 563), bukan salinan ad-hoc. Batch 84 dulu menyalin SkeuDark/LightText versi lama
-    // (abu-perak dingin); sejak Batch 563 token itu menjadi ivory/champagne (gelap) dan near-black
-    // anggur/umber (terang), tapi widget tertinggal di palet lama. Kontras (hitungan di komentar
-    // Color.kt): judul gelap 14.5:1, artis gelap 8.8:1, judul terang 13:1, artis terang 6.1:1.
-    private const val TITLE_COLOR_DARK = 0xFFEFE6D8.toInt() // SkeuDarkText
-    private const val ARTIST_COLOR_DARK = 0xFFC2B49C.toInt() // SkeuDarkSecondaryText
-    private const val TITLE_COLOR_LIGHT = 0xFF2A2024.toInt() // SkeuLightText
-    private const val ARTIST_COLOR_LIGHT = 0xFF62524A.toInt() // SkeuLightSecondaryText
-
-    // Batch 583 — ikon prev/next asli (ic_widget_previous/next.png) berwarna ivory 0xFFF5F1E8: terbaca
-    // di panel gelap, TAPI hampir hilang di perkamen mode terang. Mode terang memakai salinan
-    // berwarna burgundy SkeuAccentLight (kontras ~9.8:1 di atas permukaan kenop); mode gelap tetap PNG asli.
-    private const val GLYPH_COLOR_LIGHT = 0xFF741C32.toInt() // SkeuAccentLight
-
-    // Batch 583 — fillet gilt di tepi sampul (pola Modifier.neuArtFillet Batch 569: gilt diagonal
-    // alpha 0.90 -> 0.18 -> 0.60). Gelap = SkeuGilt, terang = SkeuGiltDeep (champagne terang hilang di perkamen).
-    internal const val FILLET_COLOR_DARK = 0xFFDCC393.toInt() // SkeuGilt
-    private const val FILLET_COLOR_LIGHT = 0xFF9C7E4E.toInt() // SkeuGiltDeep
-    private const val FILLET_ALPHA_START = 0.90f
-    private const val FILLET_ALPHA_MID = 0.18f
-    private const val FILLET_ALPHA_END = 0.60f
-
-    // Batch 583/584 — BENTUK "DAUN DIAGONAL" (Batch 584: user minta bentuk segar, bukan lingkaran): sudut kiri-atas &
-    // kanan-bawah besar (0.36 x sisi), kanan-atas & kiri-bawah kecil (0.16 x sisi) — sumbu besar searah sumber
-    // cahaya kiri-atas, keluarga yang sama dgn panel/medali/kenop (res/drawable/widget_*.xml). Proporsional:
-    // ~18.7/8.3dp pada sampul widget 52dp, ~14.4/6.4dp pada sampul bubble 40dp. Tebal fillet 0.024 x sisi ~ 1.25dp
-    // pada 52dp.
-    private const val LEAF_BIG_FRACTION = 0.36f
-    private const val LEAF_SMALL_FRACTION = 0.16f
-    private const val ART_FILLET_STROKE_FRACTION = 0.024f
-
-    // Batch 609 — bingkai sampul "keping terangkat" ala Boomly (HANYA widget; bubble tetap fillet gilt). Cincin bergradasi
-    // vertikal atas -> bawah = warna rim cangkang res/drawable/widget_background_*.xml (gelap: mawar -> anggur gelap;
-    // terang: anggur terang -> anggur tua). Tebal 0.065 x sisi ~ 2,1dp pada sampul slim 32dp, ~4dp pada sampul penuh 62dp.
-    private const val ART_RIM_DARK_TOP = 0xFFE8708A.toInt()
-    private const val ART_RIM_DARK_BOTTOM = 0xFF34132B.toInt()
-    private const val ART_RIM_LIGHT_TOP = 0xFFB8445F.toInt()
-    private const val ART_RIM_LIGHT_BOTTOM = 0xFF6E1B30.toInt()
-    private const val ART_RIM_STROKE_FRACTION = 0.065f
-    private const val ART_RIM_LIP_FRACTION = 0.022f
-    private const val ART_RIM_LIP_ALPHA = 0.7f
-    private const val ART_RIM_SHADE_FRACTION = 0.34f
-    private const val ART_RIM_SHADE_ALPHA = 0.38f
-    private const val ART_RIM_BLACK = 0xFF000000.toInt()
+    // Batch 786 — widget = tema Phosphor CRT (selalu gelap, tak mengikuti Mode terang/gelap); warna di [CrtWidgetPainter].
+    private const val LARGE_SCREEN_DP = 600
 
     const val ACTION_TOGGLE_PLAY = "com.rudi.audioplayer.widget.TOGGLE_PLAY"
     const val ACTION_NEXT = "com.rudi.audioplayer.widget.NEXT"
@@ -230,8 +174,8 @@ object WidgetUpdater {
 
     // Batch 719/722 — sampul terakhir + himpunan "tanpa sampul" (tak tertimpa lagu lain: pola A -> B -> A) diingat per (URI, ukuran): update penuh datang beruntun saat service/proses baru mulai
     // (onUpdate + metadata + status putar, ±3 dalam ±1 dtk) dan tiap kali memuat + mendecode ulang / gagal ulang di MediaProvider. Hanya dibaca/ditulis dari
-    // [performUpdate] di bawah `updateLock`. Bitmap tersimpan TIDAK pernah di-recycle di jalur widget ([buildArtPlate] hanya mendaur-ulang
-    // bitmap perantaranya sendiri, bukan sumber).
+    // [performUpdate] di bawah `updateLock`. Bitmap tersimpan TIDAK pernah di-recycle di jalur widget
+    // ([CrtWidgetPainter.art] hanya membaca sumber).
     private val artMemo = ThumbnailMemo<Bitmap>()
 
     fun updateAll(context: Context) {
@@ -263,7 +207,7 @@ object WidgetUpdater {
     private fun planTitle(context: Context, shown: String, sp: Float, columnDp: Float): TitlePlan {
         val metrics = context.resources.displayMetrics
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        paint.typeface = Typeface.DEFAULT_BOLD
+        paint.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
         paint.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, metrics)
         val textDp = paint.measureText(shown) / metrics.density
         if (!WidgetMarqueeMath.shouldScroll(textDp * TEXT_SAFETY_FACTOR, columnDp)) return TitlePlan(shown, 0)
@@ -313,29 +257,58 @@ object WidgetUpdater {
         }
     }
 
-    // Batch 589 — "window insets" untuk widget layar beranda. RemoteViews dirender launcher dan TIDAK punya API
-    // WindowInsets, jadi padanannya: padding root minimal sebesar jarak aman terhadap radius sudut widget yang
-    // dipakai launcher (`android.R.dimen.system_app_widget_background_radius`, API 31 = minSdk). Padding XML
-    // dipertahankan bila sudah cukup (kasus umum: radius <= ~27dp untuk compact, <= ~47dp untuk penuh -> tak ada
-    // perubahan); hanya dinaikkan bila radius sistem perangkat lebih besar. Gagal = dilewati (padding XML tetap).
-    // Batch 641 — mengembalikan tambahan padding per sisi (dp) yang diberikan inset ini (0 bila padding XML dipertahankan); dipakai
-    // untuk menyempitkan ESTIMASI kolom judul marquee.
-    private fun applyCornerInset(context: Context, views: RemoteViews, isCompact: Boolean): Float {
-        try {
+    // Batch 589 — jarak aman (dp) terhadap radius sudut widget sistem; dipakai [CrtFrameGeometry] sebagai padding minimum.
+    private fun cornerInsetDp(context: Context): Float {
+        return try {
             val resources = context.resources
-            val density = resources.displayMetrics.density
-            val xmlPadding = (if (isCompact) COMPACT_PADDING_DP else FULL_PADDING_DP) * density
             val radius = resources.getDimension(android.R.dimen.system_app_widget_background_radius)
-            val inset = (radius * CORNER_INSET_FRACTION).coerceAtMost(MAX_CORNER_INSET_DP * density)
-            if (inset > xmlPadding) {
-                val pad = ceil(inset).toInt()
-                views.setViewPadding(R.id.widget_root, pad, pad, pad, pad)
-                return ((pad - xmlPadding) / density).coerceAtLeast(0f)
-            }
+            min(radius * CORNER_INSET_FRACTION / resources.displayMetrics.density, MAX_CORNER_INSET_DP)
         } catch (e: Exception) {
-            AppLogger.e("WidgetUpdater", "Gagal menerapkan inset sudut widget", e)
+            AppLogger.e("WidgetUpdater", "Gagal membaca radius sudut widget", e)
+            0f
         }
-        return 0f
+    }
+
+    /**
+     * Batch 786 — ukuran nyata widget (dp) untuk bitmap bingkai: potret = lebar minimum x tinggi MAKSIMUM (konvensi opsi AppWidget);
+     * layar besar dalam lanskap = lebar maksimum x tinggi minimum. Opsi kosong = nilai minimum.
+     */
+    private fun frameSizeDp(context: Context, options: android.os.Bundle, minW: Int, minH: Int): Pair<Int, Int> {
+        val config = context.resources.configuration
+        val landscape = config.smallestScreenWidthDp >= LARGE_SCREEN_DP && config.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val w = if (landscape) options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 0) else minW
+        val h = if (landscape) minH else options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
+        return (if (w > 0) w else minW).coerceIn(MIN_FRAME_DP, MAX_FRAME_DP) to
+            (if (h > 0) h else minH).coerceIn(MIN_FRAME_DP, MAX_FRAME_DP)
+    }
+
+    /** Pasang bingkai CRT seukuran widget. Gagal = cangkang XML cadangan tetap dipakai. */
+    private fun applyFrame(
+        context: Context,
+        views: RemoteViews,
+        size: Pair<Int, Int>,
+        spec: CrtFrameGeometry.Spec,
+        playing: Boolean,
+        seed: Int
+    ) {
+        val density = context.resources.displayMetrics.density
+        val px = ceil(spec.padX * density).toInt()
+        views.setViewPadding(R.id.widget_root, px, ceil(spec.padTop * density).toInt(), px, ceil(spec.padBottom * density).toInt())
+        val frame = try {
+            CrtWidgetPainter.frame(size.first, size.second, spec, playing, seed, density)
+        } catch (e: Exception) {
+            AppLogger.e("WidgetUpdater", "Gagal menggambar bingkai widget", e)
+            null
+        } catch (e: OutOfMemoryError) {
+            AppLogger.e("WidgetUpdater", "Memori habis saat menggambar bingkai widget", e)
+            null
+        }
+        if (frame != null) {
+            views.setImageViewBitmap(R.id.widget_frame, frame)
+            views.setInt(R.id.widget_root, "setBackgroundResource", android.R.color.transparent)
+        } else {
+            views.setInt(R.id.widget_root, "setBackgroundResource", R.drawable.widget_background_dark)
+        }
     }
 
     private val titleMarqueeSelectable: Boolean by lazy {
@@ -395,7 +368,7 @@ object WidgetUpdater {
             }
             val shown = title ?: "Tidak ada lagu"
             val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-            paint.typeface = Typeface.DEFAULT_BOLD
+            paint.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
             paint.textSize = TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_SP,
                 TITLE_SP,
@@ -458,8 +431,6 @@ object WidgetUpdater {
         val albumArt = artworkUriRaw?.let {
             loadAlbumArtBitmap(context, Uri.parse(it), if (wantHeroArt) TALL_ART_THUMB_PX else ART_THUMB_PX)
         }
-        val isDark = resolveIsDark(context, ThemeStore(context).getMode())
-
         // Batch 593 — diagnostik marquee: nomor + selang dari update sebelumnya + judul berubah atau tidak.
         val diagNow = SystemClock.elapsedRealtime()
         val diagPrevAt = diagLastAtMs.getAndSet(diagNow)
@@ -468,17 +439,13 @@ object WidgetUpdater {
         val diagSkippedNow = diagSkipped.getAndSet(0)
         val diagTitleChanged = diagLastTitle.getAndSet(title) != title
 
-        // Batch 583 — bahan visual yang SAMA untuk semua widget dibuat SEKALI di luar loop (dulu sampul
-        // dibulatkan ulang per widget): sampul berfillet gilt + (mode terang saja) ikon prev/next
-        // berwarna burgundy. Null = pakai bawaan layout (ikon PNG ivory / ic_launcher).
-        // Batch 609 — widget memakai BINGKAI rim (rimTop/rimBottom), bubble tetap fillet gilt (2 argumen).
-        val rimTop = if (isDark) ART_RIM_DARK_TOP else ART_RIM_LIGHT_TOP
-        val rimBottom = if (isDark) ART_RIM_DARK_BOTTOM else ART_RIM_LIGHT_BOTTOM
-        val artPlate = albumArt?.let {
-            buildArtPlate(it, if (isDark) FILLET_COLOR_DARK else FILLET_COLOR_LIGHT, rimTop, rimBottom)
-        }
-        val prevGlyph = if (isDark) null else tintedGlyph(context, R.drawable.ic_widget_previous, GLYPH_COLOR_LIGHT)
-        val nextGlyph = if (isDark) null else tintedGlyph(context, R.drawable.ic_widget_next, GLYPH_COLOR_LIGHT)
+        // Batch 583/786 — bahan visual bersama dibuat SEKALI di luar loop: sampul duotone CRT + glif tombol fosfor.
+        val artPlate = albumArt?.let { CrtWidgetPainter.art(it) } ?: CrtWidgetPainter.noSignalArt(ART_THUMB_PX)
+        val prevGlyph = tintedGlyph(context, R.drawable.ic_widget_previous, CrtWidgetPainter.CORE)
+        val nextGlyph = tintedGlyph(context, R.drawable.ic_widget_next, CrtWidgetPainter.CORE)
+        val playRes = if (isPlaying) R.drawable.ic_widget_pause else R.drawable.ic_widget_play
+        val playGlyph = tintedGlyph(context, playRes, CrtWidgetPainter.BRIGHT)
+        val frameSeed = title?.hashCode() ?: 0
 
         val marqueeLanes = ArrayList<WidgetMarqueeDriver.Lane>()
         // Batch 646 — RemoteViews tiap widget ditahan sampai SEMUA lajur diketahui: keputusan "lanjutkan geseran tanpa reset" bersifat satu untuk semua
@@ -508,35 +475,29 @@ object WidgetUpdater {
                 else -> R.layout.widget_player
             }
             val views = RemoteViews(context.packageName, layoutRes)
-            val extraPadDp = applyCornerInset(context, views, isCompact)
-
-            // Batch 604 — cangkang "bilah" + palung cekung (widget_background_dark/_light + widget_well[_light]).
-            // `widget_background.xml` (daun diagonal) sekarang HANYA dipakai bubble. Mekanisme penukaran identik
-            // dgn sebelumnya (`setBackgroundResource` via RemoteViews) — id `widget_well` ada di KEDUA layout.
-            views.setInt(
-                R.id.widget_root,
-                "setBackgroundResource",
-                when {
-                    isCompact && isDark -> R.drawable.widget_background_compact_dark
-                    isCompact -> R.drawable.widget_background_compact_light
-                    isDark -> R.drawable.widget_background_dark
-                    else -> R.drawable.widget_background_light
-                }
+            val mode = when {
+                isStrip -> CrtFrameGeometry.Mode.STRIP
+                isSlim -> CrtFrameGeometry.Mode.SLIM
+                isCompact -> CrtFrameGeometry.Mode.COMPACT
+                isTall -> CrtFrameGeometry.Mode.TALL
+                else -> CrtFrameGeometry.Mode.FULL
+            }
+            val stripTitleDp =
+                if (isStrip && minWidthDp >= STRIP_TITLE_MIN_WIDTH_DP && minHeightDp >= STRIP_TITLE_MIN_HEIGHT_DP) STRIP_TITLE_ROW_DP else 0
+            val frameSize = frameSizeDp(context, options, minWidthDp, minHeightDp)
+            // Strip menghitung sisa dari tinggi MINIMUM (ukuran sampul/kenopnya juga memakai itu) supaya isi tak pernah terdesak.
+            val spec = CrtFrameGeometry.compute(
+                mode,
+                (if (isStrip) minHeightDp else frameSize.second).toFloat(),
+                cornerInsetDp(context),
+                stripTitleDp.toFloat()
             )
-            views.setInt(
-                R.id.widget_well,
-                "setBackgroundResource",
-                if (isDark) R.drawable.widget_well else R.drawable.widget_well_light
-            )
+            val extraPadDp = spec.padX - mode.basePadX
+            applyFrame(context, views, frameSize, spec, isPlaying, frameSeed)
 
-            // Batch 583 — medali play/pause (burgundy + cincin gilt) SATU drawable untuk kedua mode:
-            // `widget_play_button_bg_light.xml` (pasangan Batch 84) DIHAPUS, jadi tak ada lagi penukaran
-            // di sini; `widget_player(.compact).xml` sudah menunjuk `widget_play_button_bg`. Kenop
-            // sekunder prev/next BARU berkedalaman dan punya pasangan gelap/terang (permukaan netral
-            // mengikuti panel), ditukar lewat setBackgroundResource — mekanisme yang sama persis dgn panel.
-            val keyBackground = if (isDark) R.drawable.widget_key_bg else R.drawable.widget_key_bg_light
-            views.setInt(R.id.widget_prev, "setBackgroundResource", keyBackground)
-            views.setInt(R.id.widget_next, "setBackgroundResource", keyBackground)
+            views.setInt(R.id.widget_well, "setBackgroundResource", R.drawable.widget_well)
+            views.setInt(R.id.widget_prev, "setBackgroundResource", R.drawable.widget_key_bg)
+            views.setInt(R.id.widget_next, "setBackgroundResource", R.drawable.widget_key_bg)
             if (prevGlyph != null) views.setImageViewBitmap(R.id.widget_prev, prevGlyph)
             if (nextGlyph != null) views.setImageViewBitmap(R.id.widget_next, nextGlyph)
 
@@ -546,17 +507,14 @@ object WidgetUpdater {
             if (isStrip) {
                 // Batch 639 — judul lagu juga jadi contentDescription sampul (aksesibilitas).
                 views.setContentDescription(R.id.widget_album_art, title ?: "Buka SONIX")
+                val stripHeight = minHeightDp - stripTitleDp
                 applyStripSizes(
                     context, views, minWidthDp,
-                    if (showStripTitle) minHeightDp - STRIP_TITLE_ROW_DP else minHeightDp
+                    (stripHeight - (spec.header + spec.footer).toInt()).coerceAtLeast(min(STRIP_MIN_HEIGHT_DP, stripHeight))
                 )
                 if (showStripTitle) {
                     views.setViewVisibility(R.id.widget_title_viewport, View.VISIBLE)
-                    views.setInt(
-                        R.id.widget_title_viewport,
-                        "setBackgroundResource",
-                        if (isDark) R.drawable.widget_well else R.drawable.widget_well_light
-                    )
+                    views.setInt(R.id.widget_title_viewport, "setBackgroundResource", R.drawable.widget_well)
                 }
             }
             if (hasTitle) {
@@ -573,7 +531,7 @@ object WidgetUpdater {
                 val titlePlan = planTitle(context, shownTitle, titleSp, columnDp)
                 val scrolling = titlePlan.segments > 0
                 // Dua tampilan di viewport: statis (muat; ellipsize end) ATAU ViewFlipper (geser). Warna/teks diisi keduanya (yang tersembunyi tak basi).
-                val titleColor = if (isDark) TITLE_COLOR_DARK else TITLE_COLOR_LIGHT
+                val titleColor = CrtWidgetPainter.BRIGHT
                 views.setTextViewText(R.id.widget_title_static, shownTitle)
                 views.setTextColor(R.id.widget_title_static, titleColor)
                 views.setTextViewText(R.id.widget_title, titlePlan.display)
@@ -592,19 +550,16 @@ object WidgetUpdater {
             views.setOnClickPendingIntent(R.id.widget_prev, servicePendingIntent(context, ACTION_PREVIOUS, 3))
             if (!isCompact) {
                 views.setTextViewText(R.id.widget_artist, artist ?: "Buka SONIX")
-                views.setTextColor(R.id.widget_artist, if (isDark) ARTIST_COLOR_DARK else ARTIST_COLOR_LIGHT)
+                views.setTextColor(R.id.widget_artist, CrtWidgetPainter.SECONDARY)
             }
 
-            views.setImageViewResource(
-                R.id.widget_play_pause,
-                if (isPlaying) R.drawable.ic_widget_pause else R.drawable.ic_widget_play
-            )
-
-            if (artPlate != null) {
-                views.setImageViewBitmap(R.id.widget_album_art, artPlate)
+            if (playGlyph != null) {
+                views.setImageViewBitmap(R.id.widget_play_pause, playGlyph)
             } else {
-                views.setImageViewResource(R.id.widget_album_art, R.mipmap.ic_launcher)
+                views.setImageViewResource(R.id.widget_play_pause, playRes)
             }
+
+            views.setImageViewBitmap(R.id.widget_album_art, artPlate)
 
             views.setOnClickPendingIntent(R.id.widget_play_pause, servicePendingIntent(context, ACTION_TOGGLE_PLAY, 1))
 
@@ -631,18 +586,6 @@ object WidgetUpdater {
         for ((wid, v) in pendingViews) manager.updateAppWidget(wid, v)
         // Batch 641 — SETELAH semua update penuh terkirim (partial berikutnya tak mendahului layout baru di host).
         WidgetMarqueeDriver.configure(context, marqueeLanes, isPlaying, continueMarquee)
-    }
-
-    /** Mirrors [com.rudi.audioplayer.ui.theme.colorsFor]'s SYSTEM branch (Compose's
-     * `isSystemInDarkTheme()`) using the plain-Android equivalent, since this runs outside
-     * any Composable. */
-    private fun resolveIsDark(context: Context, mode: ThemeMode): Boolean = when (mode) {
-        ThemeMode.LIGHT -> false
-        ThemeMode.DARK -> true
-        ThemeMode.SYSTEM -> {
-            val nightFlags = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-            nightFlags == Configuration.UI_MODE_NIGHT_YES
-        }
     }
 
     private fun servicePendingIntent(context: Context, action: String, requestCode: Int): PendingIntent {
@@ -694,119 +637,8 @@ object WidgetUpdater {
     }
 
     /**
-     * Jalur "daun diagonal" persegi [size]: sudut kiri-atas & kanan-bawah besar, kanan-atas & kiri-bawah kecil.
-     * [inset] mengecilkan jalur ke dalam (radius ikut dikurangi) — dipakai fillet; `internal` karena bubble
-     * (FloatingBubbleService) memakai bentuk yang SAMA untuk clip sampul & tab minimized. Batch 584.
-     */
-    internal fun leafPath(size: Float, inset: Float = 0f): Path {
-        val big = (size * LEAF_BIG_FRACTION - inset).coerceAtLeast(0f)
-        val small = (size * LEAF_SMALL_FRACTION - inset).coerceAtLeast(0f)
-        return Path().apply {
-            addRoundRect(
-                RectF(inset, inset, size - inset, size - inset),
-                floatArrayOf(big, big, small, small, big, big, small, small),
-                Path.Direction.CW
-            )
-        }
-    }
-
-    /**
-     * Center-crops to a square, clips it to the leaf shape ([leafPath]) and draws a thin diagonal gilt fillet on
-     * the edge — the widget counterpart of `Modifier.neuArtFillet` (Batch 569, TactileDepth.kt). Pengganti
-     * `roundBitmapCorners` (radius tetap 24px, tanpa fillet) — Batch 583; bentuk daun diagonal — Batch 584.
-     * Fillet digambar DI DALAM batas bitmap (jalur diinset setengah lebar stroke) supaya seluruh lebarnya terlihat;
-     * gradien 3-stop diagonal kiri-atas -> kanan-bawah = arah cahaya Neumorphism. `internal`: bubble memakainya
-     * untuk sampul pill (selalu gelap -> [FILLET_COLOR_DARK]).
-     */
-    internal fun buildArtPlate(source: Bitmap, filletColor: Int, rimTop: Int = 0, rimBottom: Int = 0): Bitmap {
-        val size = minOf(source.width, source.height)
-        val x = (source.width - size) / 2
-        val y = (source.height - size) / 2
-        val squared = Bitmap.createBitmap(source, x, y, size, size)
-
-        val sizeF = size.toFloat()
-        val output = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(output)
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        canvas.drawPath(leafPath(sizeF), paint)
-        paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
-        canvas.drawBitmap(squared, 0f, 0f, paint)
-
-        // Batch 609 — [rimTop] != 0 = bingkai rim bergradasi (widget); 0 = fillet gilt lama (bubble, perilaku Batch 584).
-        if (rimTop != 0) {
-            drawArtRim(canvas, sizeF, rimTop, rimBottom)
-        } else {
-            drawArtFillet(canvas, sizeF, filletColor)
-        }
-        // Batch 598 — bitmap perantara hasil crop persegi tak dipakai lagi setelah digambar; lepas memori
-        // native-nya segera (bukan menunggu GC) kecuali `createBitmap` mengembalikan SUMBER yang sama
-        // (kasus sumber sudah persegi) — sumber tetap dipakai pemanggil (bubble memakainya untuk tab minimized).
-        if (squared !== source) squared.recycle()
-        return output
-    }
-
-    /** Fillet gilt diagonal tipis (perilaku Batch 583/584, dipindah utuh dari [buildArtPlate] Batch 609). */
-    private fun drawArtFillet(canvas: Canvas, sizeF: Float, filletColor: Int) {
-        val filletWidth = sizeF * ART_FILLET_STROKE_FRACTION
-        val fillet = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = filletWidth
-            shader = LinearGradient(
-                0f, 0f, sizeF, sizeF,
-                intArrayOf(
-                    withAlpha(filletColor, FILLET_ALPHA_START),
-                    withAlpha(filletColor, FILLET_ALPHA_MID),
-                    withAlpha(filletColor, FILLET_ALPHA_END)
-                ),
-                floatArrayOf(0f, 0.5f, 1f),
-                Shader.TileMode.CLAMP
-            )
-        }
-        canvas.drawPath(leafPath(sizeF, inset = filletWidth / 2f), fillet)
-    }
-
-    /**
-     * Batch 609 — bingkai "keping terangkat" ala Boomly: (1) bayangan atas 34% tinggi (sampul tampak cekung di dalam
-     * bingkai; SRC_ATOP supaya tepi daun tetap anti-alias), (2) cincin tebal bergradasi vertikal [rimTop] -> [rimBottom]
-     * (cahaya dari atas, sama dgn rim cangkang), (3) bibir gelap 1 lapis di sisi dalam cincin. Seluruhnya DI DALAM
-     * batas bitmap (RemoteViews tak bisa menggambar di luar tile).
-     */
-    private fun drawArtRim(canvas: Canvas, sizeF: Float, rimTop: Int, rimBottom: Int) {
-        val shadeHeight = sizeF * ART_RIM_SHADE_FRACTION
-        val shade = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP)
-            shader = LinearGradient(
-                0f, 0f, 0f, shadeHeight,
-                withAlpha(ART_RIM_BLACK, ART_RIM_SHADE_ALPHA), withAlpha(ART_RIM_BLACK, 0f),
-                Shader.TileMode.CLAMP
-            )
-        }
-        canvas.drawRect(0f, 0f, sizeF, shadeHeight, shade)
-
-        val rimWidth = sizeF * ART_RIM_STROKE_FRACTION
-        val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = rimWidth
-            shader = LinearGradient(0f, 0f, 0f, sizeF, rimTop, rimBottom, Shader.TileMode.CLAMP)
-        }
-        canvas.drawPath(leafPath(sizeF, inset = rimWidth / 2f), ring)
-
-        val lipWidth = sizeF * ART_RIM_LIP_FRACTION
-        val lip = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = lipWidth
-            color = withAlpha(ART_RIM_BLACK, ART_RIM_LIP_ALPHA)
-        }
-        canvas.drawPath(leafPath(sizeF, inset = rimWidth + lipWidth / 2f), lip)
-    }
-
-    private fun withAlpha(color: Int, alpha: Float): Int =
-        (color and 0x00FFFFFF) or ((alpha * 255f).toInt() shl 24)
-
-    /**
      * Salinan ikon [resId] (PNG ivory) yang diwarnai [color] (SRC_IN: alfa asli dipertahankan, RGB diganti).
-     * Dipakai ikon prev/next mode terang. Gagal = null -> layout tetap memakai PNG asli (tak terbaca di
-     * perkamen tapi widget tidak rusak). Bitmap kecil (72px basis, di-skala densitas), jauh di bawah batas RemoteViews.
+     * Dipakai glif tombol CRT. Gagal = null -> layout tetap memakai PNG asli. Bitmap kecil (72px basis, di-skala densitas), jauh di bawah batas RemoteViews.
      */
     private fun tintedGlyph(context: Context, resId: Int, color: Int): Bitmap? = try {
         val source = BitmapFactory.decodeResource(context.resources, resId)
