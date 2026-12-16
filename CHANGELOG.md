@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 789 — Bersihkan temuan SpotBugs dari v787/v788
+- Verifikasi v788 (CI run #215, commit 77cbcae, mode penuh): kompilasi OK, 750 tes lulus (747 + 3), ArchUnit 7, detekt 0, lintDebug 0, peringatan Kotlin 0. SpotBugs 6 temuan: 5 dari kode Batch 787/788 (3x `UMAC_UNCALLABLE_METHOD_OF_ANONYMOUS_CLASS` di `ReliefEngine.kt`, `SING_SINGLETON_HAS_NONPRIVATE_CONSTRUCTOR` + `SA_FIELD_SELF_COMPUTATION` di `HomeModels.kt`) + 1 lama (`DM_INVALID_MIN_MAX` `CrtWidgetSkin.kt:318`, Batch 786).
+- `ReliefEngine.kt`: `CastRingCache` tak lagi subkelas anonim `LinkedHashMap` (LRU akses-berurut + buang kunci pertama; perilaku sama, dijalankan lokal). `HomeModels.kt`: `HomeSections.EMPTY` (companion statis) diganti fungsi `emptyHomeSections()`; `HomeScreen.kt` memakainya. Tes disesuaikan (`ReliefEngineTest`, `HomeModelsTest`).
+- Verifikasi lokal: SpotBugs 4.9.3 (+ filter proyek) pada `HomeModels` hasil kompilasi nyata: SING muncul sebelum, 0 sesudah; LRU diuji perilakunya + 0 temuan. SA_FIELD_SELF_COMPUTATION tak bisa direproduksi lokal (kodenya ikut hilang bersama companion). NOT VERIFIED: CI.
+- Terbuka: `DM_INVALID_MIN_MAX` `CrtWidgetSkin.kt:318` (`knobR = min(half, 8f)`; pola ini TIDAK memicu temuan saat diisolasi, jadi tak diubah tanpa bukti); jank fase 3+ (lihat RESUME POINT).
+
 ## Batch 788 — Jank pindah tab, fase 2: turunan Beranda dihitung di thread latar
 - Verifikasi v787 (CI run #214, commit 38359e0): kompilasi OK (`ReliefCastMath` ada di laporan build Kotlin), 747 tes lulus (745 + 2), ArchUnit 7, detekt 0, peringatan Kotlin 0. Dampak ke GPU di perangkat masih NOT VERIFIED.
 - Akar #2: tiap masuk Beranda, `HomeScreen` menghitung SINKRON di Main: filter sembunyi + vault, Favorit, 15 terbaru (sort), 4 provider statistik (`associateBy` x4 + `prefs.all` disalin penuh), Lanjutkan -> satu bingkai tersendat saat pindah tab (NavHost membuang komposisi tab lama, jadi dihitung ulang tiap masuk).

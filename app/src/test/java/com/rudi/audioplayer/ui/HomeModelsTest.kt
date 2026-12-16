@@ -144,7 +144,7 @@ class HomeModelsTest {
         assertFalse(resumeCalled)
         assertTrue(result.songs.isEmpty() && result.favoriteSongs.isEmpty() && result.recentlyAdded.isEmpty())
         assertEquals(null, result.continueSong)
-        assertTrue(HomeSections.EMPTY.songs.isEmpty())
+        assertTrue(emptyHomeSections().songs.isEmpty())
     }
 
     @Test

@@ -125,11 +125,11 @@ internal class HomeSections(
     val mostPlayed: List<Song>,
     val artistMix: Pair<String, List<Song>>?,
     val flashback: Pair<String, List<Song>>?
-) {
-    companion object {
-        val EMPTY = HomeSections(emptyList(), null, emptyList(), emptyList(), emptyList(), emptyList(), null, null)
-    }
-}
+)
+
+/** Seksi kosong untuk sebelum hasil pertama siap. Fungsi (bukan singleton statis) supaya SpotBugs tak menandai pola singleton. */
+internal fun emptyHomeSections(): HomeSections =
+    HomeSections(emptyList(), null, emptyList(), emptyList(), emptyList(), emptyList(), null, null)
 
 /** Isi seksi Beranda; aturan tiap seksi IDENTIK dengan versi inline sebelumnya (Favorit, 15 terbaru ditambahkan, tiga provider statistik, Kilas Balik, Lanjutkan). */
 internal fun computeHomeSections(

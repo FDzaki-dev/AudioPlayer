@@ -329,14 +329,17 @@ private fun buildCastRings(outline: Outline, unit: Float, depth: Int): CastRings
 
 /** LRU kecil bersama seluruh node: Path hanya DIBACA saat menggambar, jadi aman dipakai ulang antar-tile berukuran sama. */
 private object CastRingCache {
-    private val entries = object : LinkedHashMap<CastRingKey, CastRings>(32, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<CastRingKey, CastRings>?): Boolean =
-            size > ReliefCastMath.RING_CACHE_CAPACITY
-    }
+    // Akses-berurut (true): kunci pertama = paling lama tak dipakai. Tanpa subkelas anonim `removeEldestEntry` (ditandai SpotBugs UMAC).
+    private val entries = LinkedHashMap<CastRingKey, CastRings>(32, 0.75f, true)
 
     fun rings(key: CastRingKey?, build: () -> CastRings): CastRings {
         if (key == null) return build()
-        return synchronized(entries) { entries.getOrPut(key, build) }
+        return synchronized(entries) {
+            entries[key] ?: build().also { built ->
+                entries[key] = built
+                if (entries.size > ReliefCastMath.RING_CACHE_CAPACITY) entries.remove(entries.keys.first())
+            }
+        }
     }
 }
 

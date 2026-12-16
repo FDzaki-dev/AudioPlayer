@@ -176,7 +176,7 @@ fun HomeScreen(
         }
     }
     val ready = computed != null
-    val sections = computed ?: HomeSections.EMPTY
+    val sections = computed ?: emptyHomeSections()
     val songs = sections.songs
     val continueSong = sections.continueSong
     val favoriteSongs = sections.favoriteSongs

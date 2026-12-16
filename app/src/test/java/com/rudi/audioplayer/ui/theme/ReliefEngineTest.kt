@@ -182,6 +182,7 @@ class ReliefEngineTest {
         assertTrue("jalur diam memakai cincin ber-cache", rest.contains("restRings.value") && rest.contains("drawPath(rings.rim") && rest.contains("drawPath(rings.wall"))
         assertFalse("jalur diam tak boleh menumpuk siluet penuh", rest.contains("drawExtrusion") || rest.contains("drawOutline") || rest.contains("translate("))
         assertTrue("jalur tekan tetap memakai ekstrusi bergeser", cast.substringAfter("} else {").contains("drawExtrusion"))
-        assertTrue("cache cincin bersama dibatasi (LRU)", engine.contains("removeEldestEntry") && engine.contains("CastRingCache.rings("))
+        assertTrue("cache cincin bersama dibatasi (LRU akses-berurut)", engine.contains("entries.remove(entries.keys.first())") && engine.contains("ReliefCastMath.RING_CACHE_CAPACITY") && engine.contains("CastRingCache.rings("))
+        assertFalse("subkelas anonim LinkedHashMap ditandai SpotBugs (UMAC)", engine.contains("removeEldestEntry"))
     }
 }
