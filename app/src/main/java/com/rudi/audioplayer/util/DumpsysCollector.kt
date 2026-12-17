@@ -40,7 +40,9 @@ object DumpsysCollector {
     private const val PILL_DELAY_MS = 15_000L
     private const val PILL_LOG_ID = "pill_logcat"
     private const val PILL_LOG_COMMAND =
-        "logcat -d -t 12000 2>&1 | grep -iE 'Dy\\(|dynamic.?bar|dynamic.?island|capsule' | tail -n 600"
+        "logcat -d -t 30000 2>&1 | grep -E 'onListChanged|onStateChange|updateDisplayMode|processData -> (remove|result)|" +
+            "setFromDynamicIslandToWindow|BACK_TO_DYNAMIC|handleCapsuleMode|handleDefaultMode|ActiveStatusFilter|playMedia|" +
+            "PillNudgeActivity|DynamicBar.*(real show|setParent)' | cut -c1-230 | tail -n 500"
 
     /** Satu bagian dumpsys. [needle] != null = hanya baris yang memuat teks itu (+/- [contextLines]) yang disimpan
      *  (layanan sistem mencetak SEMUA aplikasi; yang relevan hanya milik aplikasi ini). */

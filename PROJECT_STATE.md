@@ -13,6 +13,8 @@ Arsip batch lama: `docs/archive/PROJECT_STATE_ARCHIVE.md` (Batch <=219 + Batch 4
 
 **Justifikasi file (Batch 798):** komponen baru butuh `widget/PillNudgeActivity.kt` + `widget/WidgetUpdater.kt` + manifest; `util/DumpsysCollector.kt` hanya melebarkan filter log pil.
 
+**Temuan log 18/12 (Batch 799):** XOS menyembunyikan kapsul bila aplikasinya terlihat (`currentVisibleProcess`) dan mereset saat bayangan notifikasi ditarik (`onStateChange isExpanded=true`); daftar `MEDIA_PLAYER` terbentuk ±0,8-0,9 dtk setelah Home/mulai putar. Pencabutan 2 dtk di log 17/12 mungkin karena tarik-bayangan, bukan batas waktu XOS.
+
 **Temuan log 17/12 (Batch 798):** XOS memunculkan kapsul SONIX (`transsion.intent.dynamic.MEDIA_PLAYER`); mulai dari widget kapsul tampil lalu dicabut ±2 dtk (penyebab tak terbaca, 1 pengamatan); keluar dari SONIX selagi memutar kapsul muncul. Uji kedua di laporan tidak memuat jeda->putar widget.
 
 **Justifikasi file (Batch 797):** `util/DumpsysCollector.kt` (jejak pil) + `playback/PlaybackService.kt` (1 anotasi `@Volatile`: 2 temuan SpotBugs dari Batch 796).
@@ -23,7 +25,7 @@ Arsip batch lama: `docs/archive/PROJECT_STATE_ARCHIVE.md` (Batch <=219 + Batch 4
 
 **Terbuka:** SpotBugs `SA_FIELD_SELF_COMPUTATION` HomeModels.kt:0 + `DM_INVALID_MIN_MAX` CrtWidgetSkin.kt:318 (run #222: tes 760, lint 0, detekt 0); gpu p90 Now Playing + `GL mtrack` 529 MB belum diukur ulang sejak v793.
 
-[RESUME POINT: pil Dynamic Bar dari widget (urutan user: log -> pancingan -> chip Live Update) -> v798 pancingan PillNudgeActivity diterapkan, BELUM diverifikasi -> uji: jeda, di layar utama tekan Putar widget, pil harus bertahan; bila tidak: laporan lengkap (tunda 15 dtk, log pil diperlebar), lalu chip Live Update]
+[RESUME POINT: pil Dynamic Bar dari widget -> uji v798 (pancingan): user lapor pil TIDAK muncul sama sekali; log #1044148 terpotong (tail 600) -> v799 filter log pil dipersempit (500 baris kunci/30000 baris sumber) -> user ulang uji (centang tunda 15 dtk, tekan Laporan lengkap, Home, Putar widget dari jeda); bandingkan onListChanged/onStateChange/currentVisibleProcess; bila nudge terbukti merusak: cabut PillNudgeActivity; lalu chip Live Update]
 
 ## ⛔ ATURAN KERAS — ZIP DILARANG DOCS-ONLY (instruksi eksplisit user, Batch 679; berlaku permanen)
 User (Batch 679, setelah v678 yang docs saja): "dilarang keras menyiapkan file zip yang berisikan docs only. wajib terapkan perbaikan yang tersedia dan debugging jika dirasa belum sempurna!!"
