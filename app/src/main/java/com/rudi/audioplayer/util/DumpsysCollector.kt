@@ -34,6 +34,14 @@ object DumpsysCollector {
     private const val GRANT_TIMEOUT_MS = 8_000L
     private const val GRANT_LINE_LIMIT = 50
 
+    /** Batch 797 — jejak pil Dynamic Bar: ekspor dipicu dari dalam aplikasi, padahal pil hanya tampil saat aplikasi di latar.
+     *  Bagian [PILL_DELAY_ID] (default OFF) menunda pengambilan supaya sempat menekan Home / memutar dari widget. */
+    private const val PILL_DELAY_ID = "pill_delay"
+    private const val PILL_DELAY_MS = 15_000L
+    private const val PILL_LOG_ID = "pill_logcat"
+    private const val PILL_LOG_COMMAND =
+        "logcat -d -t 6000 2>&1 | grep -iE 'dynamic.?bar|dynamic.?island|capsule' | tail -n 300"
+
     /** Satu bagian dumpsys. [needle] != null = hanya baris yang memuat teks itu (+/- [contextLines]) yang disimpan
      *  (layanan sistem mencetak SEMUA aplikasi; yang relevan hanya milik aplikasi ini). */
     data class Section(
@@ -62,6 +70,10 @@ object DumpsysCollector {
     /** Daftar bagian (id stabil: dipakai sebagai kunci prefs). Dipilih sesuai kebutuhan debug proyek ini: kill/swipe,
      *  Recents, sesi media, fokus/efek audio, notifikasi, widget, doze, memori, getar. */
     fun sections(packageName: String): List<Section> = listOf(
+        Section(PILL_DELAY_ID, "Jejak pil: tunda 15 dtk", "Ekspor menunggu 15 dtk: tekan Home / putar dari widget", emptyList()),
+        // Batch 797 — dibaca paling awal (pil masih tampil): daftar jendela untuk menemukan pemilik pil, lalu log sistem terkait.
+        Section("windows", "Jendela layar", "Jendela yang sedang tampil (pemilik pil)", listOf("window", "windows"), "Window #", 18, 1500),
+        Section(PILL_LOG_ID, "Log pil (Shizuku)", "Log sistem Dynamic Bar / kapsul", listOf("logcat", "pil")),
         Section("package", "Paket & izin", "Izin diberikan, status instalasi, versi", listOf("package", packageName), maxLines = 500),
         Section("services", "Layanan aplikasi", "Status foreground service pemutaran", listOf("activity", "services", packageName), maxLines = 200),
         Section("recents", "Recents", "Isi daftar Recents (bukti RecentsGuard)", listOf("activity", "recents"), packageName, 10, 250),
@@ -129,7 +141,7 @@ object DumpsysCollector {
         runCatching { ShizukuBridge.state(context) == ShizukuBridge.State.READY }.getOrDefault(false)
 
     fun isSelected(context: Context, id: String): Boolean =
-        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("sel_$id", true)
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("sel_$id", id != PILL_DELAY_ID)
 
     fun setSelected(context: Context, id: String, selected: Boolean) {
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("sel_$id", selected).apply()
@@ -172,8 +184,13 @@ object DumpsysCollector {
             DumpsysFormat.statusSection(access.label, access != Access.NONE, grantCommand(app), chosen.map { it.label }, all.size, permissionLine)
         )
         if (access == Access.NONE) return out
+        if (chosen.any { it.id == PILL_DELAY_ID }) SystemClock.sleep(PILL_DELAY_MS)
         val deadline = SystemClock.elapsedRealtime() + TOTAL_BUDGET_MS
-        for (section in chosen) {
+        for (section in chosen.filter { it.id != PILL_DELAY_ID }) {
+            if (section.id == PILL_LOG_ID) {
+                out.add(pillLogSection(section, shizukuReady))
+                continue
+            }
             if (SystemClock.elapsedRealtime() >= deadline) {
                 out.add(DumpsysFormat.buildSection(section.args, emptyList(), null, 0, 0, false, "dilewati: anggaran waktu total habis"))
                 continue
@@ -192,6 +209,13 @@ object DumpsysCollector {
             )
         }
         return out
+    }
+
+    /** Log sistem hanya terbaca oleh uid shell (Shizuku); izin DUMP saja tak cukup. */
+    private fun pillLogSection(section: Section, shizukuReady: Boolean): String {
+        if (!shizukuReady) return DumpsysFormat.buildSection(section.args, emptyList(), null, 0, 0, false, "dilewati: butuh Shizuku")
+        val run = ShizukuBridge.runShell(PILL_LOG_COMMAND, PER_SECTION_TIMEOUT_MS, RAW_LINE_LIMIT)
+        return DumpsysFormat.buildSection(section.args, run.lines, null, 0, section.maxLines, run.timedOut, run.error)
     }
 
     private class Outcome(val run: ShellResult, val route: String?)

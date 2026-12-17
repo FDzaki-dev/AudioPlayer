@@ -104,6 +104,7 @@ class PlaybackService : MediaLibraryService() {
     private val widgetPausedHandoffGen = java.util.concurrent.atomic.AtomicInteger(0)
 
     /** Batch 796 — true selama placeholder aksi widget-saat-jeda memegang foreground (lihat [onUpdateNotification]). */
+    @Volatile
     private var widgetPausedHandoffActive = false
 
     // Batch 688 — pemulihan pasca-update: penanda persisten "berniat memutar" (dibaca [UpdateResumeReceiver] setelah

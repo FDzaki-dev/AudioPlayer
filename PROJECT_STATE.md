@@ -11,13 +11,15 @@ Arsip batch lama: `docs/archive/PROJECT_STATE_ARCHIVE.md` (Batch <=219 + Batch 4
 
 **Justifikasi >5 file (Batch 583-584):** rombak widget + bubble memakai SATU kontrak drawable/bentuk bersama (`widget_background`, `widget_play_button_bg`, kenop `widget_key_bg`, `WidgetUpdater.leafPath/buildArtPlate`) yang dirujuk kedua layar, sehingga mengubah desain/bentuk berarti memperbarui kontrak itu dan kedua konsumennya (`WidgetUpdater.kt`, `bubble_mini_player.xml`, `FloatingBubbleService.kt`) sekaligus; Batch 583 = 8 operasi file (5 diubah, 2 baru, 1 dihapus), Batch 584 = 8 file diubah (0 baru); logika runtime baru hanya di `WidgetUpdater.kt` + clip/pelat sampul di `FloatingBubbleService.kt`.
 
+**Justifikasi file (Batch 797):** `util/DumpsysCollector.kt` (jejak pil) + `playback/PlaybackService.kt` (1 anotasi `@Volatile`: 2 temuan SpotBugs dari Batch 796).
+
 **Justifikasi file (Batch 796):** 2 berkas kode = `playback/PlaybackService.kt` + `playback/MediaSessionRegistrationTest.kt` (tes baru).
 
 **Keputusan aktif (Batch 796) — pil Dynamic Bar dari kontrol eksternal:** pil dipicu notifikasi media Media3, yang hanya dipasang untuk sesi yang terdaftar di service. Media3 1.10.1 (sumber dibaca) mendaftarkan sesi hanya saat controller bind atau intent aksi Media3; aksi kustom widget tidak. Kini `addSession` dipanggil di `onCreate`; `onUpdateNotification` menahan permintaan non-foreground selama placeholder aktif. NOT VERIFIED: kompilasi Android, CI, perangkat.
 
 **Terbuka:** SpotBugs `SA_FIELD_SELF_COMPUTATION` HomeModels.kt:0 + `DM_INVALID_MIN_MAX` CrtWidgetSkin.kt:318 (run #222: tes 760, lint 0, detekt 0); gpu p90 Now Playing + `GL mtrack` 529 MB belum diukur ulang sejak v793.
 
-[RESUME POINT: pil Dynamic Bar dari widget/kontrol eksternal (Batch 796) -> diterapkan, BELUM diverifikasi CI/perangkat -> push v796, kirim laporan CI (tes harus 762), uji di Infinix XOS: tutup aplikasi dari Recents, matikan Mini Player Mengambang, lalu play dari widget (juga next saat jeda): pil harus muncul; bila tidak, ekspor log]
+[RESUME POINT: pil Dynamic Bar dari widget (urutan user: log -> pancingan Activity transparan -> chip Live Update Android 16) -> v797 jejak pil siap (v796: kartu media muncul, pil TIDAK; CI #223 lulus 762 tes) -> user kirim 2 laporan lengkap (Home dari aplikasi vs play widget, centang 'Jejak pil: tunda 15 dtk') + pil muncul ya/tidak; bandingkan jendela + log pil, baru kerjakan pancingan]
 
 ## ⛔ ATURAN KERAS — ZIP DILARANG DOCS-ONLY (instruksi eksplisit user, Batch 679; berlaku permanen)
 User (Batch 679, setelah v678 yang docs saja): "dilarang keras menyiapkan file zip yang berisikan docs only. wajib terapkan perbaikan yang tersedia dan debugging jika dirasa belum sempurna!!"

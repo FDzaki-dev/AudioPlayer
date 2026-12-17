@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 797 — Jejak pil Dynamic Bar di laporan lengkap
+- CI #223 (v796): kompilasi lulus, 762 tes, lint 0; di perangkat kartu media muncul, pil belum.
+- `DumpsysCollector.kt`: bagian "Jejak pil: tunda 15 dtk" (default OFF), "Jendela layar" (`dumpsys window windows`), "Log pil (Shizuku)".
+- `PlaybackService.kt`: `@Volatile` pada `widgetPausedHandoffActive` (SpotBugs AT_STALE_THREAD_WRITE_OF_PRIMITIVE).
+- NOT VERIFIED: kompilasi Android, CI, perangkat.
+
 ## Batch 796 — Pil Dynamic Bar aktif dari widget/kontrol eksternal
 - Akar: notifikasi media (pemicu pil) hanya dipasang untuk sesi yang terdaftar; aksi widget tidak mendaftarkannya, hanya controller yang bind (bubble/UI).
 - `PlaybackService.kt`: `addSession` sejak `onCreate`; `onUpdateNotification` menahan permintaan non-foreground selama placeholder widget/pemulihan; notifikasi disusulkan setelah serah-terima.
