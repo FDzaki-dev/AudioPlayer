@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -112,8 +113,16 @@ fun AlbumArt(
     val noFadeRequest = remember(context, artworkUri, crossfade) {
         if (crossfade || artworkUri == null) null else ImageRequest.Builder(context).data(artworkUri).crossfade(false).build()
     }
+    // Batch 790 — latar `surfaceVariant` hanya untuk sampul yang BELUM tampil (memuat / gagal / placeholder). Dulu latar opak selalu
+    // digambar di bawah sampul yang juga opak = overdraw seluas tiap sampul (baris lagu, grid album, kartu Beranda, hero) tiap frame.
+    // Dibaca di fase gambar (`drawBehind`): muat selesai hanya menggambar ulang, tanpa rekomposisi.
+    val imageReady = remember(artworkUri) { mutableStateOf(false) }
+    val surfaceColor = MaterialTheme.colorScheme.surfaceVariant
+    val coversBox = AlbumArtBackdrop.coversBox(contentScale)
     Box(
-        modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant),
+        modifier = modifier.drawBehind {
+            if (AlbumArtBackdrop.needsBackdrop(imageReady.value, coversBox)) drawRect(surfaceColor)
+        },
         contentAlignment = Alignment.Center
     ) {
         if (artworkUri != null) {
@@ -124,6 +133,7 @@ fun AlbumArt(
                 modifier = Modifier.matchParentSize(),
                 onState = { state ->
                     showFallback = state is AsyncImagePainter.State.Error
+                    imageReady.value = state is AsyncImagePainter.State.Success
                 }
             )
         }
@@ -131,6 +141,15 @@ fun AlbumArt(
             AlbumArtPlaceholder()
         }
     }
+}
+
+/** Keputusan murni latar [AlbumArt] (diuji di JVM). */
+internal object AlbumArtBackdrop {
+    /** Hanya skala yang pasti memenuhi seluruh kotak yang boleh melepas latar; `Fit`/`Inside` menyisakan ruang kosong yang butuh latar. */
+    fun coversBox(scale: ContentScale): Boolean = scale == ContentScale.Crop || scale == ContentScale.FillBounds
+
+    /** Latar digambar kecuali sampul sudah tampil DAN memenuhi kotaknya. */
+    fun needsBackdrop(imageReady: Boolean, coversBox: Boolean): Boolean = !(imageReady && coversBox)
 }
 
 /**

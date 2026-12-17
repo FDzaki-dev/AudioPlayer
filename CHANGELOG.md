@@ -1,5 +1,10 @@
 # Changelog
 
+## Batch 791 — Latar sampul hanya sebelum sampul tampil
+- Ukur v790 dari log perangkat: gpu p90 gulir/tab turun dari 13-21 ms ke 8-14 ms dan Governor Dekor tak lagi jatuh ke minimal; jendela berat tersisa saat musik diputar.
+- `AlbumArt` (`Utils.kt`): latar `surfaceVariant` tak lagi digambar permanen di bawah sampul opak; hanya saat memuat/gagal/placeholder atau skala bukan Crop/FillBounds (dibaca di fase gambar, tanpa rekomposisi). `AlbumArtBackdropTest` +3 (tes = 756).
+- NOT VERIFIED: kompilasi Android, CI, perangkat.
+
 ## Batch 790 — Jank gulir/tab = GPU: pahatan relief dibagi + baris daftar bertekstur
 - Verifikasi v789 (CI run #216, commit c222d1c, mode cepat): kompilasi OK, 750 tes lulus, ArchUnit 7, detekt 0, peringatan Kotlin 0; SpotBugs + lintDebug dilewati. Log perangkat v789 (Infinix X6855, Android 16): semua jendela gulir/tab `terikat=GPU` (gpu p90 10-21 ms, render p90 7-13 ms, ui p90 2-6 ms), 0 `Skipped frames`; gpu p90 tetap 13-17 ms walau Governor sudah di `dekor=minimal` -> bukan anggaran dekor, bukan thread Main.
 - `ReliefEngine.kt` `reliefFace`: pasangan pahatan diam dan pasangan sumur tekan dibangun malas dan dibagi antar-tile berukuran sama (`FaceChiselCache`, LRU 64) — tak ada lagi 4 `Path.op` per baris di thread Main dan geometri Skia dipakai ulang; `ReliefFaceMath` memegang ambang gambar (tampilan identik).
