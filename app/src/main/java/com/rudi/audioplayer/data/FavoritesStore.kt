@@ -1,6 +1,7 @@
 package com.rudi.audioplayer.data
 
 import android.content.Context
+import android.content.SharedPreferences
 
 /**
  * Minimal favorites persistence backed by SharedPreferences.
@@ -29,6 +30,17 @@ class FavoritesStore(context: Context) {
         if (pruned.size != current.size) {
             prefs.edit().putStringSet(KEY_FAVORITES, pruned).apply()
         }
+    }
+
+    /** Batch 795 — Like dari notifikasi/Dynamic Bar ditulis PlaybackService, bukan ViewModel: pendengar ini
+     *  membuat UI ikut berubah. SharedPreferences hanya menyimpan pendengar secara LEMAH -> pemanggil WAJIB
+     *  memegang referensi kuat (properti) dan memanggil [unregisterOnChange] saat selesai. Callback di thread utama. */
+    fun registerOnChange(listener: SharedPreferences.OnSharedPreferenceChangeListener) {
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+    }
+
+    fun unregisterOnChange(listener: SharedPreferences.OnSharedPreferenceChangeListener) {
+        prefs.unregisterOnSharedPreferenceChangeListener(listener)
     }
 
     companion object {

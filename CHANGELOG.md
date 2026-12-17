@@ -1,5 +1,12 @@
 # Changelog
 
+## Batch 795 — Adopsi config XOS Dynamic Bar: tombol Like + Shuffle
+- CI run #221 (v794): penuh, tes 760 / ArchUnit 7 / detekt 0 / lint 0 / Kotlin 0 lulus; SpotBugs 2 (`DM_INVALID_MIN_MAX` lama, `SA_FIELD_SELF_COMPUTATION` HomeModels.kt:0 baru). Gradle 3m 39 dtk; overhead tetap Actions ≈ 22 dtk (run #220: Setup 9 + Post 6 + checkout 4 + job 3).
+- `PlaybackService.kt`: tombol Like (hati) + Shuffle pada sesi Media3 (`setMediaButtonPreferences`, ikon `ICON_*`) untuk notifikasi/kapsul Dynamic Bar XOS; perintah `ACTION_TOGGLE_LIKE`/`ACTION_TOGGLE_SHUFFLE`; tombol diperbarui saat lagu/acak berubah; ikon status-bar `ic_music_note`. Like memakai `FavoritesStore` yang sama dengan tab Favorit (tanpa DataStore kedua).
+- `FavoritesStore.kt` + `PlayerViewModel.kt`: pendengar perubahan agar Like dari notifikasi langsung tampil di UI.
+- `AndroidManifest.xml`: `resizeableActivity="false"` pada MainActivity (cegah Smart Panel/Jendela Mengambang XOS). 5 vektor 24dp baru (`ic_music_note`, `ic_favorite_*`, `ic_shuffle_*`).
+- NOT VERIFIED: kompilasi Android, CI, tampilan Dynamic Bar di perangkat.
+
 ## Batch 794 — CI analisis selalu penuh: mode cepat dihapus
 - Run #220 (v793, mode penuh): tes 760 lulus, ArchUnit 7, detekt 0, Kotlin 0; lintDebug + SpotBugs NOT VERIFIED (429 unduhan dependensi) dan ulang 2m 48 dtk (jeda 45+90 dtk + `--refresh-dependencies` yang membuat plugin KSP gagal di konfigurasi) tanpa hasil. Akar: mode cepat tak memakai dependensi lint/SpotBugs -> `cache-cleanup` setup-gradle membuangnya dari cache -> run penuh mengunduh ulang -> 429. Mode cepat hanya memangkas ±20-40 dtk (perkiraan, tak terukur).
 - `android-artifact.yml`: mode cepat + deteksi mode + `DILEWATI` dihapus (tiap run = tes + ArchUnit + detekt + lint + SpotBugs + peringatan Kotlin); ulang unduhan tanpa `--refresh-dependencies`, maks 2x jeda 20/40 dtk, ke-1 via cermin Maven Central; urutan tugas lint/SpotBugs lebih dulu; `SIAPKAN_DETIK` + durasi langkah Actions run sebelumnya dilaporkan. `ci_timing_summary.py`: baris total proyek tak dijumlah dua kali, opsi `--extra`.

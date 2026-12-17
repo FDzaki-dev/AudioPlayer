@@ -23,18 +23,22 @@ import androidx.media3.common.Timeline
 import androidx.media3.common.TrackSelectionParameters.AudioOffloadPreferences
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.CommandButton
+import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
 import androidx.concurrent.futures.CallbackToFutureAdapter
+import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.rudi.audioplayer.MainActivity
 import com.rudi.audioplayer.R
 import com.rudi.audioplayer.bubble.FloatingBubbleService
 import com.rudi.audioplayer.data.CrossfadeStore
+import com.rudi.audioplayer.data.FavoritesStore
 import com.rudi.audioplayer.data.FloatingBubbleStore
 import com.rudi.audioplayer.data.HourlyListenStore
 import com.rudi.audioplayer.data.ListeningHistoryStore
@@ -85,6 +89,9 @@ import kotlinx.coroutines.SupervisorJob
 class PlaybackService : MediaLibraryService() {
 
     private var mediaSession: MediaLibrarySession? = null
+    // Batch 795 — sumber kebenaran favorit TETAP FavoritesStore (dipakai tab Favorit/ikon hati); tombol Like di notifikasi/Dynamic Bar
+    // membaca + menulis store yang sama (bukan DataStore terpisah -> tak ada dua daftar favorit yang bisa berbeda).
+    private val favoritesStore by lazy { FavoritesStore(applicationContext) }
     private val serviceScope =
         CoroutineScope(Dispatchers.Main + SupervisorJob() + SafeGuard.handler("PlaybackService", "serviceScope")) // Batch 618
     private var shakeDetector: ShakeDetector? = null
@@ -486,6 +493,22 @@ class PlaybackService : MediaLibraryService() {
             .setSessionActivity(sessionActivityIntent)
             .setBitmapLoader(SongArtBitmapLoader(this, serviceScope))
             .build()
+        // Batch 795 — adopsi config XOS Dynamic Bar: tombol Like + Shuffle pada sesi (Media3 meneruskannya ke notifikasi/kapsul Dynamic Bar
+        // lewat PlaybackState custom action) + ikon status-bar khusus (bukan ikon generik Media3). Id kanal notifikasi bawaan Media3 SENGAJA tak diganti
+        // (kanal baru = pengaturan notifikasi user terhapus).
+        player.addListener(object : Player.Listener {
+            override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+                refreshMediaButtons()
+            }
+
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                refreshMediaButtons()
+            }
+        })
+        setMediaNotificationProvider(
+            DefaultMediaNotificationProvider.Builder(this).build().apply { setSmallIcon(R.drawable.ic_music_note) }
+        )
+        refreshMediaButtons()
         // Gap List #7 (Batch 109) — dicek paling awal, sebelum apa pun lain: kalau ada sleep
         // timer tersisa dari sebelum proses mati (Playback Resumption me-restart Service ini
         // dari nol), jadwalkan ulang berdasarkan timestamp absolut yang tersimpan, BUKAN mulai
@@ -1431,6 +1454,31 @@ class PlaybackService : MediaLibraryService() {
             .build()
     }
 
+    /** Batch 795 — tombol Like (hati) + Shuffle untuk notifikasi/Dynamic Bar. Ikon = konstanta `ICON_*` Media3 (dirender sistem;
+     *  tak bergantung resource aplikasi). Perintah sesi yang sama didaftarkan di [PlaybackSessionCallback.onConnect]. */
+    private fun buildMediaButtons(liked: Boolean, shuffleOn: Boolean): ImmutableList<CommandButton> {
+        val like = CommandButton.Builder(if (liked) CommandButton.ICON_HEART_FILLED else CommandButton.ICON_HEART_UNFILLED)
+            .setDisplayName(if (liked) "Hapus dari Favorit" else "Favorit")
+            .setSessionCommand(SessionCommand(ACTION_TOGGLE_LIKE, Bundle.EMPTY))
+            .build()
+        val shuffle = CommandButton.Builder(if (shuffleOn) CommandButton.ICON_SHUFFLE_ON else CommandButton.ICON_SHUFFLE_OFF)
+            .setDisplayName(if (shuffleOn) "Acak aktif" else "Acak mati")
+            .setSessionCommand(SessionCommand(ACTION_TOGGLE_SHUFFLE, Bundle.EMPTY))
+            .build()
+        return ImmutableList.of(like, shuffle)
+    }
+
+    /** Batch 795 — pasang ulang tombol sesuai lagu + mode acak SAAT INI. Status favorit dibaca di Dispatchers.IO (prefs pertama kali
+     *  dimuat dari disk); keadaan acak dibaca ulang di Main setelahnya agar tak basi bila dua peristiwa beruntun. */
+    private fun refreshMediaButtons() {
+        val songId = mediaSession?.player?.currentMediaItem?.mediaId?.toLongOrNull()
+        serviceScope.launch {
+            val liked = withContext(Dispatchers.IO) { songId != null && favoritesStore.getFavorites().contains(songId.toString()) }
+            val session = mediaSession ?: return@launch
+            session.setMediaButtonPreferences(buildMediaButtons(liked, session.player.shuffleModeEnabled))
+        }
+    }
+
     /** Accepts every controller with the same full default access the app has always had
      * (no callback was set before this class existed — MediaLibrarySession.Builder requires
      * one, unlike MediaSession.Builder, so this replicates that same "accept everyone, no
@@ -1449,6 +1497,8 @@ class PlaybackService : MediaLibraryService() {
                 .add(SessionCommand(ACTION_SET_SKIP_SILENCE, Bundle.EMPTY))
                 .add(SessionCommand(ACTION_SET_CROSSFADE_ENABLED, Bundle.EMPTY))
                 .add(SessionCommand(ACTION_SET_SLEEP_TIMER, Bundle.EMPTY))
+                .add(SessionCommand(ACTION_TOGGLE_LIKE, Bundle.EMPTY))
+                .add(SessionCommand(ACTION_TOGGLE_SHUFFLE, Bundle.EMPTY))
                 .build()
             return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
                 .setAvailablePlayerCommands(MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS)
@@ -1519,6 +1569,18 @@ class PlaybackService : MediaLibraryService() {
                     // Timer punya deadline absolut, bukan durasi — lihat scheduleSleepTimer().
                     val endAt = args.getLong(EXTRA_SLEEP_TIMER_END_AT, -1L)
                     if (endAt <= 0L) cancelSleepTimer() else scheduleSleepTimer(endAt)
+                    return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+                }
+                if (customCommand.customAction == ACTION_TOGGLE_LIKE) {
+                    // Batch 795 — Like dari notifikasi/Dynamic Bar: balik status favorit lagu yang sedang diputar.
+                    val songId = mediaSession?.player?.currentMediaItem?.mediaId?.toLongOrNull()
+                        ?: return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_BAD_VALUE))
+                    favoritesStore.toggleFavorite(songId)
+                    refreshMediaButtons()
+                    return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+                }
+                if (customCommand.customAction == ACTION_TOGGLE_SHUFFLE) {
+                    mediaSession?.player?.let { it.shuffleModeEnabled = !it.shuffleModeEnabled }
                     return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
                 }
                 return super.onCustomCommand(session, controller, customCommand, args)
@@ -1685,6 +1747,8 @@ class PlaybackService : MediaLibraryService() {
         // Gap List #7 (Batch 109) — sleep timer process-resilient. EXTRA berisi deadline
         // ABSOLUT (epoch millis), bukan durasi menit — lihat PlaybackService.scheduleSleepTimer().
         const val ACTION_SET_SLEEP_TIMER = "com.rudi.audioplayer.ACTION_SET_SLEEP_TIMER"
+        const val ACTION_TOGGLE_LIKE = "com.rudi.audioplayer.ACTION_TOGGLE_LIKE"
+        const val ACTION_TOGGLE_SHUFFLE = "com.rudi.audioplayer.ACTION_TOGGLE_SHUFFLE"
         const val EXTRA_SLEEP_TIMER_END_AT = "sleep_timer_end_at"
     }
 }

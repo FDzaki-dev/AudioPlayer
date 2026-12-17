@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 795: + 5 vektor res/drawable (ic_music_note, ic_favorite_border, ic_favorite_filled, ic_shuffle_off, ic_shuffle_on); PlaybackService.kt, FavoritesStore.kt, PlayerViewModel.kt, AndroidManifest.xml diubah (adopsi config XOS Dynamic Bar). Total 336 -> 341.
 # Batch 794: + docs/archive/PROJECT_STATE_ARCHIVE_b512-783.md (arsip verbatim; PROJECT_STATE.md direstrukturisasi); .github/workflows/android-artifact.yml + scripts/ci_timing_summary.py diubah (mode cepat dihapus, ulang unduhan, ukur waktu). Total 335 -> 336.
 # Batch 786: + widget/CrtWidgetSkin.kt + test/.../widget/CrtFrameGeometryTest.kt; - 5 drawable widget terang/compact (bingkai CRT). Total 338 -> 335.
 # Batch 785: + app/src/main/java/com/rudi/audioplayer/ui/theme/PhosphorCrtMotion.kt + app/src/test/java/com/rudi/audioplayer/ui/theme/PhosphorCrtMotionTest.kt (animasi Phosphor CRT hanya di Now Playing saat lagu diputar; ui/NowPlayingScreen.kt, util/AmbientMotion.kt (KDoc), test util/DecorBudgetTest.kt diubah). Total 336 -> 338.
@@ -425,7 +426,12 @@ app/src/main/res/drawable-nodpi/bg_klein_brutalist.webp
 app/src/main/res/drawable-nodpi/bg_klein_brutalist_dark.webp
 app/src/main/res/drawable/ic_bubble_minimize.xml
 app/src/main/res/drawable/ic_bubble_tile.xml
+app/src/main/res/drawable/ic_favorite_border.xml
+app/src/main/res/drawable/ic_favorite_filled.xml
+app/src/main/res/drawable/ic_music_note.xml
 app/src/main/res/drawable/ic_notification_play_pause.xml
+app/src/main/res/drawable/ic_shuffle_off.xml
+app/src/main/res/drawable/ic_shuffle_on.xml
 app/src/main/res/drawable/ic_widget_next.png
 app/src/main/res/drawable/ic_widget_pause.png
 app/src/main/res/drawable/ic_widget_play.png

@@ -2,6 +2,7 @@ package com.rudi.audioplayer.playback
 
 import android.content.ComponentName
 import android.content.Context
+import android.content.SharedPreferences
 import android.content.Intent
 import android.database.ContentObserver
 import android.net.Uri
@@ -349,12 +350,20 @@ class PlayerViewModel(private val appContext: Context) : ViewModel() {
     private val _favoriteIds = MutableStateFlow(loadFavoriteIds())
     val favoriteIds: StateFlow<ImmutableSet<Long>> = _favoriteIds.asStateFlow()
 
+    // Batch 795 — tombol Like di notifikasi/Dynamic Bar menulis FavoritesStore lewat PlaybackService (proses yang sama);
+    // pendengar ini menyegarkan `favoriteIds` agar tab Favorit/ikon hati ikut berubah. Properti = referensi kuat (SharedPreferences
+    // memegang pendengar secara lemah); dilepas di onCleared().
+    private val favoritesChangeListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+        _favoriteIds.value = loadFavoriteIds()
+    }
+
     private val _sleepTimerRemaining = MutableStateFlow<Long?>(null)
     val sleepTimerRemaining: StateFlow<Long?> = _sleepTimerRemaining.asStateFlow()
     private var sleepTimerJob: Job? = null
     private val sleepTimerStore = com.rudi.audioplayer.data.SleepTimerStore(appContext)
 
     init {
+        favoritesStore.registerOnChange(favoritesChangeListener)
         startPlayCountWatcher()
         // Gap List #7 (Batch 109) — restore TAMPILAN countdown setelah ViewModel dibuat ulang
         // (mis. proses sempat mati, user buka app lagi selagi Service masih menghitung mundur
@@ -2001,6 +2010,7 @@ class PlayerViewModel(private val appContext: Context) : ViewModel() {
     override fun onCleared() {
         // Batch 615 — UI berakhir: serahkan pencatatan putaran ke PlaybackService (pemutaran tanpa UI).
         PlayCountOwner.viewModelListening = false
+        favoritesStore.unregisterOnChange(favoritesChangeListener)
         sleepTimerJob?.cancel()
         accentColorJob?.cancel()
         libraryRefreshJob?.cancel()
