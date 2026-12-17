@@ -13,6 +13,8 @@ Arsip batch lama: `docs/archive/PROJECT_STATE_ARCHIVE.md` (Batch <=219 + Batch 4
 
 **Justifikasi file (Batch 798):** komponen baru butuh `widget/PillNudgeActivity.kt` + `widget/WidgetUpdater.kt` + manifest; `util/DumpsysCollector.kt` hanya melebarkan filter log pil.
 
+**Log 18/12 05:20 (X6850, v801):** `Handler ... on a dead thread` dari `HardwareRendererObserver` setelah `FrameMonitor.stop()` -> Batch 802: satu thread seumur proses, tak pernah `quit`. Tak ada entri `MEDIA_PLAYER` di log pil X6850, TETAPI belum konklusif (jendela ±4 dtk setelah Putar widget, kapsul TIMER aktif, jejak tunda 15 dtk tak dicentang). `onTaskRemoved` FloatingBubbleService ikut terpanggil saat PillNudge menutup (pesan log menyesatkan, tanpa dampak).
+
 **Temuan log 18/12 (Batch 801, menggantikan catatan 798/799):** pil muncul pada 2/2 uji Putar widget dari jeda di launcher (`updateMediaMap playMedia:true` -> `add and show Capsule` ±1,4 dtk setelah ketuk) dengan `PillNudgeActivity` aktif -> nudge DIPERTAHANKAN (tanpa uji A/B: belum terbukti nudge atau `addSession` v796 penyebabnya). Kapsul disembunyikan saat SONIX terlihat; saat dijeda hilang setelah ±5 dtk (perilaku XOS).
 
 **Justifikasi file (Batch 797):** `util/DumpsysCollector.kt` (jejak pil) + `playback/PlaybackService.kt` (1 anotasi `@Volatile`: 2 temuan SpotBugs dari Batch 796).
@@ -21,9 +23,9 @@ Arsip batch lama: `docs/archive/PROJECT_STATE_ARCHIVE.md` (Batch <=219 + Batch 4
 
 **Keputusan aktif (Batch 796) — pil Dynamic Bar dari kontrol eksternal:** pil dipicu notifikasi media Media3, yang hanya dipasang untuk sesi yang terdaftar di service. Media3 1.10.1 (sumber dibaca) mendaftarkan sesi hanya saat controller bind atau intent aksi Media3; aksi kustom widget tidak. Kini `addSession` dipanggil di `onCreate`; `onUpdateNotification` menahan permintaan non-foreground selama placeholder aktif. NOT VERIFIED: kompilasi Android, CI, perangkat.
 
-**Terbuka:** SpotBugs `SA_FIELD_SELF_COMPUTATION` HomeModels.kt:0 (tak tereproduksi lokal, jangan diubah tanpa bukti); `DM_INVALID_MIN_MAX` CrtWidgetSkin.kt:318 DIPERBAIKI Batch 801 (SpotBugs 4.9.3 lokal dgn stub android.graphics: ada sebelum, hilang sesudah; CI belum); gpu p90 Now Playing belum diukur ulang (`GL mtrack` 230 MB di log 18/12 saat latar belakang).
+**Terbuka:** SpotBugs `SA_FIELD_SELF_COMPUTATION` HomeModels.kt:0 (satu-satunya temuan CI #228; tak tereproduksi lokal, jangan diubah tanpa bukti); gpu p90 Now Playing belum diukur ulang.
 
-[RESUME POINT: pil Dynamic Bar dari widget -> TERBUKTI muncul di perangkat (log 18/12), SpotBugs DM_INVALID_MIN_MAX diperbaiki v801 -> cek CI v801; chip Live Update tidak dikerjakan (Android tidak mempromosikan MediaStyle)]
+[RESUME POINT: FrameMonitor dead-thread -> diperbaiki v802 (CI #228 v801 lulus: 762 tes, lint 0, detekt 0, SpotBugs 1) -> cek CI v802; uji ulang pil di X6850 (centang tunda 15 dtk, tanpa timer aktif, Home, Putar widget dari jeda, tunggu 20 dtk)]
 
 ## ⛔ ATURAN KERAS — ZIP DILARANG DOCS-ONLY (instruksi eksplisit user, Batch 679; berlaku permanen)
 User (Batch 679, setelah v678 yang docs saja): "dilarang keras menyiapkan file zip yang berisikan docs only. wajib terapkan perbaikan yang tersedia dan debugging jika dirasa belum sempurna!!"

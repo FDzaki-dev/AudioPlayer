@@ -35,8 +35,9 @@ class FrameMonitor(
 ) {
     private class Sample(val total: Float, val ui: Float, val render: Float, val gpu: Float)
 
-    private var worker: HandlerThread? = null
-    private var handler: Handler? = null
+    // Ditulis di thread utama (`start`/`stop`), dibaca di thread worker: callback yang tiba setelah `stop` diabaikan.
+    @Volatile
+    private var active = false
 
     @Volatile
     private var governor: FramePacer.Governor? = null
@@ -59,17 +60,15 @@ class FrameMonitor(
 
     /** Dipanggil di thread utama (`onResume`). */
     fun start() {
-        if (worker != null) return
+        if (active) return
         runCatching {
             if (governor == null) governor = FramePacer.Governor(ratesProvider())
             if (decor == null) decor = DecorBudget.Governor(DecorBudget.level)
             val now = SystemClock.elapsedRealtime()
             quietUntilMs = FramePacer.quietUntilMs(Process.getStartElapsedRealtime(), now)
-            val thread = HandlerThread("FrameMonitor", Process.THREAD_PRIORITY_BACKGROUND).also { it.start() }
-            val h = Handler(thread.looper)
-            worker = thread
-            handler = h
+            val h = workerHandler
             activity.window.addOnFrameMetricsAvailableListener(listener, h)
+            active = true
             // AppLogger.w menulis berkas sinkron: lewat thread worker, bukan thread utama.
             h.post {
                 AppLogger.w(
@@ -83,18 +82,17 @@ class FrameMonitor(
 
     /** Dipanggil di thread utama (`onPause`). */
     fun stop() {
-        val thread = worker ?: return
+        if (!active) return
+        active = false
         runCatching { activity.window.removeOnFrameMetricsAvailableListener(listener) }
-        handler?.post { flush(END_STOP) }
-        thread.quitSafely()
-        worker = null
-        handler = null
+        workerHandler.removeCallbacks(flushBurst)
+        workerHandler.post { flush(END_STOP) }
     }
 
     private fun ms(metrics: FrameMetrics, id: Int): Float = metrics.getMetric(id) / NS_PER_MS
 
     private fun onFrame(metrics: FrameMetrics, dropped: Int) {
-        if (metrics.getMetric(FrameMetrics.FIRST_DRAW_FRAME) == 1L) return
+        if (!active || metrics.getMetric(FrameMetrics.FIRST_DRAW_FRAME) == 1L) return
         val total = ms(metrics, FrameMetrics.TOTAL_DURATION)
         val ui = ms(metrics, FrameMetrics.INPUT_HANDLING_DURATION) + ms(metrics, FrameMetrics.ANIMATION_DURATION) +
             ms(metrics, FrameMetrics.LAYOUT_MEASURE_DURATION) + ms(metrics, FrameMetrics.DRAW_DURATION)
@@ -108,10 +106,8 @@ class FrameMonitor(
             // Frame yang dijatuhkan pemanggil (callback terlambat) dihitung sebagai frame sangat telat pada jendela keputusan.
             decisionWindow.add(if (dropped > 0) maxOf(total, DROPPED_PENALTY_MS) else total)
         }
-        handler?.let {
-            it.removeCallbacks(flushBurst)
-            it.postDelayed(flushBurst, BURST_GAP_MS)
-        }
+        workerHandler.removeCallbacks(flushBurst)
+        workerHandler.postDelayed(flushBurst, BURST_GAP_MS)
         if (burst.size >= MAX_BURST_FRAMES) flushFull()
         if (decisionWindow.size >= FramePacer.WINDOW_FRAMES) decide()
     }
@@ -184,6 +180,14 @@ class FrameMonitor(
     private fun pct(fraction: Float): Int = round(fraction * 100f).toInt()
 
     private companion object {
+        /**
+         * Batch 802 — satu thread seumur proses, TIDAK pernah dimatikan: penghapusan listener tidak serentak dengan render thread,
+         * jadi data frame tertunda masih di-post setelah `stop` ("sending message to a Handler on a dead thread" di log 18/12).
+         */
+        val workerHandler: Handler by lazy {
+            Handler(HandlerThread("FrameMonitor", Process.THREAD_PRIORITY_BACKGROUND).apply { start() }.looper)
+        }
+
         const val TAG = "FrameStats"
         const val NS_PER_MS = 1_000_000f
         const val BURST_GAP_MS = 700L

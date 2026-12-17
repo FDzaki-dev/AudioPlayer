@@ -1,5 +1,10 @@
 # Changelog
 
+## Batch 802 — Pengukur frame tak lagi mengirim ke thread mati
+- CI #228 (v801): 762 tes, ArchUnit 7, lint 0, detekt 0, Kotlin 0; SpotBugs 1 (`SA_FIELD_SELF_COMPUTATION` HomeModels.kt:0).
+- `FrameMonitor.kt`: satu `HandlerThread` seumur proses; callback yang tiba setelah `stop` diabaikan (log 18/12: `Handler ... on a dead thread`).
+- Verifikasi lokal: kompilasi + SpotBugs 4.9.3 dengan stub Android, tanpa temuan baru. NOT VERIFIED: CI, perangkat.
+
 ## Batch 801 — Perbaikan temuan SpotBugs di bingkai widget CRT
 - `CrtWidgetSkin.kt`: `min(half, 8f)` -> `half.coerceAtMost(8f)`; perilaku sama, `DM_INVALID_MIN_MAX` hilang (SpotBugs 4.9.3 lokal, stub android.graphics).
 - Log 18/12: pil Dynamic Bar muncul pada 2/2 uji Putar widget; `PillNudgeActivity` dipertahankan.
