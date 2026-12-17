@@ -315,7 +315,7 @@ internal object CrtWidgetPainter {
         val right = w - left
         if (right - left < 12f) return
         val withKnobs = w >= 150f && half >= 4.5f
-        val knobR = min(half, 8f)
+        val knobR = half.coerceAtMost(8f)
         val knobSpace = if (withKnobs) knobR * 4f + 10f else 0f
         val ventWidth = if (w >= 100f) min((right - left) * 0.28f, 70f) else right - left
 

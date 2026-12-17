@@ -1,5 +1,10 @@
 # Changelog
 
+## Batch 801 — Perbaikan temuan SpotBugs di bingkai widget CRT
+- `CrtWidgetSkin.kt`: `min(half, 8f)` -> `half.coerceAtMost(8f)`; perilaku sama, `DM_INVALID_MIN_MAX` hilang (SpotBugs 4.9.3 lokal, stub android.graphics).
+- Log 18/12: pil Dynamic Bar muncul pada 2/2 uji Putar widget; `PillNudgeActivity` dipertahankan.
+- NOT VERIFIED: kompilasi Android, CI, perangkat.
+
 ## Batch 800 — Perbaikan batas waktu log pil
 - `DumpsysCollector.kt`: v799 kehabisan waktu 6 dtk (log pil kosong). Kini 20000 baris dari buffer main+system, batas 12 dtk, ulang 6000 baris bila masih lewat.
 - NOT VERIFIED: kompilasi Android, CI, perangkat.
