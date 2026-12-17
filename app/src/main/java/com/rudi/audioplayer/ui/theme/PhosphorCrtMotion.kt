@@ -1,21 +1,24 @@
 package com.rudi.audioplayer.ui.theme
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import com.rudi.audioplayer.util.AmbientMotion
 import com.rudi.audioplayer.util.DecorBudget
 import kotlinx.coroutines.delay
@@ -47,41 +50,61 @@ fun PhosphorCrtMotion(modifier: Modifier = Modifier) {
             delay(AmbientMotion.frameGapMs(PhosphorMotion.FRAME_GAP_MS, DecorBudget.level))
         }
     }
-    Spacer(
-        modifier = modifier.drawWithCache {
-            val w = size.width
-            val h = size.height
-            val bandHeight = h * PhosphorMotion.BAND_FRACTION
-            val bandBrush = Brush.verticalGradient(
-                colors = listOf(
-                    Color.Transparent,
-                    PhosphorCore.copy(alpha = PhosphorMotion.BAND_ALPHA),
-                    Color.Transparent
-                ),
-                startY = 0f,
-                endY = bandHeight
-            )
-            val trace = Path()
-            val glowStroke = Stroke(width = PhosphorMotion.GLOW_STROKE_DP * density, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            val lineStroke = Stroke(width = PhosphorMotion.LINE_STROKE_DP * density, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            onDrawBehind {
-                val t = clock.floatValue
-                translate(top = PhosphorMotion.bandTop(t, h, bandHeight)) {
-                    drawRect(brush = bandBrush, size = Size(w, bandHeight))
+    // Batch 793 — AREA GAMBAR-ULANG SEMPIT: dulu satu `Spacer` layar penuh yang digambar ulang tiap frame = HWUI menandai SELURUH layar kotor
+    // (log v792: gpu p90 Now Playing tetap 23 ms walau latar/konten sudah tekstur). Kini dua lapisan kecil: (1) pita = gradien statis yang
+    // hanya DIGESER (`translationY` dibaca di blok lapisan, 0 gambar-ulang); (2) jejak = lapisan setinggi [PhosphorMotion.TRACE_REGION_FRACTION]
+    // di sekitar garis tengah. Hanya dua pita sempit itu yang kotor per frame. Tampilan identik.
+    Box(modifier = modifier) {
+        Spacer(
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(PhosphorMotion.BAND_FRACTION)
+                .graphicsLayer {
+                    val bandHeight = size.height
+                    translationY = PhosphorMotion.bandTop(clock.floatValue, bandHeight / PhosphorMotion.BAND_FRACTION, bandHeight)
                 }
-                trace.reset()
-                val centerY = h * PhosphorMotion.TRACE_CENTER
-                val amplitude = h * PhosphorMotion.TRACE_AMPLITUDE
-                for (i in 0..PhosphorMotion.TRACE_SEGMENTS) {
-                    val x01 = i.toFloat() / PhosphorMotion.TRACE_SEGMENTS
-                    val y = centerY - PhosphorMotion.traceOffset(x01, t) * amplitude
-                    if (i == 0) trace.moveTo(0f, y) else trace.lineTo(x01 * w, y)
+                .drawWithCache {
+                    val bandBrush = Brush.verticalGradient(
+                        colors = listOf(
+                            Color.Transparent,
+                            PhosphorCore.copy(alpha = PhosphorMotion.BAND_ALPHA),
+                            Color.Transparent
+                        ),
+                        startY = 0f,
+                        endY = size.height
+                    )
+                    onDrawBehind { drawRect(brush = bandBrush) }
                 }
-                drawPath(trace, PhosphorCore.copy(alpha = PhosphorGlowAlpha * 0.35f), style = glowStroke)
-                drawPath(trace, PhosphorCore.copy(alpha = PhosphorMotion.TRACE_ALPHA), style = lineStroke)
-            }
-        }
-    )
+        )
+        Spacer(
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(PhosphorMotion.TRACE_REGION_FRACTION)
+                .align(BiasAlignment(0f, PhosphorMotion.traceRegionBias()))
+                .graphicsLayer { } // lapisan sendiri (RenderNode, tanpa tekstur): hanya area ini yang kotor tiap frame
+                .drawWithCache {
+                    val w = size.width
+                    val regionHeight = size.height
+                    val screenHeight = regionHeight / PhosphorMotion.TRACE_REGION_FRACTION
+                    val trace = Path()
+                    val glowStroke = Stroke(width = PhosphorMotion.GLOW_STROKE_DP * density, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    val lineStroke = Stroke(width = PhosphorMotion.LINE_STROKE_DP * density, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    onDrawBehind {
+                        val t = clock.floatValue
+                        trace.reset()
+                        val centerY = regionHeight / 2f
+                        val amplitude = screenHeight * PhosphorMotion.TRACE_AMPLITUDE
+                        for (i in 0..PhosphorMotion.TRACE_SEGMENTS) {
+                            val x01 = i.toFloat() / PhosphorMotion.TRACE_SEGMENTS
+                            val y = centerY - PhosphorMotion.traceOffset(x01, t) * amplitude
+                            if (i == 0) trace.moveTo(0f, y) else trace.lineTo(x01 * w, y)
+                        }
+                        drawPath(trace, PhosphorCore.copy(alpha = PhosphorGlowAlpha * 0.35f), style = glowStroke)
+                        drawPath(trace, PhosphorCore.copy(alpha = PhosphorMotion.TRACE_ALPHA), style = lineStroke)
+                    }
+                }
+        )
+    }
 }
 
 /** Angka + matematika murni animasi Phosphor CRT (JVM, diuji `PhosphorCrtMotionTest`). */
@@ -110,6 +133,12 @@ internal object PhosphorMotion {
 
     /** Batas atas |[traceOffset]|: sin + 0,35 sin <= 1,35 (dikali kembang-kempis <= 1 dan selubung <= 1). */
     const val TRACE_PEAK = 1.35f
+
+    /** Tinggi lapisan jejak = pecahan tinggi layar, berpusat di [TRACE_CENTER]; harus memuat puncak jejak + setengah tebal pendar (diuji). */
+    const val TRACE_REGION_FRACTION = 0.16f
+
+    /** Bias vertikal `BiasAlignment` agar tengah lapisan jejak tepat di [TRACE_CENTER] (pecahan tinggi induk). */
+    fun traceRegionBias(): Float = 2f * (TRACE_CENTER - TRACE_REGION_FRACTION / 2f) / (1f - TRACE_REGION_FRACTION) - 1f
 
     /** Sisi atas pita pada detik [t]: mulai tepat di atas layar (-[bandHeight]) lalu turun sampai lepas di bawah ([height]), lalu mengulang. */
     fun bandTop(t: Float, height: Float, bandHeight: Float): Float {

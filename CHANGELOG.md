@@ -1,5 +1,10 @@
 # Changelog
 
+## Batch 793 — Animasi Phosphor: area gambar-ulang dipersempit
+- Verifikasi v792: build.yml run 766 hijau (kompilasi + tes). Log perangkat: jendela Now Playing gpu p90 23,0 ms (`dekor=ringan`) = sama dengan v791 -> dua tekstur Batch 792 tak menurunkan GPU; gulir Library 10-14 ms (sama dengan v790). `dumpsys meminfo`: `GL mtrack` 529 MB (catatan lama ±130 MB), penyebab belum terbukti.
+- `PhosphorCrtMotion.kt`: satu `Spacer` layar penuh -> dua lapisan sempit: pita = gradien statis yang digeser (`translationY`, tanpa gambar ulang), jejak = lapisan 16% tinggi layar. Tampilan dan gerbang animasi tak berubah. `PhosphorCrtMotionTest` +2 (tes = 760).
+- NOT VERIFIED: kompilasi Android, CI, perangkat.
+
 ## Batch 792 — Now Playing sebagai dua tekstur statis
 - Log v791: setelah lagu diputar, 6 jendela berturut-turut (240 frame, tanpa fling) = animasi ambient terus berjalan; gpu p90 14,5-19,7 ms walau Governor sudah `minimal`. Tiap frame animasi menggambar ulang seluruh layar Now Playing.
 - `NowPlayingScreen.kt`: latar (sampul lembut + wash) dan konten masing-masing dirender ke tekstur offscreen (`cachedScreenLayer()`); pita/jejak Phosphor tetap di antaranya; tampilan dan gerbang animasi tak berubah. `NowPlayingLayerTest` +2 (tes = 758).

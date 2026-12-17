@@ -84,4 +84,32 @@ class PhosphorCrtMotionTest {
             .filter { code(it).contains("PhosphorCrtMotion(") }.map { it.name }.toList()
         assertEquals(listOf("NowPlayingScreen.kt"), installers)
     }
+
+    @Test
+    fun `lapisan jejak memuat puncak jejak + pendar, berpusat di garis tengah, dan area kotor tetap sempit`() {
+        val f = PhosphorMotion.TRACE_REGION_FRACTION
+        assertTrue(
+            "setengah tinggi lapisan harus memuat puncak jejak + margin pendar",
+            f / 2f >= PhosphorMotion.TRACE_AMPLITUDE * PhosphorMotion.TRACE_PEAK + 0.01f
+        )
+        val top = (1f - f) * (1f + PhosphorMotion.traceRegionBias()) / 2f
+        assertEquals("tengah lapisan = garis tengah jejak", PhosphorMotion.TRACE_CENTER, top + f / 2f, 0.0001f)
+        assertTrue("lapisan jejak tak boleh keluar layar", top >= 0f && top + f <= 1f)
+        assertTrue(
+            "pita + jejak = area kotor per frame, harus jauh di bawah layar penuh",
+            PhosphorMotion.BAND_FRACTION + PhosphorMotion.TRACE_REGION_FRACTION <= 0.35f
+        )
+    }
+
+    @Test
+    fun `penjaga sumber - pita hanya digeser dan jejak di lapisan sempit, bukan satu Spacer layar penuh`() {
+        val dir = sourceDir()
+        assumeTrue("Dilewati: direktori sumber tak ditemukan (cwd=" + File("").absolutePath + ")", dir != null)
+        val motion = code(File(dir, "ui/theme/PhosphorCrtMotion.kt"))
+        assertEquals("dua lapisan (pita + jejak)", 2, Regex("""\.graphicsLayer\s*\{""").findAll(motion).count())
+        assertTrue("pita digeser lewat translationY di blok lapisan", motion.contains("translationY = PhosphorMotion.bandTop("))
+        assertTrue(motion.contains("fillMaxHeight(PhosphorMotion.BAND_FRACTION)"))
+        assertTrue(motion.contains("fillMaxHeight(PhosphorMotion.TRACE_REGION_FRACTION)"))
+        assertFalse("tak boleh ada simpul gambar layar penuh (seluruh layar kotor tiap frame)", motion.contains("fillMaxSize()"))
+    }
 }
