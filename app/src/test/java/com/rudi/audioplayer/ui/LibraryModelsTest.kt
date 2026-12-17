@@ -1,5 +1,7 @@
 package com.rudi.audioplayer.ui
 
+import com.rudi.audioplayer.ui.theme.BrutalTileWall
+import com.rudi.audioplayer.ui.theme.ReliefSpec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -334,5 +336,29 @@ class LibraryModelsTest {
         assertTrue(screen.contains("songSort == SongSort.ARTIST -> SECTION_BY_ARTIST"))
         assertTrue(screen.contains("songSort == SongSort.ALBUM -> SECTION_BY_ALBUM"))
         assertEquals(1, Regex("""showPlayRow = true""").findAll(screen).count())
+    }
+
+    @Test
+    fun `baris daftar memakai tekstur offscreen di simpul terluar dan margin memuat ekstrusi tile`() {
+        val src = read("LibraryLists.kt")
+        assumeTrue("Dilewati: direktori sumber tak ditemukan (cwd=" + File("").absolutePath + ")", src != null)
+        // Batch 790 — lapisan Offscreen TANPA translasi/skala/alpha (area sentuh neuInstantPress tak boleh bergeser).
+        val helper = src!!.substringAfter("private val RowLayerBlock").substringBefore("\n@Composable")
+        assertTrue(helper.contains("CompositingStrategy.Offscreen"))
+        for (banned in listOf("translationX", "translationY", "scaleX", "scaleY", "alpha", "blur", "RenderEffect", "clip")) {
+            assertFalse("lapisan baris tak boleh memakai $banned", helper.contains(banned))
+        }
+        assertTrue("SongRow: lapisan di simpul terluar", songRowBody(src).contains("Box(modifier = modifier.cachedRowLayer())"))
+        val grouped = groupedBody(src)
+        val layer = grouped.indexOf(".cachedRowLayer()")
+        val margin = grouped.indexOf(".padding(horizontal = LibraryRowMetrics.ROW_MARGIN_H_DP.dp")
+        assertTrue("baris grup: lapisan SEBELUM margin (margin ikut di dalam tekstur)", layer in 0 until margin)
+        assertEquals("tepat dua baris daftar yang berlapis", 2, Regex("""\.cachedRowLayer\(\)(?!:)""").findAll(src).count())
+        // Ekstrusi cast (elevation 3dp) dan dinding tile Klein menjorok di luar tile: harus muat di margin, kalau tidak terpotong tekstur.
+        val castDepth = ReliefSpec.depthDp(3f)
+        assertTrue(LibraryRowMetrics.ROW_MARGIN_V_DP > castDepth)
+        assertTrue(LibraryRowMetrics.ROW_MARGIN_H_DP > castDepth)
+        assertTrue(LibraryRowMetrics.ROW_MARGIN_V_DP >= BrutalTileWall.value.toInt())
+        assertTrue(LibraryRowMetrics.ROW_MARGIN_H_DP >= BrutalTileWall.value.toInt())
     }
 }

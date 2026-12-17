@@ -185,4 +185,37 @@ class ReliefEngineTest {
         assertTrue("cache cincin bersama dibatasi (LRU akses-berurut)", engine.contains("entries.remove(entries.keys.first())") && engine.contains("ReliefCastMath.RING_CACHE_CAPACITY") && engine.contains("CastRingCache.rings("))
         assertFalse("subkelas anonim LinkedHashMap ditandai SpotBugs (UMAC)", engine.contains("removeEldestEntry"))
     }
+
+    @Test
+    fun `reliefFace - ambang gambar pahatan diam dan sumur tekan`() {
+        assertTrue(ReliefFaceMath.showsRest(0f))
+        assertTrue(ReliefFaceMath.showsRest(0.98f))
+        assertFalse(ReliefFaceMath.showsRest(ReliefFaceMath.REST_VISIBLE_BELOW))
+        assertFalse(ReliefFaceMath.showsRest(1f))
+        assertFalse("tile statis tak pernah menggambar sumur", ReliefFaceMath.showsSunk(false, 1f))
+        assertFalse(ReliefFaceMath.showsSunk(true, 0f))
+        assertFalse(ReliefFaceMath.showsSunk(true, ReliefFaceMath.SUNK_VISIBLE_ABOVE))
+        assertTrue(ReliefFaceMath.showsSunk(true, 0.02f))
+        assertTrue(ReliefFaceMath.showsSunk(true, 1f))
+        assertTrue(ReliefFaceMath.CHISEL_CACHE_CAPACITY >= 32)
+    }
+
+    @Test
+    fun `penjaga sumber - reliefFace membagi pahatan antar-tile dan membangun sumur malas`() {
+        val dir = listOf("src/main/java/com/rudi/audioplayer/ui/theme", "app/src/main/java/com/rudi/audioplayer/ui/theme")
+            .map { File(it) }.firstOrNull { it.isDirectory }
+        assumeTrue("Dilewati: direktori sumber tak ditemukan", dir != null)
+        fun codeOnly(text: String): String = text.replace(Regex("/\\*[\\s\\S]*?\\*/"), "")
+            .lines().joinToString("\n") { it.substringBefore("//") }
+        val engine = codeOnly(File(dir, "ReliefEngine.kt").readText())
+        val face = engine.substringAfter("internal fun Modifier.reliefFace(").substringBefore("internal object ReliefFaceMath")
+        assertTrue("pasangan diam dibagi lewat cache", face.contains("FaceChiselCache.pair(chiselKey(outline, FACE_REST"))
+        assertTrue("pasangan sumur dibagi lewat cache", face.contains("FaceChiselCache.pair(chiselKey(outline, FACE_SUNK"))
+        assertEquals("kedua pasangan dibangun malas (sumur tak dibangun sebelum ditekan)", 2, Regex("""lazy\(LazyThreadSafetyMode\.NONE\)""").findAll(face).count())
+        assertFalse("tile tak boleh lagi membangun Path pahatan sendiri per node", face.contains("chisel("))
+        assertTrue("sumur hanya digambar bila tile bisa tenggelam", face.contains("ReliefFaceMath.showsSunk(canSink, t)"))
+        assertTrue("cache pahatan dibatasi (LRU akses-berurut)", engine.contains("ReliefFaceMath.CHISEL_CACHE_CAPACITY") && engine.contains("FaceChiselCache"))
+        assertFalse("subkelas anonim LinkedHashMap ditandai SpotBugs (UMAC)", engine.contains("removeEldestEntry"))
+        assertFalse("graphicsLayer memindahkan area sentuh (neuInstantPress batal oleh slop)", engine.contains("graphicsLayer"))
+    }
 }

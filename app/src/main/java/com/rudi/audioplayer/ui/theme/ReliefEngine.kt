@@ -361,6 +361,12 @@ internal fun Modifier.reliefCastHollow(shape: Shape, tokens: ReliefTokens, depth
  * Permukaan relief di dalam bentuk. Diam = bibir cahaya kiri-atas + tepi gelap kanan-bawah. Cekung ([sunken]
  * atau [press] = 1) = dasar gelap + bayangan dalam padat kiri-atas + bibir pantul kanan-bawah.
  * [paintFace] = false untuk panel kaca (tint sudah digambar pemanggil; tepi dilebihkan 1dp untuk border tema).
+ *
+ * Batch 790 — AKAR jank gulir/tab (log v789: GPU-bound, ui p90 2-5 ms, 0 `Skipped frames`, gpu p90 13-21 ms bahkan di dekor=minimal):
+ * dulu tiap tile membangun 2-4 `Path` pahatan SENDIRI (`chisel` = salinan geser + `PathOperation.Difference` di thread Main) dan
+ * seluruhnya dibangun walau tile diam (dua sumur tekan tak terpakai sampai ditekan). Kini: (1) jalur sumur tekan dibangun MALAS
+ * (hanya saat tekan pertama); (2) kedua pasang `Path` dibagi antar-tile berukuran sama ([FaceChiselCache], pola [CastRingCache]) =
+ * satu `Path` tiap geometri -> 0 operasi path per baris yang masuk layar dan geometri Skia dipakai ulang lintas tile.
  */
 internal fun Modifier.reliefFace(
     shape: Shape,
@@ -374,26 +380,89 @@ internal fun Modifier.reliefFace(
     if (edge < 4f) {
         onDrawBehind { }
     } else {
-        val base = shape.createOutline(size, layoutDirection, this).toReliefPath()
+        val outline = shape.createOutline(size, layoutDirection, this)
         val cover = if (paintFace) 0f else 1.dp.toPx()
         val cap = edge / 8f
         val lit = min(ReliefSpec.LIT_EDGE_DP.dp.toPx() + cover, cap)
         val shade = min(ReliefSpec.SHADE_EDGE_DP.dp.toPx() + cover, cap)
-        val litPath = chisel(base, lit)
-        val shadePath = chisel(base, -shade)
         val canSink = sunken || press != null
-        val insetPath = if (canSink) chisel(base, min(insetDp.dp.toPx(), cap)) else null
-        val lipPath = if (canSink) chisel(base, -lit) else null
+        val inset = min(insetDp.dp.toPx(), cap)
+        val restChisels = lazy(LazyThreadSafetyMode.NONE) {
+            FaceChiselCache.pair(chiselKey(outline, FACE_REST, lit, shade)) { buildRestChisels(outline, lit, shade) }
+        }
+        val sunkChisels = lazy(LazyThreadSafetyMode.NONE) {
+            FaceChiselCache.pair(chiselKey(outline, FACE_SUNK, inset, lit)) { buildSunkChisels(outline, inset, lit) }
+        }
         onDrawBehind {
             val t = if (sunken) 1f else press?.value ?: 0f
             if (paintFace) drawRect(lerp(tokens.face, tokens.floor, t))
-            if (t < 0.99f) {
-                drawPath(shadePath, tokens.cavity, alpha = 1f - t)
-                drawPath(litPath, tokens.bevel, alpha = 1f - t)
+            if (ReliefFaceMath.showsRest(t)) {
+                val rest = restChisels.value
+                drawPath(rest.first, tokens.cavity, alpha = 1f - t)
+                drawPath(rest.second, tokens.bevel, alpha = 1f - t)
             }
-            if (t > 0.01f && insetPath != null && lipPath != null) {
-                drawPath(lipPath, tokens.rim, alpha = t)
-                drawPath(insetPath, tokens.cavity, alpha = t)
+            if (ReliefFaceMath.showsSunk(canSink, t)) {
+                val sunk = sunkChisels.value
+                drawPath(sunk.first, tokens.rim, alpha = t)
+                drawPath(sunk.second, tokens.cavity, alpha = t)
+            }
+        }
+    }
+}
+
+/** Ambang murni gambar [reliefFace] (diuji di JVM tanpa Compose). */
+internal object ReliefFaceMath {
+    /** Kapasitas cache pahatan (ukuran tile berbeda per layar: baris, kartu, tombol, kunci tab, dst). */
+    const val CHISEL_CACHE_CAPACITY = 64
+
+    /** Pahatan diam (tepi gelap + bibir cahaya) digambar selama progres tekan di bawah ini. */
+    const val REST_VISIBLE_BELOW = 0.99f
+
+    /** Sumur tekan (bibir pantul + bayangan dalam) digambar selama progres tekan di atas ini. */
+    const val SUNK_VISIBLE_ABOVE = 0.01f
+
+    fun showsRest(press: Float): Boolean = press < REST_VISIBLE_BELOW
+
+    /** Sumur hanya ada untuk tile yang bisa tenggelam ([sunken] atau punya progres tekan); tile statis tak pernah membangunnya. */
+    fun showsSunk(canSink: Boolean, press: Float): Boolean = canSink && press > SUNK_VISIBLE_ABOVE
+}
+
+private const val FACE_REST = 0
+private const val FACE_SUNK = 1
+
+/** Sepasang `Path` pahatan. Diam: first = tepi gelap kanan-bawah, second = bibir cahaya kiri-atas. Sumur: first = bibir pantul, second = bayangan dalam. */
+private class ChiselPair(val first: Path, val second: Path)
+
+/** Kunci pahatan: jenis pasangan, geometri bentuk (Rect/RoundRect bernilai-sama), dan dua tebal (px). Bentuk Generic tak di-cache (kunci null). */
+private data class ChiselKey(val kind: Int, val bounds: Any, val first: Float, val second: Float)
+
+private fun chiselKey(outline: Outline, kind: Int, first: Float, second: Float): ChiselKey? = when (outline) {
+    is Outline.Rectangle -> ChiselKey(kind, outline.rect, first, second)
+    is Outline.Rounded -> ChiselKey(kind, outline.roundRect, first, second)
+    is Outline.Generic -> null
+}
+
+private fun buildRestChisels(outline: Outline, lit: Float, shade: Float): ChiselPair {
+    val base = outline.toReliefPath()
+    return ChiselPair(chisel(base, -shade), chisel(base, lit))
+}
+
+private fun buildSunkChisels(outline: Outline, inset: Float, lit: Float): ChiselPair {
+    val base = outline.toReliefPath()
+    return ChiselPair(chisel(base, -lit), chisel(base, inset))
+}
+
+/** LRU kecil bersama seluruh node: `Path` hanya DIBACA saat menggambar, jadi aman dipakai ulang antar-tile berukuran sama. */
+private object FaceChiselCache {
+    // Akses-berurut (true): kunci pertama = paling lama tak dipakai. Tanpa subkelas anonim `removeEldestEntry` (ditandai SpotBugs UMAC).
+    private val entries = LinkedHashMap<ChiselKey, ChiselPair>(32, 0.75f, true)
+
+    fun pair(key: ChiselKey?, build: () -> ChiselPair): ChiselPair {
+        if (key == null) return build()
+        return synchronized(entries) {
+            entries[key] ?: build().also { built ->
+                entries[key] = built
+                if (entries.size > ReliefFaceMath.CHISEL_CACHE_CAPACITY) entries.remove(entries.keys.first())
             }
         }
     }

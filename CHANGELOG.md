@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 790 — Jank gulir/tab = GPU: pahatan relief dibagi + baris daftar bertekstur
+- Verifikasi v789 (CI run #216, commit c222d1c, mode cepat): kompilasi OK, 750 tes lulus, ArchUnit 7, detekt 0, peringatan Kotlin 0; SpotBugs + lintDebug dilewati. Log perangkat v789 (Infinix X6855, Android 16): semua jendela gulir/tab `terikat=GPU` (gpu p90 10-21 ms, render p90 7-13 ms, ui p90 2-6 ms), 0 `Skipped frames`; gpu p90 tetap 13-17 ms walau Governor sudah di `dekor=minimal` -> bukan anggaran dekor, bukan thread Main.
+- `ReliefEngine.kt` `reliefFace`: pasangan pahatan diam dan pasangan sumur tekan dibangun malas dan dibagi antar-tile berukuran sama (`FaceChiselCache`, LRU 64) — tak ada lagi 4 `Path.op` per baris di thread Main dan geometri Skia dipakai ulang; `ReliefFaceMath` memegang ambang gambar (tampilan identik).
+- `LibraryLists.kt`: `SongRow` dan baris grup Artis/Folder dirender ke tekstur offscreen (`cachedRowLayer()`), margin baris ikut di dalam lapisan sehingga ekstrusi/bayangan tile tak terpotong. Tes: `ReliefEngineTest` +2, `LibraryModelsTest` +1 (tes = 753).
+- NOT VERIFIED: kompilasi Android, CI, dampak di perangkat (target gpu p90 <= 8-10 ms). Terbuka: crossfade NavHost 2 lapisan alpha, tile Beranda/Playlist/Antrean belum berlapis.
+
 ## Batch 789 — Bersihkan temuan SpotBugs dari v787/v788
 - Verifikasi v788 (CI run #215, commit 77cbcae, mode penuh): kompilasi OK, 750 tes lulus (747 + 3), ArchUnit 7, detekt 0, lintDebug 0, peringatan Kotlin 0. SpotBugs 6 temuan: 5 dari kode Batch 787/788 (3x `UMAC_UNCALLABLE_METHOD_OF_ANONYMOUS_CLASS` di `ReliefEngine.kt`, `SING_SINGLETON_HAS_NONPRIVATE_CONSTRUCTOR` + `SA_FIELD_SELF_COMPUTATION` di `HomeModels.kt`) + 1 lama (`DM_INVALID_MIN_MAX` `CrtWidgetSkin.kt:318`, Batch 786).
 - `ReliefEngine.kt`: `CastRingCache` tak lagi subkelas anonim `LinkedHashMap` (LRU akses-berurut + buang kunci pertama; perilaku sama, dijalankan lokal). `HomeModels.kt`: `HomeSections.EMPTY` (companion statis) diganti fungsi `emptyHomeSections()`; `HomeScreen.kt` memakainya. Tes disesuaikan (`ReliefEngineTest`, `HomeModelsTest`).

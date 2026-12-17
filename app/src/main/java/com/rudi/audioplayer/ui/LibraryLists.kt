@@ -38,6 +38,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -128,6 +131,18 @@ private fun LibrarySectionHeader(label: String) {
 
 /** Bentuk sampul baris lagu (satu instance; jari-jari dari [LibraryRowMetrics.ART_RADIUS_DP]). */
 private val SONG_ART_SHAPE = RoundedCornerShape(LibraryRowMetrics.ART_RADIUS_DP.dp)
+
+/**
+ * Batch 790 — TEKSTUR per baris daftar (AKAR jank gulir, log v789: GPU-bound, gpu p90 13-21 ms, ui p90 2-5 ms, 0 `Skipped frames`).
+ * Tiap baris menggambar ±12 operasi tiap frame (2 cincin cast + muka + 2 pahatan [+ gradien aksen Neumorphism] + sampul ber-clip + teks);
+ * 8-10 baris terlihat = ±100 operasi/frame, sebagian jalur non-cembung yang mahal di GPU Mali. Dengan lapisan offscreen, baris dirender
+ * SEKALI ke tekstur lalu tiap frame gulir hanya satu kuad bertekstur per baris; dirender ulang hanya saat isinya berubah (tekan, status
+ * diputar, sampul selesai dimuat). Dipasang pada simpul TERLUAR baris (margin 12/6dp ikut di dalam lapisan) supaya ekstrusi + bayangan
+ * tile yang melewati tepi tile (<= 5dp) tidak terpotong batas tekstur; tampilan identik.
+ */
+private val RowLayerBlock: GraphicsLayerScope.() -> Unit = { compositingStrategy = CompositingStrategy.Offscreen }
+
+private fun Modifier.cachedRowLayer(): Modifier = this.graphicsLayer(block = RowLayerBlock)
 
 @Composable
 internal fun AlbumGridView(
@@ -484,6 +499,7 @@ internal fun GroupedListView(
                     modifier = Modifier
                         .animateItem()
                         .fillMaxWidth()
+                        .cachedRowLayer()
                         .padding(horizontal = LibraryRowMetrics.ROW_MARGIN_H_DP.dp, vertical = LibraryRowMetrics.ROW_MARGIN_V_DP.dp)
                         .neuPressTile(
                             shape = RoundedCornerShape(Radius.xl),
@@ -624,7 +640,7 @@ internal fun SongRow(
     // ketiganya, tidak perlu disentuh 1-1.
     val isCalmRetro = isCalmRetroTheme()
 
-    Box(modifier = modifier) {
+    Box(modifier = modifier.cachedRowLayer()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
