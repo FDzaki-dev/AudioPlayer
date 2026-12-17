@@ -103,6 +103,9 @@ class PlaybackService : MediaLibraryService() {
     // Batch 718 — `++` pada Int biasa tak atomik (AT_NONATOMIC_OPERATIONS_ON_SHARED_VARIABLE) -> AtomicInteger.
     private val widgetPausedHandoffGen = java.util.concurrent.atomic.AtomicInteger(0)
 
+    /** Batch 796 — true selama placeholder aksi widget-saat-jeda memegang foreground (lihat [onUpdateNotification]). */
+    private var widgetPausedHandoffActive = false
+
     // Batch 688 — pemulihan pasca-update: penanda persisten "berniat memutar" (dibaca [UpdateResumeReceiver] setelah
     // instalasi mematikan proses) + pencatat posisi berkala selagi memutar (lihat [startPositionPersistTick]).
     private val updateResumeStore by lazy { UpdateResumeStore(this) }
@@ -508,6 +511,10 @@ class PlaybackService : MediaLibraryService() {
         setMediaNotificationProvider(
             DefaultMediaNotificationProvider.Builder(this).build().apply { setSmallIcon(R.drawable.ic_music_note) }
         )
+        // Batch 796 — daftarkan sesi ke service SEJAK dibuat. Media3 1.10.1 hanya memanggil addSession() saat ada controller yang
+        // bind (bubble/UI) atau intent aksi Media3; intent kustom widget tidak termasuk, sehingga notifikasi media (pemicu pil
+        // Dynamic Bar) tak pernah dipasang bila musik dimulai dari widget. Harus SETELAH setMediaNotificationProvider().
+        mediaSession?.let { addSession(it) }
         refreshMediaButtons()
         // Gap List #7 (Batch 109) — dicek paling awal, sebelum apa pun lain: kalau ada sleep
         // timer tersisa dari sebelum proses mati (Playback Resumption me-restart Service ini
@@ -872,6 +879,7 @@ class PlaybackService : MediaLibraryService() {
                 } catch (e: Exception) {
                     AppLogger.e("PlaybackService", "Gagal membongkar placeholder pemulihan pasca-update", e)
                 }
+                if (mediaSession != null) triggerNotificationUpdate() // Batch 796
             }
         }
     }
@@ -926,6 +934,19 @@ class PlaybackService : MediaLibraryService() {
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = mediaSession
+
+    /**
+     * Batch 796 — selagi placeholder memegang foreground (cold start/pemulihan/widget saat jeda), permintaan NON-foreground dari
+     * Media3 ditahan: antrean yang masih kosong/IDLE akan membuatnya memanggil `stopForeground(true)` dan mencabut placeholder
+     * sebelum pemutaran sempat mulai. Permintaan foreground (sudah memutar) diteruskan; setelah serah-terima selesai,
+     * `triggerNotificationUpdate()` menyusulkan keadaan terakhir.
+     */
+    @UnstableApi
+    override fun onUpdateNotification(session: MediaSession, startInForegroundRequired: Boolean) {
+        val placeholderActive = coldStartNotificationActive || widgetPausedHandoffActive
+        if (placeholderActive && !startInForegroundRequired) return
+        super.onUpdateNotification(session, startInForegroundRequired)
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val action = intent?.action
@@ -983,6 +1004,7 @@ class PlaybackService : MediaLibraryService() {
                     } finally {
                         coldStartNotificationActive = false
                         NotificationManagerCompat.from(this@PlaybackService).cancel(COLD_START_NOTIFICATION_ID)
+                        if (mediaSession != null) triggerNotificationUpdate() // Batch 796
                     }
                 }
             } else if (player?.playWhenReady != true) {
@@ -1012,6 +1034,7 @@ class PlaybackService : MediaLibraryService() {
     private fun handleWidgetActionWhileNotPlaying(action: String?) {
         startForegroundColdStartNotification()
         val gen = widgetPausedHandoffGen.incrementAndGet()
+        widgetPausedHandoffActive = true // Batch 796
         applyWidgetAction(action)
         serviceScope.launch {
             try {
@@ -1025,6 +1048,7 @@ class PlaybackService : MediaLibraryService() {
                     delay(WIDGET_PAUSED_PLACEHOLDER_MS)
                 }
             } finally {
+                if (gen == widgetPausedHandoffGen.get() && coldStartNotificationActive) widgetPausedHandoffActive = false
                 if (gen == widgetPausedHandoffGen.get() && !coldStartNotificationActive) {
                     try {
                         if (mediaSession?.player?.playWhenReady == true) {
@@ -1035,6 +1059,8 @@ class PlaybackService : MediaLibraryService() {
                     } catch (e: Exception) {
                         AppLogger.e("PlaybackService", "Gagal membongkar placeholder foreground widget", e)
                     }
+                    widgetPausedHandoffActive = false // Batch 796
+                    if (mediaSession != null) triggerNotificationUpdate() // pasang lagi notifikasi media (termasuk saat tetap jeda)
                 }
             }
         }

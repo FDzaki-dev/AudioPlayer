@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 796: + app/src/test/java/com/rudi/audioplayer/playback/MediaSessionRegistrationTest.kt + docs/archive/PROJECT_STATE_ARCHIVE_b784-795.md; PlaybackService.kt diubah. Total 341 -> 343.
 # Batch 795: + 5 vektor res/drawable (ic_music_note, ic_favorite_border, ic_favorite_filled, ic_shuffle_off, ic_shuffle_on); PlaybackService.kt, FavoritesStore.kt, PlayerViewModel.kt, AndroidManifest.xml diubah (adopsi config XOS Dynamic Bar). Total 336 -> 341.
 # Batch 794: + docs/archive/PROJECT_STATE_ARCHIVE_b512-783.md (arsip verbatim; PROJECT_STATE.md direstrukturisasi); .github/workflows/android-artifact.yml + scripts/ci_timing_summary.py diubah (mode cepat dihapus, ulang unduhan, ukur waktu). Total 335 -> 336.
 # Batch 786: + widget/CrtWidgetSkin.kt + test/.../widget/CrtFrameGeometryTest.kt; - 5 drawable widget terang/compact (bingkai CRT). Total 338 -> 335.
@@ -497,6 +498,7 @@ app/src/test/java/com/rudi/audioplayer/playback/AntiRepeatShuffleOrderTest.kt
 app/src/test/java/com/rudi/audioplayer/playback/AudioFocusDuckingTest.kt
 app/src/test/java/com/rudi/audioplayer/playback/FocusPauseTallyTest.kt
 app/src/test/java/com/rudi/audioplayer/playback/AbRepeatLogicTest.kt
+app/src/test/java/com/rudi/audioplayer/playback/MediaSessionRegistrationTest.kt
 app/src/test/java/com/rudi/audioplayer/playback/PlayCountTrackerTest.kt
 app/src/test/java/com/rudi/audioplayer/playback/ShakePulseTrackerTest.kt
 app/src/test/java/com/rudi/audioplayer/playback/UpdateResumePolicyTest.kt
@@ -559,6 +561,7 @@ docs/archive/LIQUID_GLASS_BLUR_ENGINE_DESIGN.md
 docs/archive/MANUAL_QA_CHECKLIST.md
 docs/archive/PROJECT_STATE_ARCHIVE.md
 docs/archive/PROJECT_STATE_ARCHIVE_b512-783.md
+docs/archive/PROJECT_STATE_ARCHIVE_b784-795.md
 docs/archive/README_ARCHIVE.md
 docs/archive/ROADMAP_LIQUID_GLASS_REDESIGN.md
 gradle.properties

@@ -1,5 +1,12 @@
 # Changelog
 
+## Batch 796 — Pil Dynamic Bar aktif dari widget/kontrol eksternal
+- Akar: notifikasi media (pemicu pil) hanya dipasang untuk sesi yang terdaftar; aksi widget tidak mendaftarkannya, hanya controller yang bind (bubble/UI).
+- `PlaybackService.kt`: `addSession` sejak `onCreate`; `onUpdateNotification` menahan permintaan non-foreground selama placeholder widget/pemulihan; notifikasi disusulkan setelah serah-terima.
+- `MediaSessionRegistrationTest.kt` (+2 tes).
+- Docs: catatan Batch 784-795 dipindah ke `docs/archive/PROJECT_STATE_ARCHIVE_b784-795.md`.
+- NOT VERIFIED: kompilasi Android, CI, perangkat.
+
 ## Batch 795 — Adopsi config XOS Dynamic Bar: tombol Like + Shuffle
 - CI run #221 (v794): penuh, tes 760 / ArchUnit 7 / detekt 0 / lint 0 / Kotlin 0 lulus; SpotBugs 2 (`DM_INVALID_MIN_MAX` lama, `SA_FIELD_SELF_COMPUTATION` HomeModels.kt:0 baru). Gradle 3m 39 dtk; overhead tetap Actions ≈ 22 dtk (run #220: Setup 9 + Post 6 + checkout 4 + job 3).
 - `PlaybackService.kt`: tombol Like (hati) + Shuffle pada sesi Media3 (`setMediaButtonPreferences`, ikon `ICON_*`) untuk notifikasi/kapsul Dynamic Bar XOS; perintah `ACTION_TOGGLE_LIKE`/`ACTION_TOGGLE_SHUFFLE`; tombol diperbarui saat lagu/acak berubah; ikon status-bar `ic_music_note`. Like memakai `FavoritesStore` yang sama dengan tab Favorit (tanpa DataStore kedua).
