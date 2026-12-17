@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 798: + app/src/main/java/com/rudi/audioplayer/widget/PillNudgeActivity.kt. Total 343 -> 344.
 # Batch 796: + app/src/test/java/com/rudi/audioplayer/playback/MediaSessionRegistrationTest.kt + docs/archive/PROJECT_STATE_ARCHIVE_b784-795.md; PlaybackService.kt diubah. Total 341 -> 343.
 # Batch 795: + 5 vektor res/drawable (ic_music_note, ic_favorite_border, ic_favorite_filled, ic_shuffle_off, ic_shuffle_on); PlaybackService.kt, FavoritesStore.kt, PlayerViewModel.kt, AndroidManifest.xml diubah (adopsi config XOS Dynamic Bar). Total 336 -> 341.
 # Batch 794: + docs/archive/PROJECT_STATE_ARCHIVE_b512-783.md (arsip verbatim; PROJECT_STATE.md direstrukturisasi); .github/workflows/android-artifact.yml + scripts/ci_timing_summary.py diubah (mode cepat dihapus, ulang unduhan, ukur waktu). Total 335 -> 336.
@@ -418,6 +419,7 @@ app/src/main/java/com/rudi/audioplayer/util/StartupKind.kt
 app/src/main/java/com/rudi/audioplayer/util/StartupTrace.kt
 app/src/main/java/com/rudi/audioplayer/util/ThumbnailMemo.kt
 app/src/main/java/com/rudi/audioplayer/widget/CrtWidgetSkin.kt
+app/src/main/java/com/rudi/audioplayer/widget/PillNudgeActivity.kt
 app/src/main/java/com/rudi/audioplayer/widget/PlayerWidgetProvider.kt
 app/src/main/java/com/rudi/audioplayer/widget/WidgetMarquee.kt
 app/src/main/java/com/rudi/audioplayer/widget/WidgetUpdater.kt

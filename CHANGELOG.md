@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 798 — Pancingan pil Dynamic Bar dari tombol Putar widget
+- `PillNudgeActivity.kt` (baru): transparan 900 ms, meneruskan perintah putar lalu menutup diri.
+- `WidgetUpdater.kt`: tombol Putar (saat jeda) lewat pancingan; Jeda/Next/Prev tetap. Manifest: activity baru, tidak diekspor.
+- `DumpsysCollector.kt`: filter log pil mencakup semua tag `Dy(`, 600 baris.
+- NOT VERIFIED: kompilasi Android, CI, perangkat.
+
 ## Batch 797 — Jejak pil Dynamic Bar di laporan lengkap
 - CI #223 (v796): kompilasi lulus, 762 tes, lint 0; di perangkat kartu media muncul, pil belum.
 - `DumpsysCollector.kt`: bagian "Jejak pil: tunda 15 dtk" (default OFF), "Jendela layar" (`dumpsys window windows`), "Log pil (Shizuku)".

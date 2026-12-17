@@ -40,7 +40,7 @@ object DumpsysCollector {
     private const val PILL_DELAY_MS = 15_000L
     private const val PILL_LOG_ID = "pill_logcat"
     private const val PILL_LOG_COMMAND =
-        "logcat -d -t 6000 2>&1 | grep -iE 'dynamic.?bar|dynamic.?island|capsule' | tail -n 300"
+        "logcat -d -t 12000 2>&1 | grep -iE 'Dy\\(|dynamic.?bar|dynamic.?island|capsule' | tail -n 600"
 
     /** Satu bagian dumpsys. [needle] != null = hanya baris yang memuat teks itu (+/- [contextLines]) yang disimpan
      *  (layanan sistem mencetak SEMUA aplikasi; yang relevan hanya milik aplikasi ini). */
@@ -73,7 +73,7 @@ object DumpsysCollector {
         Section(PILL_DELAY_ID, "Jejak pil: tunda 15 dtk", "Ekspor menunggu 15 dtk: tekan Home / putar dari widget", emptyList()),
         // Batch 797 — dibaca paling awal (pil masih tampil): daftar jendela untuk menemukan pemilik pil, lalu log sistem terkait.
         Section("windows", "Jendela layar", "Jendela yang sedang tampil (pemilik pil)", listOf("window", "windows"), "Window #", 18, 1500),
-        Section(PILL_LOG_ID, "Log pil (Shizuku)", "Log sistem Dynamic Bar / kapsul", listOf("logcat", "pil")),
+        Section(PILL_LOG_ID, "Log pil (Shizuku)", "Log sistem Dynamic Bar / kapsul", listOf("logcat", "pil"), maxLines = 600),
         Section("package", "Paket & izin", "Izin diberikan, status instalasi, versi", listOf("package", packageName), maxLines = 500),
         Section("services", "Layanan aplikasi", "Status foreground service pemutaran", listOf("activity", "services", packageName), maxLines = 200),
         Section("recents", "Recents", "Isi daftar Recents (bukti RecentsGuard)", listOf("activity", "recents"), packageName, 10, 250),

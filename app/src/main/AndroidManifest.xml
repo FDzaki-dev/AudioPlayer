@@ -111,6 +111,15 @@
         <!-- Batch 795 — adopsi config XOS Dynamic Bar: `resizeableActivity="false"` mencegah Smart Panel/Jendela Mengambang XOS memaksa
              MainActivity menjadi jendela mengambang atau layar terbagi. Dampak: MainActivity tak bisa masuk split-screen/freeform (ponsel).
              Balik = hapus satu atribut. Pemutar mini tetap lewat FloatingBubbleService (tak terpengaruh). -->
+        <!-- Batch 798 — pancingan pil Dynamic Bar: transparan, menutup sendiri, task terpisah (tak menarik MainActivity). -->
+        <activity
+            android:name=".widget.PillNudgeActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

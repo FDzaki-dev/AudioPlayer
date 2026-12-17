@@ -126,6 +126,7 @@ object WidgetUpdater {
     private const val LARGE_SCREEN_DP = 600
 
     const val ACTION_TOGGLE_PLAY = "com.rudi.audioplayer.widget.TOGGLE_PLAY"
+    private const val PILL_NUDGE_REQUEST = 5
     const val ACTION_NEXT = "com.rudi.audioplayer.widget.NEXT"
     const val ACTION_PREVIOUS = "com.rudi.audioplayer.widget.PREVIOUS"
 
@@ -561,7 +562,17 @@ object WidgetUpdater {
 
             views.setImageViewBitmap(R.id.widget_album_art, artPlate)
 
-            views.setOnClickPendingIntent(R.id.widget_play_pause, servicePendingIntent(context, ACTION_TOGGLE_PLAY, 1))
+            // Batch 798 — saat jeda, Putar lewat PillNudgeActivity agar pil Dynamic Bar bertahan; saat memutar tetap langsung ke service.
+            val playPausePending = if (isPlaying) {
+                servicePendingIntent(context, ACTION_TOGGLE_PLAY, 1)
+            } else {
+                PendingIntent.getActivity(
+                    context, PILL_NUDGE_REQUEST,
+                    Intent(context, PillNudgeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+                )
+            }
+            views.setOnClickPendingIntent(R.id.widget_play_pause, playPausePending)
 
             val openAppIntent = Intent(context, MainActivity::class.java)
             val openAppPending = PendingIntent.getActivity(
