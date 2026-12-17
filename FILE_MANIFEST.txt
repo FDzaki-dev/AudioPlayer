@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 794: + docs/archive/PROJECT_STATE_ARCHIVE_b512-783.md (arsip verbatim; PROJECT_STATE.md direstrukturisasi); .github/workflows/android-artifact.yml + scripts/ci_timing_summary.py diubah (mode cepat dihapus, ulang unduhan, ukur waktu). Total 335 -> 336.
 # Batch 786: + widget/CrtWidgetSkin.kt + test/.../widget/CrtFrameGeometryTest.kt; - 5 drawable widget terang/compact (bingkai CRT). Total 338 -> 335.
 # Batch 785: + app/src/main/java/com/rudi/audioplayer/ui/theme/PhosphorCrtMotion.kt + app/src/test/java/com/rudi/audioplayer/ui/theme/PhosphorCrtMotionTest.kt (animasi Phosphor CRT hanya di Now Playing saat lagu diputar; ui/NowPlayingScreen.kt, util/AmbientMotion.kt (KDoc), test util/DecorBudgetTest.kt diubah). Total 336 -> 338.
 # Batch 784: + app/src/main/java/com/rudi/audioplayer/util/AmbientMotion.kt (gerbang animasi dekoratif: hanya Now Playing + lagu diputar; MainActivity.kt, ui/theme/SpaceCosmos.kt, ui/theme/TactileDepth.kt, test util/DecorBudgetTest.kt, test ui/theme/ThemeContrastTest.kt diubah). Total 335 -> 336.
@@ -551,6 +552,7 @@ docs/archive/ARCHIVED_ROADMAP_15_FITUR_OFFLINE.md
 docs/archive/LIQUID_GLASS_BLUR_ENGINE_DESIGN.md
 docs/archive/MANUAL_QA_CHECKLIST.md
 docs/archive/PROJECT_STATE_ARCHIVE.md
+docs/archive/PROJECT_STATE_ARCHIVE_b512-783.md
 docs/archive/README_ARCHIVE.md
 docs/archive/ROADMAP_LIQUID_GLASS_REDESIGN.md
 gradle.properties

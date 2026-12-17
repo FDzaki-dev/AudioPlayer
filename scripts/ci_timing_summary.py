@@ -6,6 +6,8 @@ Dipakai build.yml dan android-artifact.yml. Membaca (semua opsional, tak pernah 
   --log     log Gradle (baris `BUILD ... in Xm Ys` + `N actionable tasks: ...`)
   --profile-dir  folder `gradle --profile` (profile-*.html): tabel "Task Execution" diurutkan terlama
   --kotlin-dir   folder laporan build Kotlin (`kotlin.build.report.output=file`): baris `finished in`
+  --extra        `Judul=berkas` (boleh berulang): isi berkas teks disalin apa adanya di bawah judulnya (Batch 794: durasi
+                 langkah Actions run sebelumnya, termasuk restore/simpan cache Gradle yang tak terukur dari dalam job)
 Menulis `<out>/ringkasan-waktu-compile.txt` dan menyalin profile + laporan Kotlin mentah ke `<out>/`.
 Bagian yang tak terbaca ditulis `NOT VERIFIED`; berkas mentah tetap ada di artifact untuk dibaca manual.
 """
@@ -55,6 +57,10 @@ def parse_profile(path):
     for row in re.findall(r"(?is)<tr[^>]*>(.*?)</tr>", body):
         cells = [html.unescape(re.sub(r"<[^>]+>", "", c)).strip() for c in re.findall(r"(?is)<td[^>]*>(.*?)</td>", row)]
         if len(cells) >= 2 and cells[0].startswith(":"):
+            # Batch 794 — baris total proyek (`:app` ... `(total)`) = jumlah task-nya; dihitung lagi = waktu task 2x (run #220: 3m 22,5 dtk
+            # padahal 1m 41,2 dtk).
+            if len(cells) >= 3 and cells[2].strip() == "(total)":
+                continue
             dur = parse_dur(cells[1])
             if dur is not None:
                 out.append((cells[0], dur))
@@ -79,6 +85,7 @@ def main():
     ap.add_argument("--log", action="append", default=[])
     ap.add_argument("--profile-dir", action="append", default=[])
     ap.add_argument("--kotlin-dir", action="append", default=[])
+    ap.add_argument("--extra", action="append", default=[])
     ap.add_argument("--top", type=int, default=20)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
@@ -136,6 +143,17 @@ def main():
                         lines.append("  " + line.rstrip()[:200])
         if not files:
             lines.append("  NOT VERIFIED: tak ada laporan (properti kotlin.build.report.output tak berlaku?)")
+
+    for spec in a.extra:
+        title, _, path = spec.rpartition("=")
+        title = title or os.path.basename(path)
+        lines.append(f"\n[{title}]")
+        if os.path.isfile(path):
+            with open(path, encoding="utf-8", errors="replace") as fh:
+                body = [ln.rstrip() for ln in fh.read().splitlines() if ln.strip()]
+            lines.extend(body[:40] or ["  NOT VERIFIED: berkas kosong"])
+        else:
+            lines.append(f"  NOT VERIFIED: berkas {path} tak ada")
 
     summary = os.path.join(a.out, "ringkasan-waktu-compile.txt")
     with open(summary, "w", encoding="utf-8") as fh:

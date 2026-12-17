@@ -1,66 +1,58 @@
 name: Android CI Artifact for Claude
 
 # Batch 570 — adaptasi `github-claude-artifact.md` (user) ke SONIX. Menghasilkan SATU berkas teks ringkas
-# `laporan-untuk-claude.txt` sebagai artifact resmi GitHub (upload-artifact@v4).
-# Batch 575 — static analysis (detekt + lintDebug) DIPINDAH dari `build.yml` ke sini (permintaan user: "pisahkan
-# static analysis, gabungkan ke pathway laporan untuk Claude, biar ringkas"): artifact `SONIX_static_analysis_...`
-# TIDAK ada lagi; hasilnya masuk laporan yang sama. Laporan dipadatkan: ArchUnit hanya baris ringkas bila lulus,
-# temuan SpotBugs 1 baris per titik (duplikat digabung "xN"), detekt/lint hanya diurai bila ada temuan.
-# Batch 576 — peringatan kompilator Kotlin (`w: file://...`, mis. API deprecated / "Condition is always 'true'") ditambahkan
-# ke laporan (permintaan user: "Tambahkan"). Diambil dari log kompilasi (Batch 749: satu kompilasi debug di invocation 1, salinannya
-# `gradle-arch.log`; log detekt/lint hanya pelengkap), dedupe, tanpa kode tes. Kedua invocation itu memakai `--no-build-cache`: tugas kompilasi yang diambil dari cache
-# TIDAK mencetak peringatan -> tanpa ini 0 peringatan bisa berarti "dari cache", bukan "bersih". Bila tak ada tugas
-# kompilasi Kotlin yang benar-benar dieksekusi -> `NOT VERIFIED`.
-# Batch 571 — ArchUnit dan SpotBugs di invocation Gradle TERPISAH (satu gagal tak menjatuhkan yang lain), tanpa
-# `--stacktrace`; alat NOT VERIFIED / exit != 0 -> laporan memuat kutipan AKAR MASALAH + ekor log tanpa stack frame.
-# Batch 574 — noise Kotlin SpotBugs disaring di sumber (config/spotbugs/exclude.xml).
+# `laporan-untuk-claude.txt` sebagai artifact resmi GitHub (upload-artifact). Static analysis (detekt + lintDebug, Batch 575),
+# peringatan kompilator Kotlin (Batch 576), jumlah tes unit + banner ringkasan run (Batch 645) dan ringkasan waktu compile
+# (Batch 779) semuanya masuk laporan yang sama. Riwayat tiap perubahan: `CHANGELOG.md`.
 #
-# Batch 645 — banner "Laporan untuk Claude" di halaman ringkasan run: (a) ditambah baris "Tes unit" (jumlah tes / gagal / dilewati dari
-# XML hasil tes; kompilasi tes gagal = NOT VERIFIED + kutipan `e:`), (b) banner kini ditulis ke `banner.md` lalu DIPUBLIKASI oleh langkah
-# tersendiri `if: always()` — bila langkah rakit laporan gagal di tengah, banner cadangan (NOT VERIFIED) tetap tampil. `detekt typed`
-# (detektDebug) SENGAJA tak ditambahkan: classpath detekt 1.23.8 (compiler Kotlin 2.0.21) tak cocok dgn Kotlin 2.4.10 proyek
-# (lihat app/build.gradle.kts), jadi hasilnya pasti NOT VERIFIED/derau.
+# Workflow TERPISAH dari `build.yml` ("Build APK": build + tes + Release + APK): runner sendiri dan paralel, jadi tidak mengambil
+# jatah waktu build/rilis, dan kegagalan di sini TIDAK memengaruhi APK/Release. Semua langkah analisis NON-BLOCKING; alat yang
+# tak jalan / laporan yang tak terbentuk dicatat `NOT VERIFIED` (alat gagal != lulus) — TIDAK PERNAH "bersih".
 #
-# Workflow TERPISAH dari `build.yml` ("Build APK", 1 job, kini hanya build + tes + Release + artifact APK): runner
-# sendiri dan berjalan paralel, jadi tidak mengambil jatah waktu build/rilis, dan kegagalan di sini TIDAK memengaruhi
-# APK/Release. Semua langkah analisis NON-BLOCKING; alat yang tak jalan / laporan yang tak terbentuk dicatat
-# `NOT VERIFIED` (alat gagal != lulus) — TIDAK PERNAH "bersih".
-#
-# Batch 765 — user: "resource waktu compile CI masih kurang di penghematan!!" (run #191: jam dinding Gradle 4m 09s = tes 1m 47 + detekt/lint 1m 28 +
-# SpotBugs 54 dtk, DIJALANKAN BERURUTAN dgn 3x JVM Gradle + 3x konfigurasi proyek ≈ 30 dtk overhead; kompilasi Kotlin 57,9 dtk hanya 1x).
-# Tiga invocation digabung jadi SATU: `gradle testDebugUnitTest detekt lintDebug spotbugsDebug -Psonix.spotbugs=true --continue`. Setelah kompilasi
-# (rantai kritis ≈ 70 dtk) tes, lint (67 dtk), SpotBugs (41 dtk), dan detekt (7 dtk) berjalan PARALEL (`org.gradle.parallel=true`), jadi jam dinding
-# ≈ kompilasi + lint (±2m 30s) bukan penjumlahan semua; menit Actions yang ditagih = jam dinding job, jadi hemat kuota juga. Yang TIDAK berubah:
-#  - `--no-build-cache` (peringatan kompilator harus dari kompilasi nyata, bukan cache) dan satu varian debug (Batch 749);
-#  - isolasi kegagalan: `--continue` + `ignoreFailures` (detekt/SpotBugs) + `abortOnError=false` (lint); status tiap alat tetap dari BERKAS LAPORANNYA;
-#  - berkas kontrak untuk langkah laporan: gradle-{tests,arch,static,spotbugs}.log (kini salinan satu log `gradle-all.log`), gradle-exit.txt (exit per alat
-#    diturunkan dari baris `> Task :app:<tugas> FAILED`; gagal tanpa baris itu = exit Gradle dipakai utk ketiganya), waktu-langkah.txt;
-#  - ulang unduhan dependensi: hanya alat yang laporannya BELUM terbentuk diulang (maks 2x, jeda 45/90 dtk, --refresh-dependencies), kompilasi tak diulang.
-# Sengaja TIDAK dilakukan: cache inkremental Kotlin (`app/build` via actions/cache). Kompilasi inkremental hanya mencetak peringatan berkas yang dikompilasi
-# ulang -> "0 peringatan" menyesatkan, dan laporan basi dari cache bisa terbaca sbg LULUS; keduanya melanggar aturan "alat gagal != lulus" workflow ini.
-# Pemicu `push` kini punya `paths`: push yang HANYA mengubah dokumen (README/CHANGELOG/PROJECT_STATE/FILE_MANIFEST/docs) tidak menjalankan analisis;
-# `workflow_dispatch` selalu bisa dipakai manual.
-#
-# Batch 778 — user: "Waktu compile dipangkas lebih hemat lagi!!" (run #204: 3m 49s; lint 2m 08s + SpotBugs 1m 41s berebut 4 vCPU, total
-# waktu task 12m 10s = paralelisme sudah mentok, tinggal mengurangi kerja). DUA MODE:
-#  - CEPAT (push biasa): kompilasi + tes unit + ArchUnit + detekt. lintDebug dan SpotBugs ditulis `DILEWATI` (BUKAN lulus);
-#  - PENUH: + lintDebug + SpotBugs. Otomatis bila manifest / *.gradle.kts / gradle.properties / config / workflow ini berubah, pesan commit
-#    memuat `[full]`, nomor run kelipatan 5 (menangkap temuan dari kode Kotlin), deteksi perubahan gagal, atau Run workflow manual.
-# Perkiraan mode cepat ±2m 00s - 2m 20s (BELUM diukur; run #205 mode penuh = 2m 42s). Mengembalikan "selalu penuh": paksa `full=true` di langkah "Tentukan mode analisis".
-# Batch 779 — artifact waktu compile DIGABUNG ke `SONIX_laporan-untuk-claude_run<N>` (ringkasan di laporan + folder `waktu-compile/` mentah).
+# Batch 794 — user: "Rombak total mekanisme compile cepat yang hanya mematikan sesi validitas vital tanpa pengurangan waktu yang berarti!!"
+# DIAGNOSIS (run #220 = mode penuh; artifact `SONIX_laporan-untuk-claude_run220`):
+#  1. MODE CEPAT (Batch 778) menulis lintDebug + SpotBugs `DILEWATI` pada ±4 dari 5 run, tetapi yang dipangkas hanya ±20-40 dtk (perkiraan
+#     header lama: 2m00-2m20 vs 2m42 penuh; TAK PERNAH terukur). Sisa waktu = kerja yang tak bisa dilewati: kompilasi 53 dtk dari 99 dtk Gradle
+#     di run #220 (Kotlin 40,1 + KSP 6,8 + kompilasi tes 6,5) + overhead tetap Actions. Harganya: temuan baru lolos tak terlihat sampai run
+#     kelipatan 5 (Batch 789: 5 temuan SpotBugs dari Batch 787/788 baru muncul di run penuh #215).
+#  2. MODE CEPAT MERACUNI CACHE: setup-gradle `cache-cleanup` (bawaan `on-success`) MENGHAPUS dari Gradle User Home entri yang tak dipakai
+#     run itu. Tiap run cepat (tanpa lint/SpotBugs) membuang dependensi lint + SpotBugs dari cache yang disimpan; run penuh berikutnya
+#     mengunduhnya ulang dari Maven Central -> `429 Too Many Requests` (groovy, kotlin-reflect, httpclient, commons-codec, ...) -> lint dan
+#     SpotBugs `NOT VERIFIED`. Run #220: keduanya NOT VERIFIED -> lint/SpotBugs tanpa hasil terverifikasi di 5 run beruntun (#216-#220).
+#  3. ULANG YANG MEMPERPARAH: `--refresh-dependencies` membuang metadata/artefak dari cache lalu mengunduh ulang SEMUANYA -> di bawah 429 bahkan
+#     plugin KSP gagal di fase konfigurasi (`Plugin [id: 'com.google.devtools.ksp' ...] was not found`, "BUILD FAILED in 16s" 2x) dan jeda
+#     45 + 90 dtk = GRADLE_ULANG_DETIK 2m 48 dtk terbuang (63% dari 4m 27 dtk run itu) tanpa hasil.
+# PERUBAHAN:
+#  - MODE CEPAT DIHAPUS. Tiap run = tes unit + ArchUnit + detekt + lintDebug + SpotBugs + peringatan Kotlin dalam SATU invocation Gradle
+#    (kompilasi sekali). Tak ada lagi `DILEWATI`, langkah deteksi mode (`git fetch` + `git diff`), maupun input `full_analysis`. Karena semua
+#    alat selalu memakai dependensinya, cache yang disimpan selalu lengkap (cleanup tak lagi membuang dependensi lint/SpotBugs).
+#  - ULANG UNDUHAN: TANPA `--refresh-dependencies`; maks 2x dengan jeda 20 / 40 dtk (dulu 45 / 90 + refresh). Ulang ke-1 lewat CERMIN Maven
+#    Central (init script `beforeSettings`, DIUJI di Gradle 8.14.3 dengan `settings.gradle.kts` proyek: cermin jadi repositori pertama,
+#    FAIL_ON_PROJECT_REPOS tak terganggu) — hanya saat ulang, jalur normal tak berubah; ulang ke-2 langsung ke Maven Central. Yang diulang
+#    hanya alat yang laporannya belum terbentuk (kini termasuk tes). Syarat ulang tetap ketat: laporan tak ada + pesan unduhan pada log
+#    percobaan TERAKHIR (temuan nyata / galat kompilasi tak pernah diulang, tak ada yang disembunyikan; `[ULANG]` tercatat di log).
+#  - URUTAN tugas `lintDebug spotbugsDebug testDebugUnitTest detekt`: penjadwal Gradle memilih tugas siap menurut urutan permintaan; dua tugas
+#    terpanjang (lint ≈ 67-89 dtk, SpotBugs ≈ 41-63 dtk) kini lebih dulu, bukan menunggu tes + detekt. PREDIKSI, belum diukur.
+#  - UKUR (bukan perkiraan): `SIAPKAN_DETIK` (awal job -> mulai Gradle = checkout + JDK + restore cache) dan durasi tiap langkah Actions run
+#    SEBELUMNYA (termasuk "Post Setup Gradle" = simpan cache; lewat API, izin `actions: read`) masuk `--- WAKTU COMPILE ---`.
+#    `scripts/ci_timing_summary.py` tak lagi menjumlah dua kali baris total proyek `:app` (run #220: 3m 22,5 dtk seharusnya 1m 41,2 dtk).
+# Yang TIDAK berubah (sengaja):
+#  - `--no-build-cache` (peringatan kompilator harus dari kompilasi nyata, bukan cache) dan satu varian debug (Batch 749; varian release
+#    tetap dikompilasi + diuji penuh oleh `build.yml`);
+#  - TANPA cache inkremental Kotlin (`app/build` via actions/cache): hanya berkas yang dikompilasi ulang mencetak peringatan -> "0 peringatan"
+#    menyesatkan, dan laporan basi dari cache bisa terbaca LULUS; keduanya melanggar aturan "alat gagal != lulus". Itu satu-satunya tuas
+#    besar yang tersisa untuk memangkas CPU (jalur sudah jenuh di 4 vCPU, run #204) — butuh desain terpisah (basis data peringatan) + bukti;
+#  - isolasi kegagalan: `--continue` + `ignoreFailures` (detekt/SpotBugs) + `abortOnError=false` (lint); status tiap alat dari BERKAS LAPORANNYA;
+#  - berkas kontrak untuk langkah laporan: gradle-{tests,arch,static,spotbugs}.log (salinan `gradle-all.log`), gradle-exit.txt, waktu-langkah.txt.
+#  - `detekt typed` (detektDebug) SENGAJA tak ditambahkan: classpath detekt 1.23.8 (Kotlin 2.0.21) tak cocok dgn Kotlin 2.4.10 proyek.
 #
 # Beda dari berkas contoh (alasan):
 #  - `gradle` (setup-gradle 8.14.3, sama dgn build.yml) bukan `./gradlew`: proyek belum punya Gradle Wrapper.
-#  - Task `spotbugsDebug` (Batch 749; sebelumnya `spotbugsRelease`) TIDAK ada di proyek Android bila plugin `com.github.spotbugs` dipakai langsung;
-#    dibuat lewat config/spotbugs/spotbugs.gradle.kts (aktif hanya dgn -Psonix.spotbugs=true).
-#  - ArchUnit = tes `ArchitectureTest` (report-only, aktif hanya dgn env SONIX_ARCH_REPORT=1); status dibaca dari
-#    laporan tesnya, BUKAN grep nama kelas di log (grep itu memberi "lulus" palsu bila tes tak sempat jalan).
-#  - Batch 749 — SEMUA alat memakai varian DEBUG (testDebugUnitTest, spotbugsDebug, detekt + lintDebug = nama tugas pada konstitusi):
-#    kompilasi Kotlin + KSP hanya SEKALI per run. Sebelumnya ArchUnit/tes/SpotBugs = release dan lint = debug -> `compileReleaseKotlin`
-#    (57,0 dtk) + `kspReleaseKotlin` (11,0 dtk) lalu `compileDebugKotlin` (57,9 dtk) + `kspDebugKotlin` (9,1 dtk) dikerjakan DUA kali
-#    (run #175: jam dinding 5m 47s; ARCH 1m41 + TES 25 dtk + SPOTBUGS 54 dtk + DETEKT/LINT 2m47). Varian release tetap dikompilasi +
-#    diuji penuh oleh `build.yml` (`testReleaseUnitTest assembleRelease`, runner sendiri), jadi jalur rilis TIDAK kehilangan cakupan.
-#  - upload-artifact@v4 (contoh memakai `actions/allowed-actions/upload-artifact`, yang tidak ada).
+#  - Task `spotbugsDebug` TIDAK ada di proyek Android bila plugin `com.github.spotbugs` dipakai langsung; dibuat lewat
+#    config/spotbugs/spotbugs.gradle.kts (aktif hanya dgn -Psonix.spotbugs=true).
+#  - ArchUnit = tes `ArchitectureTest` (report-only, aktif hanya dgn env SONIX_ARCH_REPORT=1); status dibaca dari laporan tesnya,
+#    BUKAN grep nama kelas di log (grep itu memberi "lulus" palsu bila tes tak sempat jalan).
+#  - upload-artifact (contoh memakai `actions/allowed-actions/upload-artifact`, yang tidak ada).
 #  - Pemicu: push `main` + manual (selaras build.yml); cache Gradle: ditulis juga oleh job ini (Batch 736; lihat langkah Setup Gradle).
 
 on:
@@ -76,11 +68,6 @@ on:
       - 'gradle/**'
       - '.github/workflows/android-artifact.yml'
   workflow_dispatch:
-    inputs:
-      full_analysis:
-        description: "Analisis penuh (+ lintDebug + SpotBugs)"
-        type: boolean
-        default: true
 
 concurrency:
   group: android-artifact-${{ github.ref }}
@@ -88,6 +75,8 @@ concurrency:
 
 permissions:
   contents: read
+  # Batch 794 — hanya baca durasi langkah run sebelumnya (langkah "Waktu langkah Actions"); tak menulis apa pun.
+  actions: read
 
 jobs:
   report:
@@ -97,6 +86,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
+      # Batch 794 — titik nol untuk `SIAPKAN_DETIK` (checkout + JDK + restore cache Gradle, sebelum Gradle mulai).
+      - name: Catat awal job
+        run: echo "JOB_T0=$(date +%s)" >> "$GITHUB_ENV"
+
       - name: Checkout
         uses: actions/checkout@v5
 
@@ -107,61 +100,21 @@ jobs:
           java-version: '17'
 
       # Batch 736 — user: "Kompilasi build CI kelamaan. Tambahkan cache!!". Run #162: SpotBugs/detekt/lint NOT VERIFIED karena
-      # unduhan dependensi ke Maven Central kena `429 Too Many Requests` (detekt-cli, kotlin-stdlib, plugin ksp, groovy, ...) dan
-      # 2 alat x 3 percobaan (jeda 45 + 90 dtk) menghabiskan menit tanpa hasil. Akar: `cache-read-only: true` (Batch 570: "cache hanya
-      # ditulis build.yml") — tetapi build.yml TIDAK pernah me-resolve detekt/SpotBugs/lint, jadi dependensi itu tak ada di cache
-      # mana pun dan diunduh ulang tiap run. Kini job ini MENULIS cache Gradle-nya sendiri (default setup-gradle: tulis hanya di
-      # cabang default `main`, baca di cabang lain); run berikutnya memulihkan detekt-cli/SpotBugs/lint + transform AGP dari cache,
-      # tanpa unduhan jaringan. Run PERTAMA setelah perubahan ini masih bisa kena 429 (cache kosong) — ulang manual satu kali
-      # (workflow_dispatch) sampai cache terisi. Balik: kembalikan `cache-read-only: true`.
+      # unduhan dependensi ke Maven Central kena `429 Too Many Requests` dan percobaan ulang menghabiskan menit tanpa hasil. Job ini
+      # MENULIS cache Gradle-nya sendiri (default setup-gradle: tulis hanya di cabang default `main`, baca di cabang lain); run berikutnya
+      # memulihkan detekt-cli/SpotBugs/lint + transform AGP dari cache, tanpa unduhan jaringan. Balik: `cache-read-only: true`.
+      # Batch 794 — `cache-cleanup: on-success` = nilai bawaan, ditulis eksplisit karena inilah yang membuat mode cepat meracuni cache:
+      # cleanup menghapus entri yang tak dipakai run itu. Dengan semua alat di tiap run, tak ada dependensi yang terbuang. Cleanup
+      # sengaja TIDAK `always`: run yang alatnya gagal (mis. unduhan 429) tak boleh memangkas cache.
+      # Catatan: run PERTAMA setelah Batch 794 masih memulihkan cache hasil run cepat (tanpa dependensi lint/SpotBugs) -> bisa memakai
+      # ulang unduhan; jalur ulang (cermin) menjadi jaring pengaman. Bila tetap NOT VERIFIED: jalankan manual (workflow_dispatch) sekali lagi.
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: 8.14.3
+          cache-cleanup: on-success
 
-      # Batch 778 — pilih mode (lihat header). Batch 779: tanpa action pihak ketiga (dorny/paths-filter@v3 = Node 20, dipaksa ke Node 24);
-      # daftar berkas yang berubah dari `git diff` commit sebelum push. Gagal mendeteksi = PENUH (aman).
-      - name: Tentukan mode analisis
-        id: mode
-        env:
-          EVENT: ${{ github.event_name }}
-          INPUT_FULL: ${{ inputs.full_analysis }}
-          BEFORE: ${{ github.event.before }}
-          COMMIT_MSG: ${{ github.event.head_commit.message }}
-          RUN_NUMBER: ${{ github.run_number }}
-        run: |
-          reason=""
-          if [ "$EVENT" != "push" ]; then
-            if [ "$INPUT_FULL" != "false" ]; then reason="manual"; fi
-          else
-            changed=""
-            diff_ok=0
-            if [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ] \
-              && git fetch --no-tags --depth=1 origin "$BEFORE" > /dev/null 2>&1 \
-              && changed="$(git diff --name-only "$BEFORE" HEAD 2> /dev/null)"; then
-              diff_ok=1
-            fi
-            if [ "$diff_ok" != "1" ]; then
-              reason="deteksi perubahan gagal"
-            elif grep -E -q '^(app/src/main/AndroidManifest\.xml|gradle\.properties|config/.*|\.github/workflows/android-artifact\.yml|.*\.gradle\.kts)$' <<< "$changed"; then
-              reason="manifest/gradle/config/workflow berubah"
-            elif [[ "$COMMIT_MSG" == *"[full]"* ]]; then
-              reason="commit bertanda [full]"
-            elif [ $((RUN_NUMBER % 5)) -eq 0 ]; then
-              reason="berkala, run kelipatan 5"
-            fi
-          fi
-          if [ -n "$reason" ]; then
-            echo "full=true" >> "$GITHUB_OUTPUT"
-            echo "label=penuh ($reason)" >> "$GITHUB_OUTPUT"
-          else
-            echo "full=false" >> "$GITHUB_OUTPUT"
-            echo "label=cepat (lintDebug + SpotBugs dilewati)" >> "$GITHUB_OUTPUT"
-          fi
-
-      # 1. Tiga invocation Gradle TERPISAH (kegagalan satu tak menjatuhkan yang lain). Exit code disimpan ke
-      #    berkas; langkah ini SELALU sukses.
-      # Batch 737 — pengukuran waktu compile (lihat catatan di build.yml): laporan build Kotlin + `--profile` pada 4 invocation di bawah.
+      # Batch 737 — pengukuran waktu compile: laporan build Kotlin + `--profile` pada invocation Gradle di bawah.
       - name: Aktifkan pengukuran waktu compile
         run: |
           mkdir -p "$HOME/.gradle" "$GITHUB_WORKSPACE/waktu-compile/kotlin-build-report"
@@ -176,88 +129,93 @@ jobs:
         timeout-minutes: 35
         env:
           SONIX_ARCH_REPORT: "1"
-          FULL: ${{ steps.mode.outputs.full }}
         run: |
           set +e
-          # Batch 778 — apa pun selain "false" = penuh.
-          if [ "$FULL" = "false" ]; then
-            TASKS="testDebugUnitTest detekt"
-            SB_FLAG=""
-            STATIC_REPORT=app/build/reports/detekt/detekt.xml
-          else
-            TASKS="testDebugUnitTest detekt lintDebug spotbugsDebug"
-            SB_FLAG="-Psonix.spotbugs=true"
-            STATIC_REPORT=app/build/reports/lint-results-debug.xml
-          fi
+          # Batch 794 — SELALU penuh (mode cepat dihapus; lihat header). Urutan = terpanjang dulu (lint, SpotBugs).
+          TASKS="lintDebug spotbugsDebug testDebugUnitTest detekt"
+          SB_FLAG="-Psonix.spotbugs=true"
+          GRADLE_FLAGS="--continue --no-daemon --no-build-cache --profile"
+          # Kumulatif waktu-langkah.txt dihitung dari awal job: SIAPKAN_DETIK = awal job -> sini.
+          SETUP_SEC=$(( $(date +%s) - ${JOB_T0:-$(date +%s)} ))
           SECONDS=0
-          : > waktu-langkah.txt
+          stamp() { echo "$1=$((SETUP_SEC + SECONDS))" >> waktu-langkah.txt; }
+          echo "SIAPKAN_DETIK=$SETUP_SEC" > waktu-langkah.txt
           # Batch 720 — run #146: SpotBugs/detekt/lint NOT VERIFIED karena runner gagal mengunduh dependensi (`Could not find
-          # kotlin-stdlib:2.0.21`, `detekt-cli:1.23.8`, plugin ksp 2.3.10 `was not found`; semua repositori sekaligus = gangguan
-          # jaringan runner, BUKAN kode: tes 416 + ArchUnit di run yang sama lulus). Sebelumnya SpotBugs TANPA ulang sama sekali dan
-          # detekt/lint hanya 1x dgn jeda 30 dtk (run #146: ulang itu ikut gagal). Kini keduanya lewat `run_retry`: maks 3 percobaan,
-          # jeda 45 dtk lalu 90 dtk, percobaan ke-2/3 dgn --refresh-dependencies. Syarat ulang TETAP ketat: exit != 0 + laporan alat
-          # TIDAK terbentuk + pesan unduhan pada output percobaan TERAKHIR saja (temuan nyata / galat lain tak pernah diulang, tak
-          # ada yang disembunyikan; `[ULANG]` tercatat di log).
-          DEP_PATTERN='Could not (find|resolve|GET)|Received status code 5|Read timed out|Connection reset|was not found in any of the following sources'
-          # Batch 765 — alat yang laporannya belum terbentuk (kandidat ulang bila penyebabnya unduhan dependensi).
+          # kotlin-stdlib`, `detekt-cli`, plugin ksp `was not found`; semua repositori sekaligus = gangguan jaringan runner, BUKAN kode).
+          # Syarat ulang TETAP ketat: alat yang laporannya TIDAK terbentuk + pesan unduhan pada log percobaan TERAKHIR saja.
+          DEP_PATTERN='Could not (find|resolve|GET)|Received status code (429|5)|Read timed out|Connection reset|was not found in any of the following sources'
+          # Alat yang laporannya belum terbentuk (kandidat ulang bila penyebabnya unduhan dependensi).
           missing_tasks() {
             local t=""
+            [ -f app/build/reports/lint-results-debug.xml ] || t="$t lintDebug"
+            [ -f app/build/reports/spotbugs/spotbugs.sarif ] || t="$t spotbugsDebug"
+            ls app/build/test-results/testDebugUnitTest/*.xml > /dev/null 2>&1 || t="$t testDebugUnitTest"
             [ -f app/build/reports/detekt/detekt.xml ] || t="$t detekt"
-            if [ "$FULL" != "false" ]; then
-              [ -f app/build/reports/lint-results-debug.xml ] || t="$t lintDebug"
-              [ -f app/build/reports/spotbugs/spotbugs.sarif ] || t="$t spotbugsDebug"
-            fi
             echo "$t"
           }
-          # exit per alat: ada baris `> Task :app:<tugas> FAILED` (dan tak dipulihkan oleh ulang) -> 1.
+          # exit per alat: ada baris `> Task :app:<tugas> FAILED` -> 1, kecuali sudah diulang DAN SEMUA laporan alat itu kini ada -> 0.
           tool_rc() {
-            if grep -q -E "^> Task :app:($1) FAILED" gradle-all.log; then
-              if [ "$RETRY" -gt 0 ] && [ -f "$2" ]; then echo 0; else echo 1; fi
+            local pat="$1" f ok=1
+            shift
+            if grep -q -E "^> Task :app:($pat) FAILED" gradle-all.log; then
+              for f in "$@"; do [ -e "$f" ] || ok=0; done
+              if [ "$RETRY" -gt 0 ] && [ "$ok" = "1" ]; then echo 0; else echo 1; fi
             else
               echo 0
             fi
           }
-          # Batch 749 — waktu compile run #175 (artifact `waktu-compile_analisis_run175`): 5m 47s jam dinding, dan kompilasi Kotlin+KSP
-          # dikerjakan 2x (release di invocation ArchUnit, debug di invocation lint). Kini satu varian (debug) untuk semua alat:
-          #  - invocation 1 = SEMUA tes unit (termasuk `ArchitectureTest`, env SONIX_ARCH_REPORT=1) — dulu 2 invocation (tes ArchUnit
-          #    saja + semua tes) = 1x konfigurasi Gradle + 1x pemanasan JVM lebih banyak dan `ArchitectureTest` dijalankan 2x;
-          #  - `gradle-arch.log` = SALINAN `gradle-tests.log` (pembaca laporan memakainya untuk kutipan akar masalah + peringatan kompilator);
-          #  - `ARCH_EXIT` = hasil `ArchitectureTest` dari XML tesnya (gagal/galat > 0 -> 1); XML tak ada (kompilasi tes/Gradle gagal) ->
-          #    sama dgn exit invocation itu. Status ArchUnit TETAP dibaca dari `archunit-report.txt` (bukan dari exit);
-          #  - urutan: tes -> detekt/lint -> SpotBugs. Invocation tanpa `-Psonix.spotbugs` berurutan = konfigurasi sama = kompilasi
-          #    dipakai ulang (UP-TO-DATE); SpotBugs terakhir karena `-P` mengubah konfigurasi (bukti run #175: tes -> SpotBugs
-          #    = kompilasi UP-TO-DATE; arah sebaliknya tidak teruji, jadi dihindari).
-          # Batch 765 — SATU invocation (lihat header): kompilasi sekali, lalu tes + lint + SpotBugs + detekt paralel.
+          # Batch 794 — init script cermin Maven Central (Google Cloud Storage); dipakai HANYA pada ulang ke-1. Cermin = repositori
+          # PERTAMA untuk plugin + dependensi (404 di cermin = lanjut ke repositori berikutnya); jalur normal tak menyentuhnya.
+          write_mirror_init() {
+            cat > "$MIRROR_INIT" <<'INITEOF'
+          beforeSettings { settings ->
+              def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+              settings.pluginManagement.repositories {
+                  maven { name = 'SonixCentralMirror'; url = uri(mirror) }
+              }
+              settings.dependencyResolutionManagement.repositories {
+                  maven { name = 'SonixCentralMirror'; url = uri(mirror) }
+              }
+          }
+          INITEOF
+          }
+          MIRROR_INIT="${RUNNER_TEMP:-/tmp}/sonix-mirror.init.gradle"
+          # Batch 765 — SATU invocation: kompilasi sekali, lalu lint + SpotBugs + tes + detekt dari graf tugas yang sama.
           # shellcheck disable=SC2086
-          gradle $TASKS $SB_FLAG --continue --no-daemon --no-build-cache --profile > gradle-all.log 2>&1
+          gradle $TASKS $SB_FLAG $GRADLE_FLAGS > gradle-all.log 2>&1
           ALL_RC=$?
-          echo "GRADLE_GABUNGAN_DETIK=$SECONDS" >> waktu-langkah.txt
+          stamp GRADLE_GABUNGAN_DETIK
           RETRY=0
           LAST=gradle-all.log
           while [ "$RETRY" -lt 2 ]; do
             MISS="$(missing_tasks)"
             if [ -z "$MISS" ] || ! grep -q -E "$DEP_PATTERN" "$LAST"; then break; fi
             RETRY=$((RETRY + 1))
-            echo "[ULANG] dependensi gagal diunduh (bukan temuan kode); laporan belum terbentuk untuk:$MISS; percobaan $((RETRY + 1))/3 setelah jeda $((RETRY * 45)) dtk dengan --refresh-dependencies" >> gradle-all.log
-            sleep $((RETRY * 45))
+            INIT_ARG=""
+            VIA="Maven Central langsung"
+            if [ "$RETRY" -eq 1 ]; then
+              write_mirror_init
+              INIT_ARG="-I $MIRROR_INIT"
+              VIA="cermin Maven Central (Google Cloud Storage)"
+            fi
+            echo "[ULANG] dependensi gagal diunduh (bukan temuan kode); laporan belum terbentuk untuk:$MISS; percobaan $((RETRY + 1))/3 setelah jeda $((RETRY * 20)) dtk, TANPA --refresh-dependencies, via $VIA" >> gradle-all.log
+            sleep $((RETRY * 20))
             # shellcheck disable=SC2086
-            gradle $MISS $SB_FLAG --continue --no-daemon --no-build-cache --profile --refresh-dependencies > gradle-retry.log 2>&1
+            gradle $MISS $SB_FLAG $GRADLE_FLAGS $INIT_ARG > gradle-retry.log 2>&1
             ALL_RC=$?
             cat gradle-retry.log >> gradle-all.log
             LAST=gradle-retry.log
           done
-          [ "$RETRY" -gt 0 ] && echo "GRADLE_ULANG_DETIK=$SECONDS" >> waktu-langkah.txt
+          [ "$RETRY" -gt 0 ] && stamp GRADLE_ULANG_DETIK
           rm -f gradle-retry.log
-          # Berkas kontrak lama untuk langkah laporan = salinan satu log.
+          # Berkas kontrak untuk langkah laporan = salinan satu log.
           for f in gradle-tests.log gradle-arch.log gradle-static.log gradle-spotbugs.log; do cp gradle-all.log "$f"; done
           TESTS_RC=$(tool_rc 'kspDebugKotlin|compileDebugKotlin|compileDebugJavaWithJavac|compileDebugUnitTestKotlin|testDebugUnitTest' app/build/test-results/testDebugUnitTest)
-          STATIC_RC=$(tool_rc 'detekt|lintAnalyzeDebug|lintReportDebug|lintDebug|generateDebugLintReportModel' "$STATIC_REPORT")
-          SPOTBUGS_RC=0
-          [ "$FULL" != "false" ] && SPOTBUGS_RC=$(tool_rc 'spotbugsDebug' app/build/reports/spotbugs/spotbugs.sarif)
+          STATIC_RC=$(tool_rc 'detekt|lintAnalyzeDebug|lintReportDebug|lintDebug|generateDebugLintReportModel' app/build/reports/detekt/detekt.xml app/build/reports/lint-results-debug.xml)
+          SPOTBUGS_RC=$(tool_rc 'spotbugsDebug' app/build/reports/spotbugs/spotbugs.sarif)
           if [ "$ALL_RC" != "0" ] && [ "$TESTS_RC$STATIC_RC$SPOTBUGS_RC" = "000" ]; then
             TESTS_RC=$ALL_RC; STATIC_RC=$ALL_RC; SPOTBUGS_RC=$ALL_RC
           fi
-          [ "$FULL" = "false" ] && SPOTBUGS_RC=skip
           echo "TESTS_EXIT=$TESTS_RC" > gradle-exit.txt
           ARCH_XML=app/build/test-results/testDebugUnitTest/TEST-com.rudi.audioplayer.ArchitectureTest.xml
           if [ -f "$ARCH_XML" ]; then
@@ -272,24 +230,53 @@ jobs:
           cat gradle-exit.txt
           exit 0
 
+      # Batch 794 — durasi tiap langkah Actions pada run SEBELUMNYA workflow ini (yang sudah selesai, bukan dibatalkan): termasuk
+      # "Setup Gradle" (restore cache) dan "Post Setup Gradle" (simpan cache), yang tak terukur dari dalam job. NON-BLOCKING; gagal = NOT VERIFIED.
+      - name: Waktu langkah Actions (run sebelumnya)
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set +e
+          mkdir -p waktu-compile
+          OUT=waktu-compile/langkah-actions-run-sebelumnya.txt
+          PREV="$(gh api "repos/$REPO/actions/workflows/android-artifact.yml/runs?branch=main&status=completed&per_page=10" \
+            --jq '[.workflow_runs[] | select(.conclusion != "cancelled")][0] | select(. != null) | "\(.id) \(.run_number)"' 2> /dev/null)"
+          if [ -z "$PREV" ]; then
+            echo "NOT VERIFIED: run sebelumnya tak ditemukan / API tak terjangkau (izin actions: read?)" > "$OUT"
+            exit 0
+          fi
+          PREV_ID="${PREV% *}"
+          PREV_NO="${PREV#* }"
+          {
+            echo "run #$PREV_NO (id $PREV_ID), job report; detik per langkah:"
+            gh api "repos/$REPO/actions/runs/$PREV_ID/jobs" --jq '
+              .jobs[] | select(.name == "report") |
+              "  job total \(((.completed_at | fromdateiso8601) - (.started_at | fromdateiso8601)))s",
+              (.steps[] | select(.started_at != null and .completed_at != null) |
+                "  \(((.completed_at | fromdateiso8601) - (.started_at | fromdateiso8601)))s  \(.name)")' 2> /dev/null
+          } > "$OUT"
+          if [ "$(wc -l < "$OUT")" -le 1 ]; then
+            echo "NOT VERIFIED: daftar langkah run #$PREV_NO tak terbaca" > "$OUT"
+          fi
+          cat "$OUT"
+
       # 2. Rakit laporan ringkas. Status tiap alat HANYA dari berkas laporan yang benar-benar ada.
       - name: Ringkas waktu compile
         if: always()
         continue-on-error: true
-        env:
-          MODE_LABEL: ${{ steps.mode.outputs.label }}
         run: |
-          python3 scripts/ci_timing_summary.py --out waktu-compile --label "android-artifact.yml, mode $MODE_LABEL" \
+          python3 scripts/ci_timing_summary.py --out waktu-compile --label "android-artifact.yml, selalu penuh (lint + SpotBugs + tes + ArchUnit + detekt)" \
             --steps waktu-langkah.txt --log gradle-all.log \
-            --profile-dir build/reports/profile --profile-dir app/build/reports/profile --kotlin-dir waktu-compile/kotlin-build-report
+            --profile-dir build/reports/profile --profile-dir app/build/reports/profile --kotlin-dir waktu-compile/kotlin-build-report \
+            --extra "Waktu langkah Actions run sebelumnya (termasuk restore/simpan cache Gradle)=waktu-compile/langkah-actions-run-sebelumnya.txt"
           { echo '### Waktu compile'; echo '```'; head -45 waktu-compile/ringkasan-waktu-compile.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Create Compact Report for Claude
         id: report
         if: always()
-        env:
-          FULL: ${{ steps.mode.outputs.full }}
-          MODE_LABEL: ${{ steps.mode.outputs.label }}
         run: |
           set +e
           ARCH=app/build/reports/archunit/archunit-report.txt
@@ -349,9 +336,7 @@ jobs:
 
           # --- SpotBugs (SARIF): 1 baris per titik, duplikat digabung "xN" ---
           NEED_SB_LOG=0
-          if [ "$FULL" = "false" ]; then
-            SARIF_SUMMARY="SpotBugs: DILEWATI (mode cepat)"
-          elif [ -s "$SARIF" ] && jq -e '.runs' "$SARIF" > /dev/null 2>&1 && S_COUNT=$(jq '[.runs[].results[]?] | length' "$SARIF" 2>/dev/null) && [ -n "$S_COUNT" ]; then
+          if [ -s "$SARIF" ] && jq -e '.runs' "$SARIF" > /dev/null 2>&1 && S_COUNT=$(jq '[.runs[].results[]?] | length' "$SARIF" 2>/dev/null) && [ -n "$S_COUNT" ]; then
             if [ "$S_COUNT" = "0" ]; then
               SARIF_SUMMARY="SpotBugs: LULUS (0 temuan)"
             else
@@ -371,7 +356,7 @@ jobs:
             echo "Berkas $SARIF tidak ada atau tidak bisa dibaca." > report-sarif.tmp
             NEED_SB_LOG=1
           fi
-          if [ "$FULL" != "false" ] && { [ "$NEED_SB_LOG" = "1" ] || [ "$SPOTBUGS_EXIT" != "0" ]; }; then
+          if [ "$NEED_SB_LOG" = "1" ] || [ "$SPOTBUGS_EXIT" != "0" ]; then
             { echo ""; excerpt gradle-spotbugs.log; } >> report-sarif.tmp
           fi
 
@@ -394,9 +379,7 @@ jobs:
             echo "Berkas $DET_XML tidak ada." >> report-static.tmp
             NEED_STATIC_LOG=1
           fi
-          if [ "$FULL" = "false" ]; then
-            LINT_SUMMARY="lintDebug: DILEWATI (mode cepat)"
-          elif [ -f "$LINT_XML" ]; then
+          if [ -f "$LINT_XML" ]; then
             LNT=$(grep -c '<issue ' "$LINT_XML" 2>/dev/null)
             LNE=$(grep -c 'severity="Error"\|severity="Fatal"' "$LINT_XML" 2>/dev/null)
             LNW=$(grep -c 'severity="Warning"' "$LINT_XML" 2>/dev/null)
@@ -480,7 +463,7 @@ jobs:
             echo "Proyek: ${{ github.event.repository.name }} · Commit: ${{ github.sha }} · Run: #${{ github.run_number }} · Cabang: ${{ github.ref_name }}"
             echo "Dibuat (UTC): $(date -u +%Y-%m-%dT%H:%M:%SZ)"
             echo "Gradle exit: ArchUnit=$ARCH_EXIT · Tes=$TESTS_EXIT · SpotBugs=$SPOTBUGS_EXIT · detekt+lintDebug=$STATIC_EXIT"
-            echo "Mode analisis: $MODE_LABEL"
+            echo "Mode analisis: penuh, selalu (tes unit + ArchUnit + detekt + lintDebug + SpotBugs di tiap run; tanpa mode cepat)"
             echo ""
             echo "--- RINGKASAN ---"
             echo "$ARCH_SUMMARY"
@@ -489,7 +472,7 @@ jobs:
             echo "$LINT_SUMMARY"
             echo "$TESTS_SUMMARY"
             echo "$KWARN_SUMMARY"
-            echo "Catatan: NOT VERIFIED = alat tidak jalan / laporan tidak ada; DILEWATI = sengaja tak dijalankan (mode cepat). Keduanya BUKAN berarti bersih."
+            echo "Catatan: NOT VERIFIED = alat tidak jalan / laporan tidak ada; BUKAN berarti bersih. Semua alat dijalankan di tiap run (tak ada mode cepat / DILEWATI)."
             if [ "$A_VIOL" != "0" ] || [ "$NEED_ARCH_LOG" = "1" ] || [ "$ARCH_EXIT" != "0" ]; then
               echo ""
               echo "--- ARSITEKTUR (ARCHUNIT) ---"
@@ -530,7 +513,7 @@ jobs:
           {
             echo "### 🔎 Laporan untuk Claude (non-blocking)"
             echo ""
-            echo "- Mode: $MODE_LABEL"
+            echo "- Mode: penuh, selalu (lint + SpotBugs + tes + ArchUnit + detekt)"
             echo "- $ARCH_SUMMARY"
             echo "- $SARIF_SUMMARY"
             echo "- $DET_SUMMARY"

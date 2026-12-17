@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 794 — CI analisis selalu penuh: mode cepat dihapus
+- Run #220 (v793, mode penuh): tes 760 lulus, ArchUnit 7, detekt 0, Kotlin 0; lintDebug + SpotBugs NOT VERIFIED (429 unduhan dependensi) dan ulang 2m 48 dtk (jeda 45+90 dtk + `--refresh-dependencies` yang membuat plugin KSP gagal di konfigurasi) tanpa hasil. Akar: mode cepat tak memakai dependensi lint/SpotBugs -> `cache-cleanup` setup-gradle membuangnya dari cache -> run penuh mengunduh ulang -> 429. Mode cepat hanya memangkas ±20-40 dtk (perkiraan, tak terukur).
+- `android-artifact.yml`: mode cepat + deteksi mode + `DILEWATI` dihapus (tiap run = tes + ArchUnit + detekt + lint + SpotBugs + peringatan Kotlin); ulang unduhan tanpa `--refresh-dependencies`, maks 2x jeda 20/40 dtk, ke-1 via cermin Maven Central; urutan tugas lint/SpotBugs lebih dulu; `SIAPKAN_DETIK` + durasi langkah Actions run sebelumnya dilaporkan. `ci_timing_summary.py`: baris total proyek tak dijumlah dua kali, opsi `--extra`.
+- Docs: `PROJECT_STATE.md` direstrukturisasi (927 -> 385 KB; 287 paragraf Batch 512-783 dipindah verbatim ke `docs/archive/PROJECT_STATE_ARCHIVE_b512-783.md`).
+- Diuji lokal: simulasi 4 skenario `gradle` tiruan, init script cermin di Gradle 8.14.3, `bash -n`, YAML. NOT VERIFIED: perilaku di runner (cermin, cache, `gh api`), waktu penuh nyata.
+
 ## Batch 793 — Animasi Phosphor: area gambar-ulang dipersempit
 - Verifikasi v792: build.yml run 766 hijau (kompilasi + tes). Log perangkat: jendela Now Playing gpu p90 23,0 ms (`dekor=ringan`) = sama dengan v791 -> dua tekstur Batch 792 tak menurunkan GPU; gulir Library 10-14 ms (sama dengan v790). `dumpsys meminfo`: `GL mtrack` 529 MB (catatan lama ±130 MB), penyebab belum terbukti.
 - `PhosphorCrtMotion.kt`: satu `Spacer` layar penuh -> dua lapisan sempit: pita = gradien statis yang digeser (`translationY`, tanpa gambar ulang), jejak = lapisan 16% tinggi layar. Tampilan dan gerbang animasi tak berubah. `PhosphorCrtMotionTest` +2 (tes = 760).
