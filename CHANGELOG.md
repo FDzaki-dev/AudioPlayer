@@ -1,5 +1,10 @@
 # Changelog
 
+## Batch 792 — Now Playing sebagai dua tekstur statis
+- Log v791: setelah lagu diputar, 6 jendela berturut-turut (240 frame, tanpa fling) = animasi ambient terus berjalan; gpu p90 14,5-19,7 ms walau Governor sudah `minimal`. Tiap frame animasi menggambar ulang seluruh layar Now Playing.
+- `NowPlayingScreen.kt`: latar (sampul lembut + wash) dan konten masing-masing dirender ke tekstur offscreen (`cachedScreenLayer()`); pita/jejak Phosphor tetap di antaranya; tampilan dan gerbang animasi tak berubah. `NowPlayingLayerTest` +2 (tes = 758).
+- NOT VERIFIED: kompilasi Android, CI, perangkat.
+
 ## Batch 791 — Latar sampul hanya sebelum sampul tampil
 - Ukur v790 dari log perangkat: gpu p90 gulir/tab turun dari 13-21 ms ke 8-14 ms dan Governor Dekor tak lagi jatuh ke minimal; jendela berat tersisa saat musik diputar.
 - `AlbumArt` (`Utils.kt`): latar `surfaceVariant` tak lagi digambar permanen di bawah sampul opak; hanya saat memuat/gagal/placeholder atau skala bukan Crop/FillBounds (dibaca di fase gambar, tanpa rekomposisi). `AlbumArtBackdropTest` +3 (tes = 756).

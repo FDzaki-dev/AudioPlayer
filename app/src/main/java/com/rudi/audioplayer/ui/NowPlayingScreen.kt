@@ -63,10 +63,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -410,37 +412,41 @@ fun NowPlayingScreen(
         // Batch 740 — `.blur(60/80.dp)` layar penuh (RenderEffect dirender ulang tiap frame) = salah satu penyebab `terikat=GPU`
         // (log v739): diganti [SoftArtBackdrop] (sampul 24 px diperbesar bilinear di lapisan perangkat keras, tanpa RenderEffect).
         // Intensitas/alpha identik (Calm Retro 15%, lainnya 50%).
-        val backdropAlpha = if (isCalmRetro) 0.15f else 0.5f
-        SoftArtBackdrop(
-            artworkUri = song?.uri,
-            alpha = backdropAlpha,
-            modifier = Modifier.fillMaxSize()
-        )
+        // Batch 792 — LATAR STATIS dalam SATU tekstur: tiap frame animasi ambient (pita pindai/jejak osiloskop, Batch 785) HWUI menggambar ulang seluruh pohon
+        // layar; sampul lembut + wash gradien layar penuh dulu ikut digambar ulang tiap frame. Kini dirender sekali ke tekstur (berubah hanya saat lagu/aksen ganti).
+        Box(modifier = Modifier.fillMaxSize().cachedScreenLayer()) {
+            val backdropAlpha = if (isCalmRetro) 0.15f else 0.5f
+            SoftArtBackdrop(
+                artworkUri = song?.uri,
+                alpha = backdropAlpha,
+                modifier = Modifier.fillMaxSize()
+            )
 
-        // Batch 398 — `NowPlayingScreen(...)` (fungsi ini) adalah 1 badan composable BESAR
-        // (~1400 baris) yang membaca BANYAK state langsung di scope yang sama (dialog show/hide,
-        // queue, sleep timer, dst — live position sendiri SUDAH diisolasi terpisah sejak Batch
-        // 353, lihat `WithLivePlaybackProgress` di bawah, tapi state lain TIDAK). Brush wash
-        // di bawah cuma bergantung 2 input nyata (`animatedAccent`,
-        // `MaterialTheme.colorScheme.background`) yang jauh lebih jarang berubah drpd frekuensi
-        // recomposition scope ini secara keseluruhan — pola identik `identityRootBrush` (Batch
-        // 392, `MainActivity.kt`). Warna background dibaca ke `val` biasa DI LUAR `remember{}`
-        // (pola fix Batch 393 utk `@DisallowComposableCalls`) sebelum jadi remember key.
-        val nowPlayingBgColor = MaterialTheme.colorScheme.background
-        val accentWashBrush = remember(animatedAccent, nowPlayingBgColor) {
-            Brush.verticalGradient(
-                listOf(
-                    animatedAccent.copy(alpha = 0.35f),
-                    nowPlayingBgColor.copy(alpha = 0.75f),
-                    nowPlayingBgColor.copy(alpha = 0.97f)
+            // Batch 398 — `NowPlayingScreen(...)` (fungsi ini) adalah 1 badan composable BESAR
+            // (~1400 baris) yang membaca BANYAK state langsung di scope yang sama (dialog show/hide,
+            // queue, sleep timer, dst — live position sendiri SUDAH diisolasi terpisah sejak Batch
+            // 353, lihat `WithLivePlaybackProgress` di bawah, tapi state lain TIDAK). Brush wash
+            // di bawah cuma bergantung 2 input nyata (`animatedAccent`,
+            // `MaterialTheme.colorScheme.background`) yang jauh lebih jarang berubah drpd frekuensi
+            // recomposition scope ini secara keseluruhan — pola identik `identityRootBrush` (Batch
+            // 392, `MainActivity.kt`). Warna background dibaca ke `val` biasa DI LUAR `remember{}`
+            // (pola fix Batch 393 utk `@DisallowComposableCalls`) sebelum jadi remember key.
+            val nowPlayingBgColor = MaterialTheme.colorScheme.background
+            val accentWashBrush = remember(animatedAccent, nowPlayingBgColor) {
+                Brush.verticalGradient(
+                    listOf(
+                        animatedAccent.copy(alpha = 0.35f),
+                        nowPlayingBgColor.copy(alpha = 0.75f),
+                        nowPlayingBgColor.copy(alpha = 0.97f)
+                    )
                 )
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(accentWashBrush)
             )
         }
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(accentWashBrush)
-        )
         // Batch 785 — Phosphor CRT: pita pindai + jejak osiloskop bergerak; HANYA hidup saat lagu diputar (gerbang `AmbientMotion`, beku bila jeda).
         // Di atas wash, di bawah konten, tak menangkap sentuhan. Tema lain: 0 perubahan.
         if (isCalmRetro) PhosphorCrtMotion(modifier = Modifier.fillMaxSize())
@@ -448,6 +454,8 @@ fun NowPlayingScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                // Batch 792 — konten (hero, judul, waveform, tombol) = satu tekstur; dirender ulang hanya saat isinya berubah (progres 1x/detik, tekan), bukan tiap frame animasi ambient.
+                .cachedScreenLayer()
                 // Batch 334 — FIX BUG NYATA (laporan user + screenshot): `verticalScroll()`
                 // (Batch 112, jaring pengaman layar pendek) SEBELUMNYA membungkus Box gesture
                 // brightness/volume (baris di bawah) — 2 pointer-drag-vertikal recognizer di
@@ -1796,3 +1804,11 @@ private fun GestureIndicatorBadge(icon: ImageVector, value: Float, accentColor: 
         }
     }
 }
+
+/**
+ * Batch 792 — lapisan offscreen layar penuh untuk Now Playing (tampilan identik; hanya cara menggambar). Tanpa translasi/skala/alpha,
+ * sehingga area sentuh dan hitung-ulang posisi gesture tak berubah. Layar penuh -> tak ada ekstrusi yang melewati batas tekstur.
+ */
+private val ScreenLayerBlock: GraphicsLayerScope.() -> Unit = { compositingStrategy = CompositingStrategy.Offscreen }
+
+private fun Modifier.cachedScreenLayer(): Modifier = this.graphicsLayer(block = ScreenLayerBlock)
