@@ -1,5 +1,12 @@
 # Changelog
 
+## Batch 803 — Governor dekorasi memverifikasi penurunan; tak lagi menghapus dekorasi percuma
+- CI #229 (v802): 762 tes, ArchUnit 7, lint 0, detekt 0, Kotlin 0; SpotBugs 1 (`SA_FIELD_SELF_COMPUTATION` HomeModels.kt:0, tak tereproduksi lokal, tak diubah).
+- Log 18/12 (X6850): gpu p90 sama di semua level dekorasi (penuh 10,1-14,5 ms, ringan 12,3-12,8, minimal 12,7-13,8; ui 1-4 ms) -> penurunan ke ringan/minimal (05:20:08, 05:20:35) tak mengurangi beban GPU, dekorasi hilang percuma.
+- `DecorBudget.kt`: tiap penurunan diverifikasi 2 rentetan GPU-terikat berikutnya; gpu p90 harus turun >= 15%, bila tidak level dikembalikan dan penurunan diblokir 30 mnt (blokir di objek, tahan lintas Governor/onResume). `FrameMonitor.kt`: teks log pengembalian. `DecorBudgetTest.kt`: +4 tes, 2 tes disesuaikan.
+- Log: `dead thread` 0 kali sesudah pembaruan 05:33 (12 kali sebelumnya di pid v801).
+- Verifikasi lokal: kompilasi Kotlin 2.1.20 + 21 tes `DecorBudgetTest` lulus (stub compose/junit). NOT VERIFIED: kompilasi Android, CI, perangkat.
+
 ## Batch 802 — Pengukur frame tak lagi mengirim ke thread mati
 - CI #228 (v801): 762 tes, ArchUnit 7, lint 0, detekt 0, Kotlin 0; SpotBugs 1 (`SA_FIELD_SELF_COMPUTATION` HomeModels.kt:0).
 - `FrameMonitor.kt`: satu `HandlerThread` seumur proses; callback yang tiba setelah `stop` diabaikan (log 18/12: `Handler ... on a dead thread`).

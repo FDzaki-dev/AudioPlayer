@@ -13,6 +13,12 @@ Arsip batch lama: `docs/archive/PROJECT_STATE_ARCHIVE.md` (Batch <=219 + Batch 4
 
 **Justifikasi file (Batch 798):** komponen baru butuh `widget/PillNudgeActivity.kt` + `widget/WidgetUpdater.kt` + manifest; `util/DumpsysCollector.kt` hanya melebarkan filter log pil.
 
+**Justifikasi file (Batch 803):** `util/DecorBudget.kt` (logika verifikasi) + `util/FrameMonitor.kt` (hanya teks log pengembalian) + `util/DecorBudgetTest.kt` (tes).
+
+**Keputusan aktif (Batch 803) — Governor dekorasi:** log 18/12 (X6850) menunjukkan gpu p90 ~10-14,5 ms di level penuh/ringan/minimal (ui 1-4 ms) = beban GPU BUKAN dari ornamen yang bisa dimatikan Governor. Penurunan kini diverifikasi (2 rentetan GPU-terikat sesudahnya, gpu p90 harus turun >= 15%); gagal -> level dikembalikan + blokir 30 mnt (`DecorBudget.blockDropsUntil`, hidup lintas Governor). NOT VERIFIED: kompilasi Android, CI, perangkat.
+
+**Log 18/12 05:33 (ekspor pid 6883, setelah pasang APK run776):** `dead thread` 0 kali sesudah pembaruan (12 kali di pid v801 sebelum pembaruan; jendela sesudahnya ±30 dtk, belum konklusif). Pil Dynamic Bar muncul 2/2 uji Putar widget (05:31:12, 05:32:25) pada build sebelum pembaruan.
+
 **Log 18/12 05:20 (X6850, v801):** `Handler ... on a dead thread` dari `HardwareRendererObserver` setelah `FrameMonitor.stop()` -> Batch 802: satu thread seumur proses, tak pernah `quit`. Tak ada entri `MEDIA_PLAYER` di log pil X6850, TETAPI belum konklusif (jendela ±4 dtk setelah Putar widget, kapsul TIMER aktif, jejak tunda 15 dtk tak dicentang). `onTaskRemoved` FloatingBubbleService ikut terpanggil saat PillNudge menutup (pesan log menyesatkan, tanpa dampak).
 
 **Temuan log 18/12 (Batch 801, menggantikan catatan 798/799):** pil muncul pada 2/2 uji Putar widget dari jeda di launcher (`updateMediaMap playMedia:true` -> `add and show Capsule` ±1,4 dtk setelah ketuk) dengan `PillNudgeActivity` aktif -> nudge DIPERTAHANKAN (tanpa uji A/B: belum terbukti nudge atau `addSession` v796 penyebabnya). Kapsul disembunyikan saat SONIX terlihat; saat dijeda hilang setelah ±5 dtk (perilaku XOS).
@@ -23,9 +29,9 @@ Arsip batch lama: `docs/archive/PROJECT_STATE_ARCHIVE.md` (Batch <=219 + Batch 4
 
 **Keputusan aktif (Batch 796) — pil Dynamic Bar dari kontrol eksternal:** pil dipicu notifikasi media Media3, yang hanya dipasang untuk sesi yang terdaftar di service. Media3 1.10.1 (sumber dibaca) mendaftarkan sesi hanya saat controller bind atau intent aksi Media3; aksi kustom widget tidak. Kini `addSession` dipanggil di `onCreate`; `onUpdateNotification` menahan permintaan non-foreground selama placeholder aktif. NOT VERIFIED: kompilasi Android, CI, perangkat.
 
-**Terbuka:** SpotBugs `SA_FIELD_SELF_COMPUTATION` HomeModels.kt:0 (satu-satunya temuan CI #228; tak tereproduksi lokal, jangan diubah tanpa bukti); gpu p90 Now Playing belum diukur ulang.
+**Terbuka:** SpotBugs `SA_FIELD_SELF_COMPUTATION` HomeModels.kt:0 (satu-satunya temuan CI #228; tak tereproduksi lokal, jangan diubah tanpa bukti); gpu p90 ~10-14,5 ms di semua level dekorasi (log 18/12): sumber beban GPU non-dekor belum diketahui, baris FrameStats belum memuat nama layar.
 
-[RESUME POINT: FrameMonitor dead-thread -> diperbaiki v802 (CI #228 v801 lulus: 762 tes, lint 0, detekt 0, SpotBugs 1) -> cek CI v802; uji ulang pil di X6850 (centang tunda 15 dtk, tanpa timer aktif, Home, Putar widget dari jeda, tunggu 20 dtk)]
+[RESUME POINT: Governor dekorasi memverifikasi penurunan -> diperbaiki v803 -> cek CI v803; cari sumber beban GPU non-dekor (tambah nama layar/rute di baris FrameStats, lalu ukur gulir daftar vs Now Playing); uji pil di X6850 pada build v802+]
 
 ## ⛔ ATURAN KERAS — ZIP DILARANG DOCS-ONLY (instruksi eksplisit user, Batch 679; berlaku permanen)
 User (Batch 679, setelah v678 yang docs saja): "dilarang keras menyiapkan file zip yang berisikan docs only. wajib terapkan perbaikan yang tersedia dan debugging jika dirasa belum sempurna!!"

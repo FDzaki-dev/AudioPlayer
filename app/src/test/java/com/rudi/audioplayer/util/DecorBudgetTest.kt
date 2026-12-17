@@ -4,7 +4,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.After
 import org.junit.Assume.assumeTrue
+import org.junit.Before
 import org.junit.Test
 import java.io.File
 
@@ -14,6 +16,14 @@ import java.io.File
  * sebelum dipindai. Menambah ornamen baru yang memang disengaja = perbarui daftar izin di bawah + catat alasan di PROJECT_STATE.md.
  */
 class DecorBudgetTest {
+
+    @Before
+    @After
+    fun resetBlokirDekorasi() = DecorBudget.resetBlock()
+
+    /** Rentetan GPU-terikat sesudah penurunan yang gpu p90-nya TURUN jauh (penurunan efektif). */
+    private fun effective(g: DecorBudget.Governor, nowMs: Long): Int? =
+        g.onBurst(frames = 240, gpuBound = true, gpuP90Ms = 9f, miss60 = 1f, quiet = false, nowMs = nowMs)
 
     private fun heavy(g: DecorBudget.Governor, nowMs: Long, frames: Int = 240): Int? =
         g.onBurst(frames = frames, gpuBound = true, gpuP90Ms = 18f, miss60 = 1f, quiet = false, nowMs = nowMs)
@@ -26,22 +36,79 @@ class DecorBudgetTest {
         val g = DecorBudget.Governor()
         assertNull(heavy(g, 1_000_000L))
         assertEquals(DecorBudget.LITE, heavy(g, 1_006_000L))
-        assertNull(heavy(g, 1_012_000L))
-        assertEquals(DecorBudget.MINIMAL, heavy(g, 1_018_000L))
-        assertNull(heavy(g, 1_024_000L)) // sudah di dasar
-        assertNull(heavy(g, 1_030_000L))
+        // Penurunan efektif (gpu p90 turun 18 -> 9 ms): level rendah dipertahankan.
+        assertNull(effective(g, 1_012_000L))
+        assertNull(effective(g, 1_018_000L))
+        assertNull(heavy(g, 1_024_000L))
+        assertEquals(DecorBudget.MINIMAL, heavy(g, 1_030_000L))
+        assertNull(effective(g, 1_036_000L))
+        assertNull(effective(g, 1_042_000L))
+        assertNull(heavy(g, 1_048_000L)) // sudah di dasar
+        assertNull(heavy(g, 1_054_000L))
+        assertEquals(DecorBudget.MINIMAL, g.level)
     }
 
     @Test
-    fun `pola log v739 gpu 18-31 ms miss 100 persen menurunkan dekorasi`() {
+    fun `pola log v739 gpu 18-31 ms miss 100 persen menurunkan dekorasi bila penurunan efektif`() {
         val g = DecorBudget.Governor()
-        val windows = listOf(18.0f to 1f, 18.4f to 1f, 19.0f to 1f, 20.6f to 1f)
-        var changed = 0
-        windows.forEachIndexed { i, (gpu, miss) ->
-            if (g.onBurst(240, true, gpu, miss, false, 2_000_000L + i * 6_000L) != null) changed++
-        }
-        assertEquals(2, changed)
+        assertNull(g.onBurst(240, true, 18.0f, 1f, false, 2_000_000L))
+        assertEquals(DecorBudget.LITE, g.onBurst(240, true, 18.4f, 1f, false, 2_006_000L))
+        assertNull(g.onBurst(240, true, 11.0f, 1f, false, 2_012_000L)) // turun 18,2 -> 11,0/10,5 ms: efektif
+        assertNull(g.onBurst(240, true, 10.5f, 1f, false, 2_018_000L))
+        assertNull(g.onBurst(240, true, 19.0f, 1f, false, 2_024_000L))
+        assertEquals(DecorBudget.MINIMAL, g.onBurst(240, true, 20.6f, 1f, false, 2_030_000L))
         assertEquals(DecorBudget.MINIMAL, g.level)
+    }
+
+    @Test
+    fun `pola log v801 gpu tak turun walau dekorasi diturunkan - level dikembalikan dan penurunan diblokir`() {
+        val g = DecorBudget.Governor()
+        // 18/12 05:20 (X6850): gpu p90 12,2 -> 12,8 (turun ke ringan), lalu 12,6 / 12,9 sesudahnya (tak turun).
+        assertNull(g.onBurst(240, true, 12.2f, 0.66f, false, 3_000_000L))
+        assertEquals(DecorBudget.LITE, g.onBurst(137, true, 12.8f, 0.75f, false, 3_004_000L))
+        assertFalse(g.lastChangeWasRevert)
+        assertNull(g.onBurst(240, true, 12.6f, 0.99f, false, 3_010_000L))
+        assertEquals(DecorBudget.FULL, g.onBurst(240, true, 12.9f, 1f, false, 3_027_000L))
+        assertTrue(g.lastChangeWasRevert)
+        assertTrue(DecorBudget.dropsBlocked(3_028_000L))
+        // Rentetan berat berikutnya tak lagi menurunkan selama blokir.
+        repeat(6) { assertNull(g.onBurst(240, true, 12.9f, 1f, false, 3_030_000L + it * 6_000L)) }
+        assertEquals(DecorBudget.FULL, g.level)
+        // Blokir tahan lintas Governor baru (FrameMonitor.start membuatnya tiap onResume).
+        val g2 = DecorBudget.Governor()
+        repeat(4) { assertNull(g2.onBurst(240, true, 14f, 1f, false, 3_100_000L + it * 6_000L)) }
+        assertEquals(DecorBudget.FULL, g2.level)
+        // Setelah blokir berakhir, percobaan baru diizinkan.
+        val after = 3_027_000L + DecorBudget.INEFFECTIVE_BLOCK_MS + 1L
+        assertFalse(DecorBudget.dropsBlocked(after))
+        assertNull(g2.onBurst(240, true, 14f, 1f, false, after))
+        assertEquals(DecorBudget.LITE, g2.onBurst(240, true, 14f, 1f, false, after + 6_000L))
+    }
+
+    @Test
+    fun `penurunan efektif tidak dikembalikan dan tidak memblokir`() {
+        val g = DecorBudget.Governor()
+        heavy(g, 1_000_000L)
+        assertEquals(DecorBudget.LITE, heavy(g, 1_006_000L))
+        assertNull(effective(g, 1_012_000L))
+        assertNull(effective(g, 1_018_000L))
+        assertEquals(DecorBudget.LITE, g.level)
+        assertFalse(g.lastChangeWasRevert)
+        assertFalse(DecorBudget.dropsBlocked(1_019_000L))
+    }
+
+    @Test
+    fun `rentetan bukan GPU-terikat tidak dihitung sebagai bukti verifikasi`() {
+        val g = DecorBudget.Governor()
+        heavy(g, 1_000_000L)
+        assertEquals(DecorBudget.LITE, heavy(g, 1_006_000L))
+        // Rentetan terikat UI/RENDER atau animasi ambient (gpuBound=false) tak boleh membatalkan penurunan.
+        repeat(5) { assertNull(g.onBurst(240, false, 18f, 1f, false, 1_010_000L + it * 6_000L)) }
+        assertEquals(DecorBudget.LITE, g.level)
+        // Rentetan pendek / masa tenang pun tak dihitung.
+        assertNull(g.onBurst(DecorBudget.MIN_FRAMES - 1, true, 18f, 1f, false, 1_050_000L))
+        assertNull(g.onBurst(240, true, 18f, 1f, true, 1_056_000L))
+        assertEquals(DecorBudget.LITE, g.level)
     }
 
     @Test

@@ -37,6 +37,32 @@ object DecorBudget {
     private const val UP_BURSTS = 8
     private const val UP_COOLDOWN_MS = 120_000L
 
+    /**
+     * Batch 803 — log 18/12 (X6850, v801): menurunkan level (penuh -> ringan -> minimal) TIDAK menurunkan gpu p90 (penuh 10,1-14,5 ms,
+     * ringan 12,3-12,8 ms, minimal 12,7-13,8 ms; `ui` 1-4 ms) -> beban bukan dari ornamen, dekorasi hilang percuma. Governor kini
+     * memverifikasi tiap penurunan ([VERIFY_BURSTS] rentetan GPU-terikat sesudahnya, gpu p90 harus turun >= 1 - [IMPROVE_RATIO]); bila
+     * tidak, level dikembalikan dan penurunan diblokir [INEFFECTIVE_BLOCK_MS]. Blokir disimpan di objek (tahan hidup lintas Governor:
+     * `FrameMonitor.start` membuat Governor baru tiap onResume).
+     */
+    const val VERIFY_BURSTS = 2
+    const val IMPROVE_RATIO = 0.85f
+    const val INEFFECTIVE_BLOCK_MS = 1_800_000L
+
+    @Volatile
+    private var dropBlockedUntilMs = 0L
+
+    /** Dipanggil Governor saat penurunan terbukti tak berguna; blokir sampai [untilMs] (jam elapsedRealtime). */
+    fun blockDropsUntil(untilMs: Long) {
+        dropBlockedUntilMs = untilMs
+    }
+
+    fun dropsBlocked(nowMs: Long): Boolean = nowMs < dropBlockedUntilMs
+
+    /** Untuk tes JVM: hapus blokir. */
+    fun resetBlock() {
+        dropBlockedUntilMs = 0L
+    }
+
     private val state = mutableIntStateOf(FULL)
 
     /** Level aktif; dibaca dari komposisi/gambar = pengamat otomatis dirender ulang saat berubah. */
@@ -53,13 +79,27 @@ object DecorBudget {
         else -> "minimal"
     }
 
-    /** Pengambil keputusan berstatus: turun setelah [DOWN_BURSTS] rentetan berat berturut-turut, naik setelah [UP_BURSTS] tenang + jeda. */
+    /**
+     * Pengambil keputusan berstatus: turun setelah [DOWN_BURSTS] rentetan berat berturut-turut, naik setelah [UP_BURSTS] tenang + jeda.
+     * Batch 803: setelah turun, [VERIFY_BURSTS] rentetan GPU-terikat berikutnya diperiksa; gpu p90 yang tak turun = penurunan dibatalkan.
+     */
     class Governor(initial: Int = FULL) {
         private var heavyStreak = 0
+        private var heavyGpuSum = 0f
         private var calmStreak = 0
         private var lastChangeMs = 0L
 
+        // Verifikasi penurunan terakhir: level asal (-1 = tak ada verifikasi), gpu p90 rata-rata sebelum turun, dan sampel sesudahnya.
+        private var verifyFrom = -1
+        private var verifyBaseGpu = 0f
+        private var verifyCount = 0
+        private var verifySum = 0f
+
         var level: Int = initial.coerceIn(FULL, MINIMAL)
+            private set
+
+        /** Alasan perubahan level terakhir (untuk log): `true` = pengembalian karena penurunan tak menurunkan gpu p90. */
+        var lastChangeWasRevert: Boolean = false
             private set
 
         /**
@@ -69,34 +109,66 @@ object DecorBudget {
          */
         fun onBurst(frames: Int, gpuBound: Boolean, gpuP90Ms: Float, miss60: Float, quiet: Boolean, nowMs: Long): Int? {
             if (quiet || frames < MIN_FRAMES) return null
+            if (verifyFrom >= 0 && gpuBound) return verify(gpuP90Ms, nowMs)
             val heavy = gpuBound && gpuP90Ms >= GPU_HEAVY_MS && miss60 >= MISS_HEAVY
             val calm = gpuP90Ms <= GPU_CALM_MS && miss60 <= MISS_CALM
             return when {
                 heavy -> {
+                    if (dropsBlocked(nowMs)) return null
                     heavyStreak++
+                    heavyGpuSum += gpuP90Ms
                     calmStreak = 0
-                    if (heavyStreak >= DOWN_BURSTS && level < MINIMAL) change(level + 1, nowMs) else null
+                    if (heavyStreak >= DOWN_BURSTS && level < MINIMAL) {
+                        val base = heavyGpuSum / heavyStreak
+                        val from = level
+                        change(level + 1, nowMs, revert = false).also {
+                            verifyFrom = from
+                            verifyBaseGpu = base
+                            verifyCount = 0
+                            verifySum = 0f
+                        }
+                    } else {
+                        null
+                    }
                 }
                 calm -> {
                     calmStreak++
                     heavyStreak = 0
+                    heavyGpuSum = 0f
                     if (calmStreak >= UP_BURSTS && level > FULL && nowMs - lastChangeMs >= UP_COOLDOWN_MS) {
-                        change(level - 1, nowMs)
+                        verifyFrom = -1
+                        change(level - 1, nowMs, revert = false)
                     } else {
                         null
                     }
                 }
                 else -> {
                     heavyStreak = 0
+                    heavyGpuSum = 0f
                     calmStreak = 0
                     null
                 }
             }
         }
 
-        private fun change(to: Int, nowMs: Long): Int {
+        /** Kumpulkan gpu p90 sesudah penurunan; setelah [VERIFY_BURSTS] sampel, bandingkan dengan sebelum turun. */
+        private fun verify(gpuP90Ms: Float, nowMs: Long): Int? {
+            verifyCount++
+            verifySum += gpuP90Ms
+            if (verifyCount < VERIFY_BURSTS) return null
+            val after = verifySum / verifyCount
+            val from = verifyFrom
+            verifyFrom = -1
+            if (after <= verifyBaseGpu * IMPROVE_RATIO) return null // efektif: level rendah dipertahankan
+            blockDropsUntil(nowMs + INEFFECTIVE_BLOCK_MS)
+            return change(from, nowMs, revert = true)
+        }
+
+        private fun change(to: Int, nowMs: Long, revert: Boolean): Int {
             level = to
+            lastChangeWasRevert = revert
             heavyStreak = 0
+            heavyGpuSum = 0f
             calmStreak = 0
             lastChangeMs = nowMs
             return to

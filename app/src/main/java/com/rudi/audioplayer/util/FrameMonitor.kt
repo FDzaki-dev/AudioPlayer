@@ -165,7 +165,12 @@ class FrameMonitor(
                     "aktif=${activeHz()}Hz akhir=$end tenang=${if (quiet) "ya" else "tidak"} dekor=${DecorBudget.label(decor?.level ?: DecorBudget.FULL)}"
             )
             if (newDecor != null) {
-                AppLogger.w(TAG, "Dekor: level -> ${DecorBudget.label(newDecor)} (rentetan GPU-berat berturut-turut; gpu p90=${f(gpu)}ms)")
+                val why = if (decor?.lastChangeWasRevert == true) {
+                    "dikembalikan: penurunan tak menurunkan gpu p90, penurunan diblokir ${DecorBudget.INEFFECTIVE_BLOCK_MS / 60_000L} mnt"
+                } else {
+                    "rentetan GPU-berat berturut-turut"
+                }
+                AppLogger.w(TAG, "Dekor: level -> ${DecorBudget.label(newDecor)} ($why; gpu p90=${f(gpu)}ms)")
                 activity.runOnUiThread { DecorBudget.apply(newDecor) }
             }
         }

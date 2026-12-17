@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 803: tanpa berkas baru (util/DecorBudget.kt, util/FrameMonitor.kt, test util/DecorBudgetTest.kt diubah). Total 344 -> 344.
 # Batch 802: tanpa berkas baru (util/FrameMonitor.kt diubah). Total 344 -> 344.
 # Batch 801: tanpa berkas baru (widget/CrtWidgetSkin.kt diubah). Total 344 -> 344.
 # Batch 798: + app/src/main/java/com/rudi/audioplayer/widget/PillNudgeActivity.kt. Total 343 -> 344.
