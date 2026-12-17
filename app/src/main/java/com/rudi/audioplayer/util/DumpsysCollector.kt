@@ -39,10 +39,14 @@ object DumpsysCollector {
     private const val PILL_DELAY_ID = "pill_delay"
     private const val PILL_DELAY_MS = 15_000L
     private const val PILL_LOG_ID = "pill_logcat"
-    private const val PILL_LOG_COMMAND =
-        "logcat -d -t 30000 2>&1 | grep -E 'onListChanged|onStateChange|updateDisplayMode|processData -> (remove|result)|" +
+    private const val PILL_LOG_TIMEOUT_MS = 12_000L
+    private const val PILL_LOG_FILTER =
+        "grep -E 'onListChanged|onStateChange|updateDisplayMode|processData -> (remove|result)|" +
             "setFromDynamicIslandToWindow|BACK_TO_DYNAMIC|handleCapsuleMode|handleDefaultMode|ActiveStatusFilter|playMedia|" +
             "PillNudgeActivity|DynamicBar.*(real show|setParent)' | cut -c1-230 | tail -n 500"
+
+    /** Batch 800 — v799 memindai 30000 baris dan kehabisan waktu 6 dtk (log pil kosong): kini 20000 baris, buffer main+system, 12 dtk; ulang 6000 baris bila masih lewat. */
+    private fun pillLogCommand(lines: Int) = "logcat -d -b main,system -t $lines 2>&1 | $PILL_LOG_FILTER"
 
     /** Satu bagian dumpsys. [needle] != null = hanya baris yang memuat teks itu (+/- [contextLines]) yang disimpan
      *  (layanan sistem mencetak SEMUA aplikasi; yang relevan hanya milik aplikasi ini). */
@@ -216,7 +220,8 @@ object DumpsysCollector {
     /** Log sistem hanya terbaca oleh uid shell (Shizuku); izin DUMP saja tak cukup. */
     private fun pillLogSection(section: Section, shizukuReady: Boolean): String {
         if (!shizukuReady) return DumpsysFormat.buildSection(section.args, emptyList(), null, 0, 0, false, "dilewati: butuh Shizuku")
-        val run = ShizukuBridge.runShell(PILL_LOG_COMMAND, PER_SECTION_TIMEOUT_MS, RAW_LINE_LIMIT)
+        var run = ShizukuBridge.runShell(pillLogCommand(20_000), PILL_LOG_TIMEOUT_MS, RAW_LINE_LIMIT)
+        if (run.timedOut) run = ShizukuBridge.runShell(pillLogCommand(6_000), PER_SECTION_TIMEOUT_MS, RAW_LINE_LIMIT)
         return DumpsysFormat.buildSection(section.args, run.lines, null, 0, section.maxLines, run.timedOut, run.error)
     }
 

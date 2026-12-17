@@ -25,7 +25,7 @@ Arsip batch lama: `docs/archive/PROJECT_STATE_ARCHIVE.md` (Batch <=219 + Batch 4
 
 **Terbuka:** SpotBugs `SA_FIELD_SELF_COMPUTATION` HomeModels.kt:0 + `DM_INVALID_MIN_MAX` CrtWidgetSkin.kt:318 (run #222: tes 760, lint 0, detekt 0); gpu p90 Now Playing + `GL mtrack` 529 MB belum diukur ulang sejak v793.
 
-[RESUME POINT: pil Dynamic Bar dari widget -> uji v798 (pancingan): user lapor pil TIDAK muncul sama sekali; log #1044148 terpotong (tail 600) -> v799 filter log pil dipersempit (500 baris kunci/30000 baris sumber) -> user ulang uji (centang tunda 15 dtk, tekan Laporan lengkap, Home, Putar widget dari jeda); bandingkan onListChanged/onStateChange/currentVisibleProcess; bila nudge terbukti merusak: cabut PillNudgeActivity; lalu chip Live Update]
+[RESUME POINT: pil Dynamic Bar dari widget -> v799 log pil KOSONG (kehabisan waktu 6 dtk memindai 30000 baris) -> v800 20000 baris/12 dtk + ulang 6000 baris -> user ulang uji (centang tunda 15 dtk, tekan Laporan lengkap, Home, Putar widget dari jeda, tunggu 20 dtk); baca onListChanged/onStateChange/currentVisibleProcess di jendela uji; bila nudge terbukti merusak: cabut PillNudgeActivity; lalu chip Live Update]
 
 ## ⛔ ATURAN KERAS — ZIP DILARANG DOCS-ONLY (instruksi eksplisit user, Batch 679; berlaku permanen)
 User (Batch 679, setelah v678 yang docs saja): "dilarang keras menyiapkan file zip yang berisikan docs only. wajib terapkan perbaikan yang tersedia dan debugging jika dirasa belum sempurna!!"

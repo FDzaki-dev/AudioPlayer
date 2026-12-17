@@ -1,5 +1,9 @@
 # Changelog
 
+## Batch 800 — Perbaikan batas waktu log pil
+- `DumpsysCollector.kt`: v799 kehabisan waktu 6 dtk (log pil kosong). Kini 20000 baris dari buffer main+system, batas 12 dtk, ulang 6000 baris bila masih lewat.
+- NOT VERIFIED: kompilasi Android, CI, perangkat.
+
 ## Batch 799 — Log pil dipersempit agar jendela uji terekam utuh
 - `DumpsysCollector.kt`: log pil hanya baris kunci (daftar layanan, keadaan layar, mode tampilan, transisi), 500 baris dari 30000 baris sumber.
 - NOT VERIFIED: kompilasi Android, CI, perangkat.
