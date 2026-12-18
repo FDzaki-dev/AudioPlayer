@@ -29,8 +29,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -194,7 +194,12 @@ fun Modifier.bouncyPress(
         ),
         label = "bouncyPress"
     )
-    this.scale(scale)
+    // Batch 808 — audit recomposition: `this.scale(scale)` membaca nilai animasi di FASE KOMPOSISI -> tiap frame animasi menginvalidasi
+    // composable pemakai (53 pemakai). Lambda `graphicsLayer { }` membacanya di fase layer/gambar saja; tampilan identik.
+    this.graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+    }
 }
 
 /**

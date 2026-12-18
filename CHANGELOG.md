@@ -1,5 +1,11 @@
 # Changelog
 
+## Batch 808 — Audit recomposition tahap 1: animasi tak lagi dibaca di fase komposisi
+- CI #234 (v807): 773 tes, ArchUnit 7, lint 0, detekt 0, Kotlin 0; SpotBugs 1 (lama, HomeModels.kt:0).
+- Audit (grep seluruh `ui/`): stabilitas `List`/`Uri` sudah ditangani (`compose_stability_config.conf`), 0 `collectAsState()` non-lifecycle, 0 pembacaan scroll-state di komposisi. Log 18/12: `ui` p90 1-4 ms (recomposition bukan penghambat utama; GPU yang tinggi).
+- Temuan nyata: (1) `Modifier.bouncyPress` (53 pemakai) memakai `this.scale(scale)` = baca animasi di komposisi -> `graphicsLayer { scaleX/scaleY }`; (2) `ShimmerBrush()` membaca animasi tak hingga di komposisi -> `ShimmerRow` kini `rememberShimmerTranslate()` (State) + `shimmerBackground` (`drawBehind`, dibaca di fase gambar). `ShimmerBrush()` tetap untuk `HomeScreen.kt:424` (tahap berikutnya).
+- `RecompositionGuardTest.kt` (baru): 2 penjaga sumber. Lokal: 2 lulus, sintaks 2 berkas 0 galat. NOT VERIFIED: kompilasi Android, CI v808, perangkat.
+
 ## Batch 807 — Tab Lagu: rel huruf A-Z + strip "Terakhir diputar" (akses lagu tanpa menggulir panjang)
 - CI #233 (v806): lulus (766 tes; SpotBugs 1 lama).
 - `ui/LibraryRail.kt` (baru): logika murni (`railStops`, `showsRail`, `railStopAt`, `railTargetItem`, `recentStripSongs`) + komposabel datar `LibraryAlphaRail`, `LibraryRailBubble`, `LibraryRecentStrip` (tanpa blur/bayangan/animasi).

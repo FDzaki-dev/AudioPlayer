@@ -17,8 +17,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.rudi.audioplayer.ui.theme.Radius
@@ -95,9 +97,35 @@ fun ShimmerBrush(): Brush {
     )
 }
 
+/**
+ * Batch 808 — audit recomposition: `ShimmerBrush()` membaca `translateAnim` di fase KOMPOSISI -> pemakainya terkomposisi ulang tiap frame
+ * selama kerangka muat tampil. Versi ini mengembalikan State (tak dibaca di komposisi); nilainya dibaca di fase GAMBAR oleh [shimmerBackground].
+ */
+@Composable
+private fun rememberShimmerTranslate(): State<Float> {
+    val transition = rememberInfiniteTransition(label = "shimmer")
+    return transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 600f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1100, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "shimmerTranslate"
+    )
+}
+
+/** Latar shimmer: gradien digeser menurut [translate] yang dibaca di blok gambar (hanya fase gambar yang diinvalidasi). */
+private fun Modifier.shimmerBackground(translate: State<Float>, colors: List<Color>): Modifier = drawBehind {
+    val t = translate.value
+    drawRect(Brush.linearGradient(colors = colors, start = Offset(t - 200f, 0f), end = Offset(t, 200f)))
+}
+
 @Composable
 private fun ShimmerRow() {
-    val brush = ShimmerBrush()
+    val translate = rememberShimmerTranslate()
+    val base = MaterialTheme.colorScheme.surfaceVariant
+    val colors = remember(base) { listOf(base, base.copy(alpha = 0.5f), base) }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -108,7 +136,7 @@ private fun ShimmerRow() {
             modifier = Modifier
                 .size(48.dp)
                 .clip(RoundedCornerShape(Radius.xxl))
-                .background(brush)
+                .shimmerBackground(translate, colors)
         )
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
@@ -117,7 +145,7 @@ private fun ShimmerRow() {
                     .fillMaxWidth(0.6f)
                     .height(14.dp)
                     .clip(RoundedCornerShape(Radius.xs))
-                    .background(brush)
+                    .shimmerBackground(translate, colors)
             )
             Spacer(modifier = Modifier.height(6.dp))
             Box(
@@ -125,7 +153,7 @@ private fun ShimmerRow() {
                     .fillMaxWidth(0.4f)
                     .height(11.dp)
                     .clip(RoundedCornerShape(Radius.xs))
-                    .background(brush)
+                    .shimmerBackground(translate, colors)
             )
         }
     }
