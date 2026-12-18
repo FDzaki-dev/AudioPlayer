@@ -77,6 +77,7 @@ import com.rudi.audioplayer.data.AlbumSort
 import com.rudi.audioplayer.data.LibraryFilterStore
 import com.rudi.audioplayer.data.LibrarySort
 import com.rudi.audioplayer.data.OnboardingHintStore
+import com.rudi.audioplayer.data.PlayStatsStore
 import com.rudi.audioplayer.data.Playlist
 import com.rudi.audioplayer.data.RatingStore
 import com.rudi.audioplayer.data.SearchHistoryStore
@@ -250,6 +251,14 @@ fun LibraryScreen(
     // Batch 597 — urutan pilihan user hanya untuk daftar penuh; hasil pencarian tetap urutan relevansi.
     val sortedSongs = remember(filteredSongs, songSort, searchQuery) {
         if (searchQuery.isBlank()) LibrarySort.sortSongs(filteredSongs, songSort) else filteredSongs
+    }
+    // Batch 807 — strip "Terakhir diputar" di atas daftar Lagu: id dibaca di IO (`prefs.all` menyalin seluruh peta), dihitung ulang tiap
+    // lagu berganti; tanpa strip selama mencari.
+    val recentIds by produceState(initialValue = emptyList<Long>(), currentSongId) {
+        value = withContext(Dispatchers.IO) { PlayStatsStore(context).getRecentIds(LibraryRailMetrics.RECENT_LIMIT * 2) }
+    }
+    val recentSongs = remember(recentIds, filteredSongs, searchQuery) {
+        if (searchQuery.isBlank()) recentStripSongs(recentIds, filteredSongs, LibraryRailMetrics.RECENT_LIMIT) else emptyList()
     }
 
     val playNext: (Song) -> Unit = {
@@ -509,6 +518,7 @@ fun LibraryScreen(
                     else -> null
                 },
                 showPlayRow = true,
+                recentSongs = recentSongs,
                 favoriteIds = favoriteIds,
                 onFavoriteToggle = onToggleFavorite,
                 onSongClick = onSongClick,

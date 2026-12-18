@@ -19,6 +19,8 @@ Arsip batch lama: `docs/archive/PROJECT_STATE_ARCHIVE.md` (Batch <=219 + Batch 4
 
 **Log 18/12 05:33 (ekspor pid 6883, setelah pasang APK run776):** `dead thread` 0 kali sesudah pembaruan (12 kali di pid v801 sebelum pembaruan; jendela sesudahnya ±30 dtk, belum konklusif). [DIKOREKSI Batch 804: kapsul 05:31:12/05:32:25 di X6850 = kapsul TIMER sistem, BUKAN SONIX; 0 entri MEDIA_PLAYER di semua log X6850.]
 
+**Justifikasi file (Batch 807) — 4 berkas kode + 1 tes (fitur baru atas permintaan user "kerjakan paket"):** `ui/LibraryRail.kt` (baru, logika murni + komposabel), `ui/LibraryLists.kt` (integrasi di `SongListView`), `ui/LibraryScreen.kt` (data terakhir diputar), `test/ui/LibraryRailTest.kt`. Keputusan: rel A-Z mengikuti huruf pemisah yang sudah ada (Judul/Artis/Album); strip teks saja (tanpa sampul) agar ringan; batas tampil rel >= 30 lagu & >= 3 huruf. Ide yang belum dikerjakan: mode padat, kolom cari di area jempol, tombol "ke lagu yang diputar".
+
 **Justifikasi file (Batch 806):** `util/FrameMonitor.kt` (+objek `FrameScreenLabel`, `layar=` di baris FrameStats) + `MainActivity.kt` (satu `SideEffect` + impor). CI #232 = v805: 766 tes, SpotBugs 1 (hanya `SA_FIELD_SELF_COMPUTATION` HomeModels.kt:0, lama).
 
 **Justifikasi file (Batch 805):** hanya `util/DecorBudget.kt` (perbaikan SpotBugs). CI #231 = Batch 803: 766 tes lulus, SpotBugs 3 (2 baru dari 803 -> diperbaiki 805; `SA_FIELD_SELF_COMPUTATION` HomeModels.kt:0 lama, tak tereproduksi lokal).
@@ -39,7 +41,7 @@ Arsip batch lama: `docs/archive/PROJECT_STATE_ARCHIVE.md` (Batch <=219 + Batch 4
 
 **Terbuka:** SpotBugs `SA_FIELD_SELF_COMPUTATION` HomeModels.kt:0 (satu-satunya temuan CI #228; tak tereproduksi lokal, jangan diubah tanpa bukti); gpu p90 ~10-14,5 ms di semua level dekorasi (log 18/12): sumber beban GPU non-dekor belum diketahui, baris FrameStats kini memuat `layar=` (Batch 806): baca log berikutnya per layar.
 
-[RESUME POINT: `layar=` di FrameStats v806 -> cek CI v806, lalu minta log X6850 setelah gulir Beranda/Perpustakaan/Now Playing untuk menunjuk layar dengan gpu p90 tertinggi; kapsul Dynamic Bar kosong X6850 (gambar pengganti sampul v804, hipotesis) -> uji lagu TANPA/BERSAMPUL]
+[RESUME POINT: rel huruf A-Z + strip Terakhir diputar v807 -> cek CI v807 + uji di perangkat (rel tak menutupi tombol opsi, strip terbaca, lompat huruf akurat); lalu ide tertunda (tombol "ke lagu yang diputar", mode padat); tertunda: uji kapsul Dynamic Bar X6850 dan log `layar=`]
 
 ## ⛔ ATURAN KERAS — ZIP DILARANG DOCS-ONLY (instruksi eksplisit user, Batch 679; berlaku permanen)
 User (Batch 679, setelah v678 yang docs saja): "dilarang keras menyiapkan file zip yang berisikan docs only. wajib terapkan perbaikan yang tersedia dan debugging jika dirasa belum sempurna!!"

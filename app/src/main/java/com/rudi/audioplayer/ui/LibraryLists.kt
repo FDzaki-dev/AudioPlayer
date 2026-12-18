@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
@@ -71,6 +72,7 @@ import com.rudi.audioplayer.data.Song
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toPersistentSet
+import kotlinx.coroutines.launch
 
 // Batch 517 — Wave 2 T8a (MOVE-ONLY): AlbumGridView/SongListView/GroupedListView/SongRow dipindah dari
 // LibraryScreen.kt. Badan fungsi identik karakter-per-karakter; satu-satunya beda = `private` -> `internal`
@@ -257,12 +259,21 @@ internal fun SongListView(
     // Batch 777 — huruf pemisah (null = tanpa) dan baris "Putar Semua"/"Acak" (hanya tab Lagu). Keduanya ikut tergulir sebagai
     // item/lapis DI DALAM item yang sama: indeks item = indeks lagu tetap (sweep-select, kunci, `rowBoundsInRoot` tak bergeser).
     sectionOf: ((Song) -> String)? = null,
-    showPlayRow: Boolean = false
+    showPlayRow: Boolean = false,
+    // Batch 807 — strip "Terakhir diputar" (kosong = tanpa strip); dihitung pemanggil. Item header ikut tergulir (indeks lagu tak bergeser).
+    recentSongs: List<Song> = emptyList()
 ) {
     val haptic = LocalHapticFeedback.current
     val sectionLabels = remember(songs, sectionOf) {
         if (sectionOf == null) null else sectionStartLabels(songs, sectionOf)
     }
+    // Batch 807 — rel huruf A-Z: hanya bila ada huruf pemisah (urutan Judul/Artis/Album, tanpa pencarian) dan daftar cukup panjang.
+    val listState = rememberLazyListState()
+    val railScope = rememberCoroutineScope()
+    val stopsForRail = remember(sectionLabels) { sectionLabels?.let { railStops(it) } ?: emptyList() }
+    val railVisible = showsRail(songs.size, stopsForRail)
+    val headerItems = (if (showPlayRow && songs.isNotEmpty()) 1 else 0) + (if (recentSongs.isNotEmpty()) 1 else 0)
+    var railBubble by remember { mutableStateOf<String?>(null) }
     // Batch 70 — root-coordinate bounds of every currently-composed row, refreshed as
     // LazyColumn recycles/composes items. Keyed by index (not song id) since that's what a
     // contiguous "from here to here" range is naturally expressed in.
@@ -315,148 +326,179 @@ internal fun SongListView(
 
     fun indexAt(rootY: Float): Int? = rowBoundsInRoot.entries.firstOrNull { rootY in it.value }?.key
 
-    LazyColumn(
-        // Batch 775 — napas di atas baris pertama + bawah (baris terakhir tak menempel mini player/tepi layar).
-        contentPadding = PaddingValues(top = LibraryLayout.LIST_TOP_DP.dp, bottom = LibraryLayout.LIST_BOTTOM_DP.dp),
-        modifier = Modifier
-            .onGloballyPositioned { containerCoordinates = it }
-            .pointerInput(songs) {
-                // Batch 1 (v263 session) — Pending Queue item 2: user reported sweep-select in
-                // tab Lagu as over-sensitive vs iOS's standard feel. Root cause: `indexAt()`
-                // flips `sweepLastIndex` the INSTANT the Y coordinate crosses a row's exact
-                // pixel boundary — completely normal finger tremor while holding roughly still
-                // near a boundary line reads as several rapid crossings, so selection flickered
-                // in/out on rows the user never meant to touch. Fix: hysteresisPx — once a row
-                // is committed, the touch must travel that much PAST the previous row's boundary
-                // (not just 1px past it) before the next row is allowed to commit. Doesn't
-                // change fast/deliberate swipes at all (those clear the margin trivially), only
-                // damps the tiny-jitter-near-a-boundary case.
-                val hysteresisPx = 6.dp.toPx()
-                detectDragGesturesAfterLongPress(
-                    onDragStart = { offset ->
-                        val root = containerCoordinates?.localToRoot(offset) ?: return@detectDragGesturesAfterLongPress
-                        val idx = indexAt(root.y) ?: return@detectDragGesturesAfterLongPress
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        sweepAnchorIndex = idx
-                        sweepLastIndex = idx
-                        sweepBaseSelection = currentSelectedIds.toPersistentSet()
-                        sweepDeselect = sweepBaseSelection.contains(songs[idx].id)
-                        suppressClickForId = songs[idx].id
-                        onSweepSelectRange(
-                            if (sweepDeselect) sweepBaseSelection.remove(songs[idx].id)
-                            else sweepBaseSelection.add(songs[idx].id)
-                        )
-                    },
-                    onDrag = { change, _ ->
-                        val anchor = sweepAnchorIndex ?: return@detectDragGesturesAfterLongPress
-                        change.consume()
-                        // Real movement confirmed — this is an actual sweep, not a stationary
-                        // press, so the anchor row's own click will never fire (SongRow's
-                        // `clickable` self-cancels once touch slop is exceeded). Clear the latch
-                        // now instead of leaving it set until some unrelated future tap on this
-                        // same row, which would otherwise get silently swallowed by mistake.
-                        suppressClickForId = null
-                        val root = containerCoordinates?.localToRoot(change.position) ?: return@detectDragGesturesAfterLongPress
-                        val lastIdx = sweepLastIndex ?: return@detectDragGesturesAfterLongPress
-                        val idx = indexAt(root.y) ?: return@detectDragGesturesAfterLongPress
-                        if (idx == lastIdx) return@detectDragGesturesAfterLongPress
-                        val lastBounds = rowBoundsInRoot[lastIdx]
-                        if (lastBounds != null) {
-                            val committed = if (idx > lastIdx) root.y > lastBounds.endInclusive + hysteresisPx
-                            else root.y < lastBounds.start - hysteresisPx
-                            if (!committed) return@detectDragGesturesAfterLongPress
-                        }
-                        sweepLastIndex = idx
-                        val range = minOf(anchor, idx)..maxOf(anchor, idx)
-                        val sweptIds = range.map { songs[it].id }
-                        onSweepSelectRange(
-                            if (sweepDeselect) sweepBaseSelection.removeAll(sweptIds)
-                            else sweepBaseSelection.addAll(sweptIds)
-                        )
-                    },
-                    onDragEnd = { sweepAnchorIndex = null; sweepLastIndex = null },
-                    // Defensive cleanup only — the stationary-press case is expected to clear
-                    // `suppressClickForId` itself via the swallowed click (see wiring below), and
-                    // the real-drag case already clears it in `onDrag` above. This just prevents
-                    // a leak into some unrelated future tap on the same row in any edge case
-                    // where neither of those paths runs (e.g. gesture cancelled by an ancestor
-                    // before either fires).
-                    onDragCancel = { sweepAnchorIndex = null; sweepLastIndex = null; suppressClickForId = null }
-                )
-            },
-        // Batch 364 — kurva fling ala iOS (glide lebih panjang & mulus, lihat
-        // IosScrollPhysics.kt). Rubber-band overscroll-nya sendiri sudah otomatis app-wide lewat
-        // LocalOverscrollFactory (Theme.kt), tidak perlu disentuh di sini. Layar ini duluan krn
-        // paling sering di-scroll user (daftar lagu utama) — sisanya di PENDING_IosFlingBehavior.md.
-        flingBehavior = rememberIosFlingBehavior(),
-        // Batch 516 [laporan user v515: "drag to select ... gak ikut jari dan malah scrolling normal"] —
-        // scroll bawaan LazyColumn dan detektor sweep di atas berebut gerakan jari yang SAMA setelah
-        // long-press; kalau scroll yang menang, jari "menyeret list", bukan menyapu pilihan. Selama sweep
-        // aktif (`sweepAnchorIndex` != null: dari onDragStart sampai onDragEnd/onDragCancel), scroll user
-        // dimatikan supaya gerakan jari cuma dibaca detektor sweep. DUGAAN penyebab (dari pembacaan kode,
-        // BELUM dibuktikan di device) — lihat CHANGELOG Batch 516. Scroll normal (geser cepat tanpa
-        // long-press) tidak tersentuh: `sweepAnchorIndex` baru terisi SETELAH long-press terkonfirmasi.
-        userScrollEnabled = sweepAnchorIndex == null
-    ) {
-        if (showPlayRow && songs.isNotEmpty()) {
-            item(key = "library-play-row") {
-                // Tetap tampil (dinonaktifkan) saat mode pilih: bila baris ini hilang, seluruh daftar melompat ke atas di bawah jari
-                // yang sedang menyapu pilihan.
-                LibraryPlayRow(
-                    enabled = !selectionMode,
-                    onPlay = { onSongClick(songs, 0) },
-                    onShuffle = { playlistPlayQueue(songs, shuffle = true)?.let { onSongClick(it, 0) } }
-                )
+    Box(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            state = listState,
+            // Batch 775 — napas di atas baris pertama + bawah (baris terakhir tak menempel mini player/tepi layar).
+            // Batch 807 — lajur kosong di kanan selama rel tampil: baris (ikon favorit) tak tertutup rel.
+            contentPadding = PaddingValues(
+                top = LibraryLayout.LIST_TOP_DP.dp,
+                end = if (railVisible) LibraryRailMetrics.GUTTER_DP.dp else 0.dp,
+                bottom = LibraryLayout.LIST_BOTTOM_DP.dp
+            ),
+            modifier = Modifier
+                .onGloballyPositioned { containerCoordinates = it }
+                .pointerInput(songs) {
+                    // Batch 1 (v263 session) — Pending Queue item 2: user reported sweep-select in
+                    // tab Lagu as over-sensitive vs iOS's standard feel. Root cause: `indexAt()`
+                    // flips `sweepLastIndex` the INSTANT the Y coordinate crosses a row's exact
+                    // pixel boundary — completely normal finger tremor while holding roughly still
+                    // near a boundary line reads as several rapid crossings, so selection flickered
+                    // in/out on rows the user never meant to touch. Fix: hysteresisPx — once a row
+                    // is committed, the touch must travel that much PAST the previous row's boundary
+                    // (not just 1px past it) before the next row is allowed to commit. Doesn't
+                    // change fast/deliberate swipes at all (those clear the margin trivially), only
+                    // damps the tiny-jitter-near-a-boundary case.
+                    val hysteresisPx = 6.dp.toPx()
+                    detectDragGesturesAfterLongPress(
+                        onDragStart = { offset ->
+                            val root = containerCoordinates?.localToRoot(offset) ?: return@detectDragGesturesAfterLongPress
+                            val idx = indexAt(root.y) ?: return@detectDragGesturesAfterLongPress
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            sweepAnchorIndex = idx
+                            sweepLastIndex = idx
+                            sweepBaseSelection = currentSelectedIds.toPersistentSet()
+                            sweepDeselect = sweepBaseSelection.contains(songs[idx].id)
+                            suppressClickForId = songs[idx].id
+                            onSweepSelectRange(
+                                if (sweepDeselect) sweepBaseSelection.remove(songs[idx].id)
+                                else sweepBaseSelection.add(songs[idx].id)
+                            )
+                        },
+                        onDrag = { change, _ ->
+                            val anchor = sweepAnchorIndex ?: return@detectDragGesturesAfterLongPress
+                            change.consume()
+                            // Real movement confirmed — this is an actual sweep, not a stationary
+                            // press, so the anchor row's own click will never fire (SongRow's
+                            // `clickable` self-cancels once touch slop is exceeded). Clear the latch
+                            // now instead of leaving it set until some unrelated future tap on this
+                            // same row, which would otherwise get silently swallowed by mistake.
+                            suppressClickForId = null
+                            val root = containerCoordinates?.localToRoot(change.position) ?: return@detectDragGesturesAfterLongPress
+                            val lastIdx = sweepLastIndex ?: return@detectDragGesturesAfterLongPress
+                            val idx = indexAt(root.y) ?: return@detectDragGesturesAfterLongPress
+                            if (idx == lastIdx) return@detectDragGesturesAfterLongPress
+                            val lastBounds = rowBoundsInRoot[lastIdx]
+                            if (lastBounds != null) {
+                                val committed = if (idx > lastIdx) root.y > lastBounds.endInclusive + hysteresisPx
+                                else root.y < lastBounds.start - hysteresisPx
+                                if (!committed) return@detectDragGesturesAfterLongPress
+                            }
+                            sweepLastIndex = idx
+                            val range = minOf(anchor, idx)..maxOf(anchor, idx)
+                            val sweptIds = range.map { songs[it].id }
+                            onSweepSelectRange(
+                                if (sweepDeselect) sweepBaseSelection.removeAll(sweptIds)
+                                else sweepBaseSelection.addAll(sweptIds)
+                            )
+                        },
+                        onDragEnd = { sweepAnchorIndex = null; sweepLastIndex = null },
+                        // Defensive cleanup only — the stationary-press case is expected to clear
+                        // `suppressClickForId` itself via the swallowed click (see wiring below), and
+                        // the real-drag case already clears it in `onDrag` above. This just prevents
+                        // a leak into some unrelated future tap on the same row in any edge case
+                        // where neither of those paths runs (e.g. gesture cancelled by an ancestor
+                        // before either fires).
+                        onDragCancel = { sweepAnchorIndex = null; sweepLastIndex = null; suppressClickForId = null }
+                    )
+                },
+            // Batch 364 — kurva fling ala iOS (glide lebih panjang & mulus, lihat
+            // IosScrollPhysics.kt). Rubber-band overscroll-nya sendiri sudah otomatis app-wide lewat
+            // LocalOverscrollFactory (Theme.kt), tidak perlu disentuh di sini. Layar ini duluan krn
+            // paling sering di-scroll user (daftar lagu utama) — sisanya di PENDING_IosFlingBehavior.md.
+            flingBehavior = rememberIosFlingBehavior(),
+            // Batch 516 [laporan user v515: "drag to select ... gak ikut jari dan malah scrolling normal"] —
+            // scroll bawaan LazyColumn dan detektor sweep di atas berebut gerakan jari yang SAMA setelah
+            // long-press; kalau scroll yang menang, jari "menyeret list", bukan menyapu pilihan. Selama sweep
+            // aktif (`sweepAnchorIndex` != null: dari onDragStart sampai onDragEnd/onDragCancel), scroll user
+            // dimatikan supaya gerakan jari cuma dibaca detektor sweep. DUGAAN penyebab (dari pembacaan kode,
+            // BELUM dibuktikan di device) — lihat CHANGELOG Batch 516. Scroll normal (geser cepat tanpa
+            // long-press) tidak tersentuh: `sweepAnchorIndex` baru terisi SETELAH long-press terkonfirmasi.
+            userScrollEnabled = sweepAnchorIndex == null
+        ) {
+            if (showPlayRow && songs.isNotEmpty()) {
+                item(key = "library-play-row") {
+                    // Tetap tampil (dinonaktifkan) saat mode pilih: bila baris ini hilang, seluruh daftar melompat ke atas di bawah jari
+                    // yang sedang menyapu pilihan.
+                    LibraryPlayRow(
+                        enabled = !selectionMode,
+                        onPlay = { onSongClick(songs, 0) },
+                        onShuffle = { playlistPlayQueue(songs, shuffle = true)?.let { onSongClick(it, 0) } }
+                    )
+                }
+            }
+            if (recentSongs.isNotEmpty()) {
+                // Batch 807 — tetap tampil (dinonaktifkan) saat mode pilih, alasan sama dengan baris Putar Semua (daftar tak melompat).
+                item(key = "library-recent-strip") {
+                    LibraryRecentStrip(
+                        songs = recentSongs,
+                        currentSongId = currentSongId,
+                        enabled = !selectionMode,
+                        onSongClick = { index -> onSongClick(recentSongs, index) }
+                    )
+                }
+            }
+            itemsIndexed(songs, key = { _, song -> song.id }) { index, song ->
+                // Batch 78 — fix: rowBoundsInRoot only ever got entries WRITTEN (onGloballyPositioned),
+                // never REMOVED. Once a row scrolled far enough to leave composition (LazyColumn
+                // recycling), its bounds entry stayed in the map forever at its last known (now stale)
+                // position — Batch 70 flagged this exact scroll-during-sweep scenario as "belum
+                // ditest" without root-causing it. Concretely: user sweeps, lifts finger, scrolls the
+                // list normally (unclaimed by detectDragGesturesAfterLongPress since it never reaches
+                // long-press threshold), then long-presses again — indexAt() does
+                // `entries.firstOrNull { rootY in it.value }` over a map that can contain both live
+                // entries (current on-screen positions) AND stale ones (disposed rows' old positions,
+                // which now overlap completely different rows after the scroll) — whichever the map
+                // happens to hit first wins, so the sweep could silently anchor on/extend through the
+                // wrong songs. DisposableEffect removes each row's own entry the moment it leaves
+                // composition, so the map only ever holds bounds for rows actually on screen right now.
+                DisposableEffect(index) {
+                    onDispose { rowBoundsInRoot.remove(index) }
+                }
+                Column {
+                    sectionLabels?.get(index)?.let { LibrarySectionHeader(it) }
+                    SongRow(
+                        modifier = Modifier.onGloballyPositioned { coords ->
+                            val top = coords.positionInRoot().y
+                            rowBoundsInRoot[index] = top..(top + coords.size.height)
+                        },
+                        song = song,
+                        isFavorite = favoriteIds.contains(song.id),
+                        onFavoriteToggle = { onFavoriteToggle(song.id) },
+                        onClick = {
+                            if (suppressClickForId == song.id) suppressClickForId = null
+                            else onSongClick(songs, index)
+                        },
+                        onPlayNext = { onPlayNext(song) },
+                        onAddToQueue = { onAddToQueue(song) },
+                        onAddToPlaylist = { onAddToPlaylist(song) },
+                        onHideSong = { onHideSong(song) },
+                        onDeleteSong = { onDeleteSong(song) },
+                        selectionMode = selectionMode,
+                        isSelected = selectedIds.contains(song.id),
+                        onToggleSelect = {
+                            if (suppressClickForId == song.id) suppressClickForId = null
+                            else onToggleSelect(song.id)
+                        },
+                        onEnterSelectionMode = { onEnterSelectionMode(song.id) },
+                        isPlaying = song.id == currentSongId
+                    )
+                }
+                // Batch 558 — divider antar baris dibuang: baris = tile berkedalaman (Batch 557), celah
+                // 6dp + bayangan sudah jadi pemisah.
             }
         }
-        itemsIndexed(songs, key = { _, song -> song.id }) { index, song ->
-            // Batch 78 — fix: rowBoundsInRoot only ever got entries WRITTEN (onGloballyPositioned),
-            // never REMOVED. Once a row scrolled far enough to leave composition (LazyColumn
-            // recycling), its bounds entry stayed in the map forever at its last known (now stale)
-            // position — Batch 70 flagged this exact scroll-during-sweep scenario as "belum
-            // ditest" without root-causing it. Concretely: user sweeps, lifts finger, scrolls the
-            // list normally (unclaimed by detectDragGesturesAfterLongPress since it never reaches
-            // long-press threshold), then long-presses again — indexAt() does
-            // `entries.firstOrNull { rootY in it.value }` over a map that can contain both live
-            // entries (current on-screen positions) AND stale ones (disposed rows' old positions,
-            // which now overlap completely different rows after the scroll) — whichever the map
-            // happens to hit first wins, so the sweep could silently anchor on/extend through the
-            // wrong songs. DisposableEffect removes each row's own entry the moment it leaves
-            // composition, so the map only ever holds bounds for rows actually on screen right now.
-            DisposableEffect(index) {
-                onDispose { rowBoundsInRoot.remove(index) }
-            }
-            Column {
-                sectionLabels?.get(index)?.let { LibrarySectionHeader(it) }
-                SongRow(
-                    modifier = Modifier.onGloballyPositioned { coords ->
-                        val top = coords.positionInRoot().y
-                        rowBoundsInRoot[index] = top..(top + coords.size.height)
-                    },
-                    song = song,
-                    isFavorite = favoriteIds.contains(song.id),
-                    onFavoriteToggle = { onFavoriteToggle(song.id) },
-                    onClick = {
-                        if (suppressClickForId == song.id) suppressClickForId = null
-                        else onSongClick(songs, index)
-                    },
-                    onPlayNext = { onPlayNext(song) },
-                    onAddToQueue = { onAddToQueue(song) },
-                    onAddToPlaylist = { onAddToPlaylist(song) },
-                    onHideSong = { onHideSong(song) },
-                    onDeleteSong = { onDeleteSong(song) },
-                    selectionMode = selectionMode,
-                    isSelected = selectedIds.contains(song.id),
-                    onToggleSelect = {
-                        if (suppressClickForId == song.id) suppressClickForId = null
-                        else onToggleSelect(song.id)
-                    },
-                    onEnterSelectionMode = { onEnterSelectionMode(song.id) },
-                    isPlaying = song.id == currentSongId
-                )
-            }
-            // Batch 558 — divider antar baris dibuang: baris = tile berkedalaman (Batch 557), celah
-            // 6dp + bayangan sudah jadi pemisah.
+        if (railVisible) {
+            LibraryAlphaRail(
+                stops = stopsForRail,
+                onJump = { stop, dragging ->
+                    if (dragging) railBubble = stop.label
+                    railScope.launch { listState.scrollToItem(railTargetItem(stop, headerItems)) }
+                },
+                onDragEnd = { railBubble = null },
+                modifier = Modifier.align(Alignment.CenterEnd)
+            )
+            railBubble?.let { LibraryRailBubble(it, Modifier.align(Alignment.Center)) }
         }
     }
 }

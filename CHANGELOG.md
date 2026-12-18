@@ -1,5 +1,12 @@
 # Changelog
 
+## Batch 807 — Tab Lagu: rel huruf A-Z + strip "Terakhir diputar" (akses lagu tanpa menggulir panjang)
+- CI #233 (v806): lulus (766 tes; SpotBugs 1 lama).
+- `ui/LibraryRail.kt` (baru): logika murni (`railStops`, `showsRail`, `railStopAt`, `railTargetItem`, `recentStripSongs`) + komposabel datar `LibraryAlphaRail`, `LibraryRailBubble`, `LibraryRecentStrip` (tanpa blur/bayangan/animasi).
+- `LibraryLists.kt` (`SongListView`): `LazyColumn` dibungkus `Box`, `rememberLazyListState`; rel di kanan (ketuk/geser = lompat + gelembung huruf + haptik) hanya bila urutan Judul/Artis/Album, tanpa pencarian, >= 30 lagu dan >= 3 huruf; lajur kosong 22dp di kanan selama rel tampil; strip item setelah baris Putar Semua (indeks lagu tak bergeser; sweep-select utuh).
+- `LibraryScreen.kt`: id terakhir diputar dibaca di IO (`PlayStatsStore.getRecentIds`) lewat `produceState` per lagu berganti; strip tak tampil saat mencari.
+- `LibraryRailTest.kt` (baru): 7 tes (logika + penjaga sumber). Lokal: 7 lulus (stub junit/mockito/Song), sintaks 3 berkas UI 0 galat. NOT VERIFIED: kompilasi Android, CI v807, perangkat (letak/ukuran rel, keterbacaan strip).
+
 ## Batch 806 — baris FrameStats memuat nama layar (`layar=`)
 - CI #232 (v805): 766 tes, ArchUnit 7, lint 0, detekt 0, Kotlin 0; SpotBugs 1 (hanya `SA_FIELD_SELF_COMPUTATION` HomeModels.kt:0 lama) -> 2 temuan DecorBudget terselesaikan.
 - Dasar: gpu p90 ~10-14,5 ms di semua level dekorasi (log 18/12 X6850) tetapi layar yang diukur tak tercatat. `FrameMonitor.kt`: objek `FrameScreenLabel` (AtomicReference) + `layar=<rute>` di akhir baris FrameStats. `MainActivity.kt`: `SideEffect` mengisi rute (+`+panel` bila dua panel). Hanya pencatatan, tak ada perubahan perilaku.
