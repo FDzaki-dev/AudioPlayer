@@ -19,6 +19,8 @@ Arsip batch lama: `docs/archive/PROJECT_STATE_ARCHIVE.md` (Batch <=219 + Batch 4
 
 **Log 18/12 05:33 (ekspor pid 6883, setelah pasang APK run776):** `dead thread` 0 kali sesudah pembaruan (12 kali di pid v801 sebelum pembaruan; jendela sesudahnya ±30 dtk, belum konklusif). [DIKOREKSI Batch 804: kapsul 05:31:12/05:32:25 di X6850 = kapsul TIMER sistem, BUKAN SONIX; 0 entri MEDIA_PLAYER di semua log X6850.]
 
+**Justifikasi file (Batch 806):** `util/FrameMonitor.kt` (+objek `FrameScreenLabel`, `layar=` di baris FrameStats) + `MainActivity.kt` (satu `SideEffect` + impor). CI #232 = v805: 766 tes, SpotBugs 1 (hanya `SA_FIELD_SELF_COMPUTATION` HomeModels.kt:0, lama).
+
 **Justifikasi file (Batch 805):** hanya `util/DecorBudget.kt` (perbaikan SpotBugs). CI #231 = Batch 803: 766 tes lulus, SpotBugs 3 (2 baru dari 803 -> diperbaiki 805; `SA_FIELD_SELF_COMPUTATION` HomeModels.kt:0 lama, tak tereproduksi lokal).
 
 **Justifikasi file (Batch 804):** `playback/PlaybackService.kt` (`SongArtBitmapLoader`) + `playback/MediaSessionRegistrationTest.kt` (tes pemindai sumber).
@@ -35,9 +37,9 @@ Arsip batch lama: `docs/archive/PROJECT_STATE_ARCHIVE.md` (Batch <=219 + Batch 4
 
 **Keputusan aktif (Batch 796) — pil Dynamic Bar dari kontrol eksternal:** pil dipicu notifikasi media Media3, yang hanya dipasang untuk sesi yang terdaftar di service. Media3 1.10.1 (sumber dibaca) mendaftarkan sesi hanya saat controller bind atau intent aksi Media3; aksi kustom widget tidak. Kini `addSession` dipanggil di `onCreate`; `onUpdateNotification` menahan permintaan non-foreground selama placeholder aktif. NOT VERIFIED: kompilasi Android, CI, perangkat.
 
-**Terbuka:** SpotBugs `SA_FIELD_SELF_COMPUTATION` HomeModels.kt:0 (satu-satunya temuan CI #228; tak tereproduksi lokal, jangan diubah tanpa bukti); gpu p90 ~10-14,5 ms di semua level dekorasi (log 18/12): sumber beban GPU non-dekor belum diketahui, baris FrameStats belum memuat nama layar.
+**Terbuka:** SpotBugs `SA_FIELD_SELF_COMPUTATION` HomeModels.kt:0 (satu-satunya temuan CI #228; tak tereproduksi lokal, jangan diubah tanpa bukti); gpu p90 ~10-14,5 ms di semua level dekorasi (log 18/12): sumber beban GPU non-dekor belum diketahui, baris FrameStats kini memuat `layar=` (Batch 806): baca log berikutnya per layar.
 
-[RESUME POINT: SpotBugs DecorBudget -> diperbaiki v805 -> cek CI v805 (target SpotBugs 1); kapsul Dynamic Bar kosong X6850 (gambar pengganti sampul v804, hipotesis) -> uji dengan lagu TANPA sampul dan BERSAMPUL; lalu sumber beban GPU non-dekor]
+[RESUME POINT: `layar=` di FrameStats v806 -> cek CI v806, lalu minta log X6850 setelah gulir Beranda/Perpustakaan/Now Playing untuk menunjuk layar dengan gpu p90 tertinggi; kapsul Dynamic Bar kosong X6850 (gambar pengganti sampul v804, hipotesis) -> uji lagu TANPA/BERSAMPUL]
 
 ## ⛔ ATURAN KERAS — ZIP DILARANG DOCS-ONLY (instruksi eksplisit user, Batch 679; berlaku permanen)
 User (Batch 679, setelah v678 yang docs saja): "dilarang keras menyiapkan file zip yang berisikan docs only. wajib terapkan perbaikan yang tersedia dan debugging jika dirasa belum sempurna!!"

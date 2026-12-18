@@ -1,5 +1,10 @@
 # Changelog
 
+## Batch 806 — baris FrameStats memuat nama layar (`layar=`)
+- CI #232 (v805): 766 tes, ArchUnit 7, lint 0, detekt 0, Kotlin 0; SpotBugs 1 (hanya `SA_FIELD_SELF_COMPUTATION` HomeModels.kt:0 lama) -> 2 temuan DecorBudget terselesaikan.
+- Dasar: gpu p90 ~10-14,5 ms di semua level dekorasi (log 18/12 X6850) tetapi layar yang diukur tak tercatat. `FrameMonitor.kt`: objek `FrameScreenLabel` (AtomicReference) + `layar=<rute>` di akhir baris FrameStats. `MainActivity.kt`: `SideEffect` mengisi rute (+`+panel` bila dua panel). Hanya pencatatan, tak ada perubahan perilaku.
+- Verifikasi lokal: sintaks kedua berkas dicek kompiler Kotlin 2.1.20 (0 galat sintaks). NOT VERIFIED: kompilasi Android, CI v806, perangkat. Tanpa tes baru (murni log).
+
 ## Batch 805 — SpotBugs: blokir penurunan dekorasi memakai AtomicLong
 - CI #231 (cf744d3 = Batch 803): 766 tes, ArchUnit 7, lint 0, detekt 0, Kotlin 0; SpotBugs 3 = 2 BARU `ST_WRITE_TO_STATIC_FROM_INSTANCE_METHOD` (DecorBudget.kt:56,63 = `blockDropsUntil`/`resetBlock` menulis `var` statis) + 1 lama `SA_FIELD_SELF_COMPUTATION` HomeModels.kt:0 (tak diubah).
 - `DecorBudget.kt`: `dropBlockedUntilMs` -> `AtomicLong` (perilaku sama). Tes `DecorBudgetTest` tak berubah (21 lulus lokal, stub compose/junit). NOT VERIFIED: kompilasi Android, CI v805, perangkat.

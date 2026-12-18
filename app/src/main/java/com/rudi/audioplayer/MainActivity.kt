@@ -145,6 +145,7 @@ import com.rudi.audioplayer.data.LockRetentionPolicy
 import com.rudi.audioplayer.data.PowerSavingStore
 import com.rudi.audioplayer.util.AmbientMotion
 import com.rudi.audioplayer.util.FrameMonitor
+import com.rudi.audioplayer.util.FrameScreenLabel
 import com.rudi.audioplayer.util.HighRefreshMode
 import com.rudi.audioplayer.util.RecentsGuard
 import com.rudi.audioplayer.util.StartupTrace
@@ -1107,6 +1108,7 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
     val nowPlayingVisible = currentRoute == "now_playing" || showTwoPane
     val songPlaying = uiState.isPlaying
     SideEffect { AmbientMotion.update(nowPlayingVisible, songPlaying) }
+    SideEffect { FrameScreenLabel.set((currentRoute ?: "?") + if (showTwoPane) "+panel" else "") } // Batch 806
     DisposableEffect(Unit) { onDispose { AmbientMotion.reset() } }
 
     val snackbarHostState = remember { SnackbarHostState() }

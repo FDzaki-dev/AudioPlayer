@@ -162,7 +162,7 @@ class FrameMonitor(
                     "p99=${f(FramePacer.percentile(totals, P99))} max=${f(totals.max())}ms | telat@120=${pct(FramePacer.missFraction(totals, HZ_120))}% " +
                     "@90=${pct(FramePacer.missFraction(totals, HZ_90))}% @60=${pct(FramePacer.missFraction(totals, HZ_60))}% | " +
                     "p90 ui=${f(ui)} render=${f(render)} gpu=${f(gpu)}ms terikat=$bound batas=${governor?.capHz ?: 0f}Hz " +
-                    "aktif=${activeHz()}Hz akhir=$end tenang=${if (quiet) "ya" else "tidak"} dekor=${DecorBudget.label(decor?.level ?: DecorBudget.FULL)}"
+                    "aktif=${activeHz()}Hz akhir=$end tenang=${if (quiet) "ya" else "tidak"} dekor=${DecorBudget.label(decor?.level ?: DecorBudget.FULL)} layar=${FrameScreenLabel.get()}"
             )
             if (newDecor != null) {
                 val why = if (decor?.lastChangeWasRevert == true) {
@@ -210,4 +210,19 @@ class FrameMonitor(
         const val HZ_90 = 90f
         const val HZ_60 = 60f
     }
+}
+
+/**
+ * Batch 806 — nama layar (rute navigasi) untuk baris `FrameStats`: log 18/12 (X6850) menunjukkan gpu p90 ~10-14,5 ms di semua level dekorasi tetapi
+ * tak memuat layar mana yang diukur, jadi sumber beban GPU non-dekor tak bisa ditunjuk. Ditulis di thread utama (`SideEffect` MainActivity),
+ * dibaca di thread worker `FrameMonitor` -> AtomicReference. Hanya pencatatan.
+ */
+object FrameScreenLabel {
+    private val label = java.util.concurrent.atomic.AtomicReference("?")
+
+    fun set(value: String) {
+        label.set(value)
+    }
+
+    fun get(): String = label.get()
 }
