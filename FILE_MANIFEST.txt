@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 809: tanpa berkas baru (ui/SharedComponents.kt diubah). Total 347 -> 347.
 # Batch 808: +1 berkas (test ui/RecompositionGuardTest.kt); diubah ui/Utils.kt, ui/SharedComponents.kt. Total 346 -> 347.
 # Batch 807: +2 berkas (ui/LibraryRail.kt, test ui/LibraryRailTest.kt); diubah ui/LibraryLists.kt, ui/LibraryScreen.kt. Total 344 -> 346.
 # Batch 806: tanpa berkas baru (util/FrameMonitor.kt, MainActivity.kt diubah). Total 344 -> 344.

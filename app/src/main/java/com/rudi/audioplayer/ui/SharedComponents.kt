@@ -78,16 +78,9 @@ fun EmptyState(
 
 @Composable
 fun ShimmerBrush(): Brush {
-    val transition = rememberInfiniteTransition(label = "shimmer")
-    val translateAnim by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 600f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1100, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "shimmerTranslate"
-    )
+    // Batch 809 — memakai transisi bersama [rememberShimmerTranslate] (penjaga DecorBudgetTest: maks 2 pemakaian transisi tak berhingga
+    // di berkas ini). Pembacaan di komposisi di sini TETAP (pemakai: HomeScreen.kt, dimigrasi di tahap audit berikutnya).
+    val translateAnim by rememberShimmerTranslate()
     val base = MaterialTheme.colorScheme.surfaceVariant
     val highlight = base.copy(alpha = 0.5f)
     return Brush.linearGradient(

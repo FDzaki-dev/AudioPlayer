@@ -19,6 +19,8 @@ Arsip batch lama: `docs/archive/PROJECT_STATE_ARCHIVE.md` (Batch <=219 + Batch 4
 
 **Log 18/12 05:33 (ekspor pid 6883, setelah pasang APK run776):** `dead thread` 0 kali sesudah pembaruan (12 kali di pid v801 sebelum pembaruan; jendela sesudahnya ±30 dtk, belum konklusif). [DIKOREKSI Batch 804: kapsul 05:31:12/05:32:25 di X6850 = kapsul TIMER sistem, BUKAN SONIX; 0 entri MEDIA_PLAYER di semua log X6850.]
 
+**Justifikasi file (Batch 809):** hanya `ui/SharedComponents.kt` (perbaikan CI v808: penjaga animasi tak berhingga). Aturan proses: sebelum mengemas, jalankan lokal SEMUA tes penjaga sumber yang menyentuh berkas yang diubah (`DecorBudgetTest` memindai seluruh `ui/`: animasi tak berhingga maks 2 di `SharedComponents.kt`; loop `withFrameNanos` hanya PhosphorCrtMotion/SpaceCosmos).
+
 **Justifikasi file (Batch 808):** `ui/Utils.kt` (`bouncyPress`) + `ui/SharedComponents.kt` (shimmer) + `test/ui/RecompositionGuardTest.kt` (baru; rumah penjaga audit recomposition berikutnya). CI #234 = v807: 773 tes, SpotBugs 1 lama.
 
 **Audit recomposition (bertahap):** tahap 1 selesai (v808). Sudah beres sebelumnya: stabilitas List/Uri (config), `collectAsStateWithLifecycle`, baca scroll di fase layout. Tahap berikutnya (urut): (2) `ShimmerBrush()` di `HomeScreen.kt:424` -> pola `shimmerBackground`; (3) `contentType` pada LazyColumn campuran (`SongListView`: baris Putar/strip/lagu; `HomeScreen`); (4) `animatedAccent` (`MiniPlayerBar`, `NowPlayingScreen`) baca di komposisi tapi jarang berubah -> periksa saja; (5) alokasi `Brush`/`Shape` di badan composable pada baris daftar.
@@ -45,7 +47,7 @@ Arsip batch lama: `docs/archive/PROJECT_STATE_ARCHIVE.md` (Batch <=219 + Batch 4
 
 **Terbuka:** SpotBugs `SA_FIELD_SELF_COMPUTATION` HomeModels.kt:0 (satu-satunya temuan CI #228; tak tereproduksi lokal, jangan diubah tanpa bukti); gpu p90 ~10-14,5 ms di semua level dekorasi (log 18/12): sumber beban GPU non-dekor belum diketahui, baris FrameStats kini memuat `layar=` (Batch 806): baca log berikutnya per layar.
 
-[RESUME POINT: audit recomposition tahap 1 (bouncyPress + shimmer) v808 -> cek CI v808 -> tahap 2: ShimmerBrush HomeScreen + contentType SongListView; tertunda: uji rel A-Z/strip v807, kapsul Dynamic Bar X6850, log `layar=`]
+[RESUME POINT: CI v808 gagal (penjaga animasi tak berhingga) -> diperbaiki v809 -> cek CI v809 -> audit recomposition tahap 2: ShimmerBrush HomeScreen + contentType SongListView; tertunda: uji rel A-Z/strip v807, kapsul Dynamic Bar X6850, log `layar=`]
 
 ## ⛔ ATURAN KERAS — ZIP DILARANG DOCS-ONLY (instruksi eksplisit user, Batch 679; berlaku permanen)
 User (Batch 679, setelah v678 yang docs saja): "dilarang keras menyiapkan file zip yang berisikan docs only. wajib terapkan perbaikan yang tersedia dan debugging jika dirasa belum sempurna!!"

@@ -1,5 +1,10 @@
 # Changelog
 
+## Batch 809 — perbaikan CI gagal v808: satu transisi shimmer bersama
+- CI v808 GAGAL: `DecorBudgetTest > penjaga - animasi tak berhingga hanya di berkas yang diizinkan` (`ui/SharedComponents.kt (4 > 2)`); 775 tes, 1 gagal, 1 dilewati. Akar: Batch 808 menambah `rememberShimmerTranslate()` (transisi tak berhingga baru) sambil mempertahankan `ShimmerBrush()` (transisi lama) = 2 pasang. Kesalahan proses: tes penjaga ini tidak dijalankan lokal sebelum pengemasan v808.
+- `SharedComponents.kt`: `ShimmerBrush()` memakai `rememberShimmerTranslate()` (perilaku sama) -> tepat 2 pemakaian (`rememberInfiniteTransition(` + `infiniteRepeatable(`), sesuai daftar izin.
+- Verifikasi lokal: `DecorBudgetTest` 21 lulus (termasuk penjaga animasi tak berhingga), `RecompositionGuardTest` 2 lulus, sintaks 0 galat. NOT VERIFIED: CI v809, perangkat.
+
 ## Batch 808 — Audit recomposition tahap 1: animasi tak lagi dibaca di fase komposisi
 - CI #234 (v807): 773 tes, ArchUnit 7, lint 0, detekt 0, Kotlin 0; SpotBugs 1 (lama, HomeModels.kt:0).
 - Audit (grep seluruh `ui/`): stabilitas `List`/`Uri` sudah ditangani (`compose_stability_config.conf`), 0 `collectAsState()` non-lifecycle, 0 pembacaan scroll-state di komposisi. Log 18/12: `ui` p90 1-4 ms (recomposition bukan penghambat utama; GPU yang tinggi).
