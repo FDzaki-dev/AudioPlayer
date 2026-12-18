@@ -19,6 +19,8 @@ Arsip batch lama: `docs/archive/PROJECT_STATE_ARCHIVE.md` (Batch <=219 + Batch 4
 
 **Log 18/12 05:33 (ekspor pid 6883, setelah pasang APK run776):** `dead thread` 0 kali sesudah pembaruan (12 kali di pid v801 sebelum pembaruan; jendela sesudahnya ±30 dtk, belum konklusif). [DIKOREKSI Batch 804: kapsul 05:31:12/05:32:25 di X6850 = kapsul TIMER sistem, BUKAN SONIX; 0 entri MEDIA_PLAYER di semua log X6850.]
 
+**Justifikasi file (Batch 805):** hanya `util/DecorBudget.kt` (perbaikan SpotBugs). CI #231 = Batch 803: 766 tes lulus, SpotBugs 3 (2 baru dari 803 -> diperbaiki 805; `SA_FIELD_SELF_COMPUTATION` HomeModels.kt:0 lama, tak tereproduksi lokal).
+
 **Justifikasi file (Batch 804):** `playback/PlaybackService.kt` (`SongArtBitmapLoader`) + `playback/MediaSessionRegistrationTest.kt` (tes pemindai sumber).
 
 **Keputusan aktif (Batch 804) — pil Dynamic Bar, perangkat kedua X6850:** X6855 (kapsul normal) vs X6850 (kapsul kosong/hitam, 0 entri `MEDIA_PLAYER`; versi plugin `Dy(260902)` sama). Sisi aplikasi identik (sesi PLAYING, notifikasi MediaStyle id 1001 sama, PillNudge + `playMedia:true` sama). Beda yang terbukti: lagu di X6850 tanpa sampul tertanam -> `SongArtBitmapLoader` gagal (15 kali) -> notifikasi tanpa gambar; X6855 0 kegagalan. Panjang judul bukan penyebab (diuji user). Perbaikan: gambar pengganti saat sampul gagal. Hipotesis, BELUM terbukti. Bila kapsul X6850 tetap kosong dengan lagu BERSAMPUL: ekspor log dengan `Log pil (Shizuku)` + `Jendela layar` dicentang (log 18/12 06:22 hanya mencentang "Jejak pil: tunda 15 dtk", tanpa baris Dy) lalu cari sebab di sisi sistem/pengaturan Dynamic Bar X6850.
@@ -35,7 +37,7 @@ Arsip batch lama: `docs/archive/PROJECT_STATE_ARCHIVE.md` (Batch <=219 + Batch 4
 
 **Terbuka:** SpotBugs `SA_FIELD_SELF_COMPUTATION` HomeModels.kt:0 (satu-satunya temuan CI #228; tak tereproduksi lokal, jangan diubah tanpa bukti); gpu p90 ~10-14,5 ms di semua level dekorasi (log 18/12): sumber beban GPU non-dekor belum diketahui, baris FrameStats belum memuat nama layar.
 
-[RESUME POINT: kapsul Dynamic Bar kosong di X6850 -> gambar pengganti sampul v804 (hipotesis) -> uji di X6850 dengan lagu TANPA sampul (harus kapsul berisi ikon musik) dan lagu BERSAMPUL; cek CI v804; lalu sumber beban GPU non-dekor]
+[RESUME POINT: SpotBugs DecorBudget -> diperbaiki v805 -> cek CI v805 (target SpotBugs 1); kapsul Dynamic Bar kosong X6850 (gambar pengganti sampul v804, hipotesis) -> uji dengan lagu TANPA sampul dan BERSAMPUL; lalu sumber beban GPU non-dekor]
 
 ## ⛔ ATURAN KERAS — ZIP DILARANG DOCS-ONLY (instruksi eksplisit user, Batch 679; berlaku permanen)
 User (Batch 679, setelah v678 yang docs saja): "dilarang keras menyiapkan file zip yang berisikan docs only. wajib terapkan perbaikan yang tersedia dan debugging jika dirasa belum sempurna!!"

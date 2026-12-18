@@ -1,5 +1,9 @@
 # Changelog
 
+## Batch 805 — SpotBugs: blokir penurunan dekorasi memakai AtomicLong
+- CI #231 (cf744d3 = Batch 803): 766 tes, ArchUnit 7, lint 0, detekt 0, Kotlin 0; SpotBugs 3 = 2 BARU `ST_WRITE_TO_STATIC_FROM_INSTANCE_METHOD` (DecorBudget.kt:56,63 = `blockDropsUntil`/`resetBlock` menulis `var` statis) + 1 lama `SA_FIELD_SELF_COMPUTATION` HomeModels.kt:0 (tak diubah).
+- `DecorBudget.kt`: `dropBlockedUntilMs` -> `AtomicLong` (perilaku sama). Tes `DecorBudgetTest` tak berubah (21 lulus lokal, stub compose/junit). NOT VERIFIED: kompilasi Android, CI v805, perangkat.
+
 ## Batch 804 — Lagu tanpa sampul tak lagi membuat notifikasi/sesi media tanpa gambar (kapsul Dynamic Bar kosong)
 - Log X6850 18/12 06:22: kapsul Dynamic Bar tampil kosong/hitam; 0 entri `MEDIA_PLAYER` di log X6850 (koreksi catatan lama: kapsul 05:31/05:32 = TIMER sistem). Lagu uji (jmbt.mp3) tanpa sampul tertanam: `SongArtBitmapLoader` melempar `DecodeException` -> notifikasi tanpa gambar (15 kegagalan di log X6850, 0 di X6855 yang kapsulnya normal). Sisi aplikasi selain itu identik di kedua perangkat (sesi PLAYING, notifikasi MediaStyle sama). Judul pendek tak berpengaruh (uji user).
 - `PlaybackService.kt` (`SongArtBitmapLoader`): gagal memuat sampul -> gambar pengganti 512 px (ikon musik di atas warna polos, dibuat sekali); gagal membuat pengganti = perilaku lama. Pencatatan kegagalan tetap.

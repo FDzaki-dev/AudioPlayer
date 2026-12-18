@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 805: tanpa berkas baru (util/DecorBudget.kt diubah). Total 344 -> 344.
 # Batch 804: tanpa berkas baru (playback/PlaybackService.kt, test playback/MediaSessionRegistrationTest.kt diubah). Total 344 -> 344.
 # Batch 803: tanpa berkas baru (util/DecorBudget.kt, util/FrameMonitor.kt, test util/DecorBudgetTest.kt diubah). Total 344 -> 344.
 # Batch 802: tanpa berkas baru (util/FrameMonitor.kt diubah). Total 344 -> 344.

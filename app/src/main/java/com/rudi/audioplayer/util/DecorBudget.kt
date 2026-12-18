@@ -1,6 +1,7 @@
 package com.rudi.audioplayer.util
 
 import androidx.compose.runtime.mutableIntStateOf
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Batch 740 — anggaran DEKORASI adaptif (lapis pengaman runtime). Log v739 (Infinix X6855, GPU Mali): SETIAP rentetan gulir `terikat=GPU`
@@ -48,19 +49,20 @@ object DecorBudget {
     const val IMPROVE_RATIO = 0.85f
     const val INEFFECTIVE_BLOCK_MS = 1_800_000L
 
-    @Volatile
-    private var dropBlockedUntilMs = 0L
+    // Batch 805 — CI run #231 (SpotBugs ST_WRITE_TO_STATIC_FROM_INSTANCE_METHOD, 2 temuan baru dari Batch 803): `object` menaruh `var` sebagai
+    // field statis yang ditulis dari metode instance -> AtomicLong (visibilitas lintas thread tetap terjaga; pola sama RecentsGuard).
+    private val dropBlockedUntilMs = AtomicLong(0L)
 
     /** Dipanggil Governor saat penurunan terbukti tak berguna; blokir sampai [untilMs] (jam elapsedRealtime). */
     fun blockDropsUntil(untilMs: Long) {
-        dropBlockedUntilMs = untilMs
+        dropBlockedUntilMs.set(untilMs)
     }
 
-    fun dropsBlocked(nowMs: Long): Boolean = nowMs < dropBlockedUntilMs
+    fun dropsBlocked(nowMs: Long): Boolean = nowMs < dropBlockedUntilMs.get()
 
     /** Untuk tes JVM: hapus blokir. */
     fun resetBlock() {
-        dropBlockedUntilMs = 0L
+        dropBlockedUntilMs.set(0L)
     }
 
     private val state = mutableIntStateOf(FULL)
