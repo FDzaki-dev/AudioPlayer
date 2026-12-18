@@ -1799,6 +1799,25 @@ private class SongArtBitmapLoader(
     private val scope: CoroutineScope
 ) : androidx.media3.common.util.BitmapLoader {
 
+    /** Batch 804 — gambar pengganti untuk lagu tanpa sampul (dibuat sekali; dipakai notifikasi/sesi media/Dynamic Bar). */
+    private val fallbackArt: android.graphics.Bitmap by lazy {
+        val size = FALLBACK_ART_SIZE
+        val bitmap = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bitmap)
+        canvas.drawColor(FALLBACK_ART_COLOR)
+        androidx.core.content.ContextCompat.getDrawable(context, R.drawable.ic_music_note)?.let { icon ->
+            val pad = size / 4
+            icon.setBounds(pad, pad, size - pad, size - pad)
+            icon.draw(canvas)
+        }
+        bitmap
+    }
+
+    private companion object {
+        const val FALLBACK_ART_SIZE = 512
+        const val FALLBACK_ART_COLOR = 0xFF1F2430.toInt()
+    }
+
     override fun decodeBitmap(data: ByteArray): ListenableFuture<android.graphics.Bitmap> =
         CallbackToFutureAdapter.getFuture { completer ->
             scope.launch(Dispatchers.IO) {
@@ -1817,7 +1836,12 @@ private class SongArtBitmapLoader(
                     val bitmap = context.contentResolver.loadThumbnail(uri, android.util.Size(512, 512), null)
                     completer.set(bitmap)
                 } catch (e: Exception) {
-                    completer.setException(e)
+                    // Batch 804 — log X6850 (18/12): lagu tanpa sampul tertanam (DecodeException) membuat notifikasi/sesi media TANPA gambar
+                    // sama sekali; di X6850 itu bertepatan dengan kapsul Dynamic Bar yang kosong/hitam (X6855, semua lagu bersampul, 0 kegagalan
+                    // artwork: kapsul normal). Kini kegagalan menghasilkan gambar pengganti (ikon musik di atas warna polos); gagal membuat
+                    // pengganti = perilaku lama (future gagal).
+                    val art = runCatching { fallbackArt }.getOrNull()
+                    if (art != null) completer.set(art) else completer.setException(e)
                     // Batch 622 — DecodeException (lagu tanpa sampul) = 1 baris WARN; galat lain tetap ERROR + stacktrace;
                     // + probe 1x per URI. Setelah completer diselesaikan (tak menunda hasil), tak mengubah perilaku.
                     ArtFailureLog.logFailure(context, "SongArtBitmapLoader", "Gagal muat artwork notifikasi", uri, 512, e)

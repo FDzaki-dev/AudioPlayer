@@ -17,7 +17,11 @@ Arsip batch lama: `docs/archive/PROJECT_STATE_ARCHIVE.md` (Batch <=219 + Batch 4
 
 **Keputusan aktif (Batch 803) — Governor dekorasi:** log 18/12 (X6850) menunjukkan gpu p90 ~10-14,5 ms di level penuh/ringan/minimal (ui 1-4 ms) = beban GPU BUKAN dari ornamen yang bisa dimatikan Governor. Penurunan kini diverifikasi (2 rentetan GPU-terikat sesudahnya, gpu p90 harus turun >= 15%); gagal -> level dikembalikan + blokir 30 mnt (`DecorBudget.blockDropsUntil`, hidup lintas Governor). NOT VERIFIED: kompilasi Android, CI, perangkat.
 
-**Log 18/12 05:33 (ekspor pid 6883, setelah pasang APK run776):** `dead thread` 0 kali sesudah pembaruan (12 kali di pid v801 sebelum pembaruan; jendela sesudahnya ±30 dtk, belum konklusif). Pil Dynamic Bar muncul 2/2 uji Putar widget (05:31:12, 05:32:25) pada build sebelum pembaruan.
+**Log 18/12 05:33 (ekspor pid 6883, setelah pasang APK run776):** `dead thread` 0 kali sesudah pembaruan (12 kali di pid v801 sebelum pembaruan; jendela sesudahnya ±30 dtk, belum konklusif). [DIKOREKSI Batch 804: kapsul 05:31:12/05:32:25 di X6850 = kapsul TIMER sistem, BUKAN SONIX; 0 entri MEDIA_PLAYER di semua log X6850.]
+
+**Justifikasi file (Batch 804):** `playback/PlaybackService.kt` (`SongArtBitmapLoader`) + `playback/MediaSessionRegistrationTest.kt` (tes pemindai sumber).
+
+**Keputusan aktif (Batch 804) — pil Dynamic Bar, perangkat kedua X6850:** X6855 (kapsul normal) vs X6850 (kapsul kosong/hitam, 0 entri `MEDIA_PLAYER`; versi plugin `Dy(260902)` sama). Sisi aplikasi identik (sesi PLAYING, notifikasi MediaStyle id 1001 sama, PillNudge + `playMedia:true` sama). Beda yang terbukti: lagu di X6850 tanpa sampul tertanam -> `SongArtBitmapLoader` gagal (15 kali) -> notifikasi tanpa gambar; X6855 0 kegagalan. Panjang judul bukan penyebab (diuji user). Perbaikan: gambar pengganti saat sampul gagal. Hipotesis, BELUM terbukti. Bila kapsul X6850 tetap kosong dengan lagu BERSAMPUL: ekspor log dengan `Log pil (Shizuku)` + `Jendela layar` dicentang (log 18/12 06:22 hanya mencentang "Jejak pil: tunda 15 dtk", tanpa baris Dy) lalu cari sebab di sisi sistem/pengaturan Dynamic Bar X6850.
 
 **Log 18/12 05:20 (X6850, v801):** `Handler ... on a dead thread` dari `HardwareRendererObserver` setelah `FrameMonitor.stop()` -> Batch 802: satu thread seumur proses, tak pernah `quit`. Tak ada entri `MEDIA_PLAYER` di log pil X6850, TETAPI belum konklusif (jendela ±4 dtk setelah Putar widget, kapsul TIMER aktif, jejak tunda 15 dtk tak dicentang). `onTaskRemoved` FloatingBubbleService ikut terpanggil saat PillNudge menutup (pesan log menyesatkan, tanpa dampak).
 
@@ -31,7 +35,7 @@ Arsip batch lama: `docs/archive/PROJECT_STATE_ARCHIVE.md` (Batch <=219 + Batch 4
 
 **Terbuka:** SpotBugs `SA_FIELD_SELF_COMPUTATION` HomeModels.kt:0 (satu-satunya temuan CI #228; tak tereproduksi lokal, jangan diubah tanpa bukti); gpu p90 ~10-14,5 ms di semua level dekorasi (log 18/12): sumber beban GPU non-dekor belum diketahui, baris FrameStats belum memuat nama layar.
 
-[RESUME POINT: Governor dekorasi memverifikasi penurunan -> diperbaiki v803 -> cek CI v803; cari sumber beban GPU non-dekor (tambah nama layar/rute di baris FrameStats, lalu ukur gulir daftar vs Now Playing); uji pil di X6850 pada build v802+]
+[RESUME POINT: kapsul Dynamic Bar kosong di X6850 -> gambar pengganti sampul v804 (hipotesis) -> uji di X6850 dengan lagu TANPA sampul (harus kapsul berisi ikon musik) dan lagu BERSAMPUL; cek CI v804; lalu sumber beban GPU non-dekor]
 
 ## ⛔ ATURAN KERAS — ZIP DILARANG DOCS-ONLY (instruksi eksplisit user, Batch 679; berlaku permanen)
 User (Batch 679, setelah v678 yang docs saja): "dilarang keras menyiapkan file zip yang berisikan docs only. wajib terapkan perbaikan yang tersedia dan debugging jika dirasa belum sempurna!!"

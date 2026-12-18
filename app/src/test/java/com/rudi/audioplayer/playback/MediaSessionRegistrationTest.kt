@@ -37,4 +37,19 @@ class MediaSessionRegistrationTest {
         assertTrue(body.contains("if (placeholderActive && !startInForegroundRequired) return"))
         assertTrue(body.contains("super.onUpdateNotification(session, startInForegroundRequired)"))
     }
+
+    /**
+     * Batch 804 — lagu tanpa sampul tertanam: pemuat artwork notifikasi tak boleh lagi menggagalkan future (notifikasi/sesi media
+     * tanpa gambar bertepatan dengan kapsul Dynamic Bar kosong di X6850), melainkan memberi gambar pengganti.
+     */
+    @Test
+    fun `pemuat artwork memberi gambar pengganti saat sampul gagal dimuat`() {
+        val body = requireSource().substringAfter("override fun loadBitmap(").substringBefore("override fun supportsMimeType(")
+        assertTrue(body.contains("runCatching { fallbackArt }.getOrNull()"))
+        assertTrue(body.contains("if (art != null) completer.set(art) else completer.setException(e)"))
+        assertTrue("kegagalan tetap dicatat", body.contains("ArtFailureLog.logFailure("))
+        val cls = requireSource().substringAfter("private class SongArtBitmapLoader(")
+        assertTrue(cls.contains("val fallbackArt: android.graphics.Bitmap by lazy"))
+        assertTrue(cls.contains("R.drawable.ic_music_note"))
+    }
 }
