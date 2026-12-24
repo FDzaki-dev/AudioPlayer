@@ -19,7 +19,7 @@ beforeSettings { settings ->
 INIT
 }
 
-# run <nama> <argumen gradle...>: diulang maks 2x HANYA bila gagal karena unduhan dependensi (ke-1 lewat cermin).
+# run <nama> <argumen gradle...>: diulang maks 2x HANYA bila gagal karena unduhan dependensi (semua ulangan lewat cermin).
 run() {
   local name="$1" try=0 rc start=$SECONDS init=()
   shift
@@ -30,8 +30,8 @@ run() {
     [ "$try" -ge 2 ] && break
     grep -q -E "$DEP_PATTERN" "$OUT/$name.log" || break
     try=$((try + 1))
-    init=()
-    if [ "$try" = 1 ]; then write_mirror_init; init=(-I "$MIRROR_INIT"); fi
+    write_mirror_init
+    init=(-I "$MIRROR_INIT")
     echo "[ULANG] unduhan dependensi gagal; percobaan $((try + 1))/3"
     sleep $((try * 20))
   done
