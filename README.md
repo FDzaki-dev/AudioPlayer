@@ -10,7 +10,7 @@ Ringan, offline-first, tanpa iklan dan tanpa pelacakan.
 ![Android 12+](https://img.shields.io/badge/Android-12%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white)
 ![Jetpack Compose](https://img.shields.io/badge/Jetpack-Compose-4285F4?logo=jetpackcompose&logoColor=white)
-[![Build APK](https://github.com/FDzaki-dev/AudioPlayer/actions/workflows/build.yml/badge.svg)](../../actions/workflows/build.yml)
+[![Rilis APK](https://github.com/FDzaki-dev/AudioPlayer/actions/workflows/build.yml/badge.svg)](../../actions/workflows/build.yml)
 
 ### [⬇️ Unduh APK terbaru](../../releases/latest)
 

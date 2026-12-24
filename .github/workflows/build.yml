@@ -1,4 +1,4 @@
-name: Build APK
+name: Rilis APK
 
 # Batch 575 — static analysis (detekt + lintDebug) DIPINDAH keluar dari workflow ini ke
 # `.github/workflows/android-artifact.yml`: hasilnya kini 1 laporan ringkas `laporan-untuk-claude.txt`
@@ -10,7 +10,7 @@ name: Build APK
 # Instrumentation (`connectedDebugAndroidTest`) DIHAPUS dari CI sejak Batch 545: boros waktu + tak selalu
 # kompatibel; sumber app/src/androidTest sengaja tetap ada (bisa dijalankan manual di device).
 # `ci-report.yml` (workflow_run, Batch 543) DIHAPUS. `log_fail_<run>` (build gagal) tetap. Nama
-# workflow ("Build APK") tetap.
+# workflow ("Rilis APK") tetap.
 
 on:
   push:

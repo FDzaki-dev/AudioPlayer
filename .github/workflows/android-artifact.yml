@@ -1,4 +1,4 @@
-name: Android CI Artifact for Claude
+name: Cek Kode
 
 # Analisis NON-BLOCKING, terpisah dari build.yml (blocking). Fan-out: satu kaki matrix per alat; fan-in: job `report`
 # merakit SATU berkas laporan-untuk-claude.txt. Logika ada di .github/scripts/. Riwayat: CHANGELOG.md.
@@ -44,7 +44,8 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v5
         with:
-          gradle-version: 8.14.3
+          # Batch 815 — uji coba Gradle 9 HANYA di sini (non-blocking). build.yml tetap 8.14.3 sampai run ini terbukti hijau.
+          gradle-version: 9.1.0
           cache-read-only: ${{ github.event_name == 'push' }}
           add-job-summary: never
       - name: Analisis (NON-BLOCKING)

@@ -47,7 +47,7 @@ Arsip batch lama: `docs/archive/PROJECT_STATE_ARCHIVE.md` (Batch <=219 + Batch 4
 
 **Terbuka:** SpotBugs `SA_FIELD_SELF_COMPUTATION` HomeModels.kt:0 (satu-satunya temuan CI #228; tak tereproduksi lokal, jangan diubah tanpa bukti); gpu p90 ~10-14,5 ms di semua level dekorasi (log 18/12): sumber beban GPU non-dekor belum diketahui, baris FrameStats kini memuat `layar=` (Batch 806): baca log berikutnya per layar.
 
-[RESUME POINT: v814 (temuan CI tahap 2) -> cek CI v814: detektDebug 0, deprecation 1 -> tahap 3: naik Gradle 9 (cek kompatibilitas AGP + plugin; `build.yml` + `android-artifact.yml`) sebagai batch tersendiri; tertunda: contentType SongListView, uji rel A-Z/strip v807, kapsul Dynamic Bar X6850]
+[RESUME POINT: v815 (workflow "Rilis APK" + "Cek Kode"; Gradle 9.1.0 di analisis saja) -> cek "Cek Kode": semua kaki exit 0 dan deprecation hilang? ya -> samakan build.yml ke 9.1.0; tidak -> kembalikan 8.14.3 atau perbaiki plugin yang gagal; tertunda: contentType SongListView, uji rel A-Z/strip v807, kapsul Dynamic Bar X6850]
 
 **Justifikasi file (Batch 813):** 4 berkas kode (`PlaybackService.kt`, `HomeScreen.kt`, `LyricsSheet.kt`, `VaultSheet.kt`) + `detekt.yml`: satu perbaikan kecil per temuan CI.
 

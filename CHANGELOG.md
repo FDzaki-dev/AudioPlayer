@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 815 — Nama workflow ringkas; uji coba Gradle 9 di analisis
+- Workflow: "Build APK" -> "Rilis APK", "Android CI Artifact for Claude" -> "Cek Kode" (nama berkas dan artifact tetap).
+- CI #241 (v814): semua pemeriksaan lulus termasuk detektDebug; tersisa 1 peringatan deprecation Gradle 8.14.3.
+- `android-artifact.yml` memakai Gradle 9.1.0 sebagai uji coba; `build.yml` tetap 8.14.3. NOT VERIFIED: kompatibilitas Gradle 9 (AGP 8.13.0, detekt 1.23.8, SpotBugs).
+
 ## Batch 814 — Temuan CI tahap 2
 - CI #240 (v813): 776 tes, ArchUnit, SpotBugs, detekt, lint, Kotlin, assemble lulus; detektDebug 57 (semua `InjectDispatcher`); deprecation Gradle 1 peringatan nyata.
 - `InjectDispatcher` dimatikan (alasan di `config/detekt/detekt.yml`; tak ada perubahan source aplikasi).
