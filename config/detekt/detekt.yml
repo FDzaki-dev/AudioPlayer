@@ -59,6 +59,10 @@ potential-bugs:
     active: false
 
 coroutines:
+  # Batch 814 — aturan testabilitas, bukan cacat: proyek sengaja memanggil Dispatchers.IO/Default langsung (guard THREAD_BG).
+  # Menginjeksi dispatcher di ~20 berkas = refactor massal tanpa bug yang diperbaiki. Hidupkan lagi bila kelak tes butuh.
+  InjectDispatcher:
+    active: false
   # Guard "Battery & Background": jangan GlobalScope — pakai viewModelScope/lifecycleScope/WorkManager.
   GlobalCoroutineUsage:
     active: true

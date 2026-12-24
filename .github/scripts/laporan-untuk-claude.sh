@@ -120,7 +120,7 @@ else
   unverified "Peringatan Kotlin" assemble "compileDebugKotlin tidak dieksekusi"
 fi
 if grep -q -E '^BUILD SUCCESSFUL' "$LOG" 2> /dev/null; then
-  D="$(grep -i 'deprecat' "$LOG" | grep -v '^w: ' | sort -u)"
+  D="$(grep -i 'deprecat' "$LOG" | grep -v -E '^w: |suppressGradlePluginWarnings=' | sort -u)"
   N="$(printf '%s' "$D" | grep -c .)"
   [ "$N" = 0 ] && status "Deprecation Gradle" "LULUS" || { status "Deprecation Gradle" "$N baris"; section "Deprecation Gradle (--warning-mode all)"; echo "$D" >> "$BODY"; }
 else

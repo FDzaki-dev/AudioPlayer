@@ -2,6 +2,12 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 814 — Temuan CI tahap 2
+- CI #240 (v813): 776 tes, ArchUnit, SpotBugs, detekt, lint, Kotlin, assemble lulus; detektDebug 57 (semua `InjectDispatcher`); deprecation Gradle 1 peringatan nyata.
+- `InjectDispatcher` dimatikan (alasan di `config/detekt/detekt.yml`; tak ada perubahan source aplikasi).
+- Laporan: baris saran `suppressGradlePluginWarnings=` tidak lagi dihitung sebagai deprecation.
+- Sisa: Gradle 8.14.3 deprecated untuk Kotlin Gradle Plugin mendatang (tidak disembunyikan; butuh batch naik Gradle tersendiri). NOT VERIFIED: CI v814.
+
 ## Batch 813 — Temuan CI tahap 1
 - CI #239 (v812): 776 tes, ArchUnit 7, SpotBugs 0, detekt 0, Kotlin 0; lint 2; detektDebug 113; deprecation Gradle 2.
 - Koreksi: laporan lama selalu menulis lint "LULUS" karena salah menghitung `<issue` yang terpotong baris; skrip v812 menghitung benar.
