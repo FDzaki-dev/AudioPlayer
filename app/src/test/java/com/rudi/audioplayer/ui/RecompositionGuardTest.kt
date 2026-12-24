@@ -46,4 +46,13 @@ class RecompositionGuardTest {
         assertEquals(3, Regex("""\.shimmerBackground\(translate, colors\)""").findAll(row).count())
         assertFalse(row.contains(".background(brush)"))
     }
+
+    @Test
+    fun `kerangka Beranda memakai isian shimmer fase gambar`() {
+        val src = read("HomeScreen.kt")
+        assumeTrue("Dilewati: direktori sumber tak ditemukan (cwd=" + File("").absolutePath + ")", src != null)
+        val code = codeOnly(src!!)
+        assertTrue(code.contains("rememberShimmerFill()"))
+        assertFalse("ShimmerBrush() membaca animasi di komposisi", code.contains("ShimmerBrush("))
+    }
 }

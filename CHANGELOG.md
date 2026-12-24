@@ -2,6 +2,12 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 811 — README ditulis ulang; kerangka Beranda tak lagi recomposition tiap frame
+- README: logo, pembukaan singkat, sorotan, instalasi, privasi, pengembang. Isi panjang -> `docs/FEATURES.md`, `ARCHITECTURE.md`, `DEVELOPMENT.md`, `ROADMAP.md`.
+- Koreksi klaim lama "tanpa izin INTERNET": manifest memakainya untuk lirik (LRCLIB) dan cek pembaruan.
+- Audit recomposition tahap 2: `HomeShimmerSection` memakai `rememberShimmerFill()` (dibaca di fase gambar); `ShimmerBrush()` dihapus; +1 tes penjaga.
+- CI #237 (v810): 775 tes, ArchUnit 7, detekt 0, lint 0, Kotlin 0, SpotBugs 1 (lama); nama artifact `SNX_report_batch810_run237` terbukti. NOT VERIFIED: kompilasi/CI v811, perangkat.
+
 ## Batch 810 — Repositori dirapikan, ringkasan CI diringkas, nama artifact baru
 - Ringkasan run: tabel bawaan `setup-gradle` dimatikan (`add-job-summary: never`); hanya report ✅/❌/⚠️ non-blocking + waktu compile, keduanya `<details>` (`scripts/ci_run_summary.py`). Anotasi `notice` dihapus.
 - Artifact laporan: `SONIX_laporan-untuk-claude_run<N>` -> `SNX_report_batch<B>_run<N>` (`B` = judul teratas CHANGELOG).

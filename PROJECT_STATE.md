@@ -47,7 +47,7 @@ Arsip batch lama: `docs/archive/PROJECT_STATE_ARCHIVE.md` (Batch <=219 + Batch 4
 
 **Terbuka:** SpotBugs `SA_FIELD_SELF_COMPUTATION` HomeModels.kt:0 (satu-satunya temuan CI #228; tak tereproduksi lokal, jangan diubah tanpa bukti); gpu p90 ~10-14,5 ms di semua level dekorasi (log 18/12): sumber beban GPU non-dekor belum diketahui, baris FrameStats kini memuat `layar=` (Batch 806): baca log berikutnya per layar.
 
-[RESUME POINT: v810 (rapikan repo + ringkasan CI + artifact `SNX_report_batch<B>_run<N>`) -> cek ringkasan run + nama artifact di CI -> lanjut audit recomposition tahap 2: ShimmerBrush HomeScreen + contentType SongListView; tertunda: uji rel A-Z/strip v807, kapsul Dynamic Bar X6850, log `layar=`]
+[RESUME POINT: v811 (README baru + docs terpisah + kerangka Beranda membaca shimmer di fase gambar) -> cek CI v811 + tampilan README -> audit recomposition lanjut: contentType SongListView; tertunda: uji rel A-Z/strip v807, kapsul Dynamic Bar X6850, log `layar=`]
 
 ## ⛔ ATURAN KERAS — ZIP DILARANG DOCS-ONLY (instruksi eksplisit user, Batch 679; berlaku permanen)
 User (Batch 679, setelah v678 yang docs saja): "dilarang keras menyiapkan file zip yang berisikan docs only. wajib terapkan perbaikan yang tersedia dan debugging jika dirasa belum sempurna!!"
@@ -123,11 +123,10 @@ Catatan sesi lama: `docs/archive/PROJECT_STATE_ARCHIVE_b504-733.md`.
 9. ZIP DILARANG docs-only (Batch 679, instruksi eksplisit user; teks lengkap di bagian "ATURAN KERAS" paling atas): tiap ZIP wajib memuat perbaikan/debugging source/test/config NYATA; audit kode sendiri bila belum ada laporan baru.
 
 ## Keputusan arsitektur utama
-Ringkasan penuh + alasan: README.md § "Keputusan Arsitektur" (seksi lipat). Poin paling kritis:
+Ringkasan penuh + alasan: `docs/ARCHITECTURE.md`. Poin paling kritis:
 - `PlaybackService` pakai `MediaLibraryService`, **bukan** `MediaSessionService` — prasyarat
   Playback Resumption resmi.
-- `AppLogger` lokal murni (bukan Crashlytics/Sentry) — app tidak punya izin INTERNET sama
-  sekali, bagian dari klaim privasinya.
+- `AppLogger` lokal murni (bukan Crashlytics/Sentry) — data diagnostik tidak pernah keluar perangkat (INTERNET hanya untuk lirik LRCLIB + cek pembaruan GitHub).
 - `PinLockoutPolicy` dipisah dari `AppLockStore` supaya bisa di-unit-test tanpa Context.
 - File paling berisiko diubah tanpa cek dokumentasi dulu: `PlaybackService.kt`,
   `AppLockStore.kt`, `app/build.gradle.kts`.
@@ -149,4 +148,4 @@ com.rudi.audioplayer/
 446 dari `AudioPlayer-batchN-release.zip` lama (branding aktif = SONIX, lihat `app_name`/README;
 `AudioPlayer` cuma nama teknis package/rootProject, SENGAJA tetap, lihat "Aturan sesi aktif" #5).
 `versionCode`/`versionName` otomatis dari jumlah commit git — TIDAK terkait, TIDAK ikut berubah.
-Detail lengkap: README.md § "Standar Penomoran Versi".
+Detail lengkap: `docs/DEVELOPMENT.md` § "Standar Penomoran Versi".

@@ -26,7 +26,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -421,7 +420,7 @@ private fun HomeShortcutTile(tile: HomeShortcut, titleStyle: TextStyle, modifier
 
 @Composable
 private fun HomeShimmerSection(announce: Boolean) {
-    val brush = ShimmerBrush()
+    val shimmer = rememberShimmerFill()
     val cardSize = rememberHomeCardSize()
     Column(
         modifier = Modifier.padding(top = SECTION_SPACING).then(
@@ -441,7 +440,7 @@ private fun HomeShimmerSection(announce: Boolean) {
                 .width(120.dp)
                 .height(20.dp)
                 .clip(RoundedCornerShape(Radius.xs))
-                .background(brush)
+                .then(shimmer)
         )
         Spacer(modifier = Modifier.height(SECTION_HEADER_GAP))
         Row(
@@ -454,7 +453,7 @@ private fun HomeShimmerSection(announce: Boolean) {
                         modifier = Modifier
                             .size(cardSize)
                             .clip(ART_SHAPE)
-                            .background(brush)
+                            .then(shimmer)
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Box(
@@ -462,7 +461,7 @@ private fun HomeShimmerSection(announce: Boolean) {
                             .fillMaxWidth(0.8f)
                             .height(14.dp)
                             .clip(RoundedCornerShape(Radius.xs))
-                            .background(brush)
+                            .then(shimmer)
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Box(
@@ -470,7 +469,7 @@ private fun HomeShimmerSection(announce: Boolean) {
                             .fillMaxWidth(0.5f)
                             .height(12.dp)
                             .clip(RoundedCornerShape(Radius.xs))
-                            .background(brush)
+                            .then(shimmer)
                     )
                 }
             }

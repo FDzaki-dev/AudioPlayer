@@ -76,22 +76,8 @@ fun EmptyState(
     }
 }
 
-@Composable
-fun ShimmerBrush(): Brush {
-    // Batch 809 — memakai transisi bersama [rememberShimmerTranslate] (penjaga DecorBudgetTest: maks 2 pemakaian transisi tak berhingga
-    // di berkas ini). Pembacaan di komposisi di sini TETAP (pemakai: HomeScreen.kt, dimigrasi di tahap audit berikutnya).
-    val translateAnim by rememberShimmerTranslate()
-    val base = MaterialTheme.colorScheme.surfaceVariant
-    val highlight = base.copy(alpha = 0.5f)
-    return Brush.linearGradient(
-        colors = listOf(base, highlight, base),
-        start = Offset(translateAnim - 200f, 0f),
-        end = Offset(translateAnim, 200f)
-    )
-}
-
 /**
- * Batch 808 — audit recomposition: `ShimmerBrush()` membaca `translateAnim` di fase KOMPOSISI -> pemakainya terkomposisi ulang tiap frame
+ * Batch 808 — audit recomposition: `ShimmerBrush()` (dihapus Batch 811) membaca `translateAnim` di fase KOMPOSISI -> pemakainya terkomposisi ulang tiap frame
  * selama kerangka muat tampil. Versi ini mengembalikan State (tak dibaca di komposisi); nilainya dibaca di fase GAMBAR oleh [shimmerBackground].
  */
 @Composable
@@ -155,4 +141,13 @@ private fun ShimmerRow() {
 @Composable
 internal fun ShimmerList() {
     Column { repeat(8) { ShimmerRow() } }
+}
+
+/** Batch 811 — isian shimmer untuk kerangka di luar berkas ini: satu transisi, dipasang ke banyak kotak, dibaca di fase gambar. */
+@Composable
+internal fun rememberShimmerFill(): Modifier {
+    val translate = rememberShimmerTranslate()
+    val base = MaterialTheme.colorScheme.surfaceVariant
+    val colors = remember(base) { listOf(base, base.copy(alpha = 0.5f), base) }
+    return Modifier.shimmerBackground(translate, colors)
 }

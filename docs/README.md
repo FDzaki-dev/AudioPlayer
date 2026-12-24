@@ -4,6 +4,10 @@
 
 | Dokumen | Isi |
 |---|---|
+| [Fitur](FEATURES.md) | Daftar fitur lengkap |
+| [Arsitektur](ARCHITECTURE.md) | Keputusan teknis |
+| [Pengembangan](DEVELOPMENT.md) | Build, testing, versi |
+| [Roadmap](ROADMAP.md) | Belum selesai dan rencana |
 | [PROJECT_STATE](../PROJECT_STATE.md) | Aturan aktif dan titik lanjut |
 | [CHANGELOG](../CHANGELOG.md) | Riwayat batch terbaru |
 | [Status verifikasi](STATUS.md) | Yang sudah dan belum terbukti |
