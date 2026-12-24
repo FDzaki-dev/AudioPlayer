@@ -2,6 +2,14 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 812 — Workflow laporan CI mengikuti blueprint Pipeline; temuan SpotBugs disaring
+- CI #238 (v811): 776 tes, ArchUnit 7, detekt 0, lint 0, Kotlin 0; SpotBugs 1 (`SA_FIELD_SELF_COMPUTATION` HomeModels.kt:0, sintetis) -> filter sempit di `config/spotbugs/exclude.xml`.
+- `android-artifact.yml`: matrix 5 kaki (fail-fast off) -> `lf-part-*` -> job `report`; skrip `.github/scripts/{analisis,laporan-untuk-claude,label,lini-masa}.sh`; artifact hanya `laporan-untuk-claude.txt` (7 hari); cache dibaca saat push, ditulis dispatch/jadwal.
+- Isi laporan baru: PROJECT_MARKERS, ENV_RAW, detektDebug, assembleDebug, deprecation Gradle, stack tes gagal, riwayat durasi.
+- `build.yml`: `concurrency` + `cancel-in-progress`. Penulisan cache di sini tetap.
+- Beda dari blueprint: tanpa `classpath.init.gradle.kts` (pin detekt sudah di `app/build.gradle.kts`), tanpa `app/lint.xml` (aturan lint di Gradle), RIWAYAT_DURASI tercetak di laporan (tidak di-commit).
+- NOT VERIFIED: CI v812, `detektDebug` (kemungkinan NOT VERIFIED karena detekt 1.23.8), durasi matrix.
+
 ## Batch 811 — README ditulis ulang; kerangka Beranda tak lagi recomposition tiap frame
 - README: logo, pembukaan singkat, sorotan, instalasi, privasi, pengembang. Isi panjang -> `docs/FEATURES.md`, `ARCHITECTURE.md`, `DEVELOPMENT.md`, `ROADMAP.md`.
 - Koreksi klaim lama "tanpa izin INTERNET": manifest memakainya untuk lirik (LRCLIB) dan cek pembaruan.

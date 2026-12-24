@@ -2,7 +2,8 @@
 """Ringkasan run GitHub Actions: hanya status alat (✅/❌/⚠️) dan waktu compile, keduanya bisa dilipat (Batch 810).
 
 --status  berkas satu baris per alat ("Nama: hasil"); dilewati bila opsinya tak diberikan
---timing  keluaran `ci_timing_summary.py`
+--timing  keluaran `ci_timing_summary.py`, atau
+--legs    TSV "kaki<TAB>detik<TAB>exit" dari matrix analisis
 Berkas yang hilang ditulis NOT VERIFIED (⚠️), tidak pernah dianggap lulus. Keluaran ke stdout (markdown).
 """
 import argparse
@@ -58,6 +59,16 @@ def timing_block(text):
     return details(f"⏱️ Waktu compile: {head}", body)
 
 
+def legs_block(text):
+    rows = [ln.split("\t") for ln in text.splitlines() if ln.count("\t") == 2]
+    done = [int(sec) for _, sec, _ in rows if sec.isdigit()]
+    complete = rows and len(done) == len(rows)
+    head = f"terlama {max(done) // 60}m {max(done) % 60:02d}s (paralel)" if complete else "⚠️ NOT VERIFIED"
+    body = ["| | Kaki | Detik |", "|:-:|---|--:|"]
+    body += [f"| {'✅' if rc == '0' else '⚠️' if rc == '-' else '❌'} | {leg} | {sec} |" for leg, sec, rc in rows]
+    return details(f"⏱️ Waktu compile: {head}", body)
+
+
 def details(title, body, opened=False):
     tag = "<details open>" if opened else "<details>"
     return "\n".join([tag, f"<summary><b>{title}</b></summary>", "", *body, "", "</details>", ""])
@@ -66,11 +77,12 @@ def details(title, body, opened=False):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--status")
-    ap.add_argument("--timing", required=True)
+    ap.add_argument("--timing")
+    ap.add_argument("--legs")
     a = ap.parse_args()
     if a.status:
         print(status_block(read(a.status)))
-    print(timing_block(read(a.timing)))
+    print(legs_block(read(a.legs)) if a.legs else timing_block(read(a.timing or "")))
 
 
 if __name__ == "__main__":

@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 812: + .github/scripts/ (analisis, laporan-untuk-claude, label, lini-masa). Total 364.
 # Batch 811: + docs/FEATURES, ARCHITECTURE, DEVELOPMENT, ROADMAP. Total 360.
 # Batch 810: + scripts/ci_run_summary.py, docs index/status/arsip, template .github; - ci-report.yml. Total 356.
 # Batch 809: tanpa berkas baru (ui/SharedComponents.kt diubah). Total 347 -> 347.
@@ -239,6 +240,10 @@
 .github/CONTRIBUTING.md
 .github/ISSUE_TEMPLATE/bug_report.yml
 .github/pull_request_template.md
+.github/scripts/analisis.sh
+.github/scripts/label.sh
+.github/scripts/laporan-untuk-claude.sh
+.github/scripts/lini-masa.sh
 .github/workflows/android-artifact.yml
 .github/workflows/build.yml
 .gitignore

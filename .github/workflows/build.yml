@@ -17,6 +17,10 @@ on:
     branches: [ "main" ]
   workflow_dispatch:
 
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     # Batch 650 — `ubuntu-latest` sedang dimigrasi GitHub ke Ubuntu 26.04 (19 Okt - 19 Nov 2026; notice di ringkasan run).

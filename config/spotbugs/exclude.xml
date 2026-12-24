@@ -105,6 +105,12 @@
     <Bug pattern="SA_FIELD_SELF_COMPUTATION"/>
     <Source name="PlayerViewModel.kt"/>
   </Match>
+  <!-- Batch 812 — baris 0 = kode sintetis; HomeModels.kt tak punya perhitungan field terhadap dirinya sendiri (dibaca penuh).
+       Dugaan asal: pembanding inline `sortedByDescending` (belum direproduksi). -->
+  <Match>
+    <Bug pattern="SA_FIELD_SELF_COMPUTATION"/>
+    <Source name="HomeModels.kt"/>
+  </Match>
   <Match>
     <Bug pattern="RV_RETURN_VALUE_IGNORED_BAD_PRACTICE"/>
     <Or>

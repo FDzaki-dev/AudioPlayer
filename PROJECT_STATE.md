@@ -47,7 +47,7 @@ Arsip batch lama: `docs/archive/PROJECT_STATE_ARCHIVE.md` (Batch <=219 + Batch 4
 
 **Terbuka:** SpotBugs `SA_FIELD_SELF_COMPUTATION` HomeModels.kt:0 (satu-satunya temuan CI #228; tak tereproduksi lokal, jangan diubah tanpa bukti); gpu p90 ~10-14,5 ms di semua level dekorasi (log 18/12): sumber beban GPU non-dekor belum diketahui, baris FrameStats kini memuat `layar=` (Batch 806): baca log berikutnya per layar.
 
-[RESUME POINT: v811 (README baru + docs terpisah + kerangka Beranda membaca shimmer di fase gambar) -> cek CI v811 + tampilan README -> audit recomposition lanjut: contentType SongListView; tertunda: uji rel A-Z/strip v807, kapsul Dynamic Bar X6850, log `layar=`]
+[RESUME POINT: v812 (CI matrix sesuai blueprint + filter SpotBugs HomeModels) -> cek CI v812: status detektDebug, daftar deprecation Gradle, durasi matrix -> lanjut contentType SongListView; tertunda: uji rel A-Z/strip v807, kapsul Dynamic Bar X6850, log `layar=`]
 
 ## ⛔ ATURAN KERAS — ZIP DILARANG DOCS-ONLY (instruksi eksplisit user, Batch 679; berlaku permanen)
 User (Batch 679, setelah v678 yang docs saja): "dilarang keras menyiapkan file zip yang berisikan docs only. wajib terapkan perbaikan yang tersedia dan debugging jika dirasa belum sempurna!!"
