@@ -56,7 +56,8 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v5
         with:
-          gradle-version: 8.14.3
+          # Batch 817 — 9.1.0 terbukti di "Cek Kode" #243. Balik ke 8.14.3 bila build rilis gagal.
+          gradle-version: 9.1.0
           # Batch 810 — tabel ringkasan bawaan setup-gradle dimatikan: ringkasan run hanya berisi bagian inti.
           add-job-summary: never
           # Batch 62 — cache Gradle User Home (dependency jar, wrapper dist, dan build
@@ -173,11 +174,13 @@ jobs:
           # ikut diulang SEKALI, TAPI di run 625 dan 626 (kedua percobaan) galat IDENTIK = deterministik, bukan transien; yang
           # berubah hanya Gradle 8.14.3 -> 8.14.4, maka Batch 654 mengembalikannya ke 8.14.3 (retry dibiarkan, tidak berbahaya).
           SECONDS=0
+          init=()
           for attempt in 1 2; do
-            gradle testReleaseUnitTest assembleRelease --no-daemon --build-cache --profile 2>&1 | tee build-output.log && break
-            if [ "$attempt" -lt 2 ] && grep -qE "Read timed out|Connect timed out|Could not GET|Could not download|Connection reset|Premature end of Content-Length|Remote host terminated|Problems reading data from Binary store" build-output.log; then
+            gradle testReleaseUnitTest assembleRelease --no-daemon --build-cache --profile "${init[@]}" 2>&1 | tee build-output.log && break
+            if [ "$attempt" -lt 2 ] && grep -qE "Received status code (429|5[0-9][0-9])|Read timed out|Connect timed out|Could not GET|Could not download|Connection reset|Premature end of Content-Length|Remote host terminated|Problems reading data from Binary store" build-output.log; then
               echo "::warning::Kegagalan jaringan saat mengunduh dependency (percobaan $attempt) - mengulang sekali"
               cp build-output.log build-output-attempt1.log
+              init=(-I .github/scripts/mirror.init.gradle)
               sleep 20
             else
               exit 1

@@ -7,17 +7,7 @@ OUT=out
 mkdir -p "$OUT"
 FLAGS="--continue --no-daemon --no-build-cache"
 DEP_PATTERN='Could not (find|resolve|GET)|Received status code (429|5)|Read timed out|Connection reset|was not found in any of the following sources'
-MIRROR_INIT="${RUNNER_TEMP:-/tmp}/sonix-mirror.init.gradle"
-
-write_mirror_init() {
-  cat > "$MIRROR_INIT" <<'INIT'
-beforeSettings { settings ->
-    def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
-    settings.pluginManagement.repositories { maven { name = 'SonixCentralMirror'; url = uri(mirror) } }
-    settings.dependencyResolutionManagement.repositories { maven { name = 'SonixCentralMirror'; url = uri(mirror) } }
-}
-INIT
-}
+MIRROR_INIT="$(dirname "$0")/mirror.init.gradle"
 
 # run <nama> <argumen gradle...>: diulang maks 2x HANYA bila gagal karena unduhan dependensi (semua ulangan lewat cermin).
 run() {
@@ -30,7 +20,6 @@ run() {
     [ "$try" -ge 2 ] && break
     grep -q -E "$DEP_PATTERN" "$OUT/$name.log" || break
     try=$((try + 1))
-    write_mirror_init
     init=(-I "$MIRROR_INIT")
     echo "[ULANG] unduhan dependensi gagal; percobaan $((try + 1))/3"
     sleep $((try * 20))

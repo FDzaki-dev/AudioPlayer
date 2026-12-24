@@ -44,7 +44,7 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v5
         with:
-          # Batch 815 — uji coba Gradle 9 HANYA di sini (non-blocking). build.yml tetap 8.14.3 sampai run ini terbukti hijau.
+          # Sama dengan build.yml.
           gradle-version: 9.1.0
           cache-read-only: ${{ github.event_name == 'push' }}
           add-job-summary: never

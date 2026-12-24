@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 817 — Rilis APK memakai Gradle 9.1.0
+- CI #243 (v816, Gradle 9.1.0): semua pemeriksaan lulus (776 tes); 3 peringatan Gradle 10 berasal dari AGP/plugin.
+- `build.yml`: 8.14.3 -> 9.1.0; 429/5xx ikut diulang, ulangan lewat `.github/scripts/mirror.init.gradle` (dipakai juga `analisis.sh`).
+- README disesuaikan. NOT VERIFIED: `testReleaseUnitTest assembleRelease` (R8 + signing) di Gradle 9.
+
 ## Batch 816 — Ulangan unduhan CI tetap lewat cermin
 - CI #242 (v815, Gradle 9.1.0): 776 tes, ArchUnit, detekt, detektDebug, lint, Kotlin, assemble lulus; SpotBugs NOT VERIFIED (Maven Central 429).
 - `analisis.sh`: percobaan ke-3 dulu jalan tanpa cermin; kini semua ulangan memakai cermin.

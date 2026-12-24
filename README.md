@@ -47,7 +47,7 @@ Pemutaran dan data pustaka diproses di perangkat. Internet hanya dipakai untuk m
 
 ## 🛠️ Untuk Pengembang
 
-Build berjalan otomatis lewat [GitHub Actions](../../actions) setiap push ke `main`. Build lokal memakai Gradle 8.14.3 dan JDK 17:
+Build berjalan otomatis lewat [GitHub Actions](../../actions) setiap push ke `main`. Build lokal memakai Gradle 9.1.0 dan JDK 17:
 
 ```bash
 gradle assembleDebug

@@ -1,0 +1,6 @@
+// Cermin Maven Central, dipakai HANYA saat ulangan setelah unduhan dependensi gagal (429/5xx/timeout).
+beforeSettings { settings ->
+    def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+    settings.pluginManagement.repositories { maven { name = 'SonixCentralMirror'; url = uri(mirror) } }
+    settings.dependencyResolutionManagement.repositories { maven { name = 'SonixCentralMirror'; url = uri(mirror) } }
+}

@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 817: + .github/scripts/mirror.init.gradle. Total 365.
 # Batch 813: tanpa berkas baru.
 # Batch 812: + .github/scripts/ (analisis, laporan-untuk-claude, label, lini-masa). Total 364.
 # Batch 811: + docs/FEATURES, ARCHITECTURE, DEVELOPMENT, ROADMAP. Total 360.
@@ -245,6 +246,7 @@
 .github/scripts/label.sh
 .github/scripts/laporan-untuk-claude.sh
 .github/scripts/lini-masa.sh
+.github/scripts/mirror.init.gradle
 .github/workflows/android-artifact.yml
 .github/workflows/build.yml
 .gitignore
