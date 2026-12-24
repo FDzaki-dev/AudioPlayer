@@ -93,6 +93,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
+      # Batch 810 — nomor batch untuk nama artifact = judul teratas CHANGELOG.md.
+      - name: Baca nomor batch
+        run: |
+          B="$(sed -n 's/^## Batch \([0-9][0-9]*\).*/\1/p' CHANGELOG.md | head -n 1)"
+          echo "BATCH=${B:-NA}" >> "$GITHUB_ENV"
+
       - name: Set up JDK 17
         uses: actions/setup-java@v5
         with:
@@ -112,6 +118,8 @@ jobs:
         uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: 8.14.3
+          # Batch 810 — tabel ringkasan bawaan setup-gradle dimatikan: ringkasan run hanya berisi bagian inti.
+          add-job-summary: never
           cache-cleanup: on-success
 
       # Batch 737 — pengukuran waktu compile: laporan build Kotlin + `--profile` pada invocation Gradle di bawah.
@@ -272,7 +280,6 @@ jobs:
             --steps waktu-langkah.txt --log gradle-all.log \
             --profile-dir build/reports/profile --profile-dir app/build/reports/profile --kotlin-dir waktu-compile/kotlin-build-report \
             --extra "Waktu langkah Actions run sebelumnya (termasuk restore/simpan cache Gradle)=waktu-compile/langkah-actions-run-sebelumnya.txt"
-          { echo '### Waktu compile'; echo '```'; head -45 waktu-compile/ringkasan-waktu-compile.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Create Compact Report for Claude
         id: report
@@ -509,43 +516,22 @@ jobs:
             fi
           } > laporan-untuk-claude.txt
 
-          echo "::notice::$ARCH_SUMMARY · $SARIF_SUMMARY · $DET_SUMMARY · $LINT_SUMMARY · $TESTS_SUMMARY · $KWARN_SUMMARY"
-          {
-            echo "### 🔎 Laporan untuk Claude (non-blocking)"
-            echo ""
-            echo "- Mode: penuh, selalu (lint + SpotBugs + tes + ArchUnit + detekt)"
-            echo "- $ARCH_SUMMARY"
-            echo "- $SARIF_SUMMARY"
-            echo "- $DET_SUMMARY"
-            echo "- $LINT_SUMMARY"
-            echo "- $TESTS_SUMMARY"
-            echo "- $KWARN_SUMMARY"
-            echo "- Artifact: \`SONIX_laporan-untuk-claude_run${{ github.run_number }}\`"
-          } > banner.md
+          printf '%s\n' "$ARCH_SUMMARY" "$SARIF_SUMMARY" "$DET_SUMMARY" "$LINT_SUMMARY" "$TESTS_SUMMARY" "$KWARN_SUMMARY" > ci-status.txt
           cat laporan-untuk-claude.txt
 
-      # 2b. Banner ringkasan run (Batch 645): selalu tampil. `banner.md` dari langkah rakit; bila tak ada (langkah rakit gagal di
-      #     tengah / dibatalkan) -> banner cadangan NOT VERIFIED (gagal != lulus).
-      - name: Publish report summary (banner)
+      # 2b. Ringkasan run (Batch 810): HANYA report ✅/❌ + waktu compile, keduanya bisa dilipat. Selalu tampil; berkas yang
+      #     tak terbentuk tercetak NOT VERIFIED (gagal != lulus).
+      - name: Publish run summary
         if: always()
         run: |
-          if [ -s banner.md ]; then
-            cat banner.md >> "$GITHUB_STEP_SUMMARY"
-          else
-            {
-              echo "### 🔎 Laporan untuk Claude (non-blocking)"
-              echo ""
-              echo "- NOT VERIFIED: banner tidak terbentuk (analisis: ${{ steps.analysis.outcome }}, rakit laporan: ${{ steps.report.outcome }})"
-              echo "- Artifact: \`SONIX_laporan-untuk-claude_run${{ github.run_number }}\` (mungkin tidak terbentuk)"
-            } >> "$GITHUB_STEP_SUMMARY"
-          fi
+          python3 scripts/ci_run_summary.py --status ci-status.txt --timing waktu-compile/ringkasan-waktu-compile.txt >> "$GITHUB_STEP_SUMMARY"
 
       # 3. Artifact resmi GitHub (berkas tunggal .txt; mudah diunduh di HP lalu diunggah ke Claude).
       - name: Upload Report for Claude
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: SONIX_laporan-untuk-claude_run${{ github.run_number }}
+          name: SNX_report_batch${{ env.BATCH }}_run${{ github.run_number }}
           path: |
             laporan-untuk-claude.txt
             waktu-compile/

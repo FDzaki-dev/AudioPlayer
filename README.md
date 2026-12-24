@@ -1,53 +1,42 @@
-# SONIX
+<div align="center">
 
-> **Status verifikasi** (ringkas; daftar lengkap + konteks tiap batch: `PROJECT_STATE.md`; teks README lama: `docs/archive/README_ARCHIVE.md`):
-> - Batch 786: animasi ambient tak lagi membeku + widget Phosphor CRT berbingkai dinamis — NOT VERIFIED (menunggu CI + uji di perangkat).
-> - Batch 783: tema Calm Retro diganti Phosphor CRT (palet blueprint v3 + ornamen statis; kunci identitas tetap) — NOT VERIFIED (menunggu CI + uji di perangkat).
-> - Batch 777: Library dirombak struktur (satu tombol ⋮ per baris + kolom teks 200dp, baris Putar Semua/Acak, huruf pemisah A–Z, baris 84dp) — NOT VERIFIED (menunggu CI + uji di perangkat).
-> - Batch 776: perbaikan penjaga tes Library (CI run 749 v775: kompilasi + 720/721 tes lulus) — NOT VERIFIED (menunggu CI).
-> - Batch 775: tab Library lebih lega dan premium (kepala judul besar + ringkasan, ikon urutan, baris 82dp, avatar Artis/Folder) — NOT VERIFIED (menunggu CI + uji di perangkat).
-> - Batch 774: detail playlist (manual + otomatis) mengadaptasi panduan DiscoverWeekly (banner judul besar, deskripsi + lencana, sampul/acak/putar, chip aksi) — NOT VERIFIED (menunggu CI + uji di perangkat).
-> - Batch 773: Beranda mengadaptasi panduan Spotify (pil filter seksi, grid pintasan 2 kolom, sampul 8dp) — NOT VERIFIED (menunggu CI + uji di perangkat).
-> - Batch 772: tab Beranda lebih lega ala Spotify (jarak seksi 32dp, kartu mengikuti lebar layar 132-176dp) — NOT VERIFIED (menunggu CI + uji di perangkat).
-> - Batch 771: retensi kunci aplikasi (Pengaturan > Keamanan > Kunci Otomatis: Langsung/30 detik/1/5/15 menit; default Langsung) — NOT VERIFIED (menunggu CI + uji di perangkat).
-> - Batch 770: saklar on/off "Sembunyikan dari Recents Saat Memutar" (Pengaturan > Pemutaran; default aktif, berlaku langsung) — NOT VERIFIED (menunggu CI + uji di perangkat).
-> - Batch 769: baris tab Pengaturan + sheet Kontrol Lanjutan saat ditekan menjadi sumur cekung (tema non-Klein; bukan lagi wash datar) — NOT VERIFIED (menunggu CI + uji di perangkat).
-> - Batch 766: Klein Brutalist gelap disetel ke paket v5 Calm Dark (palet kalem, dwi-tepi, ekstrusi bertingkat, latar recolor) — NOT VERIFIED (menunggu CI + uji di perangkat).
-> - Batch 765: keterbacaan Klein gelap (aksen teks >= 4,5:1, teks isi dilunakkan) + peran Space + analisis CI satu invocation — NOT VERIFIED (menunggu CI + uji di perangkat).
-> - Batch 757: sheet Kontrol Lanjutan penuh, tak gampang tertutup, tanpa pantulan — NOT VERIFIED (menunggu CI + uji di perangkat).
-> - Batch 756: tab Library (Lagu) lega — baris tanpa marquee, durasi di baris artis, banner ringkas — NOT VERIFIED (menunggu CI + uji di perangkat).
-> - Batch 746: semantik TalkBack Beranda + pemilih lagu — NOT VERIFIED (menunggu CI + uji TalkBack di perangkat).
-> - Batch 745: semantik TalkBack bilah posisi Now Playing + baris lagu/grup/playlist Library — NOT VERIFIED (menunggu CI + uji TalkBack di perangkat).
-> - Batch 733: ekspor logcat v2 (triase, temuan, snapshot perangkat) + README diciutkan — kompilasi Android/detekt/SpotBugs/lint/ArchUnit dan perilaku di perangkat NOT VERIFIED (menunggu CI + log ekspor baru).
-> - Batch 732: handle sheet Info Lagu (tarik ke bawah/ketuk = tutup) — NOT VERIFIED (menunggu CI + rekaman uji).
-> - Batch 724-731: skala UI global, handle ≡ geser langsung, memo sampul widget, Info Lagu — status per batch di `PROJECT_STATE.md`.
-> - Item "NOT VERIFIED" = BELUM beres, bukan lulus.
+# 🎵 SONIX
+
+**Audio player Android offline — Kotlin · Jetpack Compose · Media3**
+
+[![Build APK](https://github.com/FDzaki-dev/AudioPlayer/actions/workflows/build.yml/badge.svg)](../../actions/workflows/build.yml)
+[![CI Report](https://github.com/FDzaki-dev/AudioPlayer/actions/workflows/android-artifact.yml/badge.svg)](../../actions/workflows/android-artifact.yml)
+
+[⬇️ Unduh APK](../../releases/latest) · [🚦 Actions](../../actions) · [🐞 Issues](../../issues) · [📚 Dokumen](docs/README.md)
+
+</div>
+
+## 🧭 Menu Cepat
+
+| Aplikasi | Proyek | Pengembangan |
+|---|---|---|
+| [✨ Fitur](#fitur-v1) | [📌 Status sesi](PROJECT_STATE.md) | [🏗️ Arsitektur](#keputusan-arsitektur) |
+| [📥 Unduh](#-unduh-aplikasi) | [📝 Changelog](CHANGELOG.md) | [🧪 Testing](#testing) |
+| [🚧 Belum selesai](#belum-selesai--dalam-pengerjaan) | [✅ Status verifikasi](docs/STATUS.md) | [⚙️ Build](#build) |
+| [🗺️ Rencana v2](#rencana-v2-belum-dibuat) | [📋 QA checklist](docs/QA_CHECKLIST_SONIX_v488.md) | [🤝 Kontribusi](.github/CONTRIBUTING.md) |
 
 Audio player Android — Kotlin + Jetpack Compose + Media3 ExoPlayer. 100% offline, tanpa izin
 INTERNET sama sekali.
 
-### 📥 Unduh Aplikasi
-**[⬇️ Download APK terbaru — GitHub Release](../../releases/latest)** — sudah ditandatangani
-(signed), siap install langsung, tidak perlu build sendiri. Setiap push ke `main` otomatis
-memicu build baru lewat GitHub Actions (lihat bagian [Build](#build)).
+## 📥 Unduh Aplikasi
+
+**[⬇️ APK terbaru (GitHub Release)](../../releases/latest)** — sudah ditandatangani, siap dipasang. Setiap push ke `main` memicu build baru ([detail](#build)).
 
 > **Mulai dari sini kalau ini sesi/percakapan baru:** baca `PROJECT_STATE.md` (status + rule
 > aktif), `CHANGELOG.md` (histori tiap batch), dan bagian "Keputusan Arsitektur" di bawah
 > sebelum mengubah apa pun — terutama sebelum menyentuh `PlaybackService.kt`, `AppLockStore.kt`,
 > atau `app/build.gradle.kts`. Konteks percakapan lama tidak ikut ke sesi baru.
 
-## Daftar Isi
-- [📥 Unduh Aplikasi](#-unduh-aplikasi)
-- [Fitur v1](#fitur-v1)
-- [Standar Penomoran Versi](#standar-penomoran-versi)
-- [Keputusan Arsitektur](#keputusan-arsitektur)
-- [Testing](#testing)
-- [Belum selesai / dalam pengerjaan](#belum-selesai--dalam-pengerjaan)
-- [Catatan jujur soal Gapless Playback](#catatan-jujur-soal-gapless-playback)
-- [Build](#build)
-- [Rencana v2](#rencana-v2-belum-dibuat)
-
 ## Fitur v1
+
+<details>
+<summary>Buka / tutup</summary>
+
 - Scan otomatis semua file audio di perangkat via MediaStore (mendukung codec mainstream: MP3, AAC/M4A, FLAC, WAV, OGG/Vorbis, OPUS, AMR — apa pun yang bisa diindeks sistem)
 - Tab **Lagu** (semua lagu, urut judul) dan **Folder** (dikelompokkan per folder, folder = playlist)
 - Playback background via foreground service (Media3 `MediaLibraryService`, mendukung Playback Resumption resmi) + kontrol di notification/lock screen
@@ -120,7 +109,15 @@ memicu build baru lewat GitHub Actions (lihat bagian [Build](#build)).
 - **Shake-to-Skip**: opsi di Pengaturan (nonaktif secara default — gesture fisik harus sengaja diaktifkan user) untuk lompat ke lagu berikutnya dengan mengocok HP selagi musik diputar. Pakai accelerometer dengan debounce (satu kocokan = satu skip, bukan rentetan), dan sensor cuma aktif selagi musik benar-benar berjalan — hemat baterai, tidak kepicu asal di kantong saat idle
 - **Fling ala iOS** (Batch 364-380, `ui/theme/IosScrollPhysics.kt`): kurva fling meluncur panjang & mulus seperti UIScrollView, terpasang di seluruh 14 layar berscroll (Perpustakaan, Beranda, Antrean, Playlist Otomatis, Pengaturan, Statistik, Vault, Pilih Lagu, Kelola Perpustakaan, Deteksi Duplikat, Repeat A-B, Equalizer, Lirik). **Overscroll rubber-band iOS (`IosOverscrollFactory`) DICABUT Batch 581 — overscroll kembali bawaan platform.** Riwayat per layar: `CHANGELOG.md`.
 
+</details>
+
+[↑ Menu](#-menu-cepat)
+
 ## Standar Penomoran Versi
+
+<details>
+<summary>Buka / tutup</summary>
+
 `versionCode` dan `versionName` (Batch 30, formula `versionName` diperbarui Batch 86) **sama-sama
 otomatis**, keduanya turunan dari jumlah commit git (`gitCommitCount()` di `app/build.gradle.kts`)
 — tidak ada lagi angka yang perlu diingat/dibump manual. `versionName` berpola
@@ -145,7 +142,15 @@ File APK hasil build dan asset GitHub Release membawa nomor versi di namanya, di
 
 **Tag vs judul rilis (Batch 107)** — git tag (`v1.5.17-run42`, dipakai `tag_name` di workflow) tetap wajib menyertakan run number supaya unik per run (alasan sama seperti nama file APK di atas, lihat juga Batch 65). Judul rilis yang tampil di daftar Releases repo (`name` di workflow) SENGAJA dipisah dari tag — cuma nomor versi polos (`v1.5.17`, tanpa run number), biar daftar rilis di halaman repo enak dibaca. Keduanya diturunkan dari `$VERSION_NAME` yang sama persis di satu baris workflow, jadi tetap tidak mungkin drift satu sama lain maupun dari APK — cuma dua representasi berbeda dari angka yang sama (unik-untuk-tag vs minimalis-untuk-tampilan).
 
+</details>
+
+[↑ Menu](#-menu-cepat)
+
 ## Keputusan Arsitektur
+
+<details>
+<summary>Buka / tutup</summary>
+
 Ringkasan kenapa, bukan cuma apa — supaya sesi kerja berikutnya (chat AI baru sekalipun) tidak perlu menebak ulang alasan di balik hal-hal yang tidak jelas kalau cuma baca kode.
 
 - **`MediaLibraryService`, bukan `MediaSessionService`**: dibutuhkan spesifik untuk Playback Resumption resmi Android (kartu resume di System UI, kontrol lewat Bluetooth walau proses aplikasi sudah mati). `MediaSessionService` saja tidak cukup untuk fitur ini per dokumentasi resmi Media3.
@@ -164,7 +169,15 @@ Ringkasan kenapa, bukan cuma apa — supaya sesi kerja berikutnya (chat AI baru 
 
 Riwayat lebih detail per batch pengembangan ada di `CHANGELOG.md`.
 
+</details>
+
+[↑ Menu](#-menu-cepat)
+
 ## Testing
+
+<details>
+<summary>Buka / tutup</summary>
+
 Semua test di `app/src/test` adalah **pure JVM test** (`testImplementation("junit:junit:4.13.2")`) — tidak ada Robolectric/instrumentation, tidak ada emulator. Konsekuensinya: hanya business logic yang benar-benar lepas dari `Context`/framework Android (SharedPreferences, ContentResolver, SensorManager, dst.) yang bisa ditest langsung. Pola yang dipakai berulang kali di proyek ini (`PinLockoutPolicy`, dan sejak Batch 27: `ShakePulseTracker`, `MusicRepository.deriveFolderName`, `LibraryFilterStore.shouldKeep`): pisahkan logika murninya ke fungsi/kelas pure, method instance yang butuh Context tinggal delegasikan ke situ tanpa ubah perilaku.
 
 CI (`.github/workflows/build.yml`) menjalankan `gradle testDebugUnitTest` sejak Batch 27, sebelum step build APK — sebelum itu test yang ada di repo tidak pernah benar-benar dijalankan otomatis.
@@ -185,7 +198,15 @@ tanpa peduli isinya.
 `DuplicateDetectorTest.kt` ditambah (12 test, fixture `mock(Uri::class.java)` sama seperti
 `SmartPlaylistEngineTest`) — 0 kelas pure lain tersisa tanpa test per audit ini.
 
+</details>
+
+[↑ Menu](#-menu-cepat)
+
 ## Belum selesai / dalam pengerjaan
+
+<details>
+<summary>Buka / tutup</summary>
+
 - Tag Editor (Edit Info Lagu) baru menulis MP3/ID3v2.3 untuk lagu MediaStore — FLAC/OGG/M4A/WMA belum didukung (masing-masing format biner beda total, butuh writer terpisah per format), dan lagu dari folder tambahan (SAF) juga belum bisa diedit (folder tambahan cuma diberi izin baca saat ditambahkan, belum ada alur minta izin tulis). Kedua batasan ini ditampilkan langsung ke user lewat pesan di sheet edit, bukan gagal diam-diam
 - Gradle Wrapper (`gradlew`/`gradle/wrapper/gradle-wrapper.jar`) belum ada — jar biner itu perlu di-generate lewat `gradle wrapper` (butuh Gradle terpasang) atau diunduh, keduanya tidak tersedia dari lingkungan kerja yang dipakai mengembangkan proyek ini; CI pakai `gradle` dari `setup-gradle@v3` sebagai workaround
 - Lint sebagai quality gate rilis (`checkReleaseBuilds`) masih dimatikan — mengaktifkannya butuh baseline lint sungguhan dari `gradle lint` (butuh Android SDK/Gradle terpasang) supaya tidak asal menyalakan gate atas warning yang belum pernah dilihat. **Batch 525**: `detekt` (1.23.8, `config/detekt/detekt.yml`) + `lintDebug` ditambahkan lewat job CI terpisah `static-analysis` (tidak memblokir publish APK) dan hook opt-in `.githooks/pre-commit`. **Batch 531**: diubah jadi FOKUS & NON-BLOCKING (instruksi user) — hanya aturan yang temuannya bisa diamati + diperbaiki: detekt = potential-bugs/exceptions/empty-blocks/performance/coroutines (ktlint-formatting, complexity, style, naming, comments dimatikan; `ignoreFailures = true`, `autoCorrect = false`), lint = whitelist `checkOnly` di `app/build.gradle.kts` (`abortOnError`/`warningsAsErrors` = false). Tanpa baseline (baseline menyembunyikan temuan): `.github/workflows/baseline.yml` + 2 file baseline Batch 528-530 dihapus. Gate rilis `checkReleaseBuilds` tetap dimatikan. **Batch 533**: whitelist dipangkas lagi ke temuan yang benar-benar bisa diperbaiki (detekt: `SwallowedException` + `SpreadOperator` dimatikan; lint `checkOnly` 10 -> 8 ID, `Recycle` + `StartActivityAndCollapseDeprecated` keluar karena false positive) dan 3 temuan lint nyata diperbaiki (`RingtoneEncoder`, `LockScreen`, `EqualizerSheet`). **Batch 534**: `ConstantLocale` 3 situs diperbaiki (`BackupManager`, `AppLogger` -> `Locale.ROOT`) + `AutoboxingStateCreation` tahap 1 (5 situs Float di `AlbumArtHero`, `PlaylistScreen`, `QueueSheet` -> `mutableFloatStateOf`); sisa Autoboxing 6 file dikerjakan bertahap (CI #511 hijau: detekt 0, lint 13). **Batch 535**: `AutoboxingStateCreation` tahap 2 (7 situs Int/Long di `LibraryScreen`, `LockScreen`, `VaultSheet`, `SmartPlaylistScreen`, `RingtoneCutterSheet` -> `mutableIntStateOf`/`mutableLongStateOf`); sisa 3 situs di `NowPlayingScreen` (CI #512 hijau: detekt 0, lint 6). **Batch 536**: `AutoboxingStateCreation` tahap 3 (3 situs di `NowPlayingScreen` -> `mutableIntStateOf`/`mutableFloatStateOf`); opsi D tuntas, sisa static analysis hanya `ConfigurationScreenWidthHeight` 3 **Batch 537**: T11 — 9 flag dialog/sheet ringan di `NowPlayingScreen` pakai `rememberSaveable` (tahan rotasi; Equalizer/Visualizer/Edit Info/Ringtone sengaja tidak) + hemat baterai: loop posisi `PlayerViewModel` melambat 1 dtk -> 5 dtk saat dijeda/UI tak terlihat (dibangunkan seketika oleh event player), capture Visualizer berhenti saat app ke background/rotasi. Belum diverifikasi CI. **Batch 538**: T11 lanjutan — tab/pencarian/seleksi/flag sheet ringan di `LibraryScreen` pakai `rememberSaveable` (`selectedIds` lewat `Saver`): tahan rotasi dan juga bertahan saat pindah tab bawah. Batch 537 terverifikasi CI #514 (kompilasi). Belum diverifikasi CI untuk 538. **Batch 539**: lint `ConfigurationScreenWidthHeight` 3 -> 2 (prediksi offline): `WindowAdaptive.kt` membaca lebar jendela dari `LocalWindowInfo.containerDpSize` (breakpoint 600/840 sama); 2 titik `NowPlayingScreen` sengaja ditahan (dipakai sebagai ruang tersedia, butuh ukuran terukur — bukan swap 1:1). Belum diverifikasi CI untuk 538 + 539. **Batch 540**: pangkas waktu CI — job `build` menjalankan `testReleaseUnitTest assembleRelease` (menggantikan `testDebugUnitTest` yang disebut di atas; varian debug tak lagi dikompilasi di job itu), configuration-cache + step cache-nya dimatikan (tak terbukti efektif, entri bisa memuat secret signing), dan `ci_report_<run>/INDEX.txt` kini memuat blok "DURASI CI" (durasi job + 5 step terlama). Terverifikasi CI #517 untuk 538-540 (build hijau, detekt 0, lint 2). **Batch 541**: `ci_report_<run>/INDEX.txt` memisahkan "WAKTU BUILD NYATA" (job `build`: jalur APK rilis) dari "JALUR LAPORAN" (instrumentation-tests, static-analysis) — keduanya tak lagi dijumlahkan jadi satu angka. Run #517: build 286s (Gradle 259s); jalur laporan 432s.
@@ -195,7 +216,15 @@ tanpa peduli isinya.
 - Migrasi ~340 literal `.dp` non-radius (padding/size/offset/blur) ke token spacing terpusat belum dikerjakan — mayoritas one-off/context-specific, beda dari corner-radius yang sudah disentralisasi ke `Spacing.kt`/`Radius` sejak Batch 54; risiko sweep besar tanpa compiler sama seperti poin string di atas
 - Belum pernah diuji di perangkat fisik sungguhan oleh siapa pun selain lewat deskripsi/screenshot — termasuk hasil build release dengan minify yang baru aktif sejak Batch 7
 
+</details>
+
+[↑ Menu](#-menu-cepat)
+
 ## Catatan jujur soal Gapless Playback
+
+<details>
+<summary>Buka / tutup</summary>
+
 Mesin pemutarannya **sudah gapless secara arsitektur** sejak awal — satu ExoPlayer yang hidup terus sepanjang sesi, memutar satu playlist asli (`setMediaItems`/`addMediaItem`), bukan mengganti lagu satu per satu dengan restart/re-prepare. Ini menghilangkan penyebab paling umum dari "jeda" antar lagu (loading ulang, klik/pop transisi). Toggle "Gapless (Murni)" vs "Fade Halus" di dialog Pengaturan Putar menentukan apakah transisi itu **dibiarkan alami** (gapless, tanpa sentuhan volume sama sekali) atau **benar-benar tumpang tindih dua sumber suara** menjelang pergantian lagu.
 
 **Sejak Batch 102**, "Fade Halus" bukan lagi efek volume satu pemutar (landai turun lalu naik lagi di sekitar jeda senyap yang disamarkan) — sekarang dua instance ExoPlayer sungguhan main bersamaan selama beberapa detik terakhir tiap lagu: yang lama melandai turun, yang baru sudah mulai main dan melandai naik, betul-betul tumpang tindih di output audio, baru bertukar kendali secara senyap begitu volume yang lama mencapai nol. Detail mekanismenya (dan kenapa `MediaSession.setPlayer()` hot-swap sengaja dihindari) ada di `CrossfadeEngine.kt` — sesuatu yang, jujur, hanya masuk akal untuk didokumentasikan di kode, bukan di sini.
@@ -206,10 +235,26 @@ Untuk file **FLAC/WAV** (lossless), jalur "Gapless (Murni)" menjamin sambungan s
 
 Untuk **MP3/AAC** (lossy), gapless yang benar-benar sample-accurate juga bergantung pada metadata encoder di file itu sendiri (LAME tag / iTunSMPB) dan seberapa tepat decoder ExoPlayer memangkas padding-nya — ini terjadi di level library, bukan sesuatu yang bisa "ditambahkan" lewat kode aplikasi ini, dan saya belum bisa memverifikasinya dengan telinga di device fisik. Kalau setelah dicoba masih kerasa ada jeda halus khusus di file MP3/AAC tertentu, itu petunjuk berharga — kabari, biar bisa ditelusuri lebih spesifik ke file/formatnya.
 
+</details>
+
+[↑ Menu](#-menu-cepat)
+
 ## Build
+
+<details>
+<summary>Buka / tutup</summary>
+
 Build otomatis lewat GitHub Actions setiap push ke `main`. Hasil APK release diunggah sebagai **GitHub Release** bertag `v<versi>-release` (release asset di-serve GitHub apa adanya, tanpa dibungkus `.zip`, dan bisa diunduh publik tanpa login; sejak Batch 562 APK yang sama juga muncul di tab Artifacts run sebagai berkas `.apk` tanpa zip). Kalau secret `SIGNING_KEYSTORE_BASE64`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS`, dan `SIGNING_KEY_PASSWORD` sudah diisi di pengaturan repo, APK ditandatangani pakai keystore release asli — kalau salah satu kosong, otomatis jatuh ke debug key tanpa bikin build gagal.
 
+</details>
+
+[↑ Menu](#-menu-cepat)
+
 ## Rencana v2 (belum dibuat)
+
+<details>
+<summary>Buka / tutup</summary>
+
 - **Redesign identitas visual terinspirasi CONVX ("Liquid Glass")** — arah baru sejak Batch 278,
   tema ke-5 aktif. Shape/typography sendiri (fase 1-4) final. **Blur asli via Haze
   (`hazeSource`/`hazeEffect`) DIMATIKAN PERMANEN app-wide sejak Batch 329.** Setelah blur genuinely
@@ -253,3 +298,7 @@ Build otomatis lewat GitHub Actions setiap push ke `main`. Hasil APK release diu
   Detail & urutan fase di `PROJECT_STATE.md`/`CHANGELOG.md` Batch 306-310, 326-328.
 - Shared-element transition mini player ↔ Now Playing (butuh bump versi Compose)
 - Lirik otomatis (cari/unduh dari internet — versi sekarang murni input manual)
+
+</details>
+
+[↑ Menu](#-menu-cepat)

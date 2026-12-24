@@ -1,0 +1,22 @@
+name: Laporan bug
+description: Sesuatu tidak berjalan semestinya
+labels: ["bug"]
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: Langkah memunculkan masalah
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Perangkat dan versi Android
+  - type: input
+    id: version
+    attributes:
+      label: Versi aplikasi
+  - type: textarea
+    id: log
+    attributes:
+      label: Log diagnostik (Pengaturan > Developer)

@@ -53,6 +53,8 @@ jobs:
         uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: 8.14.3
+          # Batch 810 — tabel ringkasan bawaan setup-gradle dimatikan: ringkasan run hanya berisi bagian inti.
+          add-job-summary: never
           # Batch 62 — cache Gradle User Home (dependency jar, wrapper dist, dan build
           # cache dari org.gradle.caching=true di gradle.properties) otomatis tersimpan
           # antar-run lewat actions/cache di balik layar action ini. Tidak perlu setup
@@ -186,7 +188,7 @@ jobs:
           python3 scripts/ci_timing_summary.py --out waktu-compile --label "build.yml (testReleaseUnitTest + assembleRelease)" \
             --steps waktu-langkah.txt --log build-output.log --log build-output-attempt1.log \
             --profile-dir build/reports/profile --profile-dir app/build/reports/profile --kotlin-dir waktu-compile/kotlin-build-report
-          { echo '### Waktu compile'; echo '```'; head -45 waktu-compile/ringkasan-waktu-compile.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          python3 scripts/ci_run_summary.py --timing waktu-compile/ringkasan-waktu-compile.txt >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload artifact waktu compile
         if: always()
@@ -287,7 +289,8 @@ jobs:
         if: always()
         run: |
           {
-            echo "## 🎵 AudioPlayer — Build ${{ steps.version.outputs.tag || 'N/A' }}"
+            echo "<details open>"
+            echo "<summary><b>🎵 SONIX — Build ${{ steps.version.outputs.tag || 'N/A' }}</b></summary>"
             echo ""
             echo "| | |"
             echo "|---|---|"
@@ -302,6 +305,8 @@ jobs:
             else
               echo "| **Release** | ⚠️ APK tidak sampai dibuat — cek log step \"Test + Build Release APK\" |"
             fi
+            echo ""
+            echo "</details>"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload failure log artifact

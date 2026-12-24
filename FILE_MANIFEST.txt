@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 810: + scripts/ci_run_summary.py, docs index/status/arsip, template .github; - ci-report.yml. Total 356.
 # Batch 809: tanpa berkas baru (ui/SharedComponents.kt diubah). Total 347 -> 347.
 # Batch 808: +1 berkas (test ui/RecompositionGuardTest.kt); diubah ui/Utils.kt, ui/SharedComponents.kt. Total 346 -> 347.
 # Batch 807: +2 berkas (ui/LibraryRail.kt, test ui/LibraryRailTest.kt); diubah ui/LibraryLists.kt, ui/LibraryScreen.kt. Total 344 -> 346.
@@ -233,11 +234,12 @@
 # Batch 643: app/src/main/res/anim/widget_title_segment.xml (file baru, animasi segmen geser judul widget yang digambar launcher) ditambahkan — 245->246.
 # Batch 651: app/src/main/java/com/rudi/audioplayer/data/LastTabStore.kt dan app/src/test/java/com/rudi/audioplayer/data/LastTabStoreTest.kt (file baru, tab bawah terakhir disimpan ke disk agar selamat dari kematian proses) ditambahkan — 246->248.
 # Total: 234 file
-
 .githooks/pre-commit
+.github/CONTRIBUTING.md
+.github/ISSUE_TEMPLATE/bug_report.yml
+.github/pull_request_template.md
 .github/workflows/android-artifact.yml
 .github/workflows/build.yml
-.github/workflows/ci-report.yml
 .gitignore
 CHANGELOG.md
 FILE_MANIFEST.txt
@@ -282,13 +284,6 @@ app/src/main/java/com/rudi/audioplayer/data/LockRetention.kt
 app/src/main/java/com/rudi/audioplayer/data/LrcSyncEditor.kt
 app/src/main/java/com/rudi/audioplayer/data/LyricsParser.kt
 app/src/main/java/com/rudi/audioplayer/data/LyricsStore.kt
-app/src/main/java/com/rudi/audioplayer/data/PowerSavingStore.kt
-app/src/main/java/com/rudi/audioplayer/data/lyrics/LyricsRepository.kt
-app/src/main/java/com/rudi/audioplayer/data/lyrics/api/LyricsApi.kt
-app/src/main/java/com/rudi/audioplayer/data/lyrics/api/LyricsDto.kt
-app/src/main/java/com/rudi/audioplayer/data/lyrics/db/LyricsDao.kt
-app/src/main/java/com/rudi/audioplayer/data/lyrics/db/LyricsDatabase.kt
-app/src/main/java/com/rudi/audioplayer/data/lyrics/db/LyricsEntity.kt
 app/src/main/java/com/rudi/audioplayer/data/MusicRepository.kt
 app/src/main/java/com/rudi/audioplayer/data/OnboardingHintStore.kt
 app/src/main/java/com/rudi/audioplayer/data/PinLockoutPolicy.kt
@@ -296,14 +291,15 @@ app/src/main/java/com/rudi/audioplayer/data/PlayStatsStore.kt
 app/src/main/java/com/rudi/audioplayer/data/PlaybackStateStore.kt
 app/src/main/java/com/rudi/audioplayer/data/Playlist.kt
 app/src/main/java/com/rudi/audioplayer/data/PlaylistStore.kt
+app/src/main/java/com/rudi/audioplayer/data/PowerSavingStore.kt
 app/src/main/java/com/rudi/audioplayer/data/RadioSettingsStore.kt
 app/src/main/java/com/rudi/audioplayer/data/RatingStore.kt
 app/src/main/java/com/rudi/audioplayer/data/RingtoneCutter.kt
 app/src/main/java/com/rudi/audioplayer/data/RingtoneEncoder.kt
 app/src/main/java/com/rudi/audioplayer/data/SearchHistoryStore.kt
 app/src/main/java/com/rudi/audioplayer/data/ShakeSettingsStore.kt
-app/src/main/java/com/rudi/audioplayer/data/SleepTimerStore.kt
 app/src/main/java/com/rudi/audioplayer/data/SilenceSkipStore.kt
+app/src/main/java/com/rudi/audioplayer/data/SleepTimerStore.kt
 app/src/main/java/com/rudi/audioplayer/data/SmartPlaylist.kt
 app/src/main/java/com/rudi/audioplayer/data/SmartPlaylistEngine.kt
 app/src/main/java/com/rudi/audioplayer/data/SmartPlaylistStore.kt
@@ -313,18 +309,24 @@ app/src/main/java/com/rudi/audioplayer/data/ThemeStore.kt
 app/src/main/java/com/rudi/audioplayer/data/VaultCrypto.kt
 app/src/main/java/com/rudi/audioplayer/data/VaultStore.kt
 app/src/main/java/com/rudi/audioplayer/data/VisualizerSettingsStore.kt
+app/src/main/java/com/rudi/audioplayer/data/lyrics/LyricsRepository.kt
+app/src/main/java/com/rudi/audioplayer/data/lyrics/api/LyricsApi.kt
+app/src/main/java/com/rudi/audioplayer/data/lyrics/api/LyricsDto.kt
+app/src/main/java/com/rudi/audioplayer/data/lyrics/db/LyricsDao.kt
+app/src/main/java/com/rudi/audioplayer/data/lyrics/db/LyricsDatabase.kt
+app/src/main/java/com/rudi/audioplayer/data/lyrics/db/LyricsEntity.kt
 app/src/main/java/com/rudi/audioplayer/playback/AbRepeatLogic.kt
 app/src/main/java/com/rudi/audioplayer/playback/AccentColorExtractor.kt
 app/src/main/java/com/rudi/audioplayer/playback/AntiRepeatShuffleOrder.kt
+app/src/main/java/com/rudi/audioplayer/playback/AudioFocusDucking.kt
 app/src/main/java/com/rudi/audioplayer/playback/AudioVisualizerController.kt
 app/src/main/java/com/rudi/audioplayer/playback/CrossfadeEngine.kt
 app/src/main/java/com/rudi/audioplayer/playback/EqProfileImport.kt
 app/src/main/java/com/rudi/audioplayer/playback/EqualizerController.kt
-app/src/main/java/com/rudi/audioplayer/playback/PlaybackAudioSession.kt
-app/src/main/java/com/rudi/audioplayer/playback/AudioFocusDucking.kt
 app/src/main/java/com/rudi/audioplayer/playback/FocusPauseTally.kt
-app/src/main/java/com/rudi/audioplayer/playback/PlaybackService.kt
 app/src/main/java/com/rudi/audioplayer/playback/PlayCountTracker.kt
+app/src/main/java/com/rudi/audioplayer/playback/PlaybackAudioSession.kt
+app/src/main/java/com/rudi/audioplayer/playback/PlaybackService.kt
 app/src/main/java/com/rudi/audioplayer/playback/PlayerViewModel.kt
 app/src/main/java/com/rudi/audioplayer/playback/QueueExpansion.kt
 app/src/main/java/com/rudi/audioplayer/playback/ShakeDetector.kt
@@ -346,6 +348,7 @@ app/src/main/java/com/rudi/audioplayer/ui/HomeModels.kt
 app/src/main/java/com/rudi/audioplayer/ui/HomeScreen.kt
 app/src/main/java/com/rudi/audioplayer/ui/LibraryLists.kt
 app/src/main/java/com/rudi/audioplayer/ui/LibraryModels.kt
+app/src/main/java/com/rudi/audioplayer/ui/LibraryRail.kt
 app/src/main/java/com/rudi/audioplayer/ui/LibraryScreen.kt
 app/src/main/java/com/rudi/audioplayer/ui/LibrarySearch.kt
 app/src/main/java/com/rudi/audioplayer/ui/LibrarySearchIndex.kt
@@ -353,10 +356,6 @@ app/src/main/java/com/rudi/audioplayer/ui/LibrarySortBar.kt
 app/src/main/java/com/rudi/audioplayer/ui/LockScreen.kt
 app/src/main/java/com/rudi/audioplayer/ui/LogcatExportPanel.kt
 app/src/main/java/com/rudi/audioplayer/ui/LyricsSheet.kt
-app/src/main/java/com/rudi/audioplayer/ui/PlaylistHeader.kt
-app/src/main/java/com/rudi/audioplayer/ui/PlaylistModels.kt
-app/src/main/java/com/rudi/audioplayer/ui/lyrics/LyricsView.kt
-app/src/main/java/com/rudi/audioplayer/ui/lyrics/LyricsViewModel.kt
 app/src/main/java/com/rudi/audioplayer/ui/MiniPlayerBar.kt
 app/src/main/java/com/rudi/audioplayer/ui/NeuSlider.kt
 app/src/main/java/com/rudi/audioplayer/ui/NeuSwitch.kt
@@ -364,6 +363,8 @@ app/src/main/java/com/rudi/audioplayer/ui/NowPlayingDialogs.kt
 app/src/main/java/com/rudi/audioplayer/ui/NowPlayingScreen.kt
 app/src/main/java/com/rudi/audioplayer/ui/PlaybackSheetModels.kt
 app/src/main/java/com/rudi/audioplayer/ui/PlaybackSheets.kt
+app/src/main/java/com/rudi/audioplayer/ui/PlaylistHeader.kt
+app/src/main/java/com/rudi/audioplayer/ui/PlaylistModels.kt
 app/src/main/java/com/rudi/audioplayer/ui/PlaylistScreen.kt
 app/src/main/java/com/rudi/audioplayer/ui/QueueSheet.kt
 app/src/main/java/com/rudi/audioplayer/ui/RingtoneCutterSheet.kt
@@ -384,6 +385,8 @@ app/src/main/java/com/rudi/audioplayer/ui/Utils.kt
 app/src/main/java/com/rudi/audioplayer/ui/VaultSheet.kt
 app/src/main/java/com/rudi/audioplayer/ui/VisualizerSheet.kt
 app/src/main/java/com/rudi/audioplayer/ui/adaptive/WindowAdaptive.kt
+app/src/main/java/com/rudi/audioplayer/ui/lyrics/LyricsView.kt
+app/src/main/java/com/rudi/audioplayer/ui/lyrics/LyricsViewModel.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/AppHaptics.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/BlurUtils.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/BrutalRelief.kt
@@ -431,8 +434,8 @@ app/src/main/java/com/rudi/audioplayer/widget/CrtWidgetSkin.kt
 app/src/main/java/com/rudi/audioplayer/widget/PillNudgeActivity.kt
 app/src/main/java/com/rudi/audioplayer/widget/PlayerWidgetProvider.kt
 app/src/main/java/com/rudi/audioplayer/widget/WidgetMarquee.kt
-app/src/main/java/com/rudi/audioplayer/widget/WidgetUpdater.kt
 app/src/main/java/com/rudi/audioplayer/widget/WidgetStripSizing.kt
+app/src/main/java/com/rudi/audioplayer/widget/WidgetUpdater.kt
 app/src/main/res/anim/widget_title_segment.xml
 app/src/main/res/drawable-nodpi/bg_klein_brutalist.webp
 app/src/main/res/drawable-nodpi/bg_klein_brutalist_dark.webp
@@ -505,17 +508,18 @@ app/src/test/java/com/rudi/audioplayer/data/PinLockoutPolicyTest.kt
 app/src/test/java/com/rudi/audioplayer/data/RingtoneCutterTest.kt
 app/src/test/java/com/rudi/audioplayer/data/SmartPlaylistEngineTest.kt
 app/src/test/java/com/rudi/audioplayer/data/VaultCryptoTest.kt
+app/src/test/java/com/rudi/audioplayer/playback/AbRepeatLogicTest.kt
 app/src/test/java/com/rudi/audioplayer/playback/AntiRepeatShuffleOrderTest.kt
 app/src/test/java/com/rudi/audioplayer/playback/AudioFocusDuckingTest.kt
 app/src/test/java/com/rudi/audioplayer/playback/FocusPauseTallyTest.kt
-app/src/test/java/com/rudi/audioplayer/playback/AbRepeatLogicTest.kt
 app/src/test/java/com/rudi/audioplayer/playback/MediaSessionRegistrationTest.kt
 app/src/test/java/com/rudi/audioplayer/playback/PlayCountTrackerTest.kt
+app/src/test/java/com/rudi/audioplayer/playback/QueueExpansionTest.kt
 app/src/test/java/com/rudi/audioplayer/playback/ShakePulseTrackerTest.kt
 app/src/test/java/com/rudi/audioplayer/playback/UpdateResumePolicyTest.kt
-app/src/test/java/com/rudi/audioplayer/playback/QueueExpansionTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/A11yTextTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/AdvancedSheetFrameTest.kt
+app/src/test/java/com/rudi/audioplayer/ui/AlbumArtBackdropTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/DragDismissTrackerTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/EqQueueA11yTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/HomeLayoutTest.kt
@@ -523,22 +527,25 @@ app/src/test/java/com/rudi/audioplayer/ui/HomeModelsTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/HomeScreenA11yTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/HomeShortcutsTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/LibraryModelsTest.kt
+app/src/test/java/com/rudi/audioplayer/ui/LibraryRailTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/LibrarySearchIndexTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/ListRowA11yTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/LockScreenA11yTest.kt
+app/src/test/java/com/rudi/audioplayer/ui/NowPlayingLayerTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/PlaybackSheetsTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/PlaylistHeaderTest.kt
+app/src/test/java/com/rudi/audioplayer/ui/RecompositionGuardTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/SettingsPagesTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/SheetA11yTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/SongInfoFormatTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/UtilsTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/theme/BrutalReliefTest.kt
-app/src/test/java/com/rudi/audioplayer/ui/theme/PhosphorCrtMotionTest.kt
-app/src/test/java/com/rudi/audioplayer/ui/theme/ThemeOrnamentsTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/theme/BrutalTileTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/theme/HapticPacingTest.kt
+app/src/test/java/com/rudi/audioplayer/ui/theme/PhosphorCrtMotionTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/theme/ReliefEngineTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/theme/ThemeContrastTest.kt
+app/src/test/java/com/rudi/audioplayer/ui/theme/ThemeOrnamentsTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/theme/UiScaleTest.kt
 app/src/test/java/com/rudi/audioplayer/update/DownloadRetryPolicyTest.kt
 app/src/test/java/com/rudi/audioplayer/update/UpdateApkCacheTest.kt
@@ -565,16 +572,21 @@ config/spotbugs/spotbugs.gradle.kts
 docs/PENDING_CodeTidyPlan.md
 docs/PLANNING.md
 docs/QA_CHECKLIST_SONIX_v488.md
+docs/README.md
+docs/STATUS.md
 docs/archive/ARCHIVED_MICRO_UIUX_AUDIT.md
 docs/archive/ARCHIVED_POLISH_AUDIT.md
 docs/archive/ARCHIVED_ROADMAP_15_FITUR_OFFLINE.md
+docs/archive/CHANGELOG_ARCHIVE_b001-779.md
 docs/archive/LIQUID_GLASS_BLUR_ENGINE_DESIGN.md
 docs/archive/MANUAL_QA_CHECKLIST.md
 docs/archive/PROJECT_STATE_ARCHIVE.md
+docs/archive/PROJECT_STATE_ARCHIVE_b504-733.md
 docs/archive/PROJECT_STATE_ARCHIVE_b512-783.md
 docs/archive/PROJECT_STATE_ARCHIVE_b784-795.md
 docs/archive/README_ARCHIVE.md
 docs/archive/ROADMAP_LIQUID_GLASS_REDESIGN.md
 gradle.properties
+scripts/ci_run_summary.py
 scripts/ci_timing_summary.py
 settings.gradle.kts
