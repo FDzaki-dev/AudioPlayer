@@ -47,7 +47,9 @@ Arsip batch lama: `docs/archive/PROJECT_STATE_ARCHIVE.md` (Batch <=219 + Batch 4
 
 **Terbuka:** SpotBugs `SA_FIELD_SELF_COMPUTATION` HomeModels.kt:0 (satu-satunya temuan CI #228; tak tereproduksi lokal, jangan diubah tanpa bukti); gpu p90 ~10-14,5 ms di semua level dekorasi (log 18/12): sumber beban GPU non-dekor belum diketahui, baris FrameStats kini memuat `layar=` (Batch 806): baca log berikutnya per layar.
 
-[RESUME POINT: v812 (CI matrix sesuai blueprint + filter SpotBugs HomeModels) -> cek CI v812: status detektDebug, daftar deprecation Gradle, durasi matrix -> lanjut contentType SongListView; tertunda: uji rel A-Z/strip v807, kapsul Dynamic Bar X6850, log `layar=`]
+[RESUME POINT: v813 (temuan CI tahap 1) -> cek CI v813: lint 0, sisa detektDebug hanya InjectDispatcher -> tahap 2: putuskan InjectDispatcher (matikan rule vs injeksi dispatcher bertahap) -> tahap 3: deprecation Gradle (butuh uji naik Gradle 9); tertunda: contentType SongListView, uji rel A-Z/strip v807, kapsul Dynamic Bar X6850]
+
+**Justifikasi file (Batch 813):** 4 berkas kode (`PlaybackService.kt`, `HomeScreen.kt`, `LyricsSheet.kt`, `VaultSheet.kt`) + `detekt.yml`: satu perbaikan kecil per temuan CI.
 
 ## ⛔ ATURAN KERAS — ZIP DILARANG DOCS-ONLY (instruksi eksplisit user, Batch 679; berlaku permanen)
 User (Batch 679, setelah v678 yang docs saja): "dilarang keras menyiapkan file zip yang berisikan docs only. wajib terapkan perbaikan yang tersedia dan debugging jika dirasa belum sempurna!!"

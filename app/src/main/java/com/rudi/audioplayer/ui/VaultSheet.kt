@@ -293,7 +293,7 @@ private fun VaultUnlockSection(
     // field re-enables itself the instant the lockout actually expires, without needing the
     // user to back out and reopen the sheet.
     LaunchedEffect(lockedUntil) {
-        while (lockedUntil != null && System.currentTimeMillis() < lockedUntil!!) {
+        while (System.currentTimeMillis() < (lockedUntil ?: 0L)) {
             delay(1000)
             lockedUntil = vaultStore.lockedOutUntil()
         }

@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 813: tanpa berkas baru.
 # Batch 812: + .github/scripts/ (analisis, laporan-untuk-claude, label, lini-masa). Total 364.
 # Batch 811: + docs/FEATURES, ARCHITECTURE, DEVELOPMENT, ROADMAP. Total 360.
 # Batch 810: + scripts/ci_run_summary.py, docs index/status/arsip, template .github; - ci-report.yml. Total 356.

@@ -105,9 +105,10 @@ fun LyricsSheet(
 
             Spacer(modifier = Modifier.height(8.dp))
 
+            val activeSession = syncSession
             when {
-                editing && syncSession != null -> {
-                    val session = syncSession!!
+                editing && activeSession != null -> {
+                    val session = activeSession
                     Text(
                         "Sinkronisasi Lirik \u2014 baris ${(session.currentIndex + 1).coerceAtMost(session.lines.size)}/${session.lines.size}",
                         style = MaterialTheme.typography.labelLarge,

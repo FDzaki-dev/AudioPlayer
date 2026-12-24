@@ -27,7 +27,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -53,6 +53,7 @@ import com.rudi.audioplayer.ui.theme.Radius
 import com.rudi.audioplayer.ui.theme.rememberIosFlingBehavior
 import kotlinx.collections.immutable.ImmutableSet
 import java.util.Calendar
+import kotlin.math.roundToInt
 
 // Batch 755 — ritme tata letak Beranda. Dulu judul seksi menempel pada baris artis seksi di atasnya (12dp) dan judul seksi
 // memakai gaya SAMA dengan judul kartu (titleMedium) sehingga hierarki rata; kini judul seksi 20sp > judul kartu 14sp >
@@ -73,7 +74,7 @@ private val CARD_GAP = HomeLayout.CARD_GAP_DP.dp
 /** Ukuran kartu lagu Beranda menurut lebar layar (lihat [HomeLayout.cardSizeDp]); berubah hanya saat konfigurasi berubah. */
 @Composable
 private fun rememberHomeCardSize(): Dp {
-    val widthDp = LocalConfiguration.current.screenWidthDp
+    val widthDp = LocalWindowInfo.current.containerDpSize.width.value.roundToInt()
     return remember(widthDp) { HomeLayout.cardSizeDp(widthDp).dp }
 }
 

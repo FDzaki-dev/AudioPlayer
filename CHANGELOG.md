@@ -2,6 +2,14 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 813 — Temuan CI tahap 1
+- CI #239 (v812): 776 tes, ArchUnit 7, SpotBugs 0, detekt 0, Kotlin 0; lint 2; detektDebug 113; deprecation Gradle 2.
+- Koreksi: laporan lama selalu menulis lint "LULUS" karena salah menghitung `<issue` yang terpotong baris; skrip v812 menghitung benar.
+- lint: `PlaybackService` memakai `SessionError.ERROR_BAD_VALUE`; `HomeScreen` lebar kartu dari `LocalWindowInfo.containerDpSize`.
+- `!!` dihapus di `LyricsSheet` dan `VaultSheet` (perilaku sama).
+- `UnreachableCode` + `UnusedUnaryOperator` dimatikan (salah deteksi; alasan di `config/detekt/detekt.yml`).
+- Sisa: `InjectDispatcher` (gaya/testabilitas) dan deprecation Gradle 8.14.3. NOT VERIFIED: kompilasi/CI v813, perangkat.
+
 ## Batch 812 — Workflow laporan CI mengikuti blueprint Pipeline; temuan SpotBugs disaring
 - CI #238 (v811): 776 tes, ArchUnit 7, detekt 0, lint 0, Kotlin 0; SpotBugs 1 (`SA_FIELD_SELF_COMPUTATION` HomeModels.kt:0, sintetis) -> filter sempit di `config/spotbugs/exclude.xml`.
 - `android-artifact.yml`: matrix 5 kaki (fail-fast off) -> `lf-part-*` -> job `report`; skrip `.github/scripts/{analisis,laporan-untuk-claude,label,lini-masa}.sh`; artifact hanya `laporan-untuk-claude.txt` (7 hari); cache dibaca saat push, ditulis dispatch/jadwal.

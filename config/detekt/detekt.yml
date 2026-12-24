@@ -48,6 +48,16 @@ performance:
   SpreadOperator:
     active: false
 
+# Batch 813 — dua rule type-resolution (hanya jalan di detektDebug) terbukti salah deteksi: compiler detekt 1.23.8 (Kotlin 2.0.21)
+# tak bisa menyimpulkan tipe proyek Kotlin 2.4. Bukti: `UnreachableCode` menandai baris sesudah `?: continue` yang normal
+# (MusicRepository.kt:35-38), padahal kompiler Kotlin 0 peringatan; `UnusedUnaryOperator` menandai `-10f at 50` di keyframes
+# (terurai `(-10f) at 50`, nilainya dipakai).
+potential-bugs:
+  UnreachableCode:
+    active: false
+  UnusedUnaryOperator:
+    active: false
+
 coroutines:
   # Guard "Battery & Background": jangan GlobalScope — pakai viewModelScope/lifecycleScope/WorkManager.
   GlobalCoroutineUsage:

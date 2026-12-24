@@ -29,6 +29,7 @@ import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import androidx.concurrent.futures.CallbackToFutureAdapter
 import com.google.common.collect.ImmutableList
@@ -1601,7 +1602,7 @@ class PlaybackService : MediaLibraryService() {
                 if (customCommand.customAction == ACTION_TOGGLE_LIKE) {
                     // Batch 795 — Like dari notifikasi/Dynamic Bar: balik status favorit lagu yang sedang diputar.
                     val songId = mediaSession?.player?.currentMediaItem?.mediaId?.toLongOrNull()
-                        ?: return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_BAD_VALUE))
+                        ?: return Futures.immediateFuture(SessionResult(SessionError.ERROR_BAD_VALUE))
                     favoritesStore.toggleFavorite(songId)
                     refreshMediaButtons()
                     return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
