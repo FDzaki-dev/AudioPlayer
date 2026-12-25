@@ -545,53 +545,38 @@ private fun ContinueListeningCard(song: Song, onClick: () -> Unit) {
         contentColor = MaterialTheme.colorScheme.onSurface,
         tonalElevation = 0.dp
     ) {
+        // Batch 820 — Hero Stage 58:42. Tinggi mengikuti sampul persegi dan tumbuh bila teks membungkus (tanpa tinggi tetap).
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(HomeLayout.HERO_PADDING_DP.dp),
+            horizontalArrangement = Arrangement.spacedBy(HomeLayout.HERO_PADDING_DP.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             AlbumArt(
                 artworkUri = song.uri,
                 modifier = Modifier
-                    .size(64.dp)
+                    .weight(HomeLayout.HERO_ART_FRACTION)
+                    .aspectRatio(1f)
                     .clip(RoundedCornerShape(Radius.xxl))
-                    // Batch 569 — fillet gilt Neumorphism (tema lain: no-op); setelah clip, bentuk SAMA.
                     .neuArtFillet(RoundedCornerShape(Radius.xxl))
             )
-            Spacer(modifier = Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier.weight(1f - HomeLayout.HERO_ART_FRACTION),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Text(
                     "LANJUTKAN MENDENGARKAN",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary
                 )
-                // Batch 755 — elipsis, bukan marquee: teks yang bergulir tanpa henti tertangkap setengah jalan ("mmer vibes ~nostalgia
-                // play") di rekaman layar dan menjadi satu-satunya elemen Beranda yang terus beranimasi saat diam.
-                Text(
-                    song.title,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Text(
-                    song.artist,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.secondary
-                )
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            // Batch 141 — audit hit-target formal kategori #4: 44dp di bawah minimum sentuh
-            // Material 48dp. Icon PlayArrow (default 24dp) tidak disentuh.
-            FilledIconButton(onClick = onClick, modifier = Modifier.size(48.dp).clearAndSetSemantics { }) {
-                // Batch 227 — Iconography 2/7 (audit optical alignment), penutup Pending Queue
-                // Batch 226. Tombol ini selalu PlayArrow (bukan toggle Play/Pause), jadi offset
-                // +1dp diterapkan tetap/tidak kondisional — konsisten dgn 3 titik lain.
-                Icon(
-                    Icons.Default.PlayArrow,
-                    contentDescription = null,
-                    modifier = Modifier.offset(x = 1.dp)
-                )
+                Text(song.title, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
+                Text(song.artist, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+                // Aksinya sama dengan kartu, jadi dikeluarkan dari pohon aksesibilitas.
+                FilledIconButton(
+                    onClick = onClick,
+                    modifier = Modifier.size(48.dp).clearAndSetSemantics { }
+                ) {
+                    Icon(Icons.Default.PlayArrow, contentDescription = null)
+                }
             }
         }
     }

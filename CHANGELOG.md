@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 820 — Hero Stage di Beranda (adaptasi bundel tata letak)
+- Kartu "Lanjutkan mendengarkan": sampul 58% + judul/artis/tombol putar 42%; judul maksimal 2 baris. Kulit tema tetap.
+- Konstanta di `HomeLayout`. Belum diambil: bento, rak 4:5, daftar berindeks; `HomeLayoutConfig`/tes palet bundel tak disalin (ganda dengan yang ada).
+- NOT VERIFIED: CI v820, tampilan di perangkat.
+
 ## Batch 819 — Perbaikan tes gagal v818; nama artifact seragam
 - Rilis v818 gagal (`log_fail_792`): 2 tes mencari teks `itemsIndexed(songs`, yang di v818 terpecah dua baris. Disatukan lagi; perilaku daftar tak berubah.
 - Artifact: `SNX_<report|gagal|waktu|apk>_batch<B>_run<N>` (dulu `log_fail_<N>`, `waktu-compile_build_run<N>`, `SONIX_app_...`).

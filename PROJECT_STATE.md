@@ -47,7 +47,7 @@ Arsip batch lama: `docs/archive/PROJECT_STATE_ARCHIVE.md` (Batch <=219 + Batch 4
 
 **Terbuka:** SpotBugs `SA_FIELD_SELF_COMPUTATION` HomeModels.kt:0 (satu-satunya temuan CI #228; tak tereproduksi lokal, jangan diubah tanpa bukti); gpu p90 ~10-14,5 ms di semua level dekorasi (log 18/12): sumber beban GPU non-dekor belum diketahui, baris FrameStats kini memuat `layar=` (Batch 806): baca log berikutnya per layar.
 
-[RESUME POINT: v819 (tes v818 diperbaiki + nama artifact seragam) -> cek "Rilis APK" + "Cek Kode" hijau -> rencanakan uji AGP baru di "Cek Kode" (R8 8.13 tak membaca metadata Kotlin 2.4); tertunda: uji rel A-Z/strip v807, kapsul Dynamic Bar X6850, log `layar=`]
+[RESUME POINT: v820 (Hero Stage Beranda) -> cek CI + tampilan semua tema dan font besar -> tahap berikut bundel tata letak: bento (Acak/Favorit/Statistik/EQ, perlu wiring AppNavHost), lalu rak 4:5 Paling Sering; uji AGP baru menyusul]
 
 **Justifikasi file (Batch 813):** 4 berkas kode (`PlaybackService.kt`, `HomeScreen.kt`, `LyricsSheet.kt`, `VaultSheet.kt`) + `detekt.yml`: satu perbaikan kecil per temuan CI.
 

@@ -28,6 +28,10 @@ internal fun shouldShowResumeCard(resumeSongId: Long?, currentSongId: Long?): Bo
  * (2 penuh + sebagian kartu ketiga mengintip sebagai petunjuk bisa digulir), dijepit [CARD_MIN_DP]..[CARD_MAX_DP].
  */
 internal object HomeLayout {
+    /** Batch 820 — Hero Stage kartu Lanjutkan: porsi lebar sampul (sisanya judul + tombol putar) dan jarak dalamnya. */
+    const val HERO_ART_FRACTION = 0.58f
+    const val HERO_PADDING_DP = 12
+
     const val EDGE_DP = 20f
     const val CARD_GAP_DP = 12f
     const val SECTION_SPACING_DP = 32f
