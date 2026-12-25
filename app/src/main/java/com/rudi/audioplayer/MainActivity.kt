@@ -1122,6 +1122,16 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
         }
     }
 
+    val updateNotice by com.rudi.audioplayer.update.UpdateManager.notice.collectAsStateWithLifecycle()
+    LaunchedEffect(updateNotice) {
+        val message = updateNotice ?: return@LaunchedEffect
+        try {
+            snackbarHostState.showSnackbar(message)
+        } finally {
+            com.rudi.audioplayer.update.UpdateManager.consumeNotice()
+        }
+    }
+
     LaunchedEffect(playbackErrorMessage) {
         val message = playbackErrorMessage ?: return@LaunchedEffect
         try {

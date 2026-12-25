@@ -49,7 +49,9 @@ Arsip batch lama: `docs/archive/PROJECT_STATE_ARCHIVE.md` (Batch <=219 + Batch 4
 
 **Terbuka:** SpotBugs `SA_FIELD_SELF_COMPUTATION` HomeModels.kt:0 (satu-satunya temuan CI #228; tak tereproduksi lokal, jangan diubah tanpa bukti); gpu p90 ~10-14,5 ms di semua level dekorasi (log 18/12): sumber beban GPU non-dekor belum diketahui, baris FrameStats kini memuat `layar=` (Batch 806): baca log berikutnya per layar.
 
-[RESUME POINT: FEAT layout Beranda (bundel) -> v824: tes gagal run 797 diperbaiki, NOT VERIFIED CI/perangkat -> NEXT: cek CI v824 + tampilan bento/daftar/EQ; di sandbox jalankan `python3 scripts/cek_penjaga.py` sebelum ZIP (tidak mencakup semua penjaga sumber: cari juga tes yang membaca berkas yang diubah)]
+[RESUME POINT: FEAT panel Cek Update + pasang tanpa Shizuku -> v825 kode selesai, NOT VERIFIED -> NEXT: cek CI v825; di perangkat: update dari v825 ke rilis berikutnya (pemasangan PERTAMA ke v825 masih memakai jalur lama). Sisa: `ShizukuBridge.installApk` tak lagi dipakai (hapus bersama tesnya)]
+
+**Justifikasi file (Batch 825):** `update/SessionInstaller.kt` (baru) + `update/UpdateManager.kt` + `ui/UpdateCheckSheet.kt` + `AndroidManifest.xml` (receiver/izin) + `MainActivity.kt` (snackbar).
 
 **Justifikasi file (Batch 823):** `ui/HomeScreen.kt` + `ui/HomeModels.kt` + `MainActivity.kt` (kontrak callback HomeScreen berubah) + `test/ui/HomeShortcutsTest.kt`.
 

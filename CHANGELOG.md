@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 825 — Panel Cek Update baru; pasang tanpa Shizuku
+- Panel update di tengah layar (bukan bottom sheet) dengan fade masuk/keluar dan fade antar status.
+- Pasang lewat `PackageInstaller` tanpa konfirmasi (`UPDATE_PACKAGES_WITHOUT_USER_ACTION`) + snackbar; dialog sistem hanya bila Android/OEM memaksa.
+- NOT VERIFIED: kompilasi/CI v825, pemasangan di perangkat.
+
 ## Batch 824 — Perbaikan tes v823
 - Run 797 gagal: `QueueExpansionTest` mewajibkan `recentlyAdded.indexOf(song)` pada jalur klik seksi; daftar berindeks disesuaikan.
 - Aturan Termux tanpa Python/paket tambahan dicatat di PROJECT_STATE (cek penjaga hanya di CI/sandbox).

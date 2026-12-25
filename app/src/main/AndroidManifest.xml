@@ -75,6 +75,7 @@
          (Android 8+ memblokir ini tanpa izin eksplisit). -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
     <!-- Batch 627 — izin DUMP untuk `dumpsys` di "Ekspor Logcat Debug" (log jauh lebih lengkap). Izin ini
          signature|privileged|development: TIDAK bisa diminta lewat dialog, hanya diberikan SEKALI lewat
@@ -221,6 +222,10 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_player_info" />
         </receiver>
+
+        <receiver
+            android:name=".update.UpdateInstallReceiver"
+            android:exported="false" />
 
         <!-- Release Downloader Spec — Android N+ tidak izinkan intent installer menerima
              file:// URI langsung; FileProvider membungkus file APK di cacheDir jadi content://

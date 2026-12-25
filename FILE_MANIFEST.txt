@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 825: + app/src/main/java/com/rudi/audioplayer/update/SessionInstaller.kt. Total 367.
 # Batch 824: tanpa file baru. Total 366.
 # Batch 823: tanpa file baru. Total 366.
 # Batch 822: + scripts/cek_penjaga.py. Total 366.
@@ -423,6 +424,7 @@ app/src/main/java/com/rudi/audioplayer/ui/theme/UiScale.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/UltramarineWell.kt
 app/src/main/java/com/rudi/audioplayer/update/DownloadRetryPolicy.kt
 app/src/main/java/com/rudi/audioplayer/update/GitHubReleaseChecker.kt
+app/src/main/java/com/rudi/audioplayer/update/SessionInstaller.kt
 app/src/main/java/com/rudi/audioplayer/update/UpdateApkCache.kt
 app/src/main/java/com/rudi/audioplayer/update/UpdateDownloader.kt
 app/src/main/java/com/rudi/audioplayer/update/UpdateManager.kt
