@@ -328,7 +328,7 @@ fun HomeScreen(
                 HomeStreamRow(
                     position = index,
                     song = song,
-                    onClick = { onSectionSongClick(recentlyAdded, index, songs) }
+                    onClick = { onSectionSongClick(recentlyAdded, recentlyAdded.indexOf(song), songs) }
                 )
             }
         }

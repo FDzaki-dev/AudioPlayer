@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 824 — Perbaikan tes v823
+- Run 797 gagal: `QueueExpansionTest` mewajibkan `recentlyAdded.indexOf(song)` pada jalur klik seksi; daftar berindeks disesuaikan.
+- Aturan Termux tanpa Python/paket tambahan dicatat di PROJECT_STATE (cek penjaga hanya di CI/sandbox).
+- NOT VERIFIED: CI v824.
+
 ## Batch 823 — Beranda: ubin Statistik/EQ + daftar berindeks
 - Ubin Statistik (buka dasbor) dan Equalizer (sheet langsung dari Beranda).
 - "Baru Ditambahkan" jadi daftar vertikal berindeks monospasi: 5 baris di Beranda utuh, semua saat difilter; judul membungkus.

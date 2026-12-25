@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 824: tanpa file baru. Total 366.
 # Batch 823: tanpa file baru. Total 366.
 # Batch 822: + scripts/cek_penjaga.py. Total 366.
 # Batch 821: tanpa berkas baru.

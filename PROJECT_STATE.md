@@ -7,6 +7,8 @@ RAM instan sesi kerja — hanya rule AKTIF final. Tanpa histori revisi, kutipan 
 kronologi batch. Histori lengkap tiap batch: `CHANGELOG.md`. Ringkasan fitur: `README.md`.
 Arsip batch lama: `docs/archive/PROJECT_STATE_ARCHIVE.md` (Batch <=219 + Batch 425-503 [dipindah Batch 523]; Batch 220-424 TIDAK ditemukan di arsip — hanya di `CHANGELOG.md`). Batch 512-783 (paragraf satu-baris catatan/justifikasi) dipindah VERBATIM Batch 794 ke `docs/archive/PROJECT_STATE_ARCHIVE_b512-783.md`.
 
+**ATURAN USER (tetap, Batch 824):** `TERMUX_SCRIPT=NO:python|pkg_install|dependensi_tambahan; cek_penjaga.py cukup di CI/sandbox.` Berlaku untuk semua sesi; mengalahkan catatan lama yang menyuruh menjalankannya di Termux.
+
 **ATURAN USER (tetap):** dilarang keras melampirkan ZIP/file yang hanya berisi perubahan docs; bila sesi tidak menghasilkan perubahan kode, tawarkan pilihan untuk melanjutkan ke tahap mana (minimal beberapa opsi) — tanpa ZIP.
 
 **Justifikasi >5 file (Batch 583-584):** rombak widget + bubble memakai SATU kontrak drawable/bentuk bersama (`widget_background`, `widget_play_button_bg`, kenop `widget_key_bg`, `WidgetUpdater.leafPath/buildArtPlate`) yang dirujuk kedua layar, sehingga mengubah desain/bentuk berarti memperbarui kontrak itu dan kedua konsumennya (`WidgetUpdater.kt`, `bubble_mini_player.xml`, `FloatingBubbleService.kt`) sekaligus; Batch 583 = 8 operasi file (5 diubah, 2 baru, 1 dihapus), Batch 584 = 8 file diubah (0 baru); logika runtime baru hanya di `WidgetUpdater.kt` + clip/pelat sampul di `FloatingBubbleService.kt`.
@@ -47,7 +49,7 @@ Arsip batch lama: `docs/archive/PROJECT_STATE_ARCHIVE.md` (Batch <=219 + Batch 4
 
 **Terbuka:** SpotBugs `SA_FIELD_SELF_COMPUTATION` HomeModels.kt:0 (satu-satunya temuan CI #228; tak tereproduksi lokal, jangan diubah tanpa bukti); gpu p90 ~10-14,5 ms di semua level dekorasi (log 18/12): sumber beban GPU non-dekor belum diketahui, baris FrameStats kini memuat `layar=` (Batch 806): baca log berikutnya per layar.
 
-[RESUME POINT: FEAT layout Beranda (bundel) -> v823 kode selesai (ubin Statistik/EQ + daftar berindeks), NOT VERIFIED kompilasi/CI/perangkat -> NEXT: cek CI v823 + tampilan; jalankan `python3 scripts/cek_penjaga.py` sebelum ZIP]
+[RESUME POINT: FEAT layout Beranda (bundel) -> v824: tes gagal run 797 diperbaiki, NOT VERIFIED CI/perangkat -> NEXT: cek CI v824 + tampilan bento/daftar/EQ; di sandbox jalankan `python3 scripts/cek_penjaga.py` sebelum ZIP (tidak mencakup semua penjaga sumber: cari juga tes yang membaca berkas yang diubah)]
 
 **Justifikasi file (Batch 823):** `ui/HomeScreen.kt` + `ui/HomeModels.kt` + `MainActivity.kt` (kontrak callback HomeScreen berubah) + `test/ui/HomeShortcutsTest.kt`.
 
