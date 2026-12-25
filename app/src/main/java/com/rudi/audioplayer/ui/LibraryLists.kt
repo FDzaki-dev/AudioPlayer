@@ -439,8 +439,7 @@ internal fun SongListView(
                 }
             }
             // Batch 818 — baris berjudul seksi punya susunan beda: tipe terpisah agar slot hanya dipakai ulang antar baris sejenis.
-            itemsIndexed(
-                songs,
+            itemsIndexed(songs,
                 key = { _, song -> song.id },
                 contentType = { index, _ -> if (sectionLabels?.get(index) != null) "song-section" else "song" }
             ) { index, song ->

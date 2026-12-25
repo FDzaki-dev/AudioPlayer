@@ -2,6 +2,12 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 819 — Perbaikan tes gagal v818; nama artifact seragam
+- Rilis v818 gagal (`log_fail_792`): 2 tes mencari teks `itemsIndexed(songs`, yang di v818 terpecah dua baris. Disatukan lagi; perilaku daftar tak berubah.
+- Artifact: `SNX_<report|gagal|waktu|apk>_batch<B>_run<N>` (dulu `log_fail_<N>`, `waktu-compile_build_run<N>`, `SONIX_app_...`).
+- Catatan log: R8 bawaan AGP 8.13.0 memperingatkan tak bisa membaca metadata Kotlin 2.4 (alasan nyata untuk rencana upgrade AGP).
+- NOT VERIFIED: CI v819.
+
 ## Batch 818 — `contentType` daftar Pustaka
 - CI #244 (v817): semua pemeriksaan lulus (776 tes); "Rilis APK" hijau di Gradle 9.1.0 (laporan user).
 - `LibraryLists.kt`: daftar lagu (baris biasa vs berjudul seksi), grid album, isi album, dan daftar grup memberi `contentType`; +1 tes penjaga.

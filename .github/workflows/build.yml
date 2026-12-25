@@ -9,7 +9,7 @@ name: Rilis APK
 # perakit/INDEX, TIDAK ada instrumentation/emulator.
 # Instrumentation (`connectedDebugAndroidTest`) DIHAPUS dari CI sejak Batch 545: boros waktu + tak selalu
 # kompatibel; sumber app/src/androidTest sengaja tetap ada (bisa dijalankan manual di device).
-# `ci-report.yml` (workflow_run, Batch 543) DIHAPUS. `log_fail_<run>` (build gagal) tetap. Nama
+# `ci-report.yml` (workflow_run, Batch 543) DIHAPUS. `SNX_gagal_batch<B>_run<N>` (build gagal) tetap. Nama
 # workflow ("Rilis APK") tetap.
 
 on:
@@ -46,6 +46,13 @@ jobs:
           # build) seperti biasa. Ini murni memangkas waktu clone, bukan mengurangi data
           # yang tersedia buat langkah manapun di bawah.
           filter: blob:none
+
+      # Batch 819 — nama artifact seragam (lihat .github/scripts/label.sh).
+      - name: Nama artifact
+        run: |
+          for jenis in gagal waktu apk; do
+            echo "NAMA_${jenis^^}=$(bash .github/scripts/label.sh "$jenis")" >> "$GITHUB_ENV"
+          done
 
       - name: Set up JDK 17
         uses: actions/setup-java@v5
@@ -130,7 +137,7 @@ jobs:
       # ═══════════════════════ 3. BUILD & TEST ═══════════════════════
       # Batch 737 — user: "tambahkan artifact khusus pengukuran waktu compile". Properti Kotlin dipasang di gradle.properties USER (bukan
       # proyek): laporan build Kotlin (`kotlin.build.report.output=file`) per task + `--profile` Gradle di langkah build; hasilnya
-      # diringkas `scripts/ci_timing_summary.py` dan diunggah sebagai artifact `waktu-compile_build_run<N>` (tak memengaruhi hasil build).
+      # diringkas `scripts/ci_timing_summary.py` dan diunggah sebagai artifact `SNX_waktu_batch<B>_run<N>` (tak memengaruhi hasil build).
       - name: Aktifkan pengukuran waktu compile
         run: |
           mkdir -p "$HOME/.gradle" "$GITHUB_WORKSPACE/waktu-compile/kotlin-build-report"
@@ -202,7 +209,7 @@ jobs:
         continue-on-error: true
         uses: actions/upload-artifact@v6
         with:
-          name: waktu-compile_build_run${{ github.run_number }}
+          name: ${{ env.NAMA_WAKTU }}
           path: waktu-compile/
           if-no-files-found: ignore
           retention-days: 7
@@ -262,7 +269,7 @@ jobs:
       # lintdebug/detekt]". Sebelumnya APK HANYA jadi asset Release -> tab Artifacts tak pernah memuat
       # aplikasi. Kini APK juga jadi ARTIFACT (SETELAH Release terbit, jadi tak menunda/menggagalkan rilis).
       # `archive: false` (upload-artifact v7) = APK diunggah APA ADANYA (tanpa dibungkus zip; nama artifact =
-      # nama berkas). `continue-on-error` + langkah cadangan v6 (zip, nama `SONIX_app_...`) di bawah: kalau
+      # nama berkas). `continue-on-error` + langkah cadangan v6 (zip, nama `SNX_apk_...`) di bawah: kalau
       # v7 gagal, artifact aplikasi TETAP ada. `hashFiles` -> hanya bila APK memang terbentuk.
       - name: Upload APK artifact (tanpa zip)
         id: apk_artifact
@@ -279,7 +286,7 @@ jobs:
         if: always() && steps.apk_artifact.outcome == 'failure'
         uses: actions/upload-artifact@v6
         with:
-          name: SONIX_app_v${{ steps.version.outputs.name }}-run${{ github.run_number }}
+          name: ${{ env.NAMA_APK }}
           path: renamed/AudioPlayer-${{ steps.version.outputs.tag }}.apk
           compression-level: 0
           retention-days: 14
@@ -325,7 +332,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v6
         with:
-          name: log_fail_${{ github.run_number }}
+          name: ${{ env.NAMA_GAGAL }}
           path: |
             build-output.log
             build-output-attempt1.log
