@@ -2,6 +2,17 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 835 — Susunan Library ala pemutar
+- Kepala -> panggung (sampul, judul, artis, Acak/Putar/Favorit) -> panel daftar membulat -> dock.
+- Panggung disembunyikan saat mencari, mode pilih, layar pendek, dan tab Favorit/Playlist/Pintar.
+- NOT VERIFIED: kompilasi/CI v835, tampilan di perangkat.
+
+## Batch 834 — Dock Library + temuan CI
+- Kategori Library jadi dock di bawah daftar, segaya dock pemutar (ikon + label, centang pada yang aktif).
+- SpotBugs NP pada panel instrumentasi diperbaiki.
+- Panel engine dipisah ke `EngineInstrumentationPanel.kt` untuk mengisolasi NPE detektDebug (belum terbukti sembuh).
+- NOT VERIFIED: kompilasi/CI v834, tampilan di perangkat.
+
 ## Batch 833 — Hiasan widget di semua ukuran
 - Bulan, rasi bintang, dan ekualiser kini tampil juga di widget pendek (mengecil ke bantalan tepi).
 - Dua temuan SpotBugs v832 ditangani.

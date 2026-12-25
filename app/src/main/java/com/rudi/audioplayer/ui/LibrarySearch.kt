@@ -1,5 +1,11 @@
 package com.rudi.audioplayer.ui
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Done
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
@@ -7,7 +13,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -282,70 +287,79 @@ internal fun LibraryFilterChips(
     // `Radius.xxl` seperti sebelumnya, 0 perubahan visual buat mereka.
     val chipRadius = if (isLiquidGlassTheme()) Radius.liquidPill else Radius.xxl
 
-    LazyRow(
-        modifier = Modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(
-            horizontal = LibraryLayout.EDGE_DP.dp,
-            vertical = (if (compactHeight) LibraryLayout.CHIP_ROW_V_COMPACT_DP else LibraryLayout.CHIP_ROW_V_DP).dp
-        ),
+    // Batch 834 — dock kategori seragam dengan NowPlayingDock: di bawah daftar, slot sama lebar, ikon + label.
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val dockShape = RoundedCornerShape(24.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(
+                horizontal = LibraryLayout.EDGE_DP.dp,
+                vertical = (if (compactHeight) LibraryLayout.CHIP_ROW_V_COMPACT_DP else LibraryLayout.CHIP_ROW_V_DP).dp
+            )
+            .clip(dockShape)
+            .background(onSurface.copy(alpha = 0.06f))
+            .border(1.dp, onSurface.copy(alpha = 0.12f), dockShape)
+            .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(LibraryLayout.CHIP_GAP_DP.dp)
     ) {
-        itemsIndexed(LIBRARY_PRIMARY_TAB_LABELS) { index, label ->
+        LIBRARY_PRIMARY_TAB_LABELS.forEachIndexed { index, label ->
             val selected = selectedTab == index
-            Box(
+            Column(
                 modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp)
                     .libraryChipSurface(selected, chipRadius)
-                    // Batch 751 — chip tab = `selectable(Role.Tab)`: pembaca layar mengumumkan "dipilih"/"tidak dipilih" (sebelumnya
-                    // `clickable` polos: tab aktif tak terbedakan dari yang lain).
+                    // Batch 751 — `selectable(Role.Tab)`: pembaca layar mengumumkan "dipilih"/"tidak dipilih".
                     .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(index) })
-                    .padding(horizontal = 16.dp, vertical = LibraryRowMetrics.CHIP_PADDING_V_DP.dp)
+                    .padding(horizontal = 4.dp, vertical = LibraryRowMetrics.CHIP_PADDING_V_DP.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
             ) {
-                Text(
-                    label,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = libraryChipLabelColor(selected)
-                )
+                val tint = libraryChipLabelColor(selected)
+                if (!compactHeight) {
+                    val icon = if (selected) Icons.Default.Done else DOCK_ICONS[index]
+                    Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp), tint = tint)
+                }
+                Text(label, style = MaterialTheme.typography.labelSmall, color = tint, textAlign = TextAlign.Center)
             }
         }
-        item {
-            Box {
-                Row(
-                    modifier = Modifier
-                        .libraryChipSurface(moreSelected, chipRadius)
-                        // Batch 751 — chip "Lainnya" membuka menu (bukan memilih): tombol + status "Dipilih" saat salah satu isinya aktif.
-                        .semantics { if (moreSelected) stateDescription = "Dipilih" }
-                        .clickable(onClickLabel = "Buka tab lainnya", role = Role.Button) { showMoreMenu = true }
-                        .padding(horizontal = 16.dp, vertical = LibraryRowMetrics.CHIP_PADDING_V_DP.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    val moreLabelColor = libraryChipLabelColor(moreSelected)
-                    Text(
-                        moreChipLabel,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = moreLabelColor
-                    )
-                    Icon(
-                        Icons.Default.ExpandMore,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                        tint = moreLabelColor
-                    )
+        Box(Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .libraryChipSurface(moreSelected, chipRadius)
+                    // Batch 751 — slot "Lainnya" membuka menu: tombol + status "Dipilih" saat salah satu isinya aktif.
+                    .semantics { if (moreSelected) stateDescription = "Dipilih" }
+                    .clickable(onClickLabel = "Buka tab lainnya", role = Role.Button) { showMoreMenu = true }
+                    .padding(horizontal = 4.dp, vertical = LibraryRowMetrics.CHIP_PADDING_V_DP.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                val tint = libraryChipLabelColor(moreSelected)
+                if (!compactHeight) {
+                    val icon = if (moreSelected) Icons.Default.Done else Icons.Default.ExpandMore
+                    Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp), tint = tint)
                 }
-                DropdownMenu(expanded = showMoreMenu, onDismissRequest = { showMoreMenu = false }) {
-                    LIBRARY_MORE_TAB_LABELS.forEachIndexed { offset, label ->
-                        DropdownMenuItem(
-                            text = { Text(label) },
-                            onClick = {
-                                onSelect(3 + offset)
-                                showMoreMenu = false
-                            }
-                        )
-                    }
+                Text(moreChipLabel, style = MaterialTheme.typography.labelSmall, color = tint, textAlign = TextAlign.Center)
+            }
+            DropdownMenu(expanded = showMoreMenu, onDismissRequest = { showMoreMenu = false }) {
+                LIBRARY_MORE_TAB_LABELS.forEachIndexed { offset, label ->
+                    DropdownMenuItem(
+                        text = { Text(label) },
+                        onClick = {
+                            onSelect(3 + offset)
+                            showMoreMenu = false
+                        }
+                    )
                 }
             }
         }
     }
 }
+
+private val DOCK_ICONS = listOf(Icons.Default.MusicNote, Icons.Default.Album, Icons.Default.Person)
 
 @Composable
 internal fun SearchHistoryView(

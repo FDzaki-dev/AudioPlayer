@@ -335,7 +335,7 @@ class LibraryModelsTest {
         assertTrue(screen.contains("songSort == SongSort.TITLE -> SECTION_BY_TITLE"))
         assertTrue(screen.contains("songSort == SongSort.ARTIST -> SECTION_BY_ARTIST"))
         assertTrue(screen.contains("songSort == SongSort.ALBUM -> SECTION_BY_ALBUM"))
-        assertEquals(1, Regex("""showPlayRow = true""").findAll(screen).count())
+        assertEquals(1, Regex("""showPlayRow = !stageVisible""").findAll(screen).count())
     }
 
     @Test

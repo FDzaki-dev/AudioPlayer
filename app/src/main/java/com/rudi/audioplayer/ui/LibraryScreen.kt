@@ -1,5 +1,6 @@
 package com.rudi.audioplayer.ui
 
+import androidx.compose.foundation.border
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -368,14 +369,6 @@ fun LibraryScreen(
             )
         }
 
-        if (!searchActive) {
-            LibraryFilterChips(
-                selectedTab = selectedTab,
-                onSelect = { selectedTab = it },
-                compactHeight = compactHeight
-            )
-        }
-
         if (!searchActive && showLibraryHint) {
             FeatureHintBanner(
                 text = LIBRARY_HINT_TEXT,
@@ -387,197 +380,236 @@ fun LibraryScreen(
             )
         }
 
-        if (searchActive) {
-            if (searchQuery.isBlank()) {
-                SearchHistoryView(
-                    history = searchHistory,
-                    onSelect = { q -> searchQuery = q },
-                    onClear = {
-                        searchHistoryStore.clear()
-                        searchHistory = emptyList()
-                    }
-                )
+        // Batch 835 — susunan pemutar: kepala -> panggung -> panel daftar -> dock.
+        val stageSongs = if (selectedTab == 0) sortedSongs else filteredSongs
+        val stageVisible = !searchActive && !selectionMode && !compactHeight && !loading &&
+            selectedTab in 0..3 && stageSongs.isNotEmpty()
+        if (stageVisible) {
+            val current = stageSongs.firstOrNull { it.id == currentSongId }
+            val featured = current ?: stageSongs.first()
+            LibraryStage(
+                song = featured,
+                isCurrent = current != null,
+                isFavorite = featured.id in favoriteIds,
+                onPlayAll = { onSongClick(stageSongs, 0) },
+                onShuffle = { playlistPlayQueue(stageSongs, shuffle = true)?.let { onSongClick(it, 0) } },
+                onToggleFavorite = { onToggleFavorite(featured.id) }
+            )
+        }
+
+        // Batch 834 — isi mengambil sisa tinggi; dock kategori menempel di bawah seperti panel pemutar.
+        val panelShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        val panelTint = MaterialTheme.colorScheme.onSurface
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .clip(panelShape)
+                .background(panelTint.copy(alpha = 0.04f))
+                .border(1.dp, panelTint.copy(alpha = 0.10f), panelShape)
+                .padding(top = 8.dp)
+        ) {
+            if (searchActive) {
+                if (searchQuery.isBlank()) {
+                    SearchHistoryView(
+                        history = searchHistory,
+                        onSelect = { q -> searchQuery = q },
+                        onClear = {
+                            searchHistoryStore.clear()
+                            searchHistory = emptyList()
+                        }
+                    )
+                } else {
+                    SearchResultsView(
+                        query = searchQuery,
+                        songs = filteredSongs,
+                        favoriteIds = favoriteIds,
+                        onToggleFavorite = onToggleFavorite,
+                        onSongClick = { list, index ->
+                            searchHistoryStore.record(searchQuery)
+                            searchHistory = searchHistoryStore.getHistory()
+                            onSongClick(list, index)
+                        },
+                        onGroupSelect = { name -> searchQuery = name },
+                        onPlayNext = playNext,
+                        onAddToQueue = addToQueue,
+                        onAddToPlaylist = addToPlaylist,
+                        onHideSong = hideSong,
+                        currentSongId = currentSongId
+                    )
+                }
             } else {
-                SearchResultsView(
-                    query = searchQuery,
-                    songs = filteredSongs,
-                    favoriteIds = favoriteIds,
-                    onToggleFavorite = onToggleFavorite,
-                    onSongClick = { list, index ->
-                        searchHistoryStore.record(searchQuery)
-                        searchHistory = searchHistoryStore.getHistory()
-                        onSongClick(list, index)
+            when {
+                loading -> ShimmerList()
+                songs.isEmpty() -> EmptyState(
+                    title = "Belum ada musik",
+                    subtitle = "Tambahkan file audio ke penyimpanan perangkat, lalu pindai ulang.",
+                    actionLabel = "Pindai Ulang",
+                    onAction = onRescan
+                )
+                selectedTab == 4 -> {
+                    // Batch 400 — Optimasi Compose: badan besar LibraryScreen (banyak `var` state
+                    // tak-terkait di scope yang sama — searchHistory, showFolderManager,
+                    // songForBulkPlaylistDialog, undoBarKey, dst) memaksa SELURUH `when` block ini
+                    // re-run tiap kali salah satu state itu berubah, termasuk cabang tab Favorit
+                    // ini kalau sedang aktif — persis kelas bug identityRootBrush (Batch 392) /
+                    // accent wash NowPlayingScreen (Batch 398), bedanya di sini objeknya List hasil
+                    // filter, bukan Brush. `remember` dgn key `filteredSongs`+`favoriteIds` (2 input
+                    // NYATA operasi filter ini) memastikan list favorit cuma dihitung ulang saat
+                    // salah satunya benar-benar berubah, bukan tiap recomposition state tak-terkait.
+                    val favoriteSongs = remember(filteredSongs, favoriteIds) {
+                        filteredSongs.filter { favoriteIds.contains(it.id) }
+                    }
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        if (favoriteSongs.isEmpty()) {
+                            EmptyState(
+                                title = "Belum ada favorit",
+                                subtitle = "Ketuk ikon hati pada lagu untuk menambahkannya ke sini."
+                            )
+                        } else {
+                            SongListView(
+                                songs = favoriteSongs,
+                                favoriteIds = favoriteIds,
+                                onFavoriteToggle = onToggleFavorite,
+                                onSongClick = onSongClick,
+                                onPlayNext = playNext,
+                                onAddToQueue = addToQueue,
+                                onAddToPlaylist = addToPlaylist,
+                                onHideSong = hideSong,
+                                onDeleteSong = deleteSong,
+                                selectionMode = selectionMode,
+                                selectedIds = selectedIds,
+                                onToggleSelect = { id -> toggleSelect(id) },
+                                onEnterSelectionMode = { id -> selectionMode = true; selectedIds = persistentSetOf(id) },
+                                onSweepSelectRange = { ids -> selectionMode = true; selectedIds = ids.toPersistentSet() },
+                                currentSongId = currentSongId
+                            )
+                        }
+                        if (!selectionMode) {
+                            FloatingActionButton(
+                                onClick = { showFavoritePicker = true },
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .padding(20.dp)
+                            ) {
+                                Icon(Icons.Default.Favorite, contentDescription = "Tambah lagu ke favorit")
+                            }
+                        }
+                    }
+                }
+                selectedTab == 5 -> PlaylistTabView(
+                    allSongs = rawSongs,
+                    playlists = playlists,
+                    onSongClick = onSongClick,
+                    onCreatePlaylist = { name -> onCreatePlaylist(name) },
+                    onDeletePlaylist = onDeletePlaylist,
+                    onRenamePlaylist = onRenamePlaylist,
+                    onRemoveSongFromPlaylist = onRemoveSongFromPlaylist,
+                    onMoveSongInPlaylist = onMoveSongInPlaylist,
+                    onAddSongToPlaylist = onAddSongToPlaylist,
+                    onInfoMessage = onInfoMessage,
+                    currentSongId = currentSongId
+                )
+                selectedTab == 6 -> SmartPlaylistTabView(
+                    // Same allSongs = rawSongs precedent as the manual Playlist tab right above
+                    // (tab 5) — hidden/excluded-folder filtering is a Library-tab-only display
+                    // concern, not applied to either playlist kind.
+                    allSongs = rawSongs,
+                    availableFolders = availableFolderNames.value,
+                    availableGenres = availableGenreNames.value,
+                    smartPlaylists = smartPlaylists,
+                    ratingOf = { id -> ratingStore.getRating(id) },
+                    onSongClick = onSongClick,
+                    onCreate = onCreateSmartPlaylist,
+                    onUpdate = onUpdateSmartPlaylist,
+                    onDelete = onDeleteSmartPlaylist,
+                    currentSongId = currentSongId
+                )
+                filteredSongs.isEmpty() -> EmptyState(
+                    title = "Tidak ditemukan",
+                    subtitle = "Coba kata kunci lain."
+                )
+                selectedTab == 0 -> SongListView(
+                    songs = sortedSongs,
+                    // Hasil pencarian = urutan relevansi (bukan huruf) -> tanpa pemisah.
+                    sectionOf = when {
+                        searchQuery.isNotBlank() -> null
+                        songSort == SongSort.TITLE -> SECTION_BY_TITLE
+                        songSort == SongSort.ARTIST -> SECTION_BY_ARTIST
+                        songSort == SongSort.ALBUM -> SECTION_BY_ALBUM
+                        else -> null
                     },
-                    onGroupSelect = { name -> searchQuery = name },
+                    // Panggung sudah memuat Putar/Acak; baris di daftar hanya saat panggung tersembunyi.
+                    showPlayRow = !stageVisible,
+                    recentSongs = recentSongs,
+                    favoriteIds = favoriteIds,
+                    onFavoriteToggle = onToggleFavorite,
+                    onSongClick = onSongClick,
                     onPlayNext = playNext,
                     onAddToQueue = addToQueue,
                     onAddToPlaylist = addToPlaylist,
                     onHideSong = hideSong,
+                    onDeleteSong = deleteSong,
+                    selectionMode = selectionMode,
+                    selectedIds = selectedIds,
+                    onToggleSelect = { id -> toggleSelect(id) },
+                    onEnterSelectionMode = { id -> selectionMode = true; selectedIds = persistentSetOf(id) },
+                    onSweepSelectRange = { ids -> selectionMode = true; selectedIds = ids.toPersistentSet() },
+                    currentSongId = currentSongId
+                )
+                // Batch 775 — grid tanpa penangan urutan sendiri: baris "Urutkan" grid dibuang, urutan Album di ikon kepala.
+                selectedTab == 1 -> AlbumGridView(
+                    songs = filteredSongs,
+                    onSongClick = onSongClick,
+                    albumSort = albumSort
+                )
+                selectedTab == 2 -> GroupedListView(
+                    songs = filteredSongs,
+                    groupOf = { it.artist },
+                    favoriteIds = favoriteIds,
+                    onFavoriteToggle = onToggleFavorite,
+                    onSongClick = onSongClick,
+                    onPlayNext = playNext,
+                    onAddToQueue = addToQueue,
+                    onAddToPlaylist = addToPlaylist,
+                    onHideSong = hideSong,
+                    onDeleteSong = deleteSong,
+                    selectionMode = selectionMode,
+                    selectedIds = selectedIds,
+                    onToggleSelect = { id -> toggleSelect(id) },
+                    onEnterSelectionMode = { id -> selectionMode = true; selectedIds = persistentSetOf(id) },
+                    onSweepSelectRange = { ids -> selectionMode = true; selectedIds = ids.toPersistentSet() },
+                    currentSongId = currentSongId
+                )
+                else -> GroupedListView(
+                    songs = filteredSongs,
+                    groupOf = { it.folderName },
+                    leadingIcon = Icons.Default.Folder,
+                    favoriteIds = favoriteIds,
+                    onFavoriteToggle = onToggleFavorite,
+                    onSongClick = onSongClick,
+                    onPlayNext = playNext,
+                    onAddToQueue = addToQueue,
+                    onAddToPlaylist = addToPlaylist,
+                    onHideSong = hideSong,
+                    onDeleteSong = deleteSong,
+                    selectionMode = selectionMode,
+                    selectedIds = selectedIds,
+                    onToggleSelect = { id -> toggleSelect(id) },
+                    onEnterSelectionMode = { id -> selectionMode = true; selectedIds = persistentSetOf(id) },
+                    onSweepSelectRange = { ids -> selectionMode = true; selectedIds = ids.toPersistentSet() },
                     currentSongId = currentSongId
                 )
             }
-        } else {
-        when {
-            loading -> ShimmerList()
-            songs.isEmpty() -> EmptyState(
-                title = "Belum ada musik",
-                subtitle = "Tambahkan file audio ke penyimpanan perangkat, lalu pindai ulang.",
-                actionLabel = "Pindai Ulang",
-                onAction = onRescan
-            )
-            selectedTab == 4 -> {
-                // Batch 400 — Optimasi Compose: badan besar LibraryScreen (banyak `var` state
-                // tak-terkait di scope yang sama — searchHistory, showFolderManager,
-                // songForBulkPlaylistDialog, undoBarKey, dst) memaksa SELURUH `when` block ini
-                // re-run tiap kali salah satu state itu berubah, termasuk cabang tab Favorit
-                // ini kalau sedang aktif — persis kelas bug identityRootBrush (Batch 392) /
-                // accent wash NowPlayingScreen (Batch 398), bedanya di sini objeknya List hasil
-                // filter, bukan Brush. `remember` dgn key `filteredSongs`+`favoriteIds` (2 input
-                // NYATA operasi filter ini) memastikan list favorit cuma dihitung ulang saat
-                // salah satunya benar-benar berubah, bukan tiap recomposition state tak-terkait.
-                val favoriteSongs = remember(filteredSongs, favoriteIds) {
-                    filteredSongs.filter { favoriteIds.contains(it.id) }
-                }
-                Box(modifier = Modifier.fillMaxSize()) {
-                    if (favoriteSongs.isEmpty()) {
-                        EmptyState(
-                            title = "Belum ada favorit",
-                            subtitle = "Ketuk ikon hati pada lagu untuk menambahkannya ke sini."
-                        )
-                    } else {
-                        SongListView(
-                            songs = favoriteSongs,
-                            favoriteIds = favoriteIds,
-                            onFavoriteToggle = onToggleFavorite,
-                            onSongClick = onSongClick,
-                            onPlayNext = playNext,
-                            onAddToQueue = addToQueue,
-                            onAddToPlaylist = addToPlaylist,
-                            onHideSong = hideSong,
-                            onDeleteSong = deleteSong,
-                            selectionMode = selectionMode,
-                            selectedIds = selectedIds,
-                            onToggleSelect = { id -> toggleSelect(id) },
-                            onEnterSelectionMode = { id -> selectionMode = true; selectedIds = persistentSetOf(id) },
-                            onSweepSelectRange = { ids -> selectionMode = true; selectedIds = ids.toPersistentSet() },
-                            currentSongId = currentSongId
-                        )
-                    }
-                    if (!selectionMode) {
-                        FloatingActionButton(
-                            onClick = { showFavoritePicker = true },
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .padding(20.dp)
-                        ) {
-                            Icon(Icons.Default.Favorite, contentDescription = "Tambah lagu ke favorit")
-                        }
-                    }
-                }
             }
-            selectedTab == 5 -> PlaylistTabView(
-                allSongs = rawSongs,
-                playlists = playlists,
-                onSongClick = onSongClick,
-                onCreatePlaylist = { name -> onCreatePlaylist(name) },
-                onDeletePlaylist = onDeletePlaylist,
-                onRenamePlaylist = onRenamePlaylist,
-                onRemoveSongFromPlaylist = onRemoveSongFromPlaylist,
-                onMoveSongInPlaylist = onMoveSongInPlaylist,
-                onAddSongToPlaylist = onAddSongToPlaylist,
-                onInfoMessage = onInfoMessage,
-                currentSongId = currentSongId
-            )
-            selectedTab == 6 -> SmartPlaylistTabView(
-                // Same allSongs = rawSongs precedent as the manual Playlist tab right above
-                // (tab 5) — hidden/excluded-folder filtering is a Library-tab-only display
-                // concern, not applied to either playlist kind.
-                allSongs = rawSongs,
-                availableFolders = availableFolderNames.value,
-                availableGenres = availableGenreNames.value,
-                smartPlaylists = smartPlaylists,
-                ratingOf = { id -> ratingStore.getRating(id) },
-                onSongClick = onSongClick,
-                onCreate = onCreateSmartPlaylist,
-                onUpdate = onUpdateSmartPlaylist,
-                onDelete = onDeleteSmartPlaylist,
-                currentSongId = currentSongId
-            )
-            filteredSongs.isEmpty() -> EmptyState(
-                title = "Tidak ditemukan",
-                subtitle = "Coba kata kunci lain."
-            )
-            selectedTab == 0 -> SongListView(
-                songs = sortedSongs,
-                // Hasil pencarian = urutan relevansi (bukan huruf) -> tanpa pemisah.
-                sectionOf = when {
-                    searchQuery.isNotBlank() -> null
-                    songSort == SongSort.TITLE -> SECTION_BY_TITLE
-                    songSort == SongSort.ARTIST -> SECTION_BY_ARTIST
-                    songSort == SongSort.ALBUM -> SECTION_BY_ALBUM
-                    else -> null
-                },
-                showPlayRow = true,
-                recentSongs = recentSongs,
-                favoriteIds = favoriteIds,
-                onFavoriteToggle = onToggleFavorite,
-                onSongClick = onSongClick,
-                onPlayNext = playNext,
-                onAddToQueue = addToQueue,
-                onAddToPlaylist = addToPlaylist,
-                onHideSong = hideSong,
-                onDeleteSong = deleteSong,
-                selectionMode = selectionMode,
-                selectedIds = selectedIds,
-                onToggleSelect = { id -> toggleSelect(id) },
-                onEnterSelectionMode = { id -> selectionMode = true; selectedIds = persistentSetOf(id) },
-                onSweepSelectRange = { ids -> selectionMode = true; selectedIds = ids.toPersistentSet() },
-                currentSongId = currentSongId
-            )
-            // Batch 775 — grid tanpa penangan urutan sendiri: baris "Urutkan" grid dibuang, urutan Album di ikon kepala.
-            selectedTab == 1 -> AlbumGridView(
-                songs = filteredSongs,
-                onSongClick = onSongClick,
-                albumSort = albumSort
-            )
-            selectedTab == 2 -> GroupedListView(
-                songs = filteredSongs,
-                groupOf = { it.artist },
-                favoriteIds = favoriteIds,
-                onFavoriteToggle = onToggleFavorite,
-                onSongClick = onSongClick,
-                onPlayNext = playNext,
-                onAddToQueue = addToQueue,
-                onAddToPlaylist = addToPlaylist,
-                onHideSong = hideSong,
-                onDeleteSong = deleteSong,
-                selectionMode = selectionMode,
-                selectedIds = selectedIds,
-                onToggleSelect = { id -> toggleSelect(id) },
-                onEnterSelectionMode = { id -> selectionMode = true; selectedIds = persistentSetOf(id) },
-                onSweepSelectRange = { ids -> selectionMode = true; selectedIds = ids.toPersistentSet() },
-                currentSongId = currentSongId
-            )
-            else -> GroupedListView(
-                songs = filteredSongs,
-                groupOf = { it.folderName },
-                leadingIcon = Icons.Default.Folder,
-                favoriteIds = favoriteIds,
-                onFavoriteToggle = onToggleFavorite,
-                onSongClick = onSongClick,
-                onPlayNext = playNext,
-                onAddToQueue = addToQueue,
-                onAddToPlaylist = addToPlaylist,
-                onHideSong = hideSong,
-                onDeleteSong = deleteSong,
-                selectionMode = selectionMode,
-                selectedIds = selectedIds,
-                onToggleSelect = { id -> toggleSelect(id) },
-                onEnterSelectionMode = { id -> selectionMode = true; selectedIds = persistentSetOf(id) },
-                onSweepSelectRange = { ids -> selectionMode = true; selectedIds = ids.toPersistentSet() },
-                currentSongId = currentSongId
-            )
         }
+
+        if (!searchActive) {
+            LibraryFilterChips(
+                selectedTab = selectedTab,
+                onSelect = { selectedTab = it },
+                compactHeight = compactHeight
+            )
         }
     }
 

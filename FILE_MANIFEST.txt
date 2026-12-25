@@ -373,6 +373,7 @@ app/src/main/java/com/rudi/audioplayer/ui/LibraryScreen.kt
 app/src/main/java/com/rudi/audioplayer/ui/LibrarySearch.kt
 app/src/main/java/com/rudi/audioplayer/ui/LibrarySearchIndex.kt
 app/src/main/java/com/rudi/audioplayer/ui/LibrarySortBar.kt
+app/src/main/java/com/rudi/audioplayer/ui/LibraryStage.kt
 app/src/main/java/com/rudi/audioplayer/ui/LockScreen.kt
 app/src/main/java/com/rudi/audioplayer/ui/LogcatExportPanel.kt
 app/src/main/java/com/rudi/audioplayer/ui/LyricsSheet.kt
@@ -390,6 +391,7 @@ app/src/main/java/com/rudi/audioplayer/ui/PlaylistScreen.kt
 app/src/main/java/com/rudi/audioplayer/ui/QueueSheet.kt
 app/src/main/java/com/rudi/audioplayer/ui/RingtoneCutterSheet.kt
 app/src/main/java/com/rudi/audioplayer/ui/SettingsComponents.kt
+app/src/main/java/com/rudi/audioplayer/ui/EngineInstrumentationPanel.kt
 app/src/main/java/com/rudi/audioplayer/ui/PermissionEngineDashboard.kt
 app/src/main/java/com/rudi/audioplayer/ui/SettingsPages.kt
 app/src/main/java/com/rudi/audioplayer/ui/SettingsScreen.kt
