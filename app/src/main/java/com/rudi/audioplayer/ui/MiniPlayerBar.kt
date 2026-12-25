@@ -81,6 +81,9 @@ import com.rudi.audioplayer.ui.theme.calmAberration
 import com.rudi.audioplayer.ui.theme.Radius
 import kotlin.math.abs
 
+private const val DISMISS_WIDTH_FRACTION = 0.45f
+private const val DISMISS_AXIS_RATIO = 2f
+
 @Composable
 fun MiniPlayerBar(
     uiState: PlaybackUiState,
@@ -147,6 +150,8 @@ fun MiniPlayerBar(
     val dismissOffset = remember { Animatable(0f) }
     val totalDismissDragPx = remember { mutableFloatStateOf(0f) }
     val dismissScope = rememberCoroutineScope()
+    // Batch 839 — ambang dismiss = pecahan lebar bar (diisi dari ukuran bar), bukan 120px.
+    val dismissThresholdPx = remember { mutableFloatStateOf(Float.MAX_VALUE) }
 
     Box(
         modifier = Modifier
@@ -160,7 +165,7 @@ fun MiniPlayerBar(
                 // bar nyaris tak terlihat/mengecil drastis selagi masih digeser.
                 val offset = dismissOffsetPx.floatValue
                 translationX = offset
-                val dragProgress = (abs(offset) / 120f).coerceIn(0f, 1f)
+                val dragProgress = (abs(offset) / dismissThresholdPx.floatValue).coerceIn(0f, 1f)
                 alpha = 1f - dragProgress * 0.55f
                 val scale = 1f - dragProgress * 0.06f
                 scaleX = scale
@@ -220,8 +225,10 @@ fun MiniPlayerBar(
                 awaitEachGesture {
                     val down = awaitFirstDown(pass = PointerEventPass.Initial)
                     totalDismissDragPx.floatValue = 0f
-                    dismissScope.launch { dismissOffset.stop() }
+                    var totalY = 0f
                     var dragging = false
+                    val threshold = size.width * DISMISS_WIDTH_FRACTION
+                    dismissThresholdPx.floatValue = threshold
                     var thresholdHapticFired = false
                     while (true) {
                         val event = awaitPointerEvent(pass = PointerEventPass.Initial)
@@ -229,7 +236,15 @@ fun MiniPlayerBar(
                         val dragAmount = change.position.x - change.previousPosition.x
                         if (!dragging) {
                             totalDismissDragPx.floatValue += dragAmount
-                            if (abs(totalDismissDragPx.floatValue) > slop) dragging = true
+                            totalY += change.position.y - change.previousPosition.y
+                            val absX = abs(totalDismissDragPx.floatValue)
+                            // Kunci sumbu: hanya gerak yang jelas mendatar yang boleh menutup; vertikal = pindah posisi.
+                            if (absX > slop && absX > abs(totalY) * DISMISS_AXIS_RATIO) {
+                                dragging = true
+                                dismissScope.launch { dismissOffset.stop() }
+                            } else if (abs(totalY) > slop) {
+                                break
+                            }
                         } else {
                             change.consume()
                             totalDismissDragPx.floatValue += dragAmount
@@ -240,7 +255,7 @@ fun MiniPlayerBar(
                             // masih menggeser, terpisah dari haptic LongPress yg sudah ada di
                             // bawah (itu konfirmasi dismiss BENERAN terjadi saat jari diangkat).
                             if (!thresholdHapticFired &&
-                                (dismissOffsetPx.floatValue > 120f || dismissOffsetPx.floatValue < -120f)
+                                abs(dismissOffsetPx.floatValue) > threshold
                             ) {
                                 thresholdHapticFired = true
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -248,7 +263,7 @@ fun MiniPlayerBar(
                         }
                         if (!change.pressed) {
                             if (dragging) {
-                                if (totalDismissDragPx.floatValue > 120f || totalDismissDragPx.floatValue < -120f) {
+                                if (abs(totalDismissDragPx.floatValue) > threshold) {
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                     onDismiss()
                                 } else {

@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 839 — Jangkar mini player + pengaman dismiss
+- Mini player menempel ke jangkar bawah/tengah/atas, dengan pegangan geser.
+- Dismiss hanya untuk geser mendatar (|x| > 2|y|) sejauh 45% lebar bar.
+- NOT VERIFIED: kompilasi/CI v839, gestur di perangkat.
+
 ## Batch 838 — Mini player mengambang + Panduan
 - Mini player melayang di atas isi layar, bisa digeser atas-bawah.
 - Pengaturan > Panduan SONIX: panduan fitur dan tombol menampilkan lagi tips.

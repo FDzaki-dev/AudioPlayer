@@ -40,8 +40,8 @@ internal fun GuidePage(onBack: () -> Unit) {
             GuideSection(
                 "Mini Player",
                 "Ketuk untuk membuka layar pemutar.",
-                "Geser ke atas atau bawah untuk memindahkannya agar tidak menutupi daftar.",
-                "Geser ke samping untuk menutupnya."
+                "Geser ke atas atau bawah; bar menempel di posisi bawah, tengah, atau atas.",
+                "Geser mendatar hampir setengah lebar bar untuk menutupnya; geser pendek akan kembali."
             )
         }
         item(key = "Perpustakaan") {

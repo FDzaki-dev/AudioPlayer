@@ -53,7 +53,7 @@ Arsip batch lama: `docs/archive/PROJECT_STATE_ARCHIVE.md` (Batch <=219 + Batch 4
 
 **Justifikasi file (Batch 838):** permintaan 2 fitur: `FloatingMiniPlayer.kt` + `MainActivity.kt` (mengambang); `GuidePage.kt` + `SettingsPages.kt` + `SettingsScreen.kt` + `OnboardingHintStore.kt` (panduan).
 
-[RESUME POINT: FEAT mini player mengambang + Panduan -> v838, NOT VERIFIED -> NEXT: cek CI v838 + uji gestur di perangkat; detektDebug masih FAILED (belum disentuh)]
+[RESUME POINT: BUG mini player jangkar + salah dismiss -> v839, NOT VERIFIED -> NEXT: cek CI v839 + uji gestur di perangkat; detektDebug masih FAILED (belum disentuh)]
 
 **Justifikasi file (Batch 834):** `LibraryScreen.kt` + `LibrarySearch.kt` (dock); `PermissionEngineDashboard.kt` + `EngineInstrumentationPanel.kt` (isolasi detektDebug, SpotBugs).
 
