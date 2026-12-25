@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
@@ -46,11 +47,14 @@ internal object ReliefSpec {
     const val RAISED_MIN_L = 0.14f
     const val STEP_MIN_L = 0.04f
     const val VARIANT_STEP_L = 0.03f
-    const val FLOOR_L = 0.05f
-    const val CAVITY_L = 0.025f
-    const val WALL_L = 0.04f
+    const val FLOOR_DELTA_L = 0.12f
+    const val FLOOR_MIN_L = 0.04f
+    const val CAVITY_DELTA_L = 0.03f
+    const val EXTRUDE_1_L = 0.02f
+    const val EXTRUDE_2_L = 0.05f
+    const val EXTRUDE_3_L = 0.08f
     const val BEVEL_DELTA_L = 0.13f
-    const val RIM_DELTA_L = 0.065f
+    const val RIM_DELTA_L = 0.10f
 
     const val LIFT_MAX_SATURATION = 0.5f
     const val EDGE_MAX_SATURATION = 0.35f
@@ -58,7 +62,7 @@ internal object ReliefSpec {
     /** Kanvas dengan luminance di atas ini = skema terang (tangga gelap tak diterapkan). */
     const val LIGHT_SCHEME_LUMINANCE = 0.2f
 
-    const val LIT_EDGE_DP = 1.5f
+    const val LIT_EDGE_DP = 1f
     const val SHADE_EDGE_DP = 2f
     const val PUSH_INSET_DP = 3f
     const val WELL_INSET_DP = 5f
@@ -90,7 +94,10 @@ internal data class ReliefTokens(
     val cavity: Color,
     val bevel: Color,
     val rim: Color,
-    val wall: Color
+    val wall: Color,
+    /** Batch 842 — tangga dinding: lapis 1 (terdekat) dan 2; [wall] = lapis 3 ke bawah. */
+    val wallTop: Color = wall,
+    val wallMid: Color = wall
 )
 
 internal fun hslLightness(color: Color): Float =
@@ -143,13 +150,16 @@ internal fun reliefTokens(surface: Color, isDark: Boolean, liftFace: Boolean = t
     return if (isDark) {
         val face = if (liftFace) atLeastLightness(opaque, ReliefSpec.RAISED_MIN_L) else opaque
         val l = hslLightness(face)
+        val floorL = max(l - ReliefSpec.FLOOR_DELTA_L, ReliefSpec.FLOOR_MIN_L)
         ReliefTokens(
             face = face,
-            floor = withLightness(face, ReliefSpec.FLOOR_L),
-            cavity = withLightness(face, ReliefSpec.CAVITY_L),
+            floor = withLightness(face, floorL),
+            cavity = withLightness(face, floorL - ReliefSpec.CAVITY_DELTA_L),
             bevel = withLightness(face, l + ReliefSpec.BEVEL_DELTA_L),
             rim = withLightness(face, l + ReliefSpec.RIM_DELTA_L),
-            wall = withLightness(face, ReliefSpec.WALL_L)
+            wall = withLightness(face, l - ReliefSpec.EXTRUDE_3_L),
+            wallTop = withLightness(face, l - ReliefSpec.EXTRUDE_1_L),
+            wallMid = withLightness(face, l - ReliefSpec.EXTRUDE_2_L)
         )
     } else {
         val l = hslLightness(opaque)
@@ -159,7 +169,9 @@ internal fun reliefTokens(surface: Color, isDark: Boolean, liftFace: Boolean = t
             cavity = withLightness(opaque, l - 0.30f),
             bevel = Color.White,
             rim = withLightness(opaque, l - 0.24f),
-            wall = withLightness(opaque, l - 0.17f)
+            wall = withLightness(opaque, l - 0.17f),
+            wallTop = withLightness(opaque, l - 0.07f),
+            wallMid = withLightness(opaque, l - 0.12f)
         )
     }
 }
@@ -169,7 +181,16 @@ internal fun accentReliefTokens(accent: Color): ReliefTokens {
     val face = accent.copy(alpha = 1f)
     val wall = lerp(face, Color.Black, 0.40f)
     val lip = lerp(face, Color.White, 0.45f)
-    return ReliefTokens(face = face, floor = face, cavity = wall, bevel = lip, rim = lip, wall = wall)
+    return ReliefTokens(
+        face = face,
+        floor = face,
+        cavity = wall,
+        bevel = lip,
+        rim = lip,
+        wall = wall,
+        wallTop = lerp(face, Color.Black, 0.15f),
+        wallMid = lerp(face, Color.Black, 0.28f)
+    )
 }
 
 private fun reliefContrast(a: Color, b: Color): Float {
@@ -239,7 +260,7 @@ private fun Outline.toReliefPath(): Path = when (val outline = this) {
     is Outline.Generic -> outline.path
 }
 
-private fun shifted(base: Path, shift: Float): Path = Path().apply { addPath(base, Offset(shift, shift)) }
+private fun shifted(base: Path, shift: Float): Path = Path().apply { addPath(base, Offset(0f, shift)) }
 
 private fun difference(from: Path, cut: Path): Path = Path().apply { op(from, cut, PathOperation.Difference) }
 
@@ -248,10 +269,16 @@ private fun difference(from: Path, cut: Path): Path = Path().apply { op(from, cu
 private fun chisel(base: Path, shift: Float): Path = difference(base, shifted(base, shift))
 
 /** Batch 840 — ekstrusi padat lurus ke bawah (dulu 45 derajat, tile tampak bergeser ke kanan): dinding berlapis + garis pengunci di ujung terluar. */
-private fun DrawScope.drawExtrusion(outline: Outline, step: Float, depth: Int, wall: Color, rim: Color) {
+private fun DrawScope.drawExtrusion(outline: Outline, step: Float, depth: Int, tokens: ReliefTokens) {
     if (step * depth < 0.5f) return
     for (i in depth downTo 1) {
-        translate(0f, step * i) { drawOutline(outline, if (i == depth) rim else wall) }
+        val color = when {
+            i == depth -> tokens.rim
+            i == 1 -> tokens.wallTop
+            i == 2 -> tokens.wallMid
+            else -> tokens.wall
+        }
+        translate(0f, step * i) { drawOutline(outline, color) }
     }
 }
 
@@ -276,14 +303,13 @@ internal fun Modifier.reliefCast(shape: Shape, tokens: ReliefTokens, depthDp: In
             if (ReliefCastMath.isRest(t)) {
                 if (ReliefCastMath.hasExtrusion(unit, depthDp)) {
                     val rings = restRings.value
-                    drawPath(rings.rim, tokens.rim)
-                    drawPath(rings.wall, tokens.wall)
+                    drawCastRings(rings, tokens)
                 }
                 drawContent()
             } else {
                 val shift = depthDp * unit * t
                 translate(0f, shift) {
-                    drawExtrusion(outline, unit * (1f - t), depthDp, tokens.wall, tokens.rim)
+                    drawExtrusion(outline, unit * (1f - t), depthDp, tokens)
                     this@onDrawWithContent.drawContent()
                 }
             }
@@ -308,7 +334,7 @@ internal object ReliefCastMath {
 }
 
 /** Dua cincin ekstrusi diam: [rim] = bibir terjauh, [wall] = dinding berlapis; keduanya hanya DI LUAR bentuk. */
-private class CastRings(val rim: Path, val wall: Path)
+private class CastRings(val rim: Path, val wall: Path, val mid: Path, val top: Path)
 
 /** Kunci cincin: geometri bentuk (Rect/RoundRect bernilai-sama), px per dp, kedalaman. Bentuk Generic tak di-cache (kunci null). */
 private data class CastRingKey(val bounds: Any, val unit: Float, val depth: Int)
@@ -322,9 +348,20 @@ private fun castRingKey(outline: Outline, unit: Float, depth: Int): CastRingKey?
 /** Sama dengan cincin `reliefCastHollow` (terbukti di panel kaca): bibir = salinan terjauh dikurangi bentuk, dinding = gabungan salinan 1..depth-1 dikurangi bentuk. */
 private fun buildCastRings(outline: Outline, unit: Float, depth: Int): CastRings {
     val base = outline.toReliefPath()
-    val rim = difference(Path().apply { addPath(base, Offset(0f, unit * depth)) }, base)
-    val walls = Path().apply { for (i in 1 until depth) addPath(base, Offset(0f, unit * i)) }
-    return CastRings(rim, difference(walls, base))
+    fun copy(i: Int): Path = Path().apply { addPath(base, Offset(0f, unit * i)) }
+    val rim = difference(copy(depth), base)
+    val deep = Path().apply { for (i in 3 until depth) addPath(base, Offset(0f, unit * i)) }
+    val mid = if (depth > 2) difference(copy(2), base) else Path()
+    val top = if (depth > 1) difference(copy(1), base) else Path()
+    return CastRings(rim, difference(deep, base), mid, top)
+}
+
+/** Urutan lukis jauh -> dekat: bibir pengunci, lapis 3, lapis 2, lapis 1. */
+private fun DrawScope.drawCastRings(rings: CastRings, tokens: ReliefTokens) {
+    drawPath(rings.rim, tokens.rim)
+    drawPath(rings.wall, tokens.wall)
+    drawPath(rings.mid, tokens.wallMid)
+    drawPath(rings.top, tokens.wallTop)
 }
 
 /** LRU kecil bersama seluruh node: Path hanya DIBACA saat menggambar, jadi aman dipakai ulang antar-tile berukuran sama. */
@@ -346,15 +383,8 @@ private object CastRingCache {
 /** Ekstrusi untuk panel tembus pandang: hanya bagian DI LUAR bentuk yang digambar (isi kaca tak digelapkan). */
 internal fun Modifier.reliefCastHollow(shape: Shape, tokens: ReliefTokens, depthDp: Int): Modifier =
     reliefDraw("castHollow", shape, tokens, depthDp) {
-        val base = shape.createOutline(size, layoutDirection, this).toReliefPath()
-        val unit = 1.dp.toPx()
-        val lock = difference(Path().apply { addPath(base, Offset(0f, unit * depthDp)) }, base)
-        val walls = Path().apply { for (i in 1 until depthDp) addPath(base, Offset(0f, unit * i)) }
-        val wallRing = difference(walls, base)
-        onDrawBehind {
-            drawPath(lock, tokens.rim)
-            drawPath(wallRing, tokens.wall)
-        }
+        val rings = buildCastRings(shape.createOutline(size, layoutDirection, this), 1.dp.toPx(), depthDp)
+        onDrawBehind { drawCastRings(rings, tokens) }
     }
 
 /**
@@ -386,6 +416,8 @@ internal fun Modifier.reliefFace(
         val lit = min(ReliefSpec.LIT_EDGE_DP.dp.toPx() + cover, cap)
         val shade = min(ReliefSpec.SHADE_EDGE_DP.dp.toPx() + cover, cap)
         val canSink = sunken || press != null
+        val edgeLit = hslLightness(tokens.rim) > hslLightness(tokens.face)
+        val edgeStroke = Stroke(width = 2.dp.toPx())
         val inset = min(insetDp.dp.toPx(), cap)
         val restChisels = lazy(LazyThreadSafetyMode.NONE) {
             FaceChiselCache.pair(chiselKey(outline, FACE_REST, lit, shade)) { buildRestChisels(outline, lit, shade) }
@@ -396,6 +428,8 @@ internal fun Modifier.reliefFace(
         onDrawBehind {
             val t = if (sunken) 1f else press?.value ?: 0f
             if (paintFace) drawRect(lerp(tokens.face, tokens.floor, t))
+            // Batch 842 — garis tepi 1dp rim-light (hanya bila rim lebih terang dari muka, yaitu skema gelap); separuh luar terpotong clip.
+            if (paintFace && edgeLit) drawOutline(outline, tokens.rim, style = edgeStroke)
             if (ReliefFaceMath.showsRest(t)) {
                 val rest = restChisels.value
                 drawPath(rest.first, tokens.cavity, alpha = 1f - t)
@@ -499,7 +533,7 @@ internal fun Modifier.reliefKey(
             val x = (position() * slot - kw / 2f).coerceIn(0f, max(0f, size.width - kw)).roundToInt().toFloat()
             val y = ((size.height - kh) / 2f).roundToInt().toFloat()
             translate(x, y) {
-                drawExtrusion(outline, unit, depthDp, tokens.wall, tokens.rim)
+                drawExtrusion(outline, unit, depthDp, tokens)
                 drawPath(base, tokens.face)
                 clipPath(base) {
                     drawPath(shadePath, tokens.cavity)
@@ -587,7 +621,7 @@ internal fun Modifier.reliefRowWell(
                     drawPath(shadePath, tokens.cavity, alpha = t)
                     drawPath(lipPath, lip, alpha = t)
                 }
-                translate(push * t, push * t) { this@onDrawWithContent.drawContent() }
+                translate(0f, push * t) { this@onDrawWithContent.drawContent() }
             } else {
                 drawContent()
             }

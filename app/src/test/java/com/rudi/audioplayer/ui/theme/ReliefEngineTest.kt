@@ -46,6 +46,16 @@ class ReliefEngineTest {
     }
 
     @Test
+    fun `tangga dinding tiga tingkat makin gelap dari permukaan`() {
+        listOf(true, false).forEach { dark ->
+            val t = reliefTokens(Color(if (dark) 0xFF1D222D else 0xFFF4EEE5), isDark = dark)
+            assertTrue(l(t.face) > l(t.wallTop))
+            assertTrue(l(t.wallTop) > l(t.wallMid))
+            assertTrue(l(t.wallMid) > l(t.wall))
+        }
+    }
+
+    @Test
     fun `permukaan terlalu pekat diangkat, liftFace false mempertahankannya`() {
         val dark = Color(0xFF0A0F16)
         assertTrue(l(reliefTokens(dark, isDark = true).face) >= ReliefSpec.RAISED_MIN_L - 0.006f)
@@ -179,7 +189,7 @@ class ReliefEngineTest {
         val engine = codeOnly(File(dir, "ReliefEngine.kt").readText())
         val cast = engine.substringAfter("internal fun Modifier.reliefCast(").substringBefore("internal object ReliefCastMath")
         val rest = cast.substringAfter("if (ReliefCastMath.isRest(t))").substringBefore("} else {")
-        assertTrue("jalur diam memakai cincin ber-cache", rest.contains("restRings.value") && rest.contains("drawPath(rings.rim") && rest.contains("drawPath(rings.wall"))
+        assertTrue("jalur diam memakai cincin ber-cache", rest.contains("restRings.value") && rest.contains("drawCastRings(rings, tokens)"))
         assertFalse("jalur diam tak boleh menumpuk siluet penuh", rest.contains("drawExtrusion") || rest.contains("drawOutline") || rest.contains("translate("))
         assertTrue("jalur tekan tetap memakai ekstrusi bergeser", cast.substringAfter("} else {").contains("drawExtrusion"))
         assertTrue("cache cincin bersama dibatasi (LRU akses-berurut)", engine.contains("entries.remove(entries.keys.first())") && engine.contains("ReliefCastMath.RING_CACHE_CAPACITY") && engine.contains("CastRingCache.rings("))
