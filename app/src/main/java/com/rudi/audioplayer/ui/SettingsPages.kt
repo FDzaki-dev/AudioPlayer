@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.SettingsBackupRestore
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.SystemUpdate
+import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Icon
@@ -65,8 +66,14 @@ internal enum class SettingsPage(val title: String) {
     SECURITY("Keamanan & Privasi"),
     LIBRARY_DATA("Perpustakaan & Data"),
     ABOUT("Tentang & Update"),
-    DEVELOPER("Developer")
+    DEVELOPER("Developer"),
+    PERMISSIONS("Dashboard Perizinan"),
+    ENGINE("Instrumentasi Engine")
 }
+
+/** Tujuan tombol kembali: panel engine berada di bawah dashboard perizinan, lainnya di bawah hub. */
+internal val SettingsPage.parent: SettingsPage
+    get() = if (this == SettingsPage.ENGINE) SettingsPage.PERMISSIONS else SettingsPage.HUB
 
 private const val PLAYBACK_TOGGLE_COUNT = 4
 private const val EYEBROW = "PENGATURAN"
@@ -142,6 +149,14 @@ internal fun SettingsHub(
                     title = SettingsPage.SECURITY.title,
                     subtitle = securityStatus,
                     onClick = { onOpen(SettingsPage.SECURITY) },
+                    emphasis = true
+                )
+                SettingsDivider()
+                SettingsNavRow(
+                    icon = Icons.Default.VerifiedUser,
+                    title = SettingsPage.PERMISSIONS.title,
+                    subtitle = "Status izin dan instrumentasi engine",
+                    onClick = { onOpen(SettingsPage.PERMISSIONS) },
                     emphasis = true
                 )
                 SettingsDivider()

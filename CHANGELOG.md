@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 828 — Dashboard Perizinan + Instrumentasi Engine
+- Pengaturan > Dashboard Perizinan: status tiap izin manifest, ketuk untuk membuka pengaturan sistem.
+- Hub ke Instrumentasi Engine: isi APK (DEX, resource, native), runtime, dan keberadaan kelas engine setelah R8.
+- NOT VERIFIED: kompilasi/CI v828, tampilan dan angka di perangkat.
+
 ## Batch 827 — Panel diam, polesan, bersih-bersih
 - Panel bawah tak bisa ditarik/meregang (`StaticBottomSheet`); handle menutup dengan ketuk atau tarik.
 - Potong Nada Dering: chip "Notifikasi" dan judul lagu tak lagi terpotong. Ikon Equalizer jadi Tune.

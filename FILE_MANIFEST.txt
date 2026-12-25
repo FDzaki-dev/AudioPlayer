@@ -45,6 +45,7 @@
 # Batch 773: + app/src/test/java/com/rudi/audioplayer/ui/HomeShortcutsTest.kt (Beranda adaptasi panduan Spotify; ui/HomeScreen.kt, ui/HomeModels.kt diubah). Total 328 -> 329.
 # Batch 772: + app/src/test/java/com/rudi/audioplayer/ui/HomeLayoutTest.kt (Beranda lega; ui/HomeScreen.kt, ui/HomeModels.kt diubah). Total 327 -> 328.
 # Batch 771: + app/src/main/java/com/rudi/audioplayer/data/LockRetention.kt + app/src/test/java/com/rudi/audioplayer/data/LockRetentionTest.kt (retensi kunci aplikasi; MainActivity.kt, data/AppLockStore.kt, ui/SettingsSections.kt diubah). Total 325 -> 327.
+# Batch 828: + app/src/main/java/com/rudi/audioplayer/ui/PermissionEngineDashboard.kt (ui/SettingsPages.kt, ui/SettingsScreen.kt, test ui/SettingsPagesTest.kt diubah).
 # Batch 770: + app/src/test/java/com/rudi/audioplayer/util/RecentsGuardTest.kt (saklar exclude-from-recents; util/RecentsGuard.kt, data/PowerSavingStore.kt, AudioPlayerApplication.kt, ui/SettingsPages.kt diubah). Total 324 -> 325.
 # Batch 769: tanpa berkas baru (sumur tekan baris: ui/theme/ReliefEngine.kt, ui/SettingsComponents.kt, test ui/theme/ReliefEngineTest.kt, ui/theme/BrutalTileTest.kt diubah). Total 324.
 # Batch 768: tanpa berkas baru (perbaikan kompilasi: ui/theme/ReliefEngine.kt diubah). Total 324.
@@ -389,6 +390,7 @@ app/src/main/java/com/rudi/audioplayer/ui/PlaylistScreen.kt
 app/src/main/java/com/rudi/audioplayer/ui/QueueSheet.kt
 app/src/main/java/com/rudi/audioplayer/ui/RingtoneCutterSheet.kt
 app/src/main/java/com/rudi/audioplayer/ui/SettingsComponents.kt
+app/src/main/java/com/rudi/audioplayer/ui/PermissionEngineDashboard.kt
 app/src/main/java/com/rudi/audioplayer/ui/SettingsPages.kt
 app/src/main/java/com/rudi/audioplayer/ui/SettingsScreen.kt
 app/src/main/java/com/rudi/audioplayer/ui/SettingsSections.kt

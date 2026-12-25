@@ -87,7 +87,7 @@ fun SettingsScreen(
     val scope = rememberCoroutineScope()
 
     // Tombol/gestur kembali sistem menutup sub-halaman dulu (kembali ke hub); di hub dibiarkan ke perilaku bawaan app.
-    BackHandler(enabled = page != SettingsPage.HUB) { page = SettingsPage.HUB }
+    BackHandler(enabled = page != SettingsPage.HUB) { page = page.parent }
 
     AnimatedContent(
         targetState = page,
@@ -97,7 +97,7 @@ fun SettingsScreen(
             // hub -> halaman = masuk dari kanan, halaman bergeser sedikit ke kiri; kebalikannya saat kembali.
             val duration = Motion.DURATION_EMPHASIZED
             val easing = Motion.IosEasing
-            val forward = initialState == SettingsPage.HUB
+            val forward = targetState.parent == initialState
             val enter = slideInHorizontally(
                 animationSpec = tween(duration, easing = easing),
                 initialOffsetX = { width -> if (forward) width / 4 else -width / 6 }
@@ -170,6 +170,13 @@ fun SettingsScreen(
                 onCheckUpdate = { showUpdateCheck = true },
                 onBack = backToHub
             )
+
+            SettingsPage.PERMISSIONS -> PermissionDashboardPage(
+                onOpenEngine = { page = SettingsPage.ENGINE },
+                onBack = backToHub
+            )
+
+            SettingsPage.ENGINE -> EnginePanelPage(onBack = { page = SettingsPage.PERMISSIONS })
 
             SettingsPage.DEVELOPER -> DeveloperPage(
                 onOpenSignatureMatcher = { showSignatureMatcher = true },

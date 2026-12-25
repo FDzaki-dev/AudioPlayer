@@ -90,6 +90,16 @@ class SettingsPagesTest {
         assertEquals(titles.size, titles.toSet().size)
     }
 
+    @Test
+    fun `panel engine kembali ke dashboard perizinan dan ringkasan izin benar`() {
+        assertEquals(SettingsPage.PERMISSIONS, SettingsPage.ENGINE.parent)
+        assertEquals(SettingsPage.HUB, SettingsPage.PERMISSIONS.parent)
+        val items = listOf(PermissionStatus("a.b.RECORD_AUDIO", true), PermissionStatus("a.b.DUMP", false))
+        assertEquals("1 dari 2 izin aktif", permissionSummary(items))
+        assertEquals("Record audio", permissionLabel(items.first().name))
+        assertEquals("1.5 MB", formatBytes(1_572_864L))
+    }
+
     // --- Penjaga sumber -------------------------------------------------------------------------------------------
 
     private fun sourceDir(): File? =
