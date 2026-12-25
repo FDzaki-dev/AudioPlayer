@@ -132,12 +132,13 @@ class PlaybackSheetsTest {
     fun `kontrol lanjutan memakai kartu berkelompok tanpa baris rapat bergaris pemisah lama`() {
         val src = read("AdvancedControlsSheet.kt")
         assumeTrue("Dilewati: direktori sumber tak ditemukan (cwd=" + File("").absolutePath + ")", src != null)
-        assertEquals(4, Regex("""(?m)^\s+SettingsGroup[ (]""").findAll(src!!).count())
+        assertEquals(3, Regex("""(?m)^\s+SettingsGroup[ (]""").findAll(src!!).count())
         assertFalse(src.contains("HorizontalDivider("))
         assertFalse(src.contains("fun AdvancedControlRow("))
         assertFalse(src.contains("fun AdvancedControlsSectionHeader("))
-        // Semua pintu lama tetap ada: 9 baris navigasi + Stop Pemutaran.
-        assertEquals(10, Regex("""SettingsNavRow\(""").findAll(src).count())
+        // Semua pintu lama tetap ada: 4 ubin + 5 baris navigasi + Stop Pemutaran.
+        assertEquals(6, Regex("""SettingsNavRow\(""").findAll(src).count())
+        assertEquals(4, Regex("""(?m)^\s+UtilityTile\(""").findAll(src).count())
         listOf("onOpenQueue", "onOpenSleepTimer", "onOpenSpeed", "onOpenAbRepeatBookmark", "onOpenEqualizer",
             "onOpenVisualizer", "onOpenLyrics", "onOpenSongInfoEdit", "onOpenRingtoneCutter", "onStopPlayback").forEach {
             assertTrue("aksi hilang: $it", src.contains("onClick = $it"))

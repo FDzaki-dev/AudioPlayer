@@ -26,17 +26,14 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Article
 import androidx.compose.material.icons.automirrored.filled.VolumeDown
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BrightnessHigh
 import androidx.compose.material.icons.filled.BrightnessLow
 import androidx.compose.material.icons.filled.BrightnessMedium
@@ -48,12 +45,9 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.RepeatOne
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -943,172 +937,39 @@ fun NowPlayingScreen(
             overflow = TextOverflow.Ellipsis
         )
         Spacer(modifier = Modifier.height(4.dp))
-        // Tambah/Bagikan sekarang REUSE persis pola visual+struktur tombol "Lirik" (icon 16dp +
-        // Spacer 6dp + Text labelMedium bertint animatedAccent, bouncyPress 0.92f, contentPadding
-        // horizontal=14/vertical=6) — bukan cuma disamakan sekilas, tapi 1:1 entry yang sama,
-        // ditaruh dalam 1 Row bareng "Lirik" (Arrangement.Center, jarak alami dari padding tiap
-        // TextButton sendiri, 0 Spacer manual tambahan diperlukan). Handler/logic KEDUANYA 0
-        // diubah dari Batch 358 (AddToPlaylistDialog & Intent.ACTION_SEND sama persis) — murni
-        // migrasi tempat+gaya render, ikon jadi contentDescription = null (pola Batch 230/235:
-        // decorative krn sudah ada Text label sibling di button yang sama, semantics ke-merge ke
-        // 1 title TalkBack per tombol, konsisten cara "Lirik" sudah dari awal).
-        // Batch 361 — FIX BUG NYATA (laporan user + screenshot): di layar sempit, 4 TextButton
-        // (Tambah/Bagikan/Lirik/Rating, ditambah Batch 360) TIDAK muat 1 baris — Row tanpa scroll
-        // dipaksa mengecilkan lebar TextButton terakhir sampai nyaris 0dp, bikin Text("Rating")
-        // di dalamnya wrap PER-HURUF turun vertikal di tepi kanan layar (persis yang kefoto:
-        // "R/a/t/i/n/g" numpuk 1 kolom, nembus ke bawah sampai overlap area waveform). ROOT CAUSE
-        // GANDA, 2 FIX terpisah tapi saling melengkapi (bukan cuma 1):
-        // (1) Row 0 pernah dikasih jalan keluar kalau kontennya kepanjangan (0 scroll, 0 wrap) —
-        //     ditambah `.horizontalScroll(rememberScrollState())` supaya di layar manapun yang
-        //     kurang lebar, Row jadi scrollable ke samping (bukan overflow diam-diam/kepotong)
-        //     alih-alih maksa compress. Kalau muat (layar lebar), scrollState diam di 0 & visualnya
-        //     IDENTIK versi sebelumnya (Arrangement.Center tetap efektif krn area scroll = area
-        //     Row kalau konten <= viewport). `fillMaxWidth()` ditambah eksplisit di modifier Row
-        //     (dulu implicit ikut ukuran anak) — perlu supaya area scroll punya batas ukur yang
-        //     jelas, bukan supaya krusial untuk fix ini sendiri.
-        // (2) Independen dari (1), SEMUA 4 Text label tombol (Tambah/Bagikan/Lirik/Rating) dikasih
-        //     `maxLines = 1` + `overflow = TextOverflow.Ellipsis` (pola sama persis judul lagu di
-        //     atas — Text(song?.title, maxLines=1,...) — cuma belum pernah diterapkan ke Text di
-        //     Row tombol ini dari batch manapun sebelumnya, termasuk 3 tombol lama). Ini JARING
-        //     PENGAMAN independen dari (1): meskipun (1) sudah bikin Row scrollable (jadi secara
-        //     teori tiap TextButton SELALU dapat lebar penuh sesuai intrinsic width-nya, tidak
-        //     pernah dipaksa compress lagi), maxLines=1 memastikan text tidak PERNAH bisa wrap
-        //     vertikal lagi di skenario manapun (mis. font-scale sistem user disetel besar) —
-        //     4 tombol lama SEHARUSNYA sudah begini dari awal, gap yang baru ketahuan sekarang.
-        Row(
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-        ) {
-            val addToPlaylistInteraction = remember { MutableInteractionSource() }
-            TextButton(
-                onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    showAddToPlaylistDialog = true
-                },
-                interactionSource = addToPlaylistInteraction,
-                modifier = Modifier.bouncyPress(addToPlaylistInteraction, pressedScale = 0.92f),
-                contentPadding = PaddingValues(horizontal = if (twoPane) 8.dp else 14.dp, vertical = 6.dp)
-            ) {
-                Icon(
-                    Icons.Default.Add,
-                    contentDescription = null,
-                    tint = animatedAccent,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    "Tambah",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = animatedAccent,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            val shareInteraction = remember { MutableInteractionSource() }
-            TextButton(
-                onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    song?.let { s ->
-                        val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                            type = "audio/*"
-                            putExtra(Intent.EXTRA_STREAM, s.uri)
-                            putExtra(Intent.EXTRA_TITLE, s.title)
-                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                        }
-                        context.startActivity(Intent.createChooser(sendIntent, "Bagikan lagu"))
+        Spacer(modifier = Modifier.height(if (twoPane) 4.dp else 8.dp))
+        NowPlayingDock(
+            accent = animatedAccent,
+            rating = currentRating,
+            onQueue = {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                showQueueSheet = true
+            },
+            onLyrics = {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                showLyricsSheet = true
+            },
+            onAdd = {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                showAddToPlaylistDialog = true
+            },
+            onShare = {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                song?.let { current ->
+                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "audio/*"
+                        putExtra(Intent.EXTRA_STREAM, current.uri)
+                        putExtra(Intent.EXTRA_TITLE, current.title)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
-                },
-                interactionSource = shareInteraction,
-                modifier = Modifier.bouncyPress(shareInteraction, pressedScale = 0.92f),
-                contentPadding = PaddingValues(horizontal = if (twoPane) 8.dp else 14.dp, vertical = 6.dp)
-            ) {
-                Icon(
-                    Icons.Default.Share,
-                    contentDescription = null,
-                    tint = animatedAccent,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    "Bagikan",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = animatedAccent,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                    context.startActivity(Intent.createChooser(sendIntent, "Bagikan lagu"))
+                }
+            },
+            onRating = {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                showRatingDialog = true
             }
-            val lyricsQuickInteraction = remember { MutableInteractionSource() }
-            TextButton(
-                onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    showLyricsSheet = true
-                },
-                interactionSource = lyricsQuickInteraction,
-                modifier = Modifier.bouncyPress(lyricsQuickInteraction, pressedScale = 0.92f),
-                contentPadding = PaddingValues(horizontal = if (twoPane) 8.dp else 14.dp, vertical = 6.dp)
-            ) {
-                Icon(
-                    Icons.AutoMirrored.Filled.Article,
-                    contentDescription = null,
-                    tint = animatedAccent,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    "Lirik",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = animatedAccent,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            // Batch 360 — jawaban PENDING_RatingEntryPoint.md (Batch 357): Opsi 4 dipilih user
-            // ("Balik ke Now Playing, versi ringkas") — StarRatingRow LAMA (5 IconButton tetap
-            // tampil) TIDAK dikembalikan; sebagai gantinya 1 entry "Rating" REUSE 1:1 pola
-            // visual+struktur Tambah/Bagikan/Lirik di atas (icon 16dp + Spacer 6dp + Text
-            // labelMedium bertint animatedAccent, bouncyPress 0.92f, contentPadding sama) —
-            // ringkas sesuai literal permintaan user, bukan mengembalikan 5 ikon permanen.
-            // `currentRating`/`onSetRating` dari signature fungsi ini (SENGAJA tidak dihapus
-            // Batch 357, lihat komentar parameter) dipakai lagi di sini tanpa perlu menyentuh
-            // MainActivity.kt sama sekali. Icon dibuat DINAMIS (Star terisi vs StarBorder) —
-            // beda dari Tambah/Bagikan/Lirik yang iconnya statis — karena di sini bentuk icon
-            // itu sendiri membawa informasi (sudah dirating atau belum) yang TIDAK terwakili
-            // oleh label teks statis "Rating"; makanya contentDescription-nya TIDAK null (beda
-            // dari 3 sibling di atas) — konsisten aturan Batch 230/235 (null cuma untuk icon yang
-            // genuinely decorative, di sini icon menyampaikan state, bukan dekoratif semata).
-            val ratingInteraction = remember { MutableInteractionSource() }
-            TextButton(
-                onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    showRatingDialog = true
-                },
-                interactionSource = ratingInteraction,
-                modifier = Modifier.bouncyPress(ratingInteraction, pressedScale = 0.92f),
-                contentPadding = PaddingValues(horizontal = if (twoPane) 8.dp else 14.dp, vertical = 6.dp)
-            ) {
-                Icon(
-                    if (currentRating > 0) Icons.Default.Star else Icons.Default.StarBorder,
-                    contentDescription = if (currentRating > 0) {
-                        "Rating saat ini: $currentRating dari 5 bintang"
-                    } else {
-                        "Belum ada rating"
-                    },
-                    tint = animatedAccent,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    "Rating",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = animatedAccent,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
+        )
 
         Spacer(modifier = Modifier.height(if (twoPane) 8.dp else 24.dp))
 

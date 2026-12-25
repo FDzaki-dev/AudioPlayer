@@ -2,6 +2,12 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 826 — Now Playing: dok utilitas + ubin Kontrol Lanjutan
+- Baris tombol teks yang bergulir diganti dok 5 pintasan (Antrean kini satu ketuk).
+- Kontrol Lanjutan: Antrean, Timer, Kecepatan, Equalizer jadi ubin 2x2 berstatus.
+- SpotBugs ST_WRITE_TO_STATIC (UpdateManager) diperbaiki.
+- NOT VERIFIED: CI v826, tampilan di perangkat.
+
 ## Batch 825 — Panel Cek Update baru; pasang tanpa Shizuku
 - Panel update di tengah layar (bukan bottom sheet) dengan fade masuk/keluar dan fade antar status.
 - Pasang lewat `PackageInstaller` tanpa konfirmasi (`UPDATE_PACKAGES_WITHOUT_USER_ACTION`) + snackbar; dialog sistem hanya bila Android/OEM memaksa.

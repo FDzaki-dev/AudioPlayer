@@ -1,6 +1,13 @@
 package com.rudi.audioplayer.ui
 
 import androidx.compose.foundation.LocalOverscrollFactory
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -122,44 +129,31 @@ internal fun AdvancedControlsSheet(
                         .verticalScroll(rememberScrollState())
                 ) {
 
-                    // Batch 744 — dari ~12 baris rapat bergaris pemisah jadi 4 kartu berkelompok (gaya Pengaturan: SettingsGroup +
-                    // SettingsNavRow, peran tombol + lencana ikon sudah ada di komponen itu) dengan jarak 22dp antar grup. Batch 312:
-                    // "Pemutaran" (jalannya lagu), "Audio" (sinyal audio), "Lagu" (metadata per-lagu). Batch 489 — Stop Pemutaran
-                    // (murni jeda + kembali ke awal lagu yang sama, antrean utuh, reversibel -> tanpa dialog konfirmasi) kini kartu
-                    // sendiri di bawah: ia AKSI, bukan pintu ke layar lain (tanpa chevron).
-                    SettingsGroup(title = "Pemutaran") {
-                        SettingsNavRow(
-                            icon = Icons.AutoMirrored.Filled.QueueMusic,
-                            title = "Antrean Putar",
-                            onClick = onOpenQueue
-                        )
-                        SettingsDivider()
-                        SettingsNavRow(
-                            icon = Icons.Default.Timer,
-                            title = "Sleep Timer",
-                            subtitle = if (sleepTimerRemainingMs != null) "Aktif" else "Nonaktif",
-                            onClick = onOpenSleepTimer
-                        )
-                        SettingsDivider()
-                        SettingsNavRow(
-                            icon = Icons.Default.Speed,
-                            title = "Kecepatan Putar",
-                            subtitle = formatSpeed(playbackSpeed),
-                            onClick = onOpenSpeed
-                        )
-                        SettingsDivider()
-                        SettingsNavRow(
-                            icon = Icons.Default.Repeat,
-                            title = "Repeat A-B & Bookmark",
-                            onClick = onOpenAbRepeatBookmark
-                        )
+                    // Empat alat tersering = ubin besar 2x2 (status terlihat tanpa membuka); sisanya kartu berkelompok.
+                    Column(
+                        modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 22.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(modifier = Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            UtilityTile("Antrean Putar", "Urutan lagu", Icons.AutoMirrored.Filled.QueueMusic, onClick = onOpenQueue)
+                            UtilityTile(
+                                "Sleep Timer",
+                                if (sleepTimerRemainingMs != null) "Aktif" else "Nonaktif",
+                                Icons.Default.Timer,
+                                onClick = onOpenSleepTimer
+                            )
+                        }
+                        Row(modifier = Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            UtilityTile("Kecepatan Putar", formatSpeed(playbackSpeed), Icons.Default.Speed, onClick = onOpenSpeed)
+                            UtilityTile("Equalizer", "Atur suara", Icons.Default.Equalizer, onClick = onOpenEqualizer)
+                        }
                     }
 
                     SettingsGroup(title = "Audio") {
                         SettingsNavRow(
-                            icon = Icons.Default.Equalizer,
-                            title = "Equalizer",
-                            onClick = onOpenEqualizer
+                            icon = Icons.Default.Repeat,
+                            title = "Repeat A-B & Bookmark",
+                            onClick = onOpenAbRepeatBookmark
                         )
                         SettingsDivider()
                         SettingsNavRow(
@@ -237,5 +231,28 @@ internal fun AdvancedControlsSheet(
                 }
             }
         }
+    }
+}
+
+/** Ubin alat besar: ikon, nama, dan status; tinggi minimum saja agar teks membungkus di font besar. */
+@Composable
+private fun RowScope.UtilityTile(title: String, status: String, icon: ImageVector, onClick: () -> Unit) {
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val shape = RoundedCornerShape(20.dp)
+    Column(
+        modifier = Modifier
+            .weight(1f)
+            .fillMaxHeight()
+            .heightIn(min = 96.dp)
+            .clip(shape)
+            .background(onSurface.copy(alpha = 0.06f))
+            .border(1.dp, onSurface.copy(alpha = 0.12f), shape)
+            .clickable(onClickLabel = "Buka $title", role = Role.Button, onClick = onClick)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        Text(title, style = MaterialTheme.typography.titleSmall)
+        Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
     }
 }

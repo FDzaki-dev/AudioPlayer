@@ -49,7 +49,9 @@ Arsip batch lama: `docs/archive/PROJECT_STATE_ARCHIVE.md` (Batch <=219 + Batch 4
 
 **Terbuka:** SpotBugs `SA_FIELD_SELF_COMPUTATION` HomeModels.kt:0 (satu-satunya temuan CI #228; tak tereproduksi lokal, jangan diubah tanpa bukti); gpu p90 ~10-14,5 ms di semua level dekorasi (log 18/12): sumber beban GPU non-dekor belum diketahui, baris FrameStats kini memuat `layar=` (Batch 806): baca log berikutnya per layar.
 
-[RESUME POINT: FEAT panel Cek Update + pasang tanpa Shizuku -> v825 kode selesai, NOT VERIFIED -> NEXT: cek CI v825; di perangkat: update dari v825 ke rilis berikutnya (pemasangan PERTAMA ke v825 masih memakai jalur lama). Sisa: `ShizukuBridge.installApk` tak lagi dipakai (hapus bersama tesnya)]
+[RESUME POINT: FEAT refactor pemutar & utility -> v826 (dok + ubin), CI v825 lulus 778 tes; v826 NOT VERIFIED -> NEXT: cek CI + tampilan Now Playing/Kontrol Lanjutan. Sisa: `ShizukuBridge.installApk` tak dipakai]
+
+**Justifikasi file (Batch 826):** `ui/NowPlayingDock.kt` (baru) + `ui/NowPlayingScreen.kt` + `ui/AdvancedControlsSheet.kt` + `PlaybackSheetsTest.kt` (kontrak baris berubah) + `update/UpdateManager.kt` (temuan SpotBugs).
 
 **Justifikasi file (Batch 825):** `update/SessionInstaller.kt` (baru) + `update/UpdateManager.kt` + `ui/UpdateCheckSheet.kt` + `AndroidManifest.xml` (receiver/izin) + `MainActivity.kt` (snackbar).
 

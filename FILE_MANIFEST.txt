@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 826: + app/src/main/java/com/rudi/audioplayer/ui/NowPlayingDock.kt. Total 368.
 # Batch 825: + app/src/main/java/com/rudi/audioplayer/update/SessionInstaller.kt. Total 367.
 # Batch 824: tanpa file baru. Total 366.
 # Batch 823: tanpa file baru. Total 366.
@@ -377,6 +378,7 @@ app/src/main/java/com/rudi/audioplayer/ui/MiniPlayerBar.kt
 app/src/main/java/com/rudi/audioplayer/ui/NeuSlider.kt
 app/src/main/java/com/rudi/audioplayer/ui/NeuSwitch.kt
 app/src/main/java/com/rudi/audioplayer/ui/NowPlayingDialogs.kt
+app/src/main/java/com/rudi/audioplayer/ui/NowPlayingDock.kt
 app/src/main/java/com/rudi/audioplayer/ui/NowPlayingScreen.kt
 app/src/main/java/com/rudi/audioplayer/ui/PlaybackSheetModels.kt
 app/src/main/java/com/rudi/audioplayer/ui/PlaybackSheets.kt

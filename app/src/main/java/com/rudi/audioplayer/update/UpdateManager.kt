@@ -144,7 +144,7 @@ object UpdateManager {
     private val _notice = MutableStateFlow<String?>(null)
     val notice: StateFlow<String?> = _notice
 
-    private var installingApk: File? = null
+    private val installingApk = java.util.concurrent.atomic.AtomicReference<File?>(null)
 
     fun consumeNotice() {
         _notice.value = null
@@ -157,7 +157,7 @@ object UpdateManager {
             _state.value = UpdateState.Installing
         }
         val appContext = context.applicationContext
-        installingApk = apkFile
+        installingApk.set(apkFile)
         scope.launch {
             // Berkas 0 byte/hilang = Error eksplisit, bukan putaran pasang yang buntu.
             val problem = UpdateApkCache.fileProblem(apkFile)
@@ -186,7 +186,7 @@ object UpdateManager {
 
     /** Sistem menolak/menunda: kembalikan tombol pasang (APK tetap di cache). */
     internal fun onInstallNotCompleted(message: String) {
-        _state.value = installingApk?.let { UpdateState.ReadyToInstall(it) } ?: UpdateState.Idle
+        _state.value = installingApk.get()?.let { UpdateState.ReadyToInstall(it) } ?: UpdateState.Idle
         _notice.value = message
     }
 
