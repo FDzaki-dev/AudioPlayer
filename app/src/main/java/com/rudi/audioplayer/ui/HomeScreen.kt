@@ -12,10 +12,15 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.Equalizer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.*
@@ -156,6 +161,8 @@ fun HomeScreen(
     flashbackProvider: (List<Song>) -> Pair<String, List<Song>>?,
     statsVersion: Int,
     onShuffleAll: (List<Song>) -> Unit,
+    onOpenStats: () -> Unit,
+    onOpenEqualizer: () -> Unit,
     // Batch 755 — id lagu yang sedang termuat di pemutar (mini player); kartu "Lanjutkan" disembunyikan bila lagu yang sama.
     currentSongId: Long? = null
 ) {
@@ -233,6 +240,12 @@ fun HomeScreen(
             }
         }
 
+        if (showsHomeOverview(filter) && songs.isNotEmpty()) {
+            item(key = "home_tools", contentType = "tools") {
+                HomeToolRow(onOpenStats = onOpenStats, onOpenEqualizer = onOpenEqualizer)
+            }
+        }
+
         if (showsHomeOverview(filter) && continueSong != null && shouldShowResumeCard(continueSong.id, currentSongId)) {
             item(key = "home_continue", contentType = "continue") {
                 ContinueListeningCard(
@@ -302,10 +315,20 @@ fun HomeScreen(
 
         if (recentlyAdded.isNotEmpty() && showsHomeSection(filter, HomeFilter.ADDED)) {
             item(key = "home_section_added", contentType = "section") {
-                HomeSectionRow(
-                    title = "Baru Ditambahkan",
-                    songs = recentlyAdded,
-                    onSongClick = { song -> onSectionSongClick(recentlyAdded, recentlyAdded.indexOf(song), songs) }
+                Column(modifier = Modifier.padding(top = SECTION_SPACING)) {
+                    HomeSectionTitle("Baru Ditambahkan")
+                    Spacer(modifier = Modifier.height(SECTION_HEADER_GAP))
+                }
+            }
+            itemsIndexed(
+                items = recentlyAdded.take(homeStreamRows(recentlyAdded.size, filter)),
+                key = { _, song -> "home_added_${song.id}" },
+                contentType = { _, _ -> "stream_row" }
+            ) { index, song ->
+                HomeStreamRow(
+                    position = index,
+                    song = song,
+                    onClick = { onSectionSongClick(recentlyAdded, index, songs) }
                 )
             }
         }
@@ -438,6 +461,60 @@ private fun HomeShortcutTile(tile: HomeShortcut, titleStyle: TextStyle, modifier
                 .weight(1f)
                 .padding(horizontal = HomeLayout.SHORTCUT_TEXT_PADDING_DP.dp)
         )
+    }
+}
+
+/** Batch 823 — dua ubin alat bento (Statistik, Equalizer); tinggi minimum saja agar label membungkus di font besar. */
+@Composable
+private fun HomeToolRow(onOpenStats: () -> Unit, onOpenEqualizer: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = EDGE).height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(HomeLayout.SHORTCUT_GAP_DP.dp)
+    ) {
+        HomeToolTile("Statistik", Icons.Default.BarChart, Modifier.weight(1f).fillMaxHeight(), onOpenStats)
+        HomeToolTile("Equalizer", Icons.Default.Equalizer, Modifier.weight(1f).fillMaxHeight(), onOpenEqualizer)
+    }
+}
+
+@Composable
+private fun HomeToolTile(label: String, icon: ImageVector, modifier: Modifier, onClick: () -> Unit) {
+    Row(
+        modifier = modifier
+            .heightIn(min = HomeLayout.SHORTCUT_HEIGHT_DP.dp)
+            .clip(RoundedCornerShape(Radius.xl))
+            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+            .clickable(onClickLabel = "Buka $label", role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        Text(label, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+/** Batch 823 — baris daftar berindeks monospasi; judul/artis membungkus, tanpa elipsis. */
+@Composable
+private fun HomeStreamRow(position: Int, song: Song, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClickLabel = "Putar lagu", role = Role.Button, onClick = onClick)
+            .padding(horizontal = EDGE, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(
+            homeStreamIndex(position),
+            style = MaterialTheme.typography.labelMedium,
+            fontFamily = FontFamily.Monospace,
+            color = MaterialTheme.colorScheme.secondary
+        )
+        AlbumArt(artworkUri = song.uri, modifier = Modifier.size(48.dp).clip(ART_SHAPE))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(song.title, style = cardTitleStyle())
+            Text(song.artist, style = cardArtistStyle(), color = MaterialTheme.colorScheme.secondary)
+        }
     }
 }
 

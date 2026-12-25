@@ -1907,6 +1907,9 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
             popExitTransition = { fadeOut(animationSpec = tween(Motion.DURATION_QUICK, easing = Motion.IosEasing)) }
         ) {
             composable("home") {
+                var showHomeEqualizer by androidx.compose.runtime.saveable.rememberSaveable {
+                    androidx.compose.runtime.mutableStateOf(false)
+                }
                 HomeScreen(
                     rawSongs = librarySongs,
                     loading = libraryLoading,
@@ -1923,8 +1926,22 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                     statsVersion = statsVersion,
                     onShuffleAll = { songs -> playerViewModel.shuffleAll(songs) },
                     // Batch 755 — kartu "Lanjutkan" disembunyikan bila lagu itu sudah termuat di mini player.
-                    currentSongId = uiState.currentSong?.id
+                    currentSongId = uiState.currentSong?.id,
+                    onOpenStats = { navController.navigate("stats_dashboard") },
+                    onOpenEqualizer = { showHomeEqualizer = true }
                 )
+                if (showHomeEqualizer) {
+                    // Pasang efek juga saat sheet dipulihkan setelah rotasi.
+                    LaunchedEffect(Unit) { playerViewModel.ensureEqualizerAttached() }
+                    com.rudi.audioplayer.ui.EqualizerSheet(
+                        state = equalizerState,
+                        onDismiss = { showHomeEqualizer = false },
+                        onToggleEnabled = { playerViewModel.setEqualizerEnabled(it) },
+                        onBandChange = { band, level -> playerViewModel.setEqualizerBand(band, level) },
+                        onPresetSelect = { index -> playerViewModel.useEqualizerPreset(index) },
+                        onBoldPresetSelect = { preset -> playerViewModel.useBoldEqualizerPreset(preset) }
+                    )
+                }
             }
             composable("library") {
                 // Batch 726 — menu ⋮ lagu di Library kini punya "Edit Info Lagu": penyimpan tag sama

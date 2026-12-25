@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 823 — Beranda: ubin Statistik/EQ + daftar berindeks
+- Ubin Statistik (buka dasbor) dan Equalizer (sheet langsung dari Beranda).
+- "Baru Ditambahkan" jadi daftar vertikal berindeks monospasi: 5 baris di Beranda utuh, semua saat difilter; judul membungkus.
+- NOT VERIFIED: kompilasi/CI v823, tampilan dan EQ di perangkat.
+
 ## Batch 822 — Perbaikan tes v821; penjaga sumber sebelum Gradle
 - Rilis v821 gagal (run 795): judul rak baru menambah `heading()` ketiga. Judul seksi kini satu composable `HomeSectionTitle`.
 - `scripts/cek_penjaga.py`: menjalankan asersi teks-sumber dari tes tanpa JDK; langkah pertama "Rilis APK" dan sebelum commit di Termux. Tidak memeriksa kompilasi.

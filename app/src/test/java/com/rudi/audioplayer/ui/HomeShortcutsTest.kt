@@ -70,6 +70,15 @@ class HomeShortcutsTest {
         }
     }
 
+    @Test
+    fun `daftar berindeks dipratinjau lima baris dan penuh saat difilter`() {
+        assertEquals(5, homeStreamRows(15, HomeFilter.ALL))
+        assertEquals(3, homeStreamRows(3, HomeFilter.ALL))
+        assertEquals(15, homeStreamRows(15, HomeFilter.ADDED))
+        assertEquals("01", homeStreamIndex(0))
+        assertEquals("15", homeStreamIndex(14))
+    }
+
     // --- Angka panduan --------------------------------------------------------------------------------------------
 
     @Test

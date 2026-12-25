@@ -36,6 +36,9 @@ internal object HomeLayout {
     const val EDITORIAL_WIDTH_DP = 148
     const val EDITORIAL_HEIGHT_DP = 184
 
+    /** Batch 823 — daftar berindeks "Baru Ditambahkan": jumlah baris di Beranda utuh (filternya menampilkan semua). */
+    const val STREAM_PREVIEW_ROWS = 5
+
     const val EDGE_DP = 20f
     const val CARD_GAP_DP = 12f
     const val SECTION_SPACING_DP = 32f
@@ -106,6 +109,13 @@ internal fun shouldShowFilterRow(available: List<HomeFilter>): Boolean = availab
 /** Seksi bertema [section] tampil bila Beranda utuh ([HomeFilter.ALL]) atau filternya tepat seksi itu. */
 internal fun showsHomeSection(filter: HomeFilter, section: HomeFilter): Boolean =
     filter == HomeFilter.ALL || filter == section
+
+/** Baris daftar berindeks yang tampil: pratinjau di Beranda utuh, seluruh isi saat filternya dipilih. */
+internal fun homeStreamRows(total: Int, filter: HomeFilter): Int =
+    if (filter == HomeFilter.ADDED) total else total.coerceAtMost(HomeLayout.STREAM_PREVIEW_ROWS)
+
+/** Indeks baris dua digit ("01"); [position] mulai dari 0. */
+internal fun homeStreamIndex(position: Int): String = (position + 1).toString().padStart(2, '0')
 
 /** Bagian ringkasan (pintasan, kartu Lanjutkan, Mix, Kilas Balik, kerangka memuat) hanya di Beranda utuh. */
 internal fun showsHomeOverview(filter: HomeFilter): Boolean = filter == HomeFilter.ALL
