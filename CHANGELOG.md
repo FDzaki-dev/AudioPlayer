@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 822 — Perbaikan tes v821; penjaga sumber sebelum Gradle
+- Rilis v821 gagal (run 795): judul rak baru menambah `heading()` ketiga. Judul seksi kini satu composable `HomeSectionTitle`.
+- `scripts/cek_penjaga.py`: menjalankan asersi teks-sumber dari tes tanpa JDK; langkah pertama "Rilis APK" dan sebelum commit di Termux. Tidak memeriksa kompilasi.
+- NOT VERIFIED: kompilasi/CI v822.
+
 ## Batch 821 — Beranda: bento + rak editorial 4:5
 - Pintasan jadi bento (ubin "Acak Semua" 38% + 2 pintasan); "Paling Sering Diputar" jadi kartu potret 148x184 dengan judul di atas sampul.
 - Catatan: Hero v820 hanya tampil bila lagu terakhir tak sedang dimuat di mini player.

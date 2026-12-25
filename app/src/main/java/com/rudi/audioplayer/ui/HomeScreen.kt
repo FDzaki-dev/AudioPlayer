@@ -604,6 +604,18 @@ private fun ContinueListeningCard(song: Song, onClick: () -> Unit) {
     }
 }
 
+/** Judul seksi (satu sumber untuk semua rak): maks 1 baris, ditandai heading untuk TalkBack. */
+@Composable
+private fun HomeSectionTitle(title: String) {
+    Text(
+        title,
+        style = sectionTitleStyle(),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.padding(horizontal = EDGE).semantics { heading() }
+    )
+}
+
 /** Gradasi gelap statis di bawah sampul agar judul putih terbaca di sampul apa pun. */
 private val EDITORIAL_SCRIM = Brush.verticalGradient(0.4f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.85f))
 
@@ -611,7 +623,7 @@ private val EDITORIAL_SCRIM = Brush.verticalGradient(0.4f to Color.Transparent, 
 @Composable
 private fun HomeEditorialRow(title: String, songs: List<Song>, onSongClick: (Song) -> Unit) {
     Column(modifier = Modifier.padding(top = SECTION_SPACING)) {
-        Text(title, style = sectionTitleStyle(), modifier = Modifier.padding(horizontal = EDGE).semantics { heading() })
+        HomeSectionTitle(title)
         Spacer(modifier = Modifier.height(SECTION_HEADER_GAP))
         LazyRow(
             contentPadding = PaddingValues(horizontal = EDGE),
@@ -648,14 +660,7 @@ private fun HomeSectionRow(
     val cardArtist = cardArtistStyle()
     val cardSize = rememberHomeCardSize()
     Column(modifier = Modifier.padding(top = SECTION_SPACING)) {
-        Text(
-            title,
-            style = sectionTitleStyle(),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            // Batch 746 — judul seksi = heading (lompat antar seksi dengan navigasi judul TalkBack).
-            modifier = Modifier.padding(horizontal = EDGE).semantics { heading() }
-        )
+        HomeSectionTitle(title)
         Spacer(modifier = Modifier.height(SECTION_HEADER_GAP))
         LazyRow(
             contentPadding = PaddingValues(horizontal = EDGE),

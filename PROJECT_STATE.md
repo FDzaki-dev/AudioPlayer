@@ -47,7 +47,7 @@ Arsip batch lama: `docs/archive/PROJECT_STATE_ARCHIVE.md` (Batch <=219 + Batch 4
 
 **Terbuka:** SpotBugs `SA_FIELD_SELF_COMPUTATION` HomeModels.kt:0 (satu-satunya temuan CI #228; tak tereproduksi lokal, jangan diubah tanpa bukti); gpu p90 ~10-14,5 ms di semua level dekorasi (log 18/12): sumber beban GPU non-dekor belum diketahui, baris FrameStats kini memuat `layar=` (Batch 806): baca log berikutnya per layar.
 
-[RESUME POINT: v821 (bento + rak 4:5 Beranda) -> cek CI + tampilan semua tema/font besar -> sisa bundel: ubin Statistik/EQ (perlu wiring AppNavHost), daftar berindeks; uji AGP baru menyusul]
+[RESUME POINT: v822 (tes v821 diperbaiki + scripts/cek_penjaga.py) -> WAJIB jalankan `python3 scripts/cek_penjaga.py` sebelum membungkus ZIP -> cek CI + tampilan bento/rak 4:5 -> sisa bundel: ubin Statistik/EQ, daftar berindeks]
 
 **Justifikasi file (Batch 813):** 4 berkas kode (`PlaybackService.kt`, `HomeScreen.kt`, `LyricsSheet.kt`, `VaultSheet.kt`) + `detekt.yml`: satu perbaikan kecil per temuan CI.
 

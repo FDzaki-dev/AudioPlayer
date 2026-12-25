@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 822: + scripts/cek_penjaga.py. Total 366.
 # Batch 821: tanpa berkas baru.
 # Batch 820: tanpa berkas baru.
 # Batch 819: tanpa berkas baru.
@@ -604,6 +605,7 @@ docs/archive/PROJECT_STATE_ARCHIVE_b784-795.md
 docs/archive/README_ARCHIVE.md
 docs/archive/ROADMAP_LIQUID_GLASS_REDESIGN.md
 gradle.properties
+scripts/cek_penjaga.py
 scripts/ci_run_summary.py
 scripts/ci_timing_summary.py
 settings.gradle.kts

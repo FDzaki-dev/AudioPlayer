@@ -48,6 +48,13 @@ jobs:
           filter: blob:none
 
       # Batch 819 — nama artifact seragam (lihat .github/scripts/label.sh).
+      # Batch 822 — gagal dalam detik bila penjaga teks-sumber dilanggar, sebelum JDK/Gradle disiapkan.
+      - name: Penjaga sumber
+        shell: bash
+        run: |
+          set -o pipefail
+          python3 scripts/cek_penjaga.py 2>&1 | tee build-output.log
+
       - name: Nama artifact
         run: |
           for jenis in gagal waktu apk; do
