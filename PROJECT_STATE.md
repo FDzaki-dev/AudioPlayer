@@ -49,7 +49,7 @@ Arsip batch lama: `docs/archive/PROJECT_STATE_ARCHIVE.md` (Batch <=219 + Batch 4
 
 **Terbuka:** SpotBugs `SA_FIELD_SELF_COMPUTATION` HomeModels.kt:0 (satu-satunya temuan CI #228; tak tereproduksi lokal, jangan diubah tanpa bukti); gpu p90 ~10-14,5 ms di semua level dekorasi (log 18/12): sumber beban GPU non-dekor belum diketahui, baris FrameStats kini memuat `layar=` (Batch 806): baca log berikutnya per layar.
 
-[RESUME POINT: FEAT widget Aurora violet + panel tenang + dekorasi -> v832, NOT VERIFIED -> NEXT: cek CI v832 + cek tiap ukuran widget di perangkat; detektDebug NPE PermissionEngineDashboard.kt (2x, hentikan tebak-tebakan: isolasi). Nama `Crt*` di skin widget = utang penamaan]
+[RESUME POINT: FEAT widget Aurora violet + panel tenang + dekorasi + hiasan semua ukuran -> v833, NOT VERIFIED -> NEXT: cek CI v833 + cek tiap ukuran widget di perangkat; detektDebug NPE PermissionEngineDashboard.kt (2x, hentikan tebak-tebakan: isolasi). Nama `Crt*` di skin widget = utang penamaan]
 
 **Justifikasi file (Batch 831):** satu kontrak visual widget: skin, ukur judul di `WidgetUpdater`, 4 drawable, 5 layout, tes; plus `PermissionEngineDashboard.kt` (tampilan panel).
 

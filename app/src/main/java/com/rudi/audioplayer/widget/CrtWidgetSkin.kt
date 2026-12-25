@@ -130,8 +130,9 @@ internal object CrtWidgetPainter {
         canvas.drawRoundRect(body, radius, radius, rim)
         val inner = RectF(body).apply { inset(3.5f, 3.5f) }
         canvas.drawRoundRect(inner, radius - 3.5f, radius - 3.5f, line(alpha(CORE, 0.22f), 0.6f))
-        if (spec.header > 0f && w >= 100f) header(canvas, w, spec, playing)
-        if (spec.footer > 0f && w >= 100f) footer(canvas, w, h, spec, playing, seed)
+        // Semua ukuran berhias: tanpa pelat kepala/kaki, ornamen mengecil ke dalam bantalan tepi.
+        header(canvas, w, spec, playing)
+        footer(canvas, w, h, spec, playing, seed)
         return bitmap
     }
 
@@ -171,7 +172,8 @@ internal object CrtWidgetPainter {
     }
 
     private fun header(canvas: Canvas, w: Float, spec: CrtFrameGeometry.Spec, playing: Boolean) {
-        val textSize = (spec.header * 0.48f).coerceIn(7f, 11f)
+        val textSize = (spec.header * 0.48f).coerceIn(6f, 11f)
+        val compact = spec.header <= 0f
         val baseline = spec.padTop / 2f + textSize * 0.36f
         val brand = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = BRIGHT
@@ -180,21 +182,25 @@ internal object CrtWidgetPainter {
             letterSpacing = 0.32f
         }
         val edge = max(spec.padX + 6f, 16f)
-        canvas.drawText("SONIX", edge, baseline, brand)
+        val branded = w >= 100f
+        if (branded) canvas.drawText("SONIX", edge, baseline, brand)
         val midY = baseline - textSize * 0.36f
         val moonX = w - edge - 4f
-        val moonR = (spec.header * 0.32f).coerceIn(4f, 7f)
+        val moonR = if (compact) 2.8f else (spec.header * 0.32f).coerceIn(4f, 7f)
         glow(canvas, moonX, midY, moonR * 3f, alpha(if (playing) TEAL else VIOLET, 0.65f))
         val moon = Path().apply { addCircle(moonX, midY, moonR, Path.Direction.CW) }
         val bite = Path().apply { addCircle(moonX - moonR * 0.55f, midY - moonR * 0.3f, moonR * 0.9f, Path.Direction.CW) }
         moon.op(bite, Path.Op.DIFFERENCE)
         canvas.drawPath(moon, fill(BRIGHT))
 
-        val start = edge + brand.measureText("SONIX") + 12f
+        val start = edge + if (branded) brand.measureText("SONIX") + 12f else 0f
         val end = moonX - moonR - 14f
         if (end - start < 40f) return
         val points = CONSTELLATION.map { (x, y) -> start + (end - start) * x to midY + y * moonR }
-        points.zipWithNext { p, q -> canvas.drawLine(p.first, p.second, q.first, q.second, line(alpha(CORE, 0.45f), 0.6f)) }
+        val thread = line(alpha(CORE, 0.45f), 0.6f)
+        for (i in 1 until points.size) {
+            canvas.drawLine(points[i - 1].first, points[i - 1].second, points[i].first, points[i].second, thread)
+        }
         points.forEach { (x, y) -> sparkle(canvas, x, y, 2.6f, alpha(BRIGHT, 0.9f)) }
     }
 
@@ -264,7 +270,7 @@ internal object CrtWidgetPainter {
     private fun footer(canvas: Canvas, w: Float, h: Float, spec: CrtFrameGeometry.Spec, playing: Boolean, seed: Int) {
         val y = h - spec.padBottom / 2f
         val edge = max(spec.padX + 8f, 18f)
-        val half = (spec.footer * 0.42f).coerceIn(3f, 10f)
+        val half = if (spec.footer > 0f) (spec.footer * 0.42f).coerceIn(3f, 10f) else (spec.padBottom * 0.32f).coerceIn(1.2f, 3f)
         val paint = line(WHITE, 2.2f).apply {
             shader = LinearGradient(
                 edge, y, w - edge, y,

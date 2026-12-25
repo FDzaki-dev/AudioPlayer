@@ -179,7 +179,8 @@ private fun sizeMetric(label: String, bytes: Long, limit: Long) =
 private fun readApk(context: Context): EngineSection {
     val apk = context.applicationInfo.sourceDir
     val metrics = runCatching {
-        ZipFile(apk).use { zip ->
+        val zip = ZipFile(apk)
+        try {
             val entries = java.util.Collections.list(zip.entries())
             val dex = entries.filter { it.name.endsWith(".dex") }
             val arsc = entries.filter { it.name == "resources.arsc" }
@@ -190,6 +191,8 @@ private fun readApk(context: Context): EngineSection {
                 EngineMetric("Berkas res/", "${entries.count { it.name.startsWith("res/") }}"),
                 EngineMetric("Pustaka native", "${entries.count { it.name.endsWith(".so") }}")
             )
+        } finally {
+            zip.close()
         }
     }.getOrElse { listOf(EngineMetric("APK", "Gagal dibaca: ${it.javaClass.simpleName}", false)) }
     val release = !BuildConfig.DEBUG

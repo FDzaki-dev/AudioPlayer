@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 833 — Hiasan widget di semua ukuran
+- Bulan, rasi bintang, dan ekualiser kini tampil juga di widget pendek (mengecil ke bantalan tepi).
+- Dua temuan SpotBugs v832 ditangani.
+- NOT VERIFIED: CI v833, tampilan di perangkat.
+
 ## Batch 832 — Dekorasi widget
 - Sinar aurora vertikal, bulan sabit, rasi bintang, kilau, siluet gunung, bingkai ganda, ekualiser cermin; panel judul lebih tembus.
 - NOT VERIFIED: kompilasi/CI v832, tampilan di perangkat.
