@@ -1,28 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Batch 786 — tombol mekanik CRT (prev/next): bayangan bawah + tutup tombol + garis fosfor redup. -->
+<!-- Batch 831 — Aurora cosmic violet. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_pressed="true">
-        <shape android:shape="rectangle">
-            <solid android:color="#0D1512" />
-            <stroke android:width="1dp" android:color="#84BCA2" />
-            <corners android:radius="7dp" />
-        </shape>
-    </item>
-    <item>
-        <layer-list>
-            <item>
-                <shape android:shape="rectangle">
-                    <solid android:color="#030504" />
-                    <corners android:radius="7dp" />
-                </shape>
-            </item>
-            <item android:bottom="2.5dp">
-                <shape android:shape="rectangle">
-                    <gradient android:type="linear" android:angle="270" android:startColor="#38433E" android:endColor="#141917" />
-                    <stroke android:width="0.75dp" android:color="#3E594E" />
-                    <corners android:radius="7dp" />
-                </shape>
-            </item>
-        </layer-list>
-    </item>
+    <item android:state_pressed="true"><shape android:shape="oval"><solid android:color="#55B49CFF"/><stroke android:width="1dp" android:color="#B49CFF"/></shape></item>
+    <item><shape android:shape="oval"><solid android:color="#1FFFFFFF"/><stroke android:width="1dp" android:color="#38FFFFFF"/></shape></item>
 </selector>

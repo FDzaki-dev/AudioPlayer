@@ -1,17 +1,3 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Batch 786 — jendela terminal CRT: kaca tembus tipis (grid bingkai tetap samar terlihat) + garis fosfor. -->
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item>
-        <shape android:shape="rectangle">
-            <solid android:color="#D9060A08" />
-            <stroke android:width="1dp" android:color="#3E594E" />
-            <corners android:radius="7dp" />
-        </shape>
-    </item>
-    <item android:left="2dp" android:top="2dp" android:right="2dp" android:bottom="2dp">
-        <shape android:shape="rectangle">
-            <stroke android:width="0.75dp" android:color="#2684BCA2" android:dashWidth="3dp" android:dashGap="2dp" />
-            <corners android:radius="5dp" />
-        </shape>
-    </item>
-</layer-list>
+<!-- Batch 831 — Aurora cosmic violet. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle"><solid android:color="#8C0C0824"/><stroke android:width="1dp" android:color="#33B49CFF"/><corners android:radius="14dp"/></shape>

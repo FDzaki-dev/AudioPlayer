@@ -1,30 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Batch 786 — kenop utama CRT: cincin amber, alur gelap, lensa fosfor. -->
+<!-- Batch 831 — Aurora cosmic violet. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_pressed="true">
-        <shape android:shape="oval">
-            <solid android:color="#1F3A2E" />
-            <stroke android:width="2dp" android:color="#B8DFCD" />
-        </shape>
-    </item>
-    <item>
-        <layer-list>
-            <item>
-                <shape android:shape="oval">
-                    <gradient android:type="linear" android:angle="270" android:startColor="#E6BC84" android:endColor="#6E522F" />
-                </shape>
-            </item>
-            <item android:left="2dp" android:top="2dp" android:right="2dp" android:bottom="2dp">
-                <shape android:shape="oval">
-                    <solid android:color="#0E1110" />
-                </shape>
-            </item>
-            <item android:left="3.5dp" android:top="3.5dp" android:right="3.5dp" android:bottom="3.5dp">
-                <shape android:shape="oval">
-                    <gradient android:type="radial" android:centerX="0.4" android:centerY="0.35" android:gradientRadius="24dp" android:startColor="#2F5546" android:endColor="#080C0A" />
-                    <stroke android:width="0.75dp" android:color="#84BCA2" />
-                </shape>
-            </item>
-        </layer-list>
-    </item>
+    <item android:state_pressed="true"><shape android:shape="oval"><gradient android:angle="315" android:startColor="#5A32D6" android:endColor="#14807F"/><stroke android:width="1.5dp" android:color="#CCF3EFFF"/></shape></item>
+    <item><shape android:shape="oval"><gradient android:angle="315" android:startColor="#8B5CFF" android:endColor="#1FA6A6"/><stroke android:width="1.5dp" android:color="#CCF3EFFF"/></shape></item>
 </selector>

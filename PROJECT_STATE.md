@@ -49,7 +49,9 @@ Arsip batch lama: `docs/archive/PROJECT_STATE_ARCHIVE.md` (Batch <=219 + Batch 4
 
 **Terbuka:** SpotBugs `SA_FIELD_SELF_COMPUTATION` HomeModels.kt:0 (satu-satunya temuan CI #228; tak tereproduksi lokal, jangan diubah tanpa bukti); gpu p90 ~10-14,5 ms di semua level dekorasi (log 18/12): sumber beban GPU non-dekor belum diketahui, baris FrameStats kini memuat `layar=` (Batch 806): baca log berikutnya per layar.
 
-[RESUME POINT: FEAT vonis LULUS/GAGAL + temuan CI v828 + badge vonis -> v830, NOT VERIFIED -> NEXT: cek CI v830; bila detektDebug masih NPE, isolasi PermissionEngineDashboard.kt. Panel baru WAJIB lewat `StaticBottomSheet`. Sisa: checklist QA manual]
+[RESUME POINT: FEAT widget Aurora violet + panel tenang -> v831, NOT VERIFIED -> NEXT: cek CI v831 + cek tiap ukuran widget di perangkat; detektDebug NPE PermissionEngineDashboard.kt (2x, hentikan tebak-tebakan: isolasi). Nama `Crt*` di skin widget = utang penamaan]
+
+**Justifikasi file (Batch 831):** satu kontrak visual widget: skin, ukur judul di `WidgetUpdater`, 4 drawable, 5 layout, tes; plus `PermissionEngineDashboard.kt` (tampilan panel).
 
 **Justifikasi file (Batch 828):** `ui/PermissionEngineDashboard.kt` (baru) + `ui/SettingsPages.kt` + `ui/SettingsScreen.kt` (kontrak halaman bertambah) + `SettingsPagesTest.kt`.
 

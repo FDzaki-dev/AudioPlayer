@@ -15,9 +15,7 @@ import android.os.Process
 import android.os.SystemClock
 import android.provider.Settings
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,9 +28,6 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Done
-import androidx.compose.material3.Icon
 import androidx.compose.ui.Alignment
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -249,34 +244,22 @@ private fun MetricRow(metric: EngineMetric) {
             Text(metric.value, style = MaterialTheme.typography.bodyLarge)
         }
         Spacer(Modifier.width(8.dp))
-        VerdictBadge(metric.passed, tint)
+        if (metric.passed != null) VerdictBadge(metric.passed, tint)
     }
 }
 
-private val badgeShape = RoundedCornerShape(50)
-private val passTint = Color(0xFF2E9E5B)
-private val failTint = Color(0xFFD64545)
+private val badgeShape = RoundedCornerShape(6.dp)
+private val passTint = Color(0xFF6FBF8F)
+private val failTint = Color(0xFFE07A7A)
 
 @Composable
-private fun VerdictBadge(passed: Boolean?, tint: Color) {
-    Row(
-        Modifier
-            .background(tint.copy(alpha = 0.18f), badgeShape)
-            .border(1.5.dp, tint, badgeShape)
-            .padding(horizontal = 10.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (passed != null) {
-            Icon(
-                if (passed) Icons.Filled.Done else Icons.Filled.Close,
-                contentDescription = null,
-                tint = tint,
-                modifier = Modifier.size(16.dp)
-            )
-            Spacer(Modifier.width(4.dp))
-        }
-        Text(verdictLabel(passed), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
-    }
+private fun VerdictBadge(passed: Boolean, tint: Color) {
+    Text(
+        verdictLabel(passed),
+        style = MaterialTheme.typography.labelSmall,
+        color = tint,
+        modifier = Modifier.background(tint.copy(alpha = 0.12f), badgeShape).padding(horizontal = 8.dp, vertical = 3.dp)
+    )
 }
 
 @Composable
@@ -303,7 +286,7 @@ internal fun EnginePanelPage(onBack: () -> Unit) {
                     val verdicts = sections.flatMap { section -> section.metrics.map { it.passed } }
                     Text(
                         verdictSummary(verdicts),
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.bodyLarge,
                         modifier = Modifier.padding(16.dp)
                     )
                 }

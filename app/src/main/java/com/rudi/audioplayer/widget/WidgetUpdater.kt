@@ -208,7 +208,7 @@ object WidgetUpdater {
     private fun planTitle(context: Context, shown: String, sp: Float, columnDp: Float): TitlePlan {
         val metrics = context.resources.displayMetrics
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        paint.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+        paint.typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
         paint.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, metrics)
         val textDp = paint.measureText(shown) / metrics.density
         if (!WidgetMarqueeMath.shouldScroll(textDp * TEXT_SAFETY_FACTOR, columnDp)) return TitlePlan(shown, 0)
@@ -369,7 +369,7 @@ object WidgetUpdater {
             }
             val shown = title ?: "Tidak ada lagu"
             val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-            paint.typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+            paint.typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             paint.textSize = TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_SP,
                 TITLE_SP,

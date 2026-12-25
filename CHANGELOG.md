@@ -2,6 +2,12 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 831 — Widget Aurora cosmic violet + panel lebih tenang
+- Widget beranda: langit violet, tirai aurora, bintang, sampul warna asli, tombol kaca; huruf sans (skin CRT diganti).
+- Panel Instrumentasi: label kecil tanpa garis tepi, baris INFO tanpa label, ringkasan diperkecil.
+- detektDebug masih NPE pada PermissionEngineDashboard.kt (v830), belum diperbaiki.
+- NOT VERIFIED: kompilasi/CI v831, tampilan widget dan panel di perangkat.
+
 ## Batch 830 — Badge vonis
 - LULUS/GAGAL/INFO jadi badge berlatar dan bergaris tepi (hijau/merah/netral), bukan teks polos.
 - NOT VERIFIED: CI v830, tampilan di perangkat.

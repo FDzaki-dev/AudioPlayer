@@ -45,33 +45,20 @@ class CrtFrameGeometryTest {
     }
 
     @Test
-    fun `penjaga - warna widget sama dengan token Phosphor CRT`() {
-        val dir = root()
-        assumeTrue("Dilewati: direktori sumber tak ditemukan", dir != null)
-        val colors = File(dir, "java/com/rudi/audioplayer/ui/theme/Color.kt").readText()
-        mapOf(
-            "PhosphorCasing" to CrtWidgetPainter.CASING,
-            "PhosphorBezel" to CrtWidgetPainter.BEZEL,
-            "PhosphorGlass" to CrtWidgetPainter.GLASS,
-            "PhosphorCore" to CrtWidgetPainter.CORE,
-            "PhosphorBright" to CrtWidgetPainter.BRIGHT,
-            "PhosphorDim" to CrtWidgetPainter.DIM,
-            "PhosphorAmber" to CrtWidgetPainter.AMBER,
-            "CalmRetroSecondaryText" to CrtWidgetPainter.SECONDARY
-        ).forEach { (name, value) ->
-            val hex = "0xFF%06X".format(value and 0x00FFFFFF)
-            assertTrue("$name != $hex", colors.contains("val $name = Color($hex)"))
-        }
+    fun `palet aurora - teks terang di atas langit gelap`() {
+        fun luma(c: Int) = ((c shr 16 and 0xFF) * 299 + (c shr 8 and 0xFF) * 587 + (c and 0xFF) * 114) / 1000
+        assertTrue(luma(CrtWidgetPainter.BRIGHT) - luma(CrtWidgetPainter.CASING) > 180)
+        assertTrue(luma(CrtWidgetPainter.SECONDARY) - luma(CrtWidgetPainter.CASING) > 120)
     }
 
     @Test
-    fun `penjaga - semua layout widget punya bingkai dan huruf monospace`() {
+    fun `penjaga - semua layout widget punya bingkai dan huruf sans medium`() {
         val dir = root()
         assumeTrue("Dilewati: direktori sumber tak ditemukan", dir != null)
         listOf("", "_compact", "_slim", "_strip", "_tall").forEach {
             val xml = File(dir, "res/layout/widget_player$it.xml").readText()
             assertTrue("widget_player$it", xml.contains("@+id/widget_frame"))
-            assertTrue("widget_player$it", xml.contains("android:typeface=\"monospace\""))
+            assertTrue("widget_player$it", xml.contains("android:fontFamily=\"sans-serif-medium\""))
         }
     }
 }
