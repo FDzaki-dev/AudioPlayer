@@ -166,6 +166,7 @@ fun SettingsScreen(
                 onBack = backToHub
             )
 
+            SettingsPage.GUIDE -> GuidePage(onBack = backToHub)
             SettingsPage.ABOUT -> AboutPage(
                 onCheckUpdate = { showUpdateCheck = true },
                 onBack = backToHub

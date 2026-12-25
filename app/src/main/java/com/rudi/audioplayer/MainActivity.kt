@@ -18,7 +18,6 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -155,6 +154,7 @@ import com.rudi.audioplayer.ui.LibraryScreen
 import com.rudi.audioplayer.ui.LocalSongTagSaver
 import com.rudi.audioplayer.ui.SettingsScreen
 import com.rudi.audioplayer.ui.StatsDashboardScreen
+import com.rudi.audioplayer.ui.FloatingMiniPlayer
 import com.rudi.audioplayer.ui.MiniPlayerBar
 import com.rudi.audioplayer.ui.NowPlayingScreen
 import com.rudi.audioplayer.ui.theme.ThemeIdentity
@@ -1281,30 +1281,6 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
         },
         bottomBar = {
             Column {
-                AnimatedVisibility(
-                    // Fix bug (user screenshot: Now Playing screen showed a redundant floating
-                    // mini player bar overlapping the full screen's own controls below it) —
-                    // this condition only checked `currentSong != null`, with no route check at
-                    // all, unlike the NavigationBar condition right below it which correctly
-                    // excludes "now_playing". So the mini player kept rendering even while the
-                    // user was already ON the Now Playing screen, duplicating the play/pause
-                    // control and crowding the transport row beneath it — the actual root cause
-                    // of "hierarki tombol nya terlalu membingungkan".
-                    visible = uiState.currentSong != null && currentRoute != "now_playing" && !showTwoPane,
-                    enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-                    exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
-                ) {
-                    MiniPlayerBar(
-                        uiState = uiState,
-                        playbackProgress = playerViewModel.playbackProgress,
-                        accentColor = accentColor,
-                        onPlayPause = { playerViewModel.togglePlayPause() },
-                        onExpand = {
-                            navController.navigate("now_playing") { launchSingleTop = true }
-                        },
-                        onDismiss = { playerViewModel.dismissMiniPlayer() }
-                    )
-                }
                 if (widthClass == AppWidthClass.COMPACT &&
                     (barRoute == "home" || barRoute == "library" || barRoute == "settings")
                 ) {
@@ -2099,6 +2075,17 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                 nowPlayingContent { navController.popBackStack() }
             }
         }
+            // Batch 838 — mini player mengambang (tak lagi memakan tinggi bottomBar); disembunyikan di Now Playing / dua panel.
+            FloatingMiniPlayer(visible = uiState.currentSong != null && currentRoute != "now_playing" && !showTwoPane) {
+                MiniPlayerBar(
+                    uiState = uiState,
+                    playbackProgress = playerViewModel.playbackProgress,
+                    accentColor = accentColor,
+                    onPlayPause = { playerViewModel.togglePlayPause() },
+                    onExpand = { navController.navigate("now_playing") { launchSingleTop = true } },
+                    onDismiss = { playerViewModel.dismissMiniPlayer() }
+                )
+            }
         } // tutup Box(weight) pembungkus NavHost (Batch 101)
 
             // Batch 101 — Panel Now Playing persisten sisi kanan, HANYA di lebar Expanded

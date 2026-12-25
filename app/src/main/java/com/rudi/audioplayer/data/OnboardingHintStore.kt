@@ -18,6 +18,11 @@ class OnboardingHintStore(context: Context) {
         prefs.edit().putBoolean(KEY_LIBRARY, true).apply()
     }
 
+    /** Batch 838 — dipanggil dari Panduan: semua tips tampil lagi. */
+    fun reset() {
+        prefs.edit().remove(KEY_NOW_PLAYING).remove(KEY_LIBRARY).apply()
+    }
+
     companion object {
         private const val PREFS_NAME = "onboarding_hints"
         private const val KEY_NOW_PLAYING = "seen_now_playing_hint"

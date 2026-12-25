@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 838: + ui/FloatingMiniPlayer.kt, ui/GuidePage.kt.
 # Batch 836: - ui/LibraryStage.kt.
 # Batch 827: + ui/StaticBottomSheet.kt, - util/ShizukuInstallOutputTest.kt. Total 368.
 # Batch 826: + app/src/main/java/com/rudi/audioplayer/ui/NowPlayingDock.kt. Total 368.
@@ -367,6 +368,8 @@ app/src/main/java/com/rudi/audioplayer/ui/FeatureHintBanner.kt
 app/src/main/java/com/rudi/audioplayer/ui/FolderManagerSheet.kt
 app/src/main/java/com/rudi/audioplayer/ui/HomeModels.kt
 app/src/main/java/com/rudi/audioplayer/ui/HomeScreen.kt
+app/src/main/java/com/rudi/audioplayer/ui/FloatingMiniPlayer.kt
+app/src/main/java/com/rudi/audioplayer/ui/GuidePage.kt
 app/src/main/java/com/rudi/audioplayer/ui/LibraryLists.kt
 app/src/main/java/com/rudi/audioplayer/ui/LibraryModels.kt
 app/src/main/java/com/rudi/audioplayer/ui/LibraryRail.kt

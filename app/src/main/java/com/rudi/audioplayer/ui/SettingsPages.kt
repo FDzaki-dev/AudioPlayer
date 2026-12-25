@@ -66,6 +66,7 @@ internal enum class SettingsPage(val title: String) {
     SECURITY("Keamanan & Privasi"),
     LIBRARY_DATA("Perpustakaan & Data"),
     ABOUT("Tentang & Update"),
+    GUIDE("Panduan SONIX"),
     DEVELOPER("Developer"),
     PERMISSIONS("Dashboard Perizinan"),
     ENGINE("Instrumentasi Engine")
@@ -171,6 +172,14 @@ internal fun SettingsHub(
         }
         item(key = "more") {
             SettingsGroup(title = "Lainnya") {
+                SettingsNavRow(
+                    icon = Icons.Default.Info,
+                    title = SettingsPage.GUIDE.title,
+                    subtitle = "Cara pakai semua fitur, tampilkan lagi tips",
+                    onClick = { onOpen(SettingsPage.GUIDE) },
+                    emphasis = true
+                )
+                SettingsDivider()
                 SettingsNavRow(
                     icon = Icons.Default.Info,
                     title = SettingsPage.ABOUT.title,

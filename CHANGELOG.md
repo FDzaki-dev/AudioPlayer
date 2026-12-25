@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 838 — Mini player mengambang + Panduan
+- Mini player melayang di atas isi layar, bisa digeser atas-bawah.
+- Pengaturan > Panduan SONIX: panduan fitur dan tombol menampilkan lagi tips.
+- NOT VERIFIED: kompilasi/CI v838, gestur dan tampilan di perangkat.
+
 ## Batch 837 — Bilah posisi real-time + poles Library
 - Tick posisi 1 dtk -> 250 ms (simpan state tetap ~5 dtk).
 - Geser posisi tak lagi ditarik balik oleh tick; angka waktu mengikuti jari.
