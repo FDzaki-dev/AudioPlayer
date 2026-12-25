@@ -117,7 +117,8 @@ class PlayerViewModel(private val appContext: Context) : ViewModel() {
     private val safeHandler = SafeGuard.handler("PlayerViewModel")
 
     companion object {
-        private const val POSITION_TICK_ACTIVE_MS = 1000L // Batch 537
+        private const val POSITION_TICK_ACTIVE_MS = 250L // Batch 837: bilah posisi real-time
+        private const val SAVE_EVERY_ACTIVE_TICKS = 20 // 20 x 250 ms = simpan state tiap ~5 dtk
         private const val POSITION_TICK_RELAXED_MS = 5000L // Batch 537
         private const val SLEEP_COUNTDOWN_HIDDEN_MS = 30_000L // Batch 668
         // Gap List #8 — batas berapa kali auto-skip boleh mental beruntun dari error ke error
@@ -1215,7 +1216,7 @@ class PlayerViewModel(private val appContext: Context) : ViewModel() {
                         val abActive = AbRepeatLogic.isActive(_abRepeatPointA.value, _abRepeatPointB.value)
                         val relaxed = !abActive && (!playing || !uiVisible)
                         if (relaxed) tickMs = POSITION_TICK_RELAXED_MS
-                        if (playing && (relaxed || tick % 5 == 0)) persistPlaybackState()
+                        if (playing && (relaxed || tick % SAVE_EVERY_ACTIVE_TICKS == 0)) persistPlaybackState()
                     }
                 }
                 // Tidur sampai timeout ATAU dibangunkan event (play/pause/seek/transisi/UI tampil).

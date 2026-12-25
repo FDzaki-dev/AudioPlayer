@@ -2,6 +2,13 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 837 — Bilah posisi real-time + poles Library
+- Tick posisi 1 dtk -> 250 ms (simpan state tetap ~5 dtk).
+- Geser posisi tak lagi ditarik balik oleh tick; angka waktu mengikuti jari.
+- Waveform: bar belum terputar terlihat, isian kontinu sampai titik posisi.
+- Library: kotak panel bergaris dibuang; petunjuk hanya di tab Lagu.
+- NOT VERIFIED: kompilasi/CI v837, tampilan di perangkat.
+
 ## Batch 836 — Panggung Library dihapus
 - Panggung v835 (sampul, judul, kontrol) memakan hampir separuh layar dan menggandakan mini player; dihapus.
 - Daftar mengisi penuh di bawah kepala; baris Putar Semua/Acak kembali di tab Lagu.

@@ -1,6 +1,7 @@
 package com.rudi.audioplayer.ui
 
 import android.content.Intent
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -1475,7 +1476,9 @@ private fun PlaybackProgressRow(
     onSeek: (Long) -> Unit
 ) {
     val progress by playbackProgress.collectAsStateWithLifecycle()
-    var sliderPosition by remember(progress.position) { mutableFloatStateOf(progress.position.toFloat()) }
+    // Batch 837 — posisi geser disimpan terpisah agar tick posisi tidak menarik balik jari.
+    var dragPosition by remember(songId) { mutableStateOf<Float?>(null) }
+    val sliderPosition = dragPosition ?: progress.position.toFloat()
     val progressFraction = (sliderPosition / progress.duration.coerceAtLeast(1L).toFloat()).coerceIn(0f, 1f)
     // Batch 566 — Neumorphism: thumb bulat M3 DITRANSPARANKAN, diganti permata gilt yang digambar `WaveformSeekBar`.
     val isSkeuSeek = isSkeuTheme()
@@ -1486,7 +1489,7 @@ private fun PlaybackProgressRow(
             seed = songId ?: 0L,
             progress = progressFraction,
             playedColor = lerp(animatedAccent, Color.White, 0.2f),
-            unplayedColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+            unplayedColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.28f),
             modifier = Modifier.fillMaxWidth().height(32.dp),
             gemRim = seekGemRim
         )
@@ -1498,10 +1501,11 @@ private fun PlaybackProgressRow(
                 stateDescription = seekStateText
             },
             value = sliderPosition,
-            onValueChange = { sliderPosition = it },
+            onValueChange = { dragPosition = it },
             onValueChangeFinished = {
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onSeek(sliderPosition.toLong())
+                dragPosition?.let { onSeek(it.toLong()) }
+                dragPosition = null
             },
             valueRange = 0f..(progress.duration.coerceAtLeast(1L).toFloat()),
             colors = SliderDefaults.colors(
@@ -1517,7 +1521,7 @@ private fun PlaybackProgressRow(
         // contoh spec `01:42 / 03:55` — bukan judul/lirik (larangan eksplisit §4 "JANGAN").
         val timeFontFamily = if (isCalmRetro) FontFamily.Monospace else FontFamily.Default
         Text(
-            formatDuration(progress.position),
+            formatDuration(sliderPosition.toLong()),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.secondary,
             fontFamily = timeFontFamily,
@@ -1584,20 +1588,23 @@ private fun WaveformSeekBar(
     Canvas(modifier = modifier) {
         val barWidth = size.width / BAR_COUNT
         val gap = barWidth * 0.35f
-        val playedBars = (progress * BAR_COUNT).toInt()
-
-        barHeights.forEachIndexed { index, heightFraction ->
-            val barHeightPx = size.height * heightFraction
-            drawRoundRect(
-                color = if (index < playedBars) playedColor else unplayedColor,
-                topLeft = androidx.compose.ui.geometry.Offset(
-                    x = index * barWidth + gap / 2,
-                    y = (size.height - barHeightPx) / 2
-                ),
-                size = androidx.compose.ui.geometry.Size(barWidth - gap, barHeightPx),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(2f, 2f)
-            )
+        // Batch 837 — semua bar digambar redup, lalu bagian terputar ditimpa dan dipotong tepat di posisi (bukan per bar utuh).
+        fun drawBars(color: Color) {
+            barHeights.forEachIndexed { index, heightFraction ->
+                val barHeightPx = size.height * heightFraction
+                drawRoundRect(
+                    color = color,
+                    topLeft = androidx.compose.ui.geometry.Offset(
+                        x = index * barWidth + gap / 2,
+                        y = (size.height - barHeightPx) / 2
+                    ),
+                    size = androidx.compose.ui.geometry.Size(barWidth - gap, barHeightPx),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(2f, 2f)
+                )
+            }
         }
+        drawBars(unplayedColor)
+        clipRect(right = progress * size.width) { drawBars(playedColor) }
         // Batch 566 — Neumorphism: permata geser (cincin gilt + badan turunan `playedColor`) di batas bar terputar; menggantikan
         // thumb bulat M3 yang ditransparankan di pemanggil. Posisi = `progress * lebar` (sama dgn batas bar terputar), digambar
         // di fase gambar. null = tanpa permata (tema lain, perilaku lama).

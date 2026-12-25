@@ -1,11 +1,9 @@
 package com.rudi.audioplayer.ui
 
-import androidx.compose.foundation.border
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -47,7 +45,6 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -369,7 +366,7 @@ fun LibraryScreen(
             )
         }
 
-        if (!searchActive && showLibraryHint) {
+        if (!searchActive && selectedTab == 0 && showLibraryHint) {
             FeatureHintBanner(
                 text = LIBRARY_HINT_TEXT,
                 onDismiss = {
@@ -381,16 +378,10 @@ fun LibraryScreen(
         }
 
         // Batch 834 — isi mengambil sisa tinggi; dock kategori menempel di bawah seperti panel pemutar.
-        val panelShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
-        val panelTint = MaterialTheme.colorScheme.onSurface
         Column(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .clip(panelShape)
-                .background(panelTint.copy(alpha = 0.04f))
-                .border(1.dp, panelTint.copy(alpha = 0.10f), panelShape)
-                .padding(top = 8.dp)
         ) {
             if (searchActive) {
                 if (searchQuery.isBlank()) {
