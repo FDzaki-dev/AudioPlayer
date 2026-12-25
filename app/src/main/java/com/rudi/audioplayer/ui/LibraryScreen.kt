@@ -380,23 +380,6 @@ fun LibraryScreen(
             )
         }
 
-        // Batch 835 — susunan pemutar: kepala -> panggung -> panel daftar -> dock.
-        val stageSongs = if (selectedTab == 0) sortedSongs else filteredSongs
-        val stageVisible = !searchActive && !selectionMode && !compactHeight && !loading &&
-            selectedTab in 0..3 && stageSongs.isNotEmpty()
-        if (stageVisible) {
-            val current = stageSongs.firstOrNull { it.id == currentSongId }
-            val featured = current ?: stageSongs.first()
-            LibraryStage(
-                song = featured,
-                isCurrent = current != null,
-                isFavorite = featured.id in favoriteIds,
-                onPlayAll = { onSongClick(stageSongs, 0) },
-                onShuffle = { playlistPlayQueue(stageSongs, shuffle = true)?.let { onSongClick(it, 0) } },
-                onToggleFavorite = { onToggleFavorite(featured.id) }
-            )
-        }
-
         // Batch 834 — isi mengambil sisa tinggi; dock kategori menempel di bawah seperti panel pemutar.
         val panelShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
         val panelTint = MaterialTheme.colorScheme.onSurface
@@ -540,7 +523,7 @@ fun LibraryScreen(
                         else -> null
                     },
                     // Panggung sudah memuat Putar/Acak; baris di daftar hanya saat panggung tersembunyi.
-                    showPlayRow = !stageVisible,
+                    showPlayRow = true,
                     recentSongs = recentSongs,
                     favoriteIds = favoriteIds,
                     onFavoriteToggle = onToggleFavorite,

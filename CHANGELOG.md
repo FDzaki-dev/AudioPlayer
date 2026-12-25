@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 836 — Panggung Library dihapus
+- Panggung v835 (sampul, judul, kontrol) memakan hampir separuh layar dan menggandakan mini player; dihapus.
+- Daftar mengisi penuh di bawah kepala; baris Putar Semua/Acak kembali di tab Lagu.
+- NOT VERIFIED: kompilasi/CI v836, tampilan di perangkat.
+
 ## Batch 835 — Susunan Library ala pemutar
 - Kepala -> panggung (sampul, judul, artis, Acak/Putar/Favorit) -> panel daftar membulat -> dock.
 - Panggung disembunyikan saat mencari, mode pilih, layar pendek, dan tab Favorit/Playlist/Pintar.

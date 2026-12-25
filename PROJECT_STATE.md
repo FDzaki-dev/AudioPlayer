@@ -49,7 +49,7 @@ Arsip batch lama: `docs/archive/PROJECT_STATE_ARCHIVE.md` (Batch <=219 + Batch 4
 
 **Terbuka:** SpotBugs `SA_FIELD_SELF_COMPUTATION` HomeModels.kt:0 (satu-satunya temuan CI #228; tak tereproduksi lokal, jangan diubah tanpa bukti); gpu p90 ~10-14,5 ms di semua level dekorasi (log 18/12): sumber beban GPU non-dekor belum diketahui, baris FrameStats kini memuat `layar=` (Batch 806): baca log berikutnya per layar.
 
-[RESUME POINT: FEAT susunan Library ala pemutar -> v835, NOT VERIFIED -> NEXT: cek CI v835; bila detektDebug masih NPE, file yang disebut menunjukkan separuh penyebabnya]
+[RESUME POINT: BUG layout Library (panggung v835 menghimpit daftar) -> v836 panggung dihapus, NOT VERIFIED -> NEXT: cek CI v836 + tampilan di perangkat; detektDebug masih FAILED di CI v835 (belum disentuh). Keputusan: tab Library TANPA panel now-playing (sudah ada mini player)]
 
 **Justifikasi file (Batch 834):** `LibraryScreen.kt` + `LibrarySearch.kt` (dock); `PermissionEngineDashboard.kt` + `EngineInstrumentationPanel.kt` (isolasi detektDebug, SpotBugs).
 
