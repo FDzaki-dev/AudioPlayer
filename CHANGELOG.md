@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 821 — Beranda: bento + rak editorial 4:5
+- Pintasan jadi bento (ubin "Acak Semua" 38% + 2 pintasan); "Paling Sering Diputar" jadi kartu potret 148x184 dengan judul di atas sampul.
+- Catatan: Hero v820 hanya tampil bila lagu terakhir tak sedang dimuat di mini player.
+- NOT VERIFIED: CI v821, tampilan di perangkat.
+
 ## Batch 820 — Hero Stage di Beranda (adaptasi bundel tata letak)
 - Kartu "Lanjutkan mendengarkan": sampul 58% + judul/artis/tombol putar 42%; judul maksimal 2 baris. Kulit tema tetap.
 - Konstanta di `HomeLayout`. Belum diambil: bento, rak 4:5, daftar berindeks; `HomeLayoutConfig`/tes palet bundel tak disalin (ganda dengan yang ada).

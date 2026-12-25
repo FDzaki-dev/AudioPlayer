@@ -31,6 +31,10 @@ internal object HomeLayout {
     /** Batch 820 — Hero Stage kartu Lanjutkan: porsi lebar sampul (sisanya judul + tombol putar) dan jarak dalamnya. */
     const val HERO_ART_FRACTION = 0.58f
     const val HERO_PADDING_DP = 12
+    /** Batch 821 — bento: porsi ubin Acak; rak editorial 4:5 untuk "Paling Sering". */
+    const val BENTO_SHUFFLE_FRACTION = 0.38f
+    const val EDITORIAL_WIDTH_DP = 148
+    const val EDITORIAL_HEIGHT_DP = 184
 
     const val EDGE_DP = 20f
     const val CARD_GAP_DP = 12f

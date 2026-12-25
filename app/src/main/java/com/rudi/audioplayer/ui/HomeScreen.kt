@@ -1,5 +1,6 @@
 package com.rudi.audioplayer.ui
 
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
@@ -224,6 +225,7 @@ fun HomeScreen(
             item(key = "home_shortcuts", contentType = "shortcuts") {
                 HomeShortcutGrid(
                     tiles = shortcutTiles,
+                    onShuffle = { onShuffleAll(songs) },
                     onTileClick = { tile ->
                         if (tile.expandQueue) onSectionSongClick(tile.songs, 0, songs) else onSongClick(tile.songs, 0)
                     }
@@ -290,7 +292,7 @@ fun HomeScreen(
 
         if (mostPlayed.isNotEmpty() && showsHomeSection(filter, HomeFilter.MOST_PLAYED)) {
             item(key = "home_section_most_played", contentType = "section") {
-                HomeSectionRow(
+                HomeEditorialRow(
                     title = "Paling Sering Diputar",
                     songs = mostPlayed,
                     onSongClick = { song -> onSectionSongClick(mostPlayed, mostPlayed.indexOf(song), songs) }
@@ -374,14 +376,34 @@ private fun HomeFilterPill(label: String, selected: Boolean, style: TextStyle, o
 
 /** Grid pintasan 2 kolom (padanan `ShortcutGridSection`): jumlah ubin sudah genap (lihat [shortcutTileCount]) sehingga baris selalu penuh. */
 @Composable
-private fun HomeShortcutGrid(tiles: List<HomeShortcut>, onTileClick: (HomeShortcut) -> Unit) {
+private fun HomeShortcutGrid(tiles: List<HomeShortcut>, onShuffle: () -> Unit, onTileClick: (HomeShortcut) -> Unit) {
     val titleStyle = shortcutTitleStyle()
     val gap = HomeLayout.SHORTCUT_GAP_DP.dp
     Column(
         modifier = Modifier.padding(horizontal = EDGE, vertical = HomeLayout.SHORTCUT_GRID_VERTICAL_DP.dp),
         verticalArrangement = Arrangement.spacedBy(gap)
     ) {
-        tiles.chunked(HomeLayout.SHORTCUT_COLUMNS).forEach { rowTiles ->
+        // Batch 821 — bento asimetris: ubin Acak tinggi di kiri, dua pintasan pertama bertumpuk di kanan.
+        Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(gap)) {
+            Surface(
+                onClick = onShuffle,
+                modifier = Modifier.weight(HomeLayout.BENTO_SHUFFLE_FRACTION).fillMaxHeight(),
+                shape = RoundedCornerShape(Radius.xl),
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            ) {
+                Column(modifier = Modifier.fillMaxHeight().padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                    Icon(Icons.Default.Shuffle, contentDescription = null, modifier = Modifier.size(32.dp))
+                    Text("Acak Semua", style = MaterialTheme.typography.titleMedium)
+                }
+            }
+            Column(modifier = Modifier.weight(1f - HomeLayout.BENTO_SHUFFLE_FRACTION), verticalArrangement = Arrangement.spacedBy(gap)) {
+                tiles.take(2).forEach { tile ->
+                    HomeShortcutTile(tile = tile, titleStyle = titleStyle, modifier = Modifier.fillMaxWidth(), onClick = { onTileClick(tile) })
+                }
+            }
+        }
+        tiles.drop(2).chunked(HomeLayout.SHORTCUT_COLUMNS).forEach { rowTiles ->
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
                 rowTiles.forEach { tile ->
                     HomeShortcutTile(tile = tile, titleStyle = titleStyle, modifier = Modifier.weight(1f), onClick = { onTileClick(tile) })
@@ -576,6 +598,40 @@ private fun ContinueListeningCard(song: Song, onClick: () -> Unit) {
                     modifier = Modifier.size(48.dp).clearAndSetSemantics { }
                 ) {
                     Icon(Icons.Default.PlayArrow, contentDescription = null)
+                }
+            }
+        }
+    }
+}
+
+/** Gradasi gelap statis di bawah sampul agar judul putih terbaca di sampul apa pun. */
+private val EDITORIAL_SCRIM = Brush.verticalGradient(0.4f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.85f))
+
+/** Batch 821 — rak editorial: kartu potret 4:5, judul menumpang di atas sampul. */
+@Composable
+private fun HomeEditorialRow(title: String, songs: List<Song>, onSongClick: (Song) -> Unit) {
+    Column(modifier = Modifier.padding(top = SECTION_SPACING)) {
+        Text(title, style = sectionTitleStyle(), modifier = Modifier.padding(horizontal = EDGE).semantics { heading() })
+        Spacer(modifier = Modifier.height(SECTION_HEADER_GAP))
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = EDGE),
+            horizontalArrangement = Arrangement.spacedBy(CARD_GAP),
+            flingBehavior = rememberIosFlingBehavior()
+        ) {
+            items(songs, key = { it.id }, contentType = { "editorial" }) { song ->
+                val shape = RoundedCornerShape(Radius.xl)
+                Box(
+                    modifier = Modifier
+                        .size(HomeLayout.EDITORIAL_WIDTH_DP.dp, HomeLayout.EDITORIAL_HEIGHT_DP.dp)
+                        .clip(shape)
+                        .clickable(onClickLabel = "Putar lagu", role = Role.Button) { onSongClick(song) }
+                ) {
+                    AlbumArt(artworkUri = song.uri, modifier = Modifier.fillMaxSize())
+                    Box(modifier = Modifier.matchParentSize().background(EDITORIAL_SCRIM))
+                    Column(modifier = Modifier.align(Alignment.BottomStart).padding(12.dp)) {
+                        Text(song.title, maxLines = 2, overflow = TextOverflow.Ellipsis, style = cardTitleStyle(), color = Color.White)
+                        Text(song.artist, maxLines = 1, overflow = TextOverflow.Ellipsis, style = cardArtistStyle(), color = Color.White)
+                    }
                 }
             }
         }
