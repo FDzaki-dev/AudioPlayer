@@ -2,6 +2,10 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 832 — Dekorasi widget
+- Sinar aurora vertikal, bulan sabit, rasi bintang, kilau, siluet gunung, bingkai ganda, ekualiser cermin; panel judul lebih tembus.
+- NOT VERIFIED: kompilasi/CI v832, tampilan di perangkat.
+
 ## Batch 831 — Widget Aurora cosmic violet + panel lebih tenang
 - Widget beranda: langit violet, tirai aurora, bintang, sampul warna asli, tombol kaca; huruf sans (skin CRT diganti).
 - Panel Instrumentasi: label kecil tanpa garis tepi, baris INFO tanpa label, ringkasan diperkecil.

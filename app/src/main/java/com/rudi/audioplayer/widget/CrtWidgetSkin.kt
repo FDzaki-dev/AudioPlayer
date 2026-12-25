@@ -113,7 +113,11 @@ internal object CrtWidgetPainter {
         curtain(canvas, w, h, 0.34f, 0.2f, alpha(VIOLET, 0.5f * energy), 0f)
         curtain(canvas, w, h, 0.24f, 0.14f, alpha(TEAL, 0.3f * energy), 1.9f)
         curtain(canvas, w, h, 0.16f, 0.1f, alpha(AMBER, 0.22f * energy), 4.1f)
+        rays(canvas, w, h, seed, energy)
         stars(canvas, w, h, seed)
+        sparkles(canvas, w, h)
+        ridge(canvas, w, h, 0.9f, alpha(BEZEL, 0.75f), 0.6f)
+        ridge(canvas, w, h, 0.95f, alpha(GLASS, 0.9f), 2.7f)
         canvas.restore()
 
         val rim = line(WHITE, 1f).apply {
@@ -124,8 +128,10 @@ internal object CrtWidgetPainter {
             )
         }
         canvas.drawRoundRect(body, radius, radius, rim)
+        val inner = RectF(body).apply { inset(3.5f, 3.5f) }
+        canvas.drawRoundRect(inner, radius - 3.5f, radius - 3.5f, line(alpha(CORE, 0.22f), 0.6f))
         if (spec.header > 0f && w >= 100f) header(canvas, w, spec, playing)
-        if (spec.footer > 0f && w >= 100f) footer(canvas, w, h, spec, playing)
+        if (spec.footer > 0f && w >= 100f) footer(canvas, w, h, spec, playing, seed)
         return bitmap
     }
 
@@ -175,24 +181,106 @@ internal object CrtWidgetPainter {
         }
         val edge = max(spec.padX + 6f, 16f)
         canvas.drawText("SONIX", edge, baseline, brand)
-        val dotX = w - edge
-        val dotY = baseline - textSize * 0.36f
-        val tone = if (playing) TEAL else DIM
-        if (playing) glow(canvas, dotX, dotY, 8f, alpha(TEAL, 0.7f))
-        canvas.drawCircle(dotX, dotY, 2.4f, fill(tone))
+        val midY = baseline - textSize * 0.36f
+        val moonX = w - edge - 4f
+        val moonR = (spec.header * 0.32f).coerceIn(4f, 7f)
+        glow(canvas, moonX, midY, moonR * 3f, alpha(if (playing) TEAL else VIOLET, 0.65f))
+        val moon = Path().apply { addCircle(moonX, midY, moonR, Path.Direction.CW) }
+        val bite = Path().apply { addCircle(moonX - moonR * 0.55f, midY - moonR * 0.3f, moonR * 0.9f, Path.Direction.CW) }
+        moon.op(bite, Path.Op.DIFFERENCE)
+        canvas.drawPath(moon, fill(BRIGHT))
+
+        val start = edge + brand.measureText("SONIX") + 12f
+        val end = moonX - moonR - 14f
+        if (end - start < 40f) return
+        val points = CONSTELLATION.map { (x, y) -> start + (end - start) * x to midY + y * moonR }
+        points.zipWithNext { p, q -> canvas.drawLine(p.first, p.second, q.first, q.second, line(alpha(CORE, 0.45f), 0.6f)) }
+        points.forEach { (x, y) -> sparkle(canvas, x, y, 2.6f, alpha(BRIGHT, 0.9f)) }
     }
 
-    private fun footer(canvas: Canvas, w: Float, h: Float, spec: CrtFrameGeometry.Spec, playing: Boolean) {
+    private val CONSTELLATION = listOf(0f to 0.3f, 0.18f to -0.5f, 0.42f to 0.1f, 0.63f to -0.7f, 0.8f to 0.45f, 1f to -0.2f)
+
+    /** Sinar vertikal khas borealis; posisi dan tinggi mengikuti [seed] (judul). */
+    private fun rays(canvas: Canvas, w: Float, h: Float, seed: Int, energy: Float) {
+        var bits = seed or 1
+        var x = 8f
+        var i = 0
+        while (x < w) {
+            bits = bits * 1103515245 + 12345
+            val n = ((bits ushr 16) and 0xFF) / 255f
+            val top = h * (0.02f + n * 0.3f)
+            val bottom = top + h * (0.3f + n * 0.35f)
+            val color = when (i % 3) { 0 -> TEAL; 1 -> CORE; else -> AMBER }
+            val paint = line(WHITE, 2f + n * 5f).apply {
+                shader = LinearGradient(
+                    x, top, x, bottom,
+                    intArrayOf(alpha(color, 0f), alpha(color, 0.38f * energy), alpha(color, 0f)),
+                    floatArrayOf(0f, 0.65f, 1f), Shader.TileMode.CLAMP
+                )
+            }
+            canvas.drawLine(x, top, x - h * 0.06f, bottom, paint)
+            x += 9f + n * 12f
+            i++
+        }
+    }
+
+    private fun sparkle(canvas: Canvas, x: Float, y: Float, r: Float, color: Int) {
+        val path = Path().apply {
+            moveTo(x, y - r)
+            quadTo(x, y, x + r, y)
+            quadTo(x, y, x, y + r)
+            quadTo(x, y, x - r, y)
+            quadTo(x, y, x, y - r)
+            close()
+        }
+        canvas.drawPath(path, fill(color))
+    }
+
+    private fun sparkles(canvas: Canvas, w: Float, h: Float) {
+        for ((x, y, r) in SPARKLES) {
+            glow(canvas, w * x, h * y, r * 2.2f, alpha(CORE, 0.55f))
+            sparkle(canvas, w * x, h * y, r, BRIGHT)
+        }
+    }
+
+    private val SPARKLES = listOf(Triple(0.62f, 0.12f, 4.5f), Triple(0.24f, 0.84f, 3f), Triple(0.95f, 0.72f, 3.5f))
+
+    /** Siluet pegunungan di dasar widget. */
+    private fun ridge(canvas: Canvas, w: Float, h: Float, base: Float, color: Int, phase: Float) {
+        val path = Path().apply { moveTo(0f, h) }
+        for (i in 0..RIDGE_STEPS) {
+            val t = i.toFloat() / RIDGE_STEPS
+            val peak = sin(t * 9f + phase) * 0.6f + sin(t * 23f + phase * 2f) * 0.4f
+            path.lineTo(w * t, h * (base - 0.07f * peak))
+        }
+        path.lineTo(w, h)
+        path.close()
+        canvas.drawPath(path, fill(color))
+    }
+
+    private const val RIDGE_STEPS = 40
+
+    /** Batang ekualiser cermin bergradien; rendah saat jeda. */
+    private fun footer(canvas: Canvas, w: Float, h: Float, spec: CrtFrameGeometry.Spec, playing: Boolean, seed: Int) {
         val y = h - spec.padBottom / 2f
-        val edge = max(spec.padX + 6f, 16f)
-        val paint = line(WHITE, if (playing) 2f else 1f).apply {
+        val edge = max(spec.padX + 8f, 18f)
+        val half = (spec.footer * 0.42f).coerceIn(3f, 10f)
+        val paint = line(WHITE, 2.2f).apply {
             shader = LinearGradient(
                 edge, y, w - edge, y,
-                intArrayOf(alpha(TEAL, 0f), TEAL, CORE, alpha(AMBER, 0f)),
-                floatArrayOf(0f, 0.3f, 0.7f, 1f), Shader.TileMode.CLAMP
+                intArrayOf(TEAL, CORE, AMBER), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP
             )
         }
-        canvas.drawLine(edge, y, w - edge, y, paint)
+        var bits = seed or 1
+        var x = edge
+        while (x <= w - edge) {
+            bits = bits * 1103515245 + 12345
+            val n = ((bits ushr 16) and 0xFF) / 255f
+            val envelope = sin((x - edge) / (w - 2f * edge) * PI.toFloat())
+            val len = if (playing) max(0.6f, half * (0.25f + 0.75f * n) * envelope) else 0.6f
+            canvas.drawLine(x, y - len, x, y + len, paint)
+            x += 5f
+        }
     }
 
     /** Sampul warna asli, sudut lembut, cincin aurora. [source] tidak diubah/di-recycle. */
