@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 818 — `contentType` daftar Pustaka
+- CI #244 (v817): semua pemeriksaan lulus (776 tes); "Rilis APK" hijau di Gradle 9.1.0 (laporan user).
+- `LibraryLists.kt`: daftar lagu (baris biasa vs berjudul seksi), grid album, isi album, dan daftar grup memberi `contentType`; +1 tes penjaga.
+- NOT VERIFIED: CI v818, mulus gulir di perangkat.
+
 ## Batch 817 — Rilis APK memakai Gradle 9.1.0
 - CI #243 (v816, Gradle 9.1.0): semua pemeriksaan lulus (776 tes); 3 peringatan Gradle 10 berasal dari AGP/plugin.
 - `build.yml`: 8.14.3 -> 9.1.0; 429/5xx ikut diulang, ulangan lewat `.github/scripts/mirror.init.gradle` (dipakai juga `analisis.sh`).

@@ -180,7 +180,7 @@ internal fun AlbumGridView(
             horizontalArrangement = Arrangement.spacedBy(LibraryLayout.ALBUM_GAP_H_DP.dp),
             verticalArrangement = Arrangement.spacedBy(LibraryLayout.ALBUM_GAP_V_DP.dp)
         ) {
-            items(sortedAlbumKeys, key = { it }) { album ->
+            items(sortedAlbumKeys, key = { it }, contentType = { "album" }) { album ->
                 val albumSongs = grouped[album].orEmpty()
                 Column(
                     modifier = Modifier
@@ -219,7 +219,7 @@ internal fun AlbumGridView(
         Column {
             TextButton(onClick = { selectedAlbum = null }) { Text("< Kembali ke Album") }
             LazyColumn {
-                itemsIndexed(albumSongs, key = { _, song -> song.id }) { index, song ->
+                itemsIndexed(albumSongs, key = { _, song -> song.id }, contentType = { _, _ -> "album-song" }) { index, song ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -438,7 +438,12 @@ internal fun SongListView(
                     )
                 }
             }
-            itemsIndexed(songs, key = { _, song -> song.id }) { index, song ->
+            // Batch 818 — baris berjudul seksi punya susunan beda: tipe terpisah agar slot hanya dipakai ulang antar baris sejenis.
+            itemsIndexed(
+                songs,
+                key = { _, song -> song.id },
+                contentType = { index, _ -> if (sectionLabels?.get(index) != null) "song-section" else "song" }
+            ) { index, song ->
                 // Batch 78 — fix: rowBoundsInRoot only ever got entries WRITTEN (onGloballyPositioned),
                 // never REMOVED. Once a row scrolled far enough to leave composition (LazyColumn
                 // recycling), its bounds entry stayed in the map forever at its last known (now stale)
@@ -532,7 +537,7 @@ internal fun GroupedListView(
         LazyColumn(
             contentPadding = PaddingValues(top = LibraryLayout.LIST_TOP_DP.dp, bottom = LibraryLayout.LIST_BOTTOM_DP.dp)
         ) {
-            items(sortedGroupKeys, key = { it }) { group ->
+            items(sortedGroupKeys, key = { it }, contentType = { "group" }) { group ->
                 // Batch 775 — baris grup memakai metrik baris lagu (margin/padding/tinggi 82dp, teks sejajar sampul lagu) +
                 // avatar 56dp + chevron: dulu `ListItem` (padding dalam 16dp sendiri -> teks menjorok 36dp vs 22dp baris lagu)
                 // tanpa penanda apa pun. Margin 12 + padding 10 tetap memuat bayangan tile (BrutalTileTest).

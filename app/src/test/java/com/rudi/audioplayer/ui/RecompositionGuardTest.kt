@@ -55,4 +55,12 @@ class RecompositionGuardTest {
         assertTrue(code.contains("rememberShimmerFill()"))
         assertFalse("ShimmerBrush() membaca animasi di komposisi", code.contains("ShimmerBrush("))
     }
+
+    @Test
+    fun `setiap daftar Pustaka memberi contentType`() {
+        val src = read("LibraryLists.kt")
+        assumeTrue("Dilewati: direktori sumber tak ditemukan (cwd=" + File("").absolutePath + ")", src != null)
+        val code = codeOnly(src!!)
+        assertTrue(Regex("contentType = ").findAll(code).count() >= 4)
+    }
 }

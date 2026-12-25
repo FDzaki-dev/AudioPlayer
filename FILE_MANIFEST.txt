@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 818: tanpa berkas baru.
 # Batch 817: + .github/scripts/mirror.init.gradle. Total 365.
 # Batch 813: tanpa berkas baru.
 # Batch 812: + .github/scripts/ (analisis, laporan-untuk-claude, label, lini-masa). Total 364.
