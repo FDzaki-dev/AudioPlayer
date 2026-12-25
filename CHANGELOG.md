@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 841 — Audit kebocoran gesture
+- Ditutup: rel A-Z dan pegangan urut ulang playlist kini tak memicu swipe tab saat jari goyang mendatar.
+- Penahan dipindah ke `ui/GestureGuard.kt`, dipakai bersama mini player.
+- NOT VERIFIED: kompilasi/CI v841, gestur di perangkat.
+
 ## Batch 840 — Bingkai tile lurus + gestur mini player tak bocor
 - Ekstrusi tile lurus ke bawah (tak lagi miring); rel kiri Neumorphism hanya pada tile aktif.
 - Sudut wadah dock Library konsentris dengan tile.

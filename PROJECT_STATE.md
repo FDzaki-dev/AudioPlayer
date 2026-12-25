@@ -55,7 +55,11 @@ Arsip batch lama: `docs/archive/PROJECT_STATE_ARCHIVE.md` (Batch <=219 + Batch 4
 
 **Justifikasi file (Batch 840):** `ReliefEngine.kt` + `TactileDepth.kt` (mesin tile bersama semua tema), `LibrarySearch.kt` (dock), `FloatingMiniPlayer.kt` (kebocoran gestur).
 
-[RESUME POINT: BUG tile tampak offset + bilah navigasi ikut bergerak -> v840, NOT VERIFIED -> NEXT: cek CI v840 + cek tiap tema di perangkat; detektDebug masih FAILED (belum disentuh)]
+**Justifikasi file (Batch 841):** `GestureGuard.kt` (baru) + 3 konsumen: `FloatingMiniPlayer.kt`, `LibraryRail.kt`, `PlaylistScreen.kt`.
+
+**Aturan gestur:** kontrol geser vertikal di bawah tab (Beranda/Perpustakaan/Pengaturan) wajib `blockParentHorizontalSwipe()`.
+
+[RESUME POINT: BUG kebocoran gesture (audit statis) -> v841, NOT VERIFIED -> NEXT: cek CI v841 + uji rel A-Z, urut playlist, mini player di perangkat; detektDebug masih FAILED (belum disentuh)]
 
 **Justifikasi file (Batch 834):** `LibraryScreen.kt` + `LibrarySearch.kt` (dock); `PermissionEngineDashboard.kt` + `EngineInstrumentationPanel.kt` (isolasi detektDebug, SpotBugs).
 

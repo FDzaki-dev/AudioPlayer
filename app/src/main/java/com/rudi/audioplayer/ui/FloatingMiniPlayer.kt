@@ -6,8 +6,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
@@ -34,7 +32,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Job
@@ -65,19 +62,7 @@ internal fun FloatingMiniPlayer(visible: Boolean, content: @Composable () -> Uni
             modifier = Modifier
                 .offset { IntOffset(0, -(lift * range).roundToInt()) }
                 .onSizeChanged { barHeight = it.height }
-                // Batch 840 — gerak mendatar yang tak dipakai bar tidak boleh bocor ke swipe tab induk (bilah navigasi ikut bergerak).
-                // Dipasang SEBELUM draggable: pada pass Main berjalan sesudahnya, jadi geser vertikal tetap diklaim lebih dulu.
-                .pointerInput(Unit) {
-                    val slop = viewConfiguration.touchSlop
-                    awaitEachGesture {
-                        val down = awaitFirstDown(requireUnconsumed = false)
-                        while (true) {
-                            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                            if (!change.pressed) break
-                            if (abs(change.position.x - down.position.x) >= slop) change.consume()
-                        }
-                    }
-                }
+                .blockParentHorizontalSwipe()
                 .draggable(
                     state = dragState,
                     orientation = Orientation.Vertical,

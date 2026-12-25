@@ -327,7 +327,7 @@ private fun Modifier.pointerInputPlaylistDragHandle(
     onDragEnd: () -> Unit,
     onDragDelta: (deltaY: Float) -> Unit
 ): Modifier = this.then(
-    Modifier.pointerInput(songId) {
+    Modifier.blockParentHorizontalSwipe().pointerInput(songId) {
         detectVerticalDragGestures(
             onDragStart = { onDragStart() },
             onDragEnd = { onDragEnd() },

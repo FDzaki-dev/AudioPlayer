@@ -104,6 +104,7 @@ internal fun LibraryAlphaRail(
         modifier = modifier
             .width(LibraryRailMetrics.GUTTER_DP.dp)
             .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f), RoundedCornerShape(11.dp))
+            .blockParentHorizontalSwipe()
             .pointerInput(stops) {
                 detectTapGestures(onTap = { offset ->
                     lastLabel = null
