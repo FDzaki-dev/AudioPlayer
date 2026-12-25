@@ -2,6 +2,17 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 830 — Badge vonis
+- LULUS/GAGAL/INFO jadi badge berlatar dan bergaris tepi (hijau/merah/netral), bukan teks polos.
+- NOT VERIFIED: CI v830, tampilan di perangkat.
+
+## Batch 829 — Vonis LULUS/GAGAL + temuan CI v828
+- Panel Instrumentasi: label LULUS/GAGAL/INFO per baris, ringkasan hasil, ambang APK/DEX 10 MB, resource 512 KB, heap 75%.
+- Media session dicek lewat `MediaLibrarySession` (kelas yang dipakai), bukan hanya induknya.
+- SpotBugs ICAST_IDIV_CAST_TO_DOUBLE diperbaiki; konstruksi tersangka NPE detektDebug diganti (hipotesis).
+- Deprecation Gradle (3 baris) tidak diubah: diduga berasal dari AGP/plugin.
+- NOT VERIFIED: CI v829, tampilan di perangkat.
+
 ## Batch 828 — Dashboard Perizinan + Instrumentasi Engine
 - Pengaturan > Dashboard Perizinan: status tiap izin manifest, ketuk untuk membuka pengaturan sistem.
 - Hub ke Instrumentasi Engine: isi APK (DEX, resource, native), runtime, dan keberadaan kelas engine setelah R8.

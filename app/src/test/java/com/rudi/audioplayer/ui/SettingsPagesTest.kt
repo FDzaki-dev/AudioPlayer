@@ -100,6 +100,13 @@ class SettingsPagesTest {
         assertEquals("1.5 MB", formatBytes(1_572_864L))
     }
 
+    @Test
+    fun `vonis panel engine diringkas tanpa menghitung baris info`() {
+        assertEquals("2 LULUS, 1 GAGAL", verdictSummary(listOf(true, false, null, true)))
+        assertEquals("INFO", verdictLabel(null))
+        assertEquals("512 KB", formatBytes(524_288L))
+    }
+
     // --- Penjaga sumber -------------------------------------------------------------------------------------------
 
     private fun sourceDir(): File? =
