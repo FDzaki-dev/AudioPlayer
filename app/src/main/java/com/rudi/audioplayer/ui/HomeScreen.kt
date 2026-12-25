@@ -18,7 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.Equalizer
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.material.icons.filled.PlayArrow
@@ -472,7 +472,7 @@ private fun HomeToolRow(onOpenStats: () -> Unit, onOpenEqualizer: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(HomeLayout.SHORTCUT_GAP_DP.dp)
     ) {
         HomeToolTile("Statistik", Icons.Default.BarChart, Modifier.weight(1f).fillMaxHeight(), onOpenStats)
-        HomeToolTile("Equalizer", Icons.Default.Equalizer, Modifier.weight(1f).fillMaxHeight(), onOpenEqualizer)
+        HomeToolTile("Equalizer", Icons.Default.Tune, Modifier.weight(1f).fillMaxHeight(), onOpenEqualizer)
     }
 }
 

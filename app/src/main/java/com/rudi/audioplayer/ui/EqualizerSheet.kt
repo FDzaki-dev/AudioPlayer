@@ -115,7 +115,7 @@ fun EqualizerSheet(
         }
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = Color.Transparent) {
+    StaticBottomSheet(onDismiss, sheetState) {
         // Batch 315 — audit "pola tab serupa" dari Batch 314 (fix sheet "Kontrol Lanjutan"
         // terpotong): sheet ini juga punya Column fixed tanpa verticalScroll/LazyColumn jaring
         // pengaman — prioritas TERTINGGI di antara 5 sheet yang kena pola sama, karena jumlah

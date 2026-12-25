@@ -60,11 +60,7 @@ fun FolderManagerSheet(
     // benar-benar berhasil mengembalikan akses.
     var folderPendingRemoval by remember { mutableStateOf<CustomFolderInfo?>(null) }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = Color.Transparent
-    ) {
+    StaticBottomSheet(onDismiss, sheetState) {
         Column(modifier = Modifier.fillMaxWidth().frostedGlass().padding(bottom = 24.dp)) {
             Text(
                 "Kelola Perpustakaan",

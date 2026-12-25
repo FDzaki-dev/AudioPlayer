@@ -52,7 +52,7 @@ fun VisualizerSheet(
     // luar (frostedGlass()'s background() tidak meng-clip children/draw sesudahnya).
     val isCalmRetro = isCalmRetroTheme()
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = Color.Transparent) {
+    StaticBottomSheet(onDismiss, sheetState) {
         // Batch 315 — audit "pola tab serupa" dari Batch 314 (fix sheet "Kontrol Lanjutan"
         // terpotong), prioritas 3 dari 5 sheet yang kena pola sama: Column fixed tanpa
         // verticalScroll/LazyColumn jaring pengaman. Teks edukasi izin Mikrofon di sheet ini

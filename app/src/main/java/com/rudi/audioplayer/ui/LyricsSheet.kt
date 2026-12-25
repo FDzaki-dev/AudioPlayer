@@ -74,7 +74,7 @@ fun LyricsSheet(
     // frostedGlass()'s background() sudah shaped tapi tidak meng-clip children/draw sesudahnya.
     val isCalmRetro = isCalmRetroTheme()
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = Color.Transparent) {
+    StaticBottomSheet(onDismiss, sheetState) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()

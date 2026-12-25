@@ -97,7 +97,7 @@ fun BackupRestoreSheet(onDismiss: () -> Unit, onInfoMessage: (String) -> Unit) {
     // `BlurUtils.kt` batch ini — tetap di 0.85f/0.90f (fallback aman Batch 311) sampai user
     // verifikasi visual device bahwa blur benar-benar tampil sekarang, BUKAN diturunkan
     // spekulatif sebelum ada konfirmasi (lihat rasionalisasi penuh di PROJECT_STATE.md).
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = Color.Transparent) {
+    StaticBottomSheet(onDismiss, sheetState) {
         // Batch 316 — lanjutan audit Batch 314/315: prioritas 5 (terakhir) dari 5 sheet yang kena
         // pola sama (Column fixed tanpa verticalScroll/LazyColumn jaring pengaman). Konten pendek
         // & risiko rendah (judul, deskripsi, 2 tombol, banner hasil opsional), tapi tetap

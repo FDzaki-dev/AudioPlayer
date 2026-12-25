@@ -19,7 +19,7 @@ import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Equalizer
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.Speed
@@ -145,11 +145,11 @@ internal fun AdvancedControlsSheet(
                         }
                         Row(modifier = Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             UtilityTile("Kecepatan Putar", formatSpeed(playbackSpeed), Icons.Default.Speed, onClick = onOpenSpeed)
-                            UtilityTile("Equalizer", "Atur suara", Icons.Default.Equalizer, onClick = onOpenEqualizer)
+                            UtilityTile("Equalizer", "Atur suara", Icons.Default.Tune, onClick = onOpenEqualizer)
                         }
                     }
 
-                    SettingsGroup(title = "Audio") {
+                    SettingsGroup(title = "Putar & Audio") {
                         SettingsNavRow(
                             icon = Icons.Default.Repeat,
                             title = "Repeat A-B & Bookmark",

@@ -65,11 +65,7 @@ fun SongInfoEditSheet(
         else -> null
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = Color.Transparent
-    ) {
+    StaticBottomSheet(onDismiss, sheetState) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()

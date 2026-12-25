@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 827: + ui/StaticBottomSheet.kt, - util/ShizukuInstallOutputTest.kt. Total 368.
 # Batch 826: + app/src/main/java/com/rudi/audioplayer/ui/NowPlayingDock.kt. Total 368.
 # Batch 825: + app/src/main/java/com/rudi/audioplayer/update/SessionInstaller.kt. Total 367.
 # Batch 824: tanpa file baru. Total 366.
@@ -398,6 +399,7 @@ app/src/main/java/com/rudi/audioplayer/ui/SmartPlaylistScreen.kt
 app/src/main/java/com/rudi/audioplayer/ui/SongInfoEditSheet.kt
 app/src/main/java/com/rudi/audioplayer/ui/SongInfoSheet.kt
 app/src/main/java/com/rudi/audioplayer/ui/SongPickerSheet.kt
+app/src/main/java/com/rudi/audioplayer/ui/StaticBottomSheet.kt
 app/src/main/java/com/rudi/audioplayer/ui/StatsDashboardScreen.kt
 app/src/main/java/com/rudi/audioplayer/ui/UpdateCheckSheet.kt
 app/src/main/java/com/rudi/audioplayer/ui/Utils.kt
@@ -579,7 +581,6 @@ app/src/test/java/com/rudi/audioplayer/util/HighRefreshModeTest.kt
 app/src/test/java/com/rudi/audioplayer/util/LogOrderTest.kt
 app/src/test/java/com/rudi/audioplayer/util/LogTriageTest.kt
 app/src/test/java/com/rudi/audioplayer/util/RecentsGuardTest.kt
-app/src/test/java/com/rudi/audioplayer/util/ShizukuInstallOutputTest.kt
 app/src/test/java/com/rudi/audioplayer/util/StartupKindTest.kt
 app/src/test/java/com/rudi/audioplayer/util/ThumbnailMemoTest.kt
 app/src/test/java/com/rudi/audioplayer/widget/CrtFrameGeometryTest.kt

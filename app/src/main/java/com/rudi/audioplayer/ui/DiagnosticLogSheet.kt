@@ -293,7 +293,8 @@ fun DiagnosticLogSheet(onDismiss: () -> Unit, onInfoMessage: (String) -> Unit) {
         sheetState = sheetState,
         containerColor = Color.Transparent,
         sheetMaxWidth = Dp.Unspecified,
-        dragHandle = { if (!twoPane) BottomSheetDefaults.DragHandle() }
+        sheetGesturesEnabled = false,
+        dragHandle = { if (!twoPane) SheetDragHandle(onDismiss = onDismiss) }
     ) {
         // Batch 630 — permintaan user: tab Log Diagnostik FULL SCREEN, bukan setengah layar. Sebelumnya panel dibatasi
         // `heightIn(max = 560.dp)` + kotak isi `weight(1f, fill = false)` (membungkus konten) -> sheet hanya ~setengah tinggi

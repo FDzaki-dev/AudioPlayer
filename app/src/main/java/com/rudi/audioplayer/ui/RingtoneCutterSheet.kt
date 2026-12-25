@@ -22,7 +22,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rudi.audioplayer.data.RingtoneCutter
 import com.rudi.audioplayer.data.RingtoneEncoder
@@ -39,7 +38,7 @@ import com.rudi.audioplayer.ui.theme.isLiquidGlassTheme
  * dari sesi putar utama) — user dengar hasil dari file yang sudah tersimpan lewat app player
  * lain, batasan yang sama jujurnya seperti MVP [VaultSheet] (Batch 119).
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun RingtoneCutterSheet(
     song: Song,
@@ -60,7 +59,7 @@ fun RingtoneCutterSheet(
         RingtoneCutter.clampRange(startMs, endMs, duration)
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = Color.Transparent) {
+    StaticBottomSheet(onDismiss, sheetState) {
         // Batch 315 — audit "pola tab serupa" dari Batch 314 (fix sheet "Kontrol Lanjutan"
         // terpotong), prioritas 2 dari 5 sheet yang kena pola sama: Column fixed tanpa
         // verticalScroll/LazyColumn jaring pengaman. Konten sheet ini (judul+lagu, 2 slider
@@ -82,9 +81,7 @@ fun RingtoneCutterSheet(
             Text(
                 song.title,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.secondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                color = MaterialTheme.colorScheme.secondary
             )
 
             Spacer(Modifier.height(16.dp))
@@ -129,7 +126,8 @@ fun RingtoneCutterSheet(
             Spacer(Modifier.height(16.dp))
             Text("Simpan sebagai", style = MaterialTheme.typography.labelLarge)
             Spacer(Modifier.height(8.dp))
-            Row(
+            // Lebar mengikuti isi dan membungkus: label "Notifikasi" tak lagi terpotong.
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -137,19 +135,19 @@ fun RingtoneCutterSheet(
                     label = "Nada Dering",
                     icon = Icons.Default.RingVolume,
                     selected = destination == RingtoneEncoder.Destination.RINGTONE,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
                 ) { destination = RingtoneEncoder.Destination.RINGTONE }
                 DestinationChip(
                     label = "Notifikasi",
                     icon = Icons.Default.Notifications,
                     selected = destination == RingtoneEncoder.Destination.NOTIFICATION,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
                 ) { destination = RingtoneEncoder.Destination.NOTIFICATION }
                 DestinationChip(
                     label = "Alarm",
                     icon = Icons.Default.Alarm,
                     selected = destination == RingtoneEncoder.Destination.ALARM,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
                 ) { destination = RingtoneEncoder.Destination.ALARM }
             }
 
@@ -195,7 +193,7 @@ private fun DestinationChip(
     FilterChip(
         selected = selected,
         onClick = onClick,
-        label = { Text(label, maxLines = 1) },
+        label = { Text(label) },
         leadingIcon = { Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp)) },
         interactionSource = chipInteraction,
         shape = chipLiquidShape,

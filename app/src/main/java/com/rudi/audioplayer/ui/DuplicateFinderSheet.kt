@@ -80,7 +80,7 @@ fun DuplicateFinderSheet(
     // Batch 321 — fix blur lintas-window, pola sama BackupRestoreSheet.kt batch ini (rasionalisasi
     // penuh + link dokumentasi resmi Haze di sana / PROJECT_STATE.md Batch 321): tambah
     // `containerColor = Color.Transparent` yang kelewat sejak sheet ini dibuat.
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = Color.Transparent) {
+    StaticBottomSheet(onDismiss, sheetState) {
         // Batch 340 — BUG FIX (lanjutan antrean "🔍 Audit tambahan" Batch 339, pola identik
         // BackupRestoreSheet.kt/DiagnosticLogSheet.kt/UpdateCheckSheet.kt batch ini — lihat
         // PROJECT_STATE.md Batch 340): `.frostedGlass()` ditambah setelah `.fillMaxWidth()`.

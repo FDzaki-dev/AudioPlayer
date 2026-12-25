@@ -87,7 +87,7 @@ fun SignatureMatcherSheet(onDismiss: () -> Unit, onInfoMessage: (String) -> Unit
     // Batch 323 — fix blur lintas-window, pola sama 3 sheet Batch 322 (BackupRestoreSheet dkk —
     // rasionalisasi penuh di PROJECT_STATE.md Batch 321/322): tambah `containerColor =
     // Color.Transparent` yang kelewat sejak sheet ini dibuat.
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = Color.Transparent) {
+    StaticBottomSheet(onDismiss, sheetState) {
         // Batch 483 — FIX audit gejala serupa "background glass tembus pandang" (laporan user
         // di `VaultSheet.kt`, rasional lengkap identik di sana): `.frostedGlass()` yang kelewat
         // sejak `containerColor = Transparent` dipasang (Batch 323 di file ini, lihat komentar

@@ -119,7 +119,7 @@ fun VaultSheet(
         songs.filter { it.id in ids }
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = Color.Transparent) {
+    StaticBottomSheet(onDismiss, sheetState) {
         // Batch 483 — FIX regresi dilaporkan user ("background glass tembus pandang pada tab
         // vault") + audit gejala serupa. Root cause TERKONFIRMASI dari perbandingan kode (bukan
         // tebakan): `containerColor = Color.Transparent` (di atas) butuh `.frostedGlass()` di

@@ -2,6 +2,12 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 827 — Panel diam, polesan, bersih-bersih
+- Panel bawah tak bisa ditarik/meregang (`StaticBottomSheet`); handle menutup dengan ketuk atau tarik.
+- Potong Nada Dering: chip "Notifikasi" dan judul lagu tak lagi terpotong. Ikon Equalizer jadi Tune.
+- Kode pasang via Shizuku yang mati + tesnya dihapus (Shizuku tetap dipakai untuk log diagnostik).
+- NOT VERIFIED: CI v827, perilaku di perangkat.
+
 ## Batch 826 — Now Playing: dok utilitas + ubin Kontrol Lanjutan
 - Baris tombol teks yang bergulir diganti dok 5 pintasan (Antrean kini satu ketuk).
 - Kontrol Lanjutan: Antrean, Timer, Kecepatan, Equalizer jadi ubin 2x2 berstatus.
