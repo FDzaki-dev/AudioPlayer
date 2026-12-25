@@ -247,11 +247,11 @@ private fun difference(from: Path, cut: Path): Path = Path().apply { op(from, cu
  *  [shift] < 0 = tepi kanan-bawah. */
 private fun chisel(base: Path, shift: Float): Path = difference(base, shifted(base, shift))
 
-/** Ekstrusi padat 45 derajat: dinding berlapis + garis pengunci di ujung terluar. */
+/** Batch 840 — ekstrusi padat lurus ke bawah (dulu 45 derajat, tile tampak bergeser ke kanan): dinding berlapis + garis pengunci di ujung terluar. */
 private fun DrawScope.drawExtrusion(outline: Outline, step: Float, depth: Int, wall: Color, rim: Color) {
     if (step * depth < 0.5f) return
     for (i in depth downTo 1) {
-        translate(step * i, step * i) { drawOutline(outline, if (i == depth) rim else wall) }
+        translate(0f, step * i) { drawOutline(outline, if (i == depth) rim else wall) }
     }
 }
 
@@ -282,7 +282,7 @@ internal fun Modifier.reliefCast(shape: Shape, tokens: ReliefTokens, depthDp: In
                 drawContent()
             } else {
                 val shift = depthDp * unit * t
-                translate(shift, shift) {
+                translate(0f, shift) {
                     drawExtrusion(outline, unit * (1f - t), depthDp, tokens.wall, tokens.rim)
                     this@onDrawWithContent.drawContent()
                 }
@@ -322,8 +322,8 @@ private fun castRingKey(outline: Outline, unit: Float, depth: Int): CastRingKey?
 /** Sama dengan cincin `reliefCastHollow` (terbukti di panel kaca): bibir = salinan terjauh dikurangi bentuk, dinding = gabungan salinan 1..depth-1 dikurangi bentuk. */
 private fun buildCastRings(outline: Outline, unit: Float, depth: Int): CastRings {
     val base = outline.toReliefPath()
-    val rim = difference(shifted(base, unit * depth), base)
-    val walls = Path().apply { for (i in 1 until depth) addPath(base, Offset(unit * i, unit * i)) }
+    val rim = difference(Path().apply { addPath(base, Offset(0f, unit * depth)) }, base)
+    val walls = Path().apply { for (i in 1 until depth) addPath(base, Offset(0f, unit * i)) }
     return CastRings(rim, difference(walls, base))
 }
 
@@ -348,8 +348,8 @@ internal fun Modifier.reliefCastHollow(shape: Shape, tokens: ReliefTokens, depth
     reliefDraw("castHollow", shape, tokens, depthDp) {
         val base = shape.createOutline(size, layoutDirection, this).toReliefPath()
         val unit = 1.dp.toPx()
-        val lock = difference(shifted(base, unit * depthDp), base)
-        val walls = Path().apply { for (i in 1 until depthDp) addPath(base, Offset(unit * i, unit * i)) }
+        val lock = difference(Path().apply { addPath(base, Offset(0f, unit * depthDp)) }, base)
+        val walls = Path().apply { for (i in 1 until depthDp) addPath(base, Offset(0f, unit * i)) }
         val wallRing = difference(walls, base)
         onDrawBehind {
             drawPath(lock, tokens.rim)

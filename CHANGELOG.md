@@ -2,6 +2,13 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 840 — Bingkai tile lurus + gestur mini player tak bocor
+- Ekstrusi tile lurus ke bawah (tak lagi miring); rel kiri Neumorphism hanya pada tile aktif.
+- Sudut wadah dock Library konsentris dengan tile.
+- Klein Brutalist (bayangan miring bawaan tema) tidak diubah.
+- Gerak mendatar di mini player tak lagi memicu swipe tab/bilah navigasi.
+- NOT VERIFIED: kompilasi/CI v840, tampilan dan gestur di perangkat.
+
 ## Batch 839 — Jangkar mini player + pengaman dismiss
 - Mini player menempel ke jangkar bawah/tengah/atas, dengan pegangan geser.
 - Dismiss hanya untuk geser mendatar (|x| > 2|y|) sejauh 45% lebar bar.

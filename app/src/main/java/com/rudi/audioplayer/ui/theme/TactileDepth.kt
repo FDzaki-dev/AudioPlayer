@@ -243,6 +243,8 @@ private fun DrawScope.drawSkeuWine(shape: Shape, isDark: Boolean, press: Float, 
     if (h < 40.dp.toPx() || h > 140.dp.toPx()) return
     val outline = shape.createOutline(size, layoutDirection, this)
     if (outline is Outline.Rounded && outline.roundRect.topLeftCornerRadius.x >= min(w, h) / 2f - 0.5f) return
+    // Batch 840 — rel tepi kiri hanya untuk tile aktif/ditekan; di tile diam ia tampak sebagai serpihan menonjol.
+    if (lit <= 0f) return
     val railW = 3.dp.toPx()
     val railH = (h * 0.42f).coerceIn(14.dp.toPx(), 30.dp.toPx())
     val railY = (h - railH) / 2f

@@ -289,7 +289,8 @@ internal fun LibraryFilterChips(
 
     // Batch 834 — dock kategori seragam dengan NowPlayingDock: di bawah daftar, slot sama lebar, ikon + label.
     val onSurface = MaterialTheme.colorScheme.onSurface
-    val dockShape = RoundedCornerShape(24.dp)
+    // Batch 840 — sudut konsentris: radius tile 10dp + padding 4dp.
+    val dockShape = RoundedCornerShape(14.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
