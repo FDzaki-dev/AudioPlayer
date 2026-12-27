@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 845 — Ubin tema tak tersamarkan
+- Semua ubin engine (skema gelap): muka timbul lebih terang, garis tepi lebih terang, bibir bawah 2dp.
+- Pemilih tema: yang terpilih cekung, sisanya timbul.
+- Klein Brutalist sebagai tema aktif tidak diubah. NOT VERIFIED: kompilasi/CI v845, tampilan di perangkat.
+
 ## Batch 844 — Elevasi ubin kartu dinaikkan
 - Kedalaman 3/4/5dp -> 4/6/7dp; tombol aksen maks 6dp; dock Library diberi ruang.
 - NOT VERIFIED: kompilasi/CI v844, tampilan di perangkat.

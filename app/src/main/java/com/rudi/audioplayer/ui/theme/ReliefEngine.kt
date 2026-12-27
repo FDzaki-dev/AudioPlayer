@@ -62,6 +62,7 @@ internal object ReliefSpec {
     /** Kanvas dengan luminance di atas ini = skema terang (tangga gelap tak diterapkan). */
     const val LIGHT_SCHEME_LUMINANCE = 0.2f
 
+    const val RAISED_SHEEN_ALPHA = 0.07f
     const val LIT_EDGE_DP = 2f
     const val SHADE_EDGE_DP = 2f
     const val PUSH_INSET_DP = 5f
@@ -273,9 +274,9 @@ private fun DrawScope.drawExtrusion(outline: Outline, step: Float, depth: Int, t
     if (step * depth < 0.5f) return
     for (i in depth downTo 1) {
         val color = when {
-            i == depth -> tokens.rim
             i == 1 -> tokens.wallTop
             i == 2 -> tokens.wallMid
+            i >= depth - 1 -> tokens.rim
             else -> tokens.wall
         }
         translate(0f, step * i) { drawOutline(outline, color) }
@@ -350,7 +351,7 @@ private fun buildCastRings(outline: Outline, unit: Float, depth: Int): CastRings
     val base = outline.toReliefPath()
     fun copy(i: Int): Path = Path().apply { addPath(base, Offset(0f, unit * i)) }
     val rim = difference(copy(depth), base)
-    val deep = Path().apply { for (i in 3 until depth) addPath(base, Offset(0f, unit * i)) }
+    val deep = Path().apply { for (i in 3 until depth - 1) addPath(base, Offset(0f, unit * i)) }
     val mid = if (depth > 2) difference(copy(2), base) else Path()
     val top = if (depth > 1) difference(copy(1), base) else Path()
     return CastRings(rim, difference(deep, base), mid, top)
@@ -417,7 +418,7 @@ internal fun Modifier.reliefFace(
         val shade = min(ReliefSpec.SHADE_EDGE_DP.dp.toPx() + cover, cap)
         val canSink = sunken || press != null
         val edgeLit = hslLightness(tokens.rim) > hslLightness(tokens.face)
-        val edgeStroke = Stroke(width = 2.dp.toPx())
+        val edgeStroke = Stroke(width = 3.dp.toPx())
         val inset = min(insetDp.dp.toPx(), cap)
         val restChisels = lazy(LazyThreadSafetyMode.NONE) {
             FaceChiselCache.pair(chiselKey(outline, FACE_REST, lit, shade)) { buildRestChisels(outline, lit, shade) }
@@ -429,7 +430,11 @@ internal fun Modifier.reliefFace(
             val t = if (sunken) 1f else press?.value ?: 0f
             if (paintFace) drawRect(lerp(tokens.face, tokens.floor, t))
             // Batch 842 — garis tepi 1dp rim-light (hanya bila rim lebih terang dari muka, yaitu skema gelap); separuh luar terpotong clip.
-            if (paintFace && edgeLit) drawOutline(outline, tokens.rim, alpha = 1f - 0.75f * t, style = edgeStroke)
+            if (paintFace && edgeLit) {
+                // Batch 845 — muka timbul diterangi + garis tepi terang; keduanya memudar saat cekung.
+                drawRect(Color.White, alpha = ReliefSpec.RAISED_SHEEN_ALPHA * (1f - t))
+                drawOutline(outline, tokens.bevel, alpha = 1f - 0.75f * t, style = edgeStroke)
+            }
             if (ReliefFaceMath.showsRest(t)) {
                 val rest = restChisels.value
                 drawPath(rest.first, tokens.cavity, alpha = 1f - t)

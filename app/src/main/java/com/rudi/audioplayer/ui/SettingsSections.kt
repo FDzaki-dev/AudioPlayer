@@ -222,13 +222,14 @@ private fun ThemePreviewTile(
         modifier = modifier
             .then(
                 when {
-                    isTactilePreview -> Modifier.tactileEmboss(shape = shape, elevation = if (selected) 12.dp else 8.dp)
-                    isSkeuPreview -> Modifier.skeuEmboss(shape = shape, elevation = if (selected) 12.dp else 8.dp)
+                    isTactilePreview -> Modifier.tactileEmboss(shape = shape, elevation = 8.dp, pressed = selected)
+                    isSkeuPreview -> Modifier.skeuEmboss(shape = shape, elevation = 8.dp, pressed = selected, active = selected)
                     // Batch 551 — Apple/Calm Retro/Liquid Glass/Aurora/Space ikut kedalaman Neumorphism: warna permukaan
                     // & mode = milik IDENTITAS yang dipratinjau (`previewColors`/`isDark`), bukan tema aktif.
                     else -> Modifier.neuDepth(
                         shape = shape,
-                        elevation = if (selected) 12.dp else 8.dp,
+                        elevation = 8.dp,
+                        pressed = selected, // Batch 845: tema terpilih = cekung, lainnya timbul
                         faceTop = previewColors.surface,
                         faceBottom = previewColors.surface,
                         isDark = isDark
