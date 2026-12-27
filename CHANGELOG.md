@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 843 — Ubin timbul vs cekung lebih tegas
+- Timbul: dinding 3-4dp, sorot atas 2dp, garis tepi terang.
+- Cekung/terpilih: bayangan dalam 5dp, garis tepi diredupkan.
+- Klein Brutalist tidak diubah. NOT VERIFIED: kompilasi/CI v843, tampilan di perangkat.
+
 ## Batch 842 — Adaptasi spesifikasi Relief Engine v2
 - Tangga dinding 3 tingkat + bibir pengunci; rim/dasar/rongga mengikuti kontras spesifikasi.
 - Pahatan, ekstrusi, dan geser tekan lurus vertikal (X = 0); garis tepi 1dp pada skema gelap.

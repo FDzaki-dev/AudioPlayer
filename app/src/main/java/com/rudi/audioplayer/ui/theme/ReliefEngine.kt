@@ -53,8 +53,8 @@ internal object ReliefSpec {
     const val EXTRUDE_1_L = 0.02f
     const val EXTRUDE_2_L = 0.05f
     const val EXTRUDE_3_L = 0.08f
-    const val BEVEL_DELTA_L = 0.13f
-    const val RIM_DELTA_L = 0.10f
+    const val BEVEL_DELTA_L = 0.18f
+    const val RIM_DELTA_L = 0.14f
 
     const val LIFT_MAX_SATURATION = 0.5f
     const val EDGE_MAX_SATURATION = 0.35f
@@ -62,9 +62,9 @@ internal object ReliefSpec {
     /** Kanvas dengan luminance di atas ini = skema terang (tangga gelap tak diterapkan). */
     const val LIGHT_SCHEME_LUMINANCE = 0.2f
 
-    const val LIT_EDGE_DP = 1f
+    const val LIT_EDGE_DP = 2f
     const val SHADE_EDGE_DP = 2f
-    const val PUSH_INSET_DP = 3f
+    const val PUSH_INSET_DP = 5f
     const val WELL_INSET_DP = 5f
     const val ACCENT_DEPTH_DP = 4
     const val PRESS_IN_MS = 60
@@ -81,8 +81,8 @@ internal object ReliefSpec {
     /** Kedalaman ekstrusi total (dp, termasuk 1dp garis pengunci) menurut `elevation` pemanggil. */
     fun depthDp(elevationDp: Float): Int = when {
         elevationDp >= 8f -> 5
-        elevationDp >= 4f -> 3
-        else -> 2
+        elevationDp >= 4f -> 4 // Batch 843: 3 lapis dinding + 1dp pengunci, ubin clickable jelas timbul
+        else -> 3
     }
 }
 
@@ -429,7 +429,7 @@ internal fun Modifier.reliefFace(
             val t = if (sunken) 1f else press?.value ?: 0f
             if (paintFace) drawRect(lerp(tokens.face, tokens.floor, t))
             // Batch 842 — garis tepi 1dp rim-light (hanya bila rim lebih terang dari muka, yaitu skema gelap); separuh luar terpotong clip.
-            if (paintFace && edgeLit) drawOutline(outline, tokens.rim, style = edgeStroke)
+            if (paintFace && edgeLit) drawOutline(outline, tokens.rim, alpha = 1f - 0.75f * t, style = edgeStroke)
             if (ReliefFaceMath.showsRest(t)) {
                 val rest = restChisels.value
                 drawPath(rest.first, tokens.cavity, alpha = 1f - t)
