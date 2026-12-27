@@ -289,8 +289,8 @@ internal fun LibraryFilterChips(
 
     // Batch 834 — dock kategori seragam dengan NowPlayingDock: di bawah daftar, slot sama lebar, ikon + label.
     val onSurface = MaterialTheme.colorScheme.onSurface
-    // Batch 840 — sudut konsentris: radius tile 10dp + padding 4dp.
-    val dockShape = RoundedCornerShape(14.dp)
+    // Batch 840 — sudut konsentris: radius tile 10dp + padding 8dp (ruang untuk dinding ubin 6dp).
+    val dockShape = RoundedCornerShape(18.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -301,7 +301,7 @@ internal fun LibraryFilterChips(
             .clip(dockShape)
             .background(onSurface.copy(alpha = 0.06f))
             .border(1.dp, onSurface.copy(alpha = 0.12f), dockShape)
-            .padding(4.dp),
+            .padding(8.dp),
         horizontalArrangement = Arrangement.spacedBy(LibraryLayout.CHIP_GAP_DP.dp)
     ) {
         LIBRARY_PRIMARY_TAB_LABELS.forEachIndexed { index, label ->

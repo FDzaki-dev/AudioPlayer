@@ -66,7 +66,7 @@ internal object ReliefSpec {
     const val SHADE_EDGE_DP = 2f
     const val PUSH_INSET_DP = 5f
     const val WELL_INSET_DP = 5f
-    const val ACCENT_DEPTH_DP = 4
+    const val ACCENT_DEPTH_DP = 6
     const val PRESS_IN_MS = 60
     const val PRESS_OUT_MS = 120
 
@@ -80,9 +80,9 @@ internal object ReliefSpec {
 
     /** Kedalaman ekstrusi total (dp, termasuk 1dp garis pengunci) menurut `elevation` pemanggil. */
     fun depthDp(elevationDp: Float): Int = when {
-        elevationDp >= 8f -> 5
-        elevationDp >= 4f -> 4 // Batch 843: 3 lapis dinding + 1dp pengunci, ubin clickable jelas timbul
-        else -> 3
+        elevationDp >= 8f -> 7
+        elevationDp >= 4f -> 6 // Batch 844: elevasi dinaikkan; 6dp = batas margin baris (ROW_MARGIN_V_DP)
+        else -> 4
     }
 }
 

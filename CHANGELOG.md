@@ -2,6 +2,10 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 844 — Elevasi ubin kartu dinaikkan
+- Kedalaman 3/4/5dp -> 4/6/7dp; tombol aksen maks 6dp; dock Library diberi ruang.
+- NOT VERIFIED: kompilasi/CI v844, tampilan di perangkat.
+
 ## Batch 843 — Ubin timbul vs cekung lebih tegas
 - Timbul: dinding 3-4dp, sorot atas 2dp, garis tepi terang.
 - Cekung/terpilih: bayangan dalam 5dp, garis tepi diredupkan.

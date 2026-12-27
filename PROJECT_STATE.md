@@ -61,7 +61,7 @@ Arsip batch lama: `docs/archive/PROJECT_STATE_ARCHIVE.md` (Batch <=219 + Batch 4
 
 **Keputusan aktif (Batch 842):** mesin relief mengikuti `Core 3D Relief Engine Pure v2` (vertikal murni, tangga dinding 3 tingkat).
 
-[RESUME POINT: FEAT kontras ubin timbul/cekung -> v843, NOT VERIFIED -> NEXT: cek CI v843 + nilai tiap tema (gelap & terang) di perangkat; detektDebug masih FAILED (belum disentuh)]
+[RESUME POINT: FEAT elevasi ubin naik -> v844, NOT VERIFIED -> NEXT: cek CI v844 + cek ubin terpotong/berdempet di perangkat; detektDebug masih FAILED (belum disentuh)]
 
 **Justifikasi file (Batch 834):** `LibraryScreen.kt` + `LibrarySearch.kt` (dock); `PermissionEngineDashboard.kt` + `EngineInstrumentationPanel.kt` (isolasi detektDebug, SpotBugs).
 

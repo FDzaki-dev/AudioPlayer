@@ -18,11 +18,11 @@ class ReliefEngineTest {
 
     @Test
     fun `kedalaman ekstrusi mengikuti elevation`() {
-        assertEquals(5, ReliefSpec.depthDp(16f))
-        assertEquals(5, ReliefSpec.depthDp(8f))
-        assertEquals(4, ReliefSpec.depthDp(7.9f))
-        assertEquals(4, ReliefSpec.depthDp(4f))
-        assertEquals(3, ReliefSpec.depthDp(2f))
+        assertEquals(7, ReliefSpec.depthDp(16f))
+        assertEquals(7, ReliefSpec.depthDp(8f))
+        assertEquals(6, ReliefSpec.depthDp(7.9f))
+        assertEquals(6, ReliefSpec.depthDp(4f))
+        assertEquals(4, ReliefSpec.depthDp(2f))
     }
 
     @Test
