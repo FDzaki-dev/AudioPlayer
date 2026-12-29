@@ -3,9 +3,9 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
-## [RESUME POINT] Batch 855
-BUG aplikasi berat (GPU) -> frame tanpa henti dikurangi; biaya per frame BELUM -> NEXT: log A/B (tema Neumorphism vs Apple, lagu dijeda, gulir Pengaturan).
-[BREADCRUMBS] GOTCHA: `AppNavHost` dilarang membaca `tabPagerState` saat komposisi; Governor dekorasi tak menurunkan gpu p90. KEY_FILE: `ui/theme/TactileDepth.kt`, `ui/theme/ReliefEngine.kt`.
+## [RESUME POINT] Batch 856
+BUG Neumorphism lebih berat dari Apple -> wash per tile dibuang (hipotesis, belum diuji) -> NEXT: log dua tema, bandingkan gpu p90 per `layar=`.
+[BREADCRUMBS] GOTCHA: `AppNavHost` dilarang membaca `tabPagerState` saat komposisi; Apple pun belum masuk anggaran frame. KEY_FILE: `ui/theme/TactileDepth.kt`.
 
 RAM instan sesi kerja — hanya rule AKTIF final. Tanpa histori revisi, kutipan user, atau
 kronologi batch. Histori lengkap tiap batch: `CHANGELOG.md`. Ringkasan fitur: `README.md`.

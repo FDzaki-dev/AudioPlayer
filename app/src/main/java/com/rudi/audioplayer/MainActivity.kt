@@ -1049,9 +1049,10 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
     val nowPlayingVisible = currentRoute == "now_playing" || showTwoPane
     val songPlaying = uiState.isPlaying
     SideEffect { AmbientMotion.update(nowPlayingVisible, songPlaying) }
-    LaunchedEffect(currentRoute, showTwoPane) { // Batch 806
+    LaunchedEffect(currentRoute, showTwoPane, appThemeIdentity) { // Batch 806
         snapshotFlow { if (currentRoute == "home") TAB_ROUTES[tabPagerState.settledPage] else currentRoute }
-            .collect { FrameScreenLabel.set(it + if (showTwoPane) "+panel" else "") }
+            // Batch 856 — nama tema ikut di `layar=` agar log bisa dibandingkan antar tema.
+            .collect { FrameScreenLabel.set(it + (if (showTwoPane) "+panel" else "") + "/" + appThemeIdentity.name) }
     }
     DisposableEffect(Unit) { onDispose { AmbientMotion.reset() } }
 

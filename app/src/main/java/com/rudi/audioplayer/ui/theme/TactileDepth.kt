@@ -173,7 +173,15 @@ fun Modifier.skeuEmboss(
     active: Boolean = false
 ): Modifier {
     val isDark = LocalIsDarkTheme.current
-    val panelFill = if (isDark) SkeuNeuSurfaceDark else SkeuNeuSurfaceLight
+    // Batch 856 — wash anggur diam dilebur ke warna muka (dulu gradien alpha seluas tile digambar tiap frame: satu-satunya
+    // lapisan tambahan per tile dibanding tema Apple). Bobot = rata-rata gradien lama di sepanjang diagonal.
+    val panelFill = remember(isDark) {
+        lerp(
+            if (isDark) SkeuNeuSurfaceDark else SkeuNeuSurfaceLight,
+            if (isDark) SkeuWine else SkeuAccentLight,
+            (if (isDark) 0.30f else 0.12f) * SKEU_WASH_MEAN
+        )
+    }
 
     val pressT by animateFloatAsState(
         targetValue = if (pressed) 1f else 0f,
@@ -200,6 +208,8 @@ fun Modifier.skeuEmboss(
         .drawBehind { drawSkeuWine(tailored, isDark, pressT, activeT) }
 }
 
+private const val SKEU_WASH_MEAN = 0.36f
+
 /** Batch 564 — lapisan aksen burgundy tile Neumorphism (lihat komentar [skeuEmboss]). Digambar DI ATAS permukaan
  *  mesin kedalaman, di dalam `.clip(shape)`-nya, di BAWAH konten. [press]/[active] 0..1. */
 private fun DrawScope.drawSkeuWine(shape: Shape, isDark: Boolean, press: Float, active: Float) {
@@ -211,17 +221,10 @@ private fun DrawScope.drawSkeuWine(shape: Shape, isDark: Boolean, press: Float, 
     val gilt = if (isDark) SkeuGilt else SkeuGiltDeep
     val ruby = if (isDark) SkeuRubyHi else SkeuWineLit
 
-    // 1. WASH anggur diagonal: pekat di kiri-atas, memudar ke kanan-bawah (arah cahaya tema).
-    val washA = (if (isDark) 0.30f else 0.12f) * (1f + 0.55f * lit)
-    drawRect(
-        brush = Brush.linearGradient(
-            0.00f to wine.copy(alpha = washA),
-            0.60f to wine.copy(alpha = washA * 0.22f),
-            1.00f to wine.copy(alpha = 0f),
-            start = Offset(0f, 0f),
-            end = Offset(w, h)
-        )
-    )
+    // 1. WASH tambahan hanya saat tile aktif/ditekan; keadaan diam sudah ada di warna muka (0 overdraw).
+    if (lit > 0f) {
+        drawRect(color = wine, alpha = (if (isDark) 0.30f else 0.12f) * 0.55f * lit * SKEU_WASH_MEAN)
+    }
 
     // 2. HAIRLINE gilt tepi atas, tepat di bawah bevel 1.5dp (memudar di kedua ujung).
     val gx0 = w * 0.07f
@@ -240,11 +243,10 @@ private fun DrawScope.drawSkeuWine(shape: Shape, isDark: Boolean, press: Float, 
     )
 
     // 3. REL penanda kiri: hanya tile berukuran baris (40-140dp tinggi) & bukan pil/lingkaran.
-    if (h < 40.dp.toPx() || h > 140.dp.toPx()) return
+    if (lit <= 0f || h < 40.dp.toPx() || h > 140.dp.toPx()) return
     val outline = shape.createOutline(size, layoutDirection, this)
     if (outline is Outline.Rounded && outline.roundRect.topLeftCornerRadius.x >= min(w, h) / 2f - 0.5f) return
-    // Batch 840 — rel tepi kiri hanya untuk tile aktif/ditekan; di tile diam ia tampak sebagai serpihan menonjol.
-    if (lit <= 0f) return
+    // Batch 840 — rel tepi kiri hanya untuk tile aktif/ditekan (syarat `lit` di atas).
     val railW = 3.dp.toPx()
     val railH = (h * 0.42f).coerceIn(14.dp.toPx(), 30.dp.toPx())
     val railY = (h - railH) / 2f

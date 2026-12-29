@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 856 — Tile Neumorphism tanpa lapisan gradien
+- Wash anggur diam dilebur ke warna muka tile (dulu gradien transparan seluas tile tiap frame); aktif/ditekan tetap menyala.
+- Log `FrameStats` kini memuat tema: `layar=<tab>/<TEMA>`.
+- NOT VERIFIED: kompilasi/tes CI v855-856, tampilan dan penurunan beban GPU di perangkat.
+
 ## Batch 855 — Kurangi frame tanpa henti
 - Judul mini player bergeser hanya saat diputar, satu putaran per judul.
 - Pemanasan tiga tab (v854) dibatalkan: kembali ke 1 halaman tetangga (memori GPU; log sesudah v854 lebih berat, sampel kecil).
@@ -75,8 +80,3 @@
 - Pahatan, ekstrusi, dan geser tekan lurus vertikal (X = 0); garis tepi 1dp pada skema gelap.
 - Belum diadaptasi: alur pahat dan relief teks (belum ada pemakai); Klein Brutalist memakai mesinnya sendiri.
 - NOT VERIFIED: kompilasi/CI v842, tampilan di perangkat.
-
-## Batch 841 — Audit kebocoran gesture
-- Ditutup: rel A-Z dan pegangan urut ulang playlist kini tak memicu swipe tab saat jari goyang mendatar.
-- Penahan dipindah ke `ui/GestureGuard.kt`, dipakai bersama mini player.
-- NOT VERIFIED: kompilasi/CI v841, gestur di perangkat.
