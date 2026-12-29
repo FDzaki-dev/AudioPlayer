@@ -2,6 +2,12 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 867 — Letak bar musik, menu Pengaturan, pratinjau latar
+- Letak mini player melayang (bawah/tengah/atas) tersimpan permanen dan pulih setelah app dibuka lagi.
+- Hub Pengaturan: "Tentang & Update" kini di atas "Panduan SONIX" dengan ikon berbeda (SystemUpdate vs MenuBook).
+- Tampilan & Tema: "Pratinjau Latar Penuh" untuk semua tema (geser, gelap/terang).
+- NOT VERIFIED: kompilasi/tes CI dan perilaku di perangkat.
+
 ## Batch 866 — Quiet Luxury menggantikan Neumorphism (tahap 1: mode gelap)
 - Mode gelap: palet, bentuk, tipografi serif, garis tepi ubin emas, berlian emas di latar. Nama tema jadi "Quiet Luxury" (kunci simpan tetap).
 - Gradien, kilau radial, dan bayangan dari spesifikasi sengaja tidak dipakai (statis + anggaran GPU).

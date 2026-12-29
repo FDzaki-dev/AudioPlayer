@@ -3,9 +3,9 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
-## [RESUME POINT] Batch 866
-FEAT Quiet Luxury (ganti Neumorphism) -> mode gelap dikerjakan, belum diverifikasi -> NEXT: screenshot+log; lalu mode terang, widget/XML/lock screen (masih warna anggur lama). GOTCHA: `primary` #BE5D70 (kontras >= 3:1); `isSkeuTheme()` mengenali lewat nilai `SkeuAccent`.
-**Justifikasi file (866):** kontrak tema menyentuh Color/Theme/Type/TactileDepth/ThemeOrnaments + 1 tes nama.
+## [RESUME POINT] Batch 867
+FEAT letak mini player + tukar/ikon menu + pratinjau latar -> dikerjakan, belum diverifikasi -> NEXT: CI + uji di HP. Quiet Luxury mode terang/widget/lock screen masih tertunda.
+**Justifikasi file (867):** tiga fitur terpisah (FloatingMiniPlayer, SettingsPages, file baru ThemeBackgroundPreview).
 FEAT "UI statis, 0 gradien" -> tahap 1-3 selesai -> NEXT tahap 4: `OnboardingScreens`, `BottomNavBar`, animasi Aurora/Space/Phosphor, skin bubble/widget + drawable XML.
 [BREADCRUMBS] WHY: user minta semua statis, warna rata bertepi keras. GOTCHA: `DecorBudgetTest` masih mewajibkan `snapshotFlow { gate() }` di `auroraGlow`; ubah tes bersama tahap 4. Window background null: Surface root WAJIB tetap opak penuh. KEY_FILE: `ui/theme/ReliefEngine.kt`, `MainActivity.kt`.
 

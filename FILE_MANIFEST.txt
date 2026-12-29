@@ -3,6 +3,7 @@
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
 # Batch 841: + ui/GestureGuard.kt.
 # Batch 838: + ui/FloatingMiniPlayer.kt, ui/GuidePage.kt.
+# Batch 867: + ui/ThemeBackgroundPreview.kt.
 # Batch 836: - ui/LibraryStage.kt.
 # Batch 827: + ui/StaticBottomSheet.kt, - util/ShizukuInstallOutputTest.kt. Total 368.
 # Batch 826: + app/src/main/java/com/rudi/audioplayer/ui/NowPlayingDock.kt. Total 368.
@@ -410,6 +411,7 @@ app/src/main/java/com/rudi/audioplayer/ui/SongInfoSheet.kt
 app/src/main/java/com/rudi/audioplayer/ui/SongPickerSheet.kt
 app/src/main/java/com/rudi/audioplayer/ui/StaticBottomSheet.kt
 app/src/main/java/com/rudi/audioplayer/ui/StatsDashboardScreen.kt
+app/src/main/java/com/rudi/audioplayer/ui/ThemeBackgroundPreview.kt
 app/src/main/java/com/rudi/audioplayer/ui/UpdateCheckSheet.kt
 app/src/main/java/com/rudi/audioplayer/ui/Utils.kt
 app/src/main/java/com/rudi/audioplayer/ui/VaultSheet.kt

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeDown
 import androidx.compose.material.icons.filled.BugReport
@@ -17,7 +18,6 @@ import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Headphones
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Memory
@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -173,18 +174,18 @@ internal fun SettingsHub(
         item(key = "more") {
             SettingsGroup(title = "Lainnya") {
                 SettingsNavRow(
-                    icon = Icons.Default.Info,
-                    title = SettingsPage.GUIDE.title,
-                    subtitle = "Cara pakai semua fitur, tampilkan lagi tips",
-                    onClick = { onOpen(SettingsPage.GUIDE) },
+                    icon = Icons.Default.SystemUpdate,
+                    title = SettingsPage.ABOUT.title,
+                    subtitle = "SONIX v${BuildConfig.VERSION_NAME}",
+                    onClick = { onOpen(SettingsPage.ABOUT) },
                     emphasis = true
                 )
                 SettingsDivider()
                 SettingsNavRow(
-                    icon = Icons.Default.Info,
-                    title = SettingsPage.ABOUT.title,
-                    subtitle = "SONIX v${BuildConfig.VERSION_NAME}",
-                    onClick = { onOpen(SettingsPage.ABOUT) },
+                    icon = Icons.AutoMirrored.Filled.MenuBook,
+                    title = SettingsPage.GUIDE.title,
+                    subtitle = "Cara pakai semua fitur, tampilkan lagi tips",
+                    onClick = { onOpen(SettingsPage.GUIDE) },
                     emphasis = true
                 )
                 SettingsDivider()
@@ -208,7 +209,25 @@ internal fun AppearancePage(
     onSelectThemeMode: (ThemeMode) -> Unit,
     onBack: () -> Unit
 ) {
+    var showBackdrops by rememberSaveable { mutableStateOf(false) }
+    if (showBackdrops) {
+        ThemeBackgroundPreview(
+            initial = currentThemeIdentity,
+            initialDark = resolveIsDark(currentThemeMode),
+            onDismiss = { showBackdrops = false }
+        )
+    }
     SettingsPageScaffold(eyebrow = EYEBROW, title = SettingsPage.APPEARANCE.title, onBack = onBack) {
+        item(key = "backdrops") {
+            SettingsGroup(title = "Latar Tema") {
+                SettingsNavRow(
+                    icon = Icons.Default.Palette,
+                    title = "Pratinjau Latar Penuh",
+                    subtitle = "Lihat latar tiap tema selayar penuh",
+                    onClick = { showBackdrops = true }
+                )
+            }
+        }
         item(key = "mode") {
             SettingsGroup(title = "Mode", footer = themeModeFootnote(currentThemeIdentity)) {
                 ThemeModeSelector(currentThemeMode = currentThemeMode, onSelectThemeMode = onSelectThemeMode)

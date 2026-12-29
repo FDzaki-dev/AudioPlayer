@@ -1,5 +1,7 @@
 package com.rudi.audioplayer.ui
 
+import android.content.Context
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -42,6 +44,8 @@ import kotlin.math.roundToInt
 // Jangkar: bawah, tengah, atas.
 private val ANCHORS = floatArrayOf(0f, 0.5f, 1f)
 private const val FLING_SECONDS = 0.15f
+private const val PREFS_NAME = "mini_player"
+private const val KEY_LIFT = "lift"
 
 private fun nearestAnchor(position: Float): Float = ANCHORS.minBy { abs(it - position) }
 
@@ -49,7 +53,10 @@ private fun nearestAnchor(position: Float): Float = ANCHORS.minBy { abs(it - pos
 @Composable
 internal fun FloatingMiniPlayer(visible: Boolean, content: @Composable () -> Unit) {
     // 0 = menempel bawah, 1 = menempel atas. Pecahan agar tetap benar saat tinggi layar berubah.
-    var lift by rememberSaveable { mutableFloatStateOf(0f) }
+    // Letak terakhir disimpan permanen agar pulih setelah aplikasi ditutup.
+    val context = LocalContext.current
+    val prefs = remember(context) { context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE) }
+    var lift by rememberSaveable { mutableFloatStateOf(prefs.getFloat(KEY_LIFT, 0f).coerceIn(0f, 1f)) }
     var barHeight by remember { mutableIntStateOf(0) }
     BoxWithConstraints(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
         val range = (constraints.maxHeight - barHeight).coerceAtLeast(1)
@@ -70,6 +77,7 @@ internal fun FloatingMiniPlayer(visible: Boolean, content: @Composable () -> Uni
                     onDragStopped = { velocity ->
                         val target = nearestAnchor(lift - velocity * FLING_SECONDS / range)
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        prefs.edit().putFloat(KEY_LIFT, target).apply()
                         settleJob = scope.launch { animate(lift, target) { value, _ -> lift = value } }
                     }
                 )
