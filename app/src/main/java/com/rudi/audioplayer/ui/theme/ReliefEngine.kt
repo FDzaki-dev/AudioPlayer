@@ -44,6 +44,9 @@ import kotlin.math.roundToInt
 
 /** Angka tangga luminansi (lightness HSL) dan geometri relief. */
 internal object ReliefSpec {
+    /** Batch 863 — BUILD UJI A/B: tile hanya warna rata (tanpa bayangan & tepi). `false` = tampilan normal. */
+    val TILE_PLAIN = true
+
     const val CANVAS_MIN_L = 0.09f
     const val RAISED_MIN_L = 0.14f
     const val STEP_MIN_L = 0.04f
@@ -294,7 +297,7 @@ private fun DrawScope.drawExtrusion(outline: Outline, step: Float, depth: Int, t
  * semua tile berukuran sama ([CastRingCache]). Selama ditekan/kembali (press > 0) tetap jalur lama (tumpukan siluet bergeser).
  */
 internal fun Modifier.reliefCast(shape: Shape, tokens: ReliefTokens, depthDp: Int, press: State<Float>?): Modifier =
-    reliefDraw("cast", shape, tokens, depthDp, press) {
+    if (ReliefSpec.TILE_PLAIN) this else reliefDraw("cast", shape, tokens, depthDp, press) {
         val outline = shape.createOutline(size, layoutDirection, this)
         val unit = 1.dp.toPx()
         val restRings = lazy(LazyThreadSafetyMode.NONE) {
@@ -439,6 +442,7 @@ internal fun Modifier.reliefFace(
         onDrawBehind {
             val t = if (sunken) 1f else press?.value ?: 0f
             if (paintFace) drawRect(if (t == 0f) restFace else faceAt(t))
+            if (ReliefSpec.TILE_PLAIN) return@onDrawBehind
             // Batch 842 — garis tepi 1dp rim-light (hanya bila rim lebih terang dari muka, yaitu skema gelap); separuh luar terpotong clip.
             if (paintFace && edgeLit && !flat) {
                 // Batch 845 — garis tepi terang; memudar saat cekung.

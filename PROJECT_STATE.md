@@ -3,8 +3,8 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
-## [RESUME POINT] Batch 862 (perbaikan tes CI 861; CI ulang belum dijalankan)
-BUG gpu p90 tinggi -> overdraw latar/kilap (860) tak berpengaruh; path tile disederhanakan (861, belum diukur) -> NEXT: bandingkan `FrameStats`; bila tetap, uji A/B satu build tanpa `neuDepth` sama sekali untuk memastikan apakah tile penyebabnya.
+## [RESUME POINT] Batch 863
+BUG gpu p90 -> 721 ~18-27 ms (dari ~37-46) -> 863 = uji A/B tile rata -> NEXT: bandingkan log; turun jauh = sederhanakan tile permanen; sama = kembalikan `TILE_PLAIN=false` dan cari di luar tile.
 FEAT "UI statis, 0 gradien" -> tahap 1-3 selesai -> NEXT tahap 4: `OnboardingScreens`, `BottomNavBar`, animasi Aurora/Space/Phosphor, skin bubble/widget + drawable XML.
 [BREADCRUMBS] WHY: user minta semua statis, warna rata bertepi keras. GOTCHA: `DecorBudgetTest` masih mewajibkan `snapshotFlow { gate() }` di `auroraGlow`; ubah tes bersama tahap 4. Window background null: Surface root WAJIB tetap opak penuh. KEY_FILE: `ui/theme/ReliefEngine.kt`, `MainActivity.kt`.
 

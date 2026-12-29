@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 863 — Build uji A/B: tile rata
+- `ReliefSpec.TILE_PLAIN = true`: mesin relief hanya mengisi warna muka; tanpa bayangan dan tepi (sementara, untuk diagnosis).
+- Log build 721: gpu p90 Pengaturan/Perpustakaan umumnya ~18-27 ms (build 719: ~37-46 ms).
+- NOT VERIFIED: kompilasi/tes CI, tampilan, dan gpu p90 di perangkat.
+
 ## Batch 862 — Perbaiki tes CI
 - `ReliefEngineTest` disesuaikan dengan bayangan diam 1 path (CI run 834: 763 tes, 1 gagal). Kode aplikasi tidak berubah.
 
