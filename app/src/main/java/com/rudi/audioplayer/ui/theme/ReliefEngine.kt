@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -426,13 +427,17 @@ internal fun Modifier.reliefFace(
         val sunkChisels = lazy(LazyThreadSafetyMode.NONE) {
             FaceChiselCache.pair(chiselKey(outline, FACE_SUNK, inset, lit)) { buildSunkChisels(outline, inset, lit) }
         }
+        // Batch 860 — kilap muka timbul dilebur ke warna isi (dulu `drawRect` putih kedua seluas tile = +1 overdraw).
+        val sheen = if (edgeLit) ReliefSpec.RAISED_SHEEN_ALPHA else 0f
+        fun faceAt(t: Float): Color =
+            Color.White.copy(alpha = sheen * (1f - t)).compositeOver(lerp(tokens.face, tokens.floor, t))
+        val restFace = faceAt(0f)
         onDrawBehind {
             val t = if (sunken) 1f else press?.value ?: 0f
-            if (paintFace) drawRect(lerp(tokens.face, tokens.floor, t))
+            if (paintFace) drawRect(if (t == 0f) restFace else faceAt(t))
             // Batch 842 — garis tepi 1dp rim-light (hanya bila rim lebih terang dari muka, yaitu skema gelap); separuh luar terpotong clip.
             if (paintFace && edgeLit) {
-                // Batch 845 — muka timbul diterangi + garis tepi terang; keduanya memudar saat cekung.
-                drawRect(Color.White, alpha = ReliefSpec.RAISED_SHEEN_ALPHA * (1f - t))
+                // Batch 845 — garis tepi terang; memudar saat cekung.
                 drawOutline(outline, tokens.bevel, alpha = 1f - 0.75f * t, style = edgeStroke)
             }
             if (ReliefFaceMath.showsRest(t)) {

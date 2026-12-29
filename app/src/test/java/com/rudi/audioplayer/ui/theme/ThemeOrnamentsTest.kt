@@ -73,6 +73,6 @@ class ThemeOrnamentsTest {
         }
         val main = code(File(dir, "MainActivity.kt"))
         assertTrue(main.contains("ThemeOrnamentBackdrop(appThemeIdentity)"))
-        assertTrue(main.contains("|| hasOrnamentBackdrop()"))
+        assertTrue("Scaffold wajib transparan agar ornamen terlihat", main.contains("containerColor = Color.Transparent,\n        contentColor = MaterialTheme.colorScheme.onBackground"))
     }
 }

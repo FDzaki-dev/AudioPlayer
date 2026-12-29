@@ -175,9 +175,6 @@ import com.rudi.audioplayer.ui.theme.auroraGlow
 import com.rudi.audioplayer.ui.theme.SpaceCosmosBackdrop
 import com.rudi.audioplayer.ui.theme.UltramarineWellBackdrop
 import com.rudi.audioplayer.ui.theme.ThemeOrnamentBackdrop
-import com.rudi.audioplayer.ui.theme.hasOrnamentBackdrop
-import com.rudi.audioplayer.ui.theme.isSpaceTheme
-import com.rudi.audioplayer.ui.theme.isUltramarineTheme
 import com.rudi.audioplayer.ui.theme.LocalHazeState
 import com.rudi.audioplayer.ui.theme.Motion
 import dev.chrisbanes.haze.rememberHazeState
@@ -443,6 +440,8 @@ class MainActivity : FragmentActivity() {
         )
         super.onCreate(savedInstanceState)
         StartupTrace.mark("act_super_selesai")
+        // Batch 860 — latar window selalu tertutup penuh oleh Surface root yang opak: dibuang agar tak digambar dua kali.
+        window.setBackgroundDrawable(null)
 
         // Batch 631 — pulihkan status kunci hasil rotasi (lihat onStop/onSaveInstanceState); `null` (start dingin) = terkunci.
         isUnlocked = savedInstanceState?.getBoolean(STATE_UNLOCKED, false) == true
@@ -1095,10 +1094,10 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
     // Batch 24: minim-diff, bukan reformat besar-besaran demi estetika indentasi).
     CompositionLocalProvider(LocalHazeState provides hazeState) {
     Scaffold(
-        // Batch 656 — nilai default M3 = `background`; HANYA Space transparan supaya latar kosmos di belakang terlihat.
-        // Batch 759 — Klein Brutalist juga transparan supaya latar gambarnya terlihat.
-        // Batch 781 — lima tema ornamen (Apple/Tactile/Calm Retro/Liquid Glass/Aurora) juga transparan agar `ThemeOrnamentBackdrop` terlihat.
-        containerColor = if (isSpaceTheme() || isUltramarineTheme() || hasOrnamentBackdrop()) Color.Transparent else MaterialTheme.colorScheme.background,
+        // Batch 860 — kanvas hanya digambar SEKALI oleh Surface root (MainActivity.setContent); Scaffold selalu transparan
+        // (juga membuat latar Space/Klein/ornamen terlihat). `contentColor` eksplisit: Transparent tak punya pasangan warna.
+        containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         snackbarHost = {
             SnackbarHost(snackbarHostState) { data ->
                 Snackbar(

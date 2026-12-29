@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 860 — Kurangi overdraw latar dan tile
+- Latar window dibuang dan Scaffold selalu transparan: kanvas kosong digambar 1x (dulu 3x di screenshot overdraw).
+- Kilap putih tile timbul (skema gelap) dilebur ke warna isi: 1 lapisan seluas tile berkurang.
+- NOT VERIFIED: kompilasi/tes CI, tampilan, overdraw dan gpu p90 di perangkat.
+
 ## Batch 859 — Ornamen, slider, kerangka muat, header statis (tahap 3)
 - Ornamen tema, slider, rak editorial, header playlist: bidang rata bertingkat, 0 gradien.
 - Kerangka muat tak lagi beranimasi: satu pita kilap statis.

@@ -200,7 +200,7 @@ class SettingsPagesTest {
         assertTrue(theme.contains("primary == UltramarineAccent || primary == UltramarineDarkAccent"))
         val main = File(dir!!.parentFile, "MainActivity.kt").readText()
         assertTrue(main.contains("if (appThemeIdentity == ThemeIdentity.ULTRAMARINE) UltramarineWellBackdrop()"))
-        assertTrue(main.contains("isSpaceTheme() || isUltramarineTheme()"))
+        assertTrue(main.contains("containerColor = Color.Transparent,"))
         assertFalse(main.contains("lightBars = appThemeIdentity == ThemeIdentity.ULTRAMARINE"))
         assertTrue(main.contains("val lightBars = !isDarkTheme && appThemeIdentity != ThemeIdentity.SPACE"))
         val glass = File(dir, "theme/BlurUtils.kt").readText()
