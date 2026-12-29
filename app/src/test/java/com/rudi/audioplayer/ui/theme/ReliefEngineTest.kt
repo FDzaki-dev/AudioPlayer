@@ -189,7 +189,7 @@ class ReliefEngineTest {
         val engine = codeOnly(File(dir, "ReliefEngine.kt").readText())
         val cast = engine.substringAfter("internal fun Modifier.reliefCast(").substringBefore("internal object ReliefCastMath")
         val rest = cast.substringAfter("if (ReliefCastMath.isRest(t))").substringBefore("} else {")
-        assertTrue("jalur diam memakai cincin ber-cache", rest.contains("restRings.value") && rest.contains("drawCastRings(rings, tokens)"))
+        assertTrue("jalur diam memakai cincin ber-cache", rest.contains("drawPath(restRings.value.rim, tokens.wall)"))
         assertFalse("jalur diam tak boleh menumpuk siluet penuh", rest.contains("drawExtrusion") || rest.contains("drawOutline") || rest.contains("translate("))
         assertTrue("jalur tekan tetap memakai ekstrusi bergeser", cast.substringAfter("} else {").contains("drawExtrusion"))
         assertTrue("cache cincin bersama dibatasi (LRU akses-berurut)", engine.contains("entries.remove(entries.keys.first())") && engine.contains("ReliefCastMath.RING_CACHE_CAPACITY") && engine.contains("CastRingCache.rings("))

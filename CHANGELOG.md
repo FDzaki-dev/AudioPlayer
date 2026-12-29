@@ -2,6 +2,9 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 862 — Perbaiki tes CI
+- `ReliefEngineTest` disesuaikan dengan bayangan diam 1 path (CI run 834: 763 tes, 1 gagal). Kode aplikasi tidak berubah.
+
 ## Batch 861 — Tile diam digambar lebih murah
 - Bayangan tile diam: 1 path (dulu 4). Tepi tile persegi membulat: 2 persegi tipis (dulu 2 path pahatan + stroke 3dp).
 - Temuan log build 719: gpu p90 Pengaturan/Perpustakaan masih ~27-57 ms; pemangkasan overdraw Batch 860 tidak terbukti menurunkannya.
