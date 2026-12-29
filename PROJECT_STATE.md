@@ -3,9 +3,9 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
-## [RESUME POINT] Batch 854
-BUG patah pindah tab -> diperbaiki (belum diuji perangkat) -> NEXT: hasil CI v854 + log FrameStats saat pindah tab.
-[BREADCRUMBS] GOTCHA: `AppNavHost` dilarang membaca `tabPagerState` saat komposisi. KEY_FILE: `MainActivity.kt`. `lf-part-*` sengaja tak dihapus saat CI gagal.
+## [RESUME POINT] Batch 855
+BUG aplikasi berat (GPU) -> frame tanpa henti dikurangi; biaya per frame BELUM -> NEXT: log A/B (tema Neumorphism vs Apple, lagu dijeda, gulir Pengaturan).
+[BREADCRUMBS] GOTCHA: `AppNavHost` dilarang membaca `tabPagerState` saat komposisi; Governor dekorasi tak menurunkan gpu p90. KEY_FILE: `ui/theme/TactileDepth.kt`, `ui/theme/ReliefEngine.kt`.
 
 RAM instan sesi kerja — hanya rule AKTIF final. Tanpa histori revisi, kutipan user, atau
 kronologi batch. Histori lengkap tiap batch: `CHANGELOG.md`. Ringkasan fitur: `README.md`.

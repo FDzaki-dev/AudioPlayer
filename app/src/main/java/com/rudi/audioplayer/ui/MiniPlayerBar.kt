@@ -334,7 +334,9 @@ fun MiniPlayerBar(
                     song.title,
                     maxLines = 1,
                     style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.basicMarquee()
+                    // Batch 855 — marquee = frame terus-menerus (seluruh jendela digambar ulang; log 29/12: GPU-bound). Hanya
+                    // saat diputar, satu putaran per judul; dijeda = diam.
+                    modifier = Modifier.basicMarquee(iterations = if (uiState.isPlaying) 1 else 0)
                 )
                 Text(
                     song.artist,

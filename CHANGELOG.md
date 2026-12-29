@@ -2,6 +2,12 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 855 — Kurangi frame tanpa henti
+- Judul mini player bergeser hanya saat diputar, satu putaran per judul.
+- Pemanasan tiga tab (v854) dibatalkan: kembali ke 1 halaman tetangga (memori GPU; log sesudah v854 lebih berat, sampel kecil).
+- Belum selesai: biaya per frame tinggi (gpu p90 ~20-70 ms di log 29/12); sumbernya belum terbukti.
+- NOT VERIFIED: kompilasi/tes CI v855, perangkat.
+
 ## Batch 854 — Pindah tab tanpa susun ulang
 - `AppNavHost` tak lagi membaca state pager saat komposisi (dulu seluruh layar tersusun ulang di tengah geseran).
 - Ketiga tab tetap tersusun; dipanaskan 1 halaman per 2 frame sesudah frame pertama. Hanya Pengaturan yang menyimak halaman menetap.
@@ -74,10 +80,3 @@
 - Ditutup: rel A-Z dan pegangan urut ulang playlist kini tak memicu swipe tab saat jari goyang mendatar.
 - Penahan dipindah ke `ui/GestureGuard.kt`, dipakai bersama mini player.
 - NOT VERIFIED: kompilasi/CI v841, gestur di perangkat.
-
-## Batch 840 — Bingkai tile lurus + gestur mini player tak bocor
-- Ekstrusi tile lurus ke bawah (tak lagi miring); rel kiri Neumorphism hanya pada tile aktif.
-- Sudut wadah dock Library konsentris dengan tile.
-- Klein Brutalist (bayangan miring bawaan tema) tidak diubah.
-- Gerak mendatar di mini player tak lagi memicu swipe tab/bilah navigasi.
-- NOT VERIFIED: kompilasi/CI v840, tampilan dan gestur di perangkat.

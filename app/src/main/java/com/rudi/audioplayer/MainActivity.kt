@@ -218,8 +218,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -1002,16 +1000,6 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
     // `currentRoute` = rute NavHost saja ("home" = salah satu tab); tab aktif dibaca bilah/rail lewat `tabRoute.value`.
     val currentRoute = navRoute ?: "home"
     val tabRoute = remember(tabPagerState) { derivedStateOf { TAB_ROUTES[tabPagerState.targetPage] } }
-    // Pemanasan bertahap: 1 halaman tetangga per frame sesudah frame pertama, lalu ketiga tab tetap tersusun
-    // (pindah tab = geser saja, 0 susun/buang). Frame pertama hanya memuat tab awal.
-    var pagerWarmPages by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) {
-        repeat(TAB_ROUTES.size - 1) {
-            withFrameNanos { }
-            withFrameNanos { }
-            pagerWarmPages++
-        }
-    }
     LaunchedEffect(tabPagerState) {
         snapshotFlow { tabPagerState.settledPage }.collect { lastTabStore.setLastTab(TAB_ROUTES[it]) }
     }
@@ -1650,8 +1638,8 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                 HorizontalPager(
                     state = tabPagerState,
                     modifier = Modifier.fillMaxSize(),
-                    // Semua tab tetap tersusun sesudah pemanasan (lihat `pagerWarmPages`).
-                    beyondViewportPageCount = pagerWarmPages,
+                    // Tetangga sudah tersusun sebelum diusap -> frame pertama geseran tak tersendat.
+                    beyondViewportPageCount = 1,
                     verticalAlignment = Alignment.Top,
                     key = { TAB_ROUTES[it] },
                     flingBehavior = PagerDefaults.flingBehavior(
