@@ -39,9 +39,9 @@ import kotlin.random.Random
 // per-frame tetap (satu tekstur ter-cache), isinya tak mengubah biaya itu; menyembunyikannya tak menghemat apa pun selain motifnya.
 // Alpha sengaja rendah (<= 0,22) agar teks di atasnya tetap terbaca; nilai awal = simulasi, BELUM dituning di perangkat.
 
-/** Identitas yang memakai [ThemeOrnamentBackdrop]. Space + Klein punya latar sendiri (`SpaceCosmosBackdrop`, `UltramarineWellBackdrop`); Neumorphism belum. */
+/** Identitas yang memakai [ThemeOrnamentBackdrop]. Space + Klein punya latar sendiri (`SpaceCosmosBackdrop`, `UltramarineWellBackdrop`); Neumorphism = ruang art-deco (Batch 865). */
 internal enum class OrnamentTheme {
-    APPLE, TACTILE, CALM_RETRO, LIQUID_GLASS, AURORA;
+    APPLE, TACTILE, CALM_RETRO, LIQUID_GLASS, AURORA, NEUMORPHISM;
 
     companion object {
         fun of(identity: ThemeIdentity): OrnamentTheme? = when (identity) {
@@ -50,6 +50,7 @@ internal enum class OrnamentTheme {
             ThemeIdentity.CALM_RETRO -> CALM_RETRO
             ThemeIdentity.LIQUID_GLASS -> LIQUID_GLASS
             ThemeIdentity.AURORA -> AURORA
+            ThemeIdentity.SKEU_DARK_LITE -> NEUMORPHISM
             else -> null
         }
     }
@@ -101,11 +102,14 @@ fun ThemeOrnamentBackdrop(identity: ThemeIdentity) {
     if (kind == null) return
     // Calm Retro + Aurora terkunci gelap (skema warna selalu gelap walau sistem terang), jadi tak mengikuti `LocalIsDarkTheme`.
     val dark = LocalIsDarkTheme.current || kind == OrnamentTheme.CALM_RETRO || kind == OrnamentTheme.AURORA
-    val accent = MaterialTheme.colorScheme.primary
+    // Quiet Luxury: garis emas (tersier) di gelap, burgundy di terang agar tetap terbaca.
+    val accent = if (kind == OrnamentTheme.NEUMORPHISM && dark) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary
+    // Garis tipis Neumorphism digambar langsung: lapisan offscreen seluas layar justru menambah 1 lapis komposit penuh.
+    val cached = kind != OrnamentTheme.NEUMORPHISM
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .graphicsLayer { if (cached) compositingStrategy = CompositingStrategy.Offscreen }
             .drawWithCache {
                 val art = OrnamentArt(kind, size, dark, accent, density)
                 onDrawBehind { with(art) { drawOrnaments() } }
@@ -172,7 +176,39 @@ private class OrnamentArt(
             OrnamentTheme.CALM_RETRO -> drawCalmRetro()
             OrnamentTheme.LIQUID_GLASS -> drawLiquidGlass()
             OrnamentTheme.AURORA -> drawAurora()
+            OrnamentTheme.NEUMORPHISM -> drawNeumorphism()
         }
+    }
+
+    // NEUMORPHISM — ruang "old money": kipas art-deco di sudut kanan-atas + panel dinding berbingkai ganda. Garis rata saja.
+    private fun DrawScope.drawNeumorphism() {
+        val line = Stroke(width = 1f * dp)
+        val corner = Offset(w, 0f)
+        for (i in 1..4) drawCircle(accent.copy(alpha = 0.16f * k), radius = w * 0.12f * i, center = corner, style = line)
+        for (deg in 90..180 step 15) {
+            val rad = deg * Math.PI.toFloat() / 180f
+            val dir = Offset(cos(rad), sin(rad))
+            drawLine(accent.copy(alpha = 0.12f * k), corner + dir * (w * 0.12f), corner + dir * (w * 0.48f), strokeWidth = 1f * dp)
+        }
+        for ((inset, alpha) in listOf(10f * dp to 0.18f, 16f * dp to 0.10f)) {
+            drawRect(
+                accent.copy(alpha = alpha * k),
+                topLeft = Offset(inset, h * 0.58f + inset),
+                size = Size(w - 2f * inset, h * 0.42f - 2f * inset),
+                style = line
+            )
+        }
+        // Batch 866 — ornamen berlian emas di tengah garis atas panel.
+        val c = Offset(w / 2f, h * 0.58f + 10f * dp)
+        val r = 5f * dp
+        val diamond = Path().apply {
+            moveTo(c.x, c.y - r)
+            lineTo(c.x + r, c.y)
+            lineTo(c.x, c.y + r)
+            lineTo(c.x - r, c.y)
+            close()
+        }
+        drawPath(diamond, accent.copy(alpha = 0.55f * k))
     }
 
     // ---------------------------------------------------------------------------------------------------------------------------

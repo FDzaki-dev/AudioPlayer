@@ -40,7 +40,7 @@ import androidx.compose.material3.LocalRippleConfiguration
 enum class ThemeIdentity(val storageKey: String, val displayName: String, val description: String) {
     APPLE("apple", "Apple", "Tampilan bersih khas iOS, mengikuti mode terang/gelap yang dipilih"),
     TACTILE("tactile_lite", "Tactile", "Kaca premium dengan sentuhan Midnight Blue tipis dan kontrol taktil — kini otonom di mode terang maupun gelap"),
-    SKEU_DARK_LITE("skeu_dark_lite", "Neumorphism", "Panel lembut menyatu dgn kanvas, dual soft-shadow ultra realistic, aksen Burgundy dominan dgn sekunder Champagne yang tenang — kesan old money, otonom di mode terang maupun gelap"),
+    SKEU_DARK_LITE("skeu_dark_lite", "Quiet Luxury", "Old money yang tenang: espresso hangat, burgundy, dan garis emas champagne"),
     CALM_RETRO("calm_retro", "Phosphor CRT", "Monitor CRT fosfor hijau sage + amber redup, low-glare — selalu gelap, tidak mengikuti toggle Mode"),
     // Batch 279/280 — ROADMAP_LIQUID_GLASS_REDESIGN.md, §3 dikonfirmasi user: TAMBAH sebagai
     // opsi ke-5 (bukan ganti/konsolidasi 4 di atas), Opsi B (shape+typography+palet statis,
@@ -202,20 +202,22 @@ private val TactileLightColors = lightColorScheme(
 private val SkeuOnAccent = Color(0xFFFBF3E6) // ivory di atas burgundy
 private val SkeuLightSuccess = Color(0xFF4E6B47) // sage pekat utk kanvas terang (sage gelap 2:1 di sana)
 
+// Batch 866 — Quiet Luxury (mode gelap): espresso, beludru arang, rosewood, sage, emas champagne. `primary` = rosewood
+// diterangkan (asli #8E3B4C hanya ~2:1 di atas ubin); nada aslinya ada di kontainer claret.
 private val SkeuDarkColors = darkColorScheme(
     primary = SkeuAccent,
     onPrimary = SkeuOnAccent,
-    primaryContainer = Color(0xFF5B1F2F),
-    onPrimaryContainer = Color(0xFFF3D5D0),
+    primaryContainer = Color(0xFF421620),
+    onPrimaryContainer = SkeuDarkText,
     inversePrimary = SkeuAccentLight,
-    secondary = SkeuDarkSecondaryText,
+    secondary = Color(0xFF68786A),
     onSecondary = SkeuDarkBackground,
-    secondaryContainer = Color(0xFF4A2A33),
-    onSecondaryContainer = Color(0xFFF0D9C4),
-    tertiary = SkeuDarkSuccess,
-    onTertiary = Color.Black,
-    tertiaryContainer = Color(0xFF2F3B2B),
-    onTertiaryContainer = Color(0xFFD5E4C8),
+    secondaryContainer = SkeuDarkSurfaceVariant,
+    onSecondaryContainer = SkeuDarkText,
+    tertiary = Color(0xFFE8D3A3),
+    onTertiary = SkeuDarkBackground,
+    tertiaryContainer = Color(0xFF3A3122),
+    onTertiaryContainer = SkeuDarkText,
     background = SkeuDarkBackground,
     onBackground = SkeuDarkText,
     surface = SkeuDarkSurface,
@@ -223,16 +225,16 @@ private val SkeuDarkColors = darkColorScheme(
     surfaceVariant = SkeuDarkSurfaceVariant,
     onSurfaceVariant = SkeuDarkSecondaryText,
     surfaceDim = SkeuDarkBackground,
-    surfaceBright = Color(0xFF3A2D32),
-    surfaceContainerLowest = Color(0xFF0F0B0D),
-    surfaceContainerLow = Color(0xFF1A1316),
-    surfaceContainer = Color(0xFF1F181B),
-    surfaceContainerHigh = Color(0xFF271E22),
-    surfaceContainerHighest = Color(0xFF31262B),
-    inverseSurface = Color(0xFFEDE4D6),
-    inverseOnSurface = Color(0xFF2A2024),
-    outline = SkeuDarkSurfaceVariant,
-    outlineVariant = Color(0xFF4A3A40),
+    surfaceBright = Color(0xFF38322C),
+    surfaceContainerLowest = Color(0xFF100E0D),
+    surfaceContainerLow = Color(0xFF1B1816),
+    surfaceContainer = SkeuDarkSurface,
+    surfaceContainerHigh = SkeuDarkSurfaceVariant,
+    surfaceContainerHighest = Color(0xFF35302A),
+    inverseSurface = SkeuDarkText,
+    inverseOnSurface = Color(0xFF23201E),
+    outline = Color(0xFF453E36),
+    outlineVariant = Color(0xFF453E36),
     surfaceTint = SkeuAccent,
     error = SkeuDarkError,
     errorContainer = Color(0xFF5C2620),
@@ -515,6 +517,15 @@ val SkeuDarkShapes = Shapes(
     extraLarge = RoundedCornerShape(16.dp)
 )
 
+// Batch 866 — Quiet Luxury (mode gelap): proporsi 4/8/12/16/24. Ubin relief tetap dibatasi 12dp (`SkeuCappedShape`).
+val QuietLuxuryShapes = Shapes(
+    extraSmall = RoundedCornerShape(4.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(16.dp),
+    extraLarge = RoundedCornerShape(24.dp)
+)
+
 // Batch 130 — pemurnian visual: dulu Calm Retro jatuh ke branch `else` di AudioPlayerTheme()
 // (warisan AppleShapes, generous superellipse-like curve). Sekarang shape sendiri, sudut PALING
 // mepet dari 4 identitas (Apple generous > Skeu > Tactile > Calm Retro di sini) — selaras bacaan
@@ -768,7 +779,7 @@ fun AudioPlayerTheme(
             // di bawah sekarang murni APPLE saja (satu-satunya identitas tanpa cabang eksplisit).
             typography = when (identity) {
                 ThemeIdentity.TACTILE -> TactileTypography
-                ThemeIdentity.SKEU_DARK_LITE -> SkeuTypography
+                ThemeIdentity.SKEU_DARK_LITE -> if (isDark) QuietLuxuryTypography else SkeuTypography
                 ThemeIdentity.LIQUID_GLASS -> LiquidGlassTypography
                 ThemeIdentity.CALM_RETRO -> CalmRetroTypography
                 ThemeIdentity.AURORA -> AuroraTypography
@@ -777,7 +788,7 @@ fun AudioPlayerTheme(
             },
             shapes = when (identity) {
                 ThemeIdentity.TACTILE -> TactileShapes
-                ThemeIdentity.SKEU_DARK_LITE -> SkeuDarkShapes
+                ThemeIdentity.SKEU_DARK_LITE -> if (isDark) QuietLuxuryShapes else SkeuDarkShapes
                 ThemeIdentity.CALM_RETRO -> CalmRetroShapes
                 ThemeIdentity.LIQUID_GLASS -> LiquidGlassShapes
                 ThemeIdentity.AURORA -> AuroraShapes

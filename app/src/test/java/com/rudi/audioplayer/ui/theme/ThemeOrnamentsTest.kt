@@ -52,10 +52,11 @@ class ThemeOrnamentsTest {
     }
 
     @Test
-    fun `hanya lima identitas yang memakai latar ornamen`() {
-        listOf(ThemeIdentity.APPLE, ThemeIdentity.TACTILE, ThemeIdentity.CALM_RETRO, ThemeIdentity.LIQUID_GLASS, ThemeIdentity.AURORA)
+    fun `enam identitas memakai latar ornamen`() {
+        listOf(ThemeIdentity.APPLE, ThemeIdentity.TACTILE, ThemeIdentity.CALM_RETRO, ThemeIdentity.LIQUID_GLASS, ThemeIdentity.AURORA,
+            ThemeIdentity.SKEU_DARK_LITE)
             .forEach { assertNotNull("${it.name} harus punya ornamen", OrnamentTheme.of(it)) }
-        listOf(ThemeIdentity.SKEU_DARK_LITE, ThemeIdentity.SPACE, ThemeIdentity.ULTRAMARINE)
+        listOf(ThemeIdentity.SPACE, ThemeIdentity.ULTRAMARINE)
             .forEach { assertNull("${it.name} punya latar sendiri / belum", OrnamentTheme.of(it)) }
     }
 

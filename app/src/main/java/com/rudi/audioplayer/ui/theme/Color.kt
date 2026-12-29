@@ -178,16 +178,16 @@ val TactileLightShadow = Color(0xFF1B2436).copy(alpha = 0.18f)
 // Charcoal netral, kontras dinaikkan sedikit dari versi Dark Lite lama supaya
 // bevel timbul yang jauh lebih dalam (lihat TactileDepth.kt skeuEmboss()) tetap
 // punya "ruang" kontras yang jelas antara kanvas & permukaan panel.
-val SkeuDarkBackground = Color(0xFF130F11) // arang undertone anggur
-val SkeuDarkSurface = Color(0xFF251C1F) // panel timbul level 1
-val SkeuDarkSurfaceVariant = Color(0xFF30252A) // panel timbul level 2 (lebih terangkat)
+val SkeuDarkBackground = Color(0xFF161412) // Batch 866 Quiet Luxury
+val SkeuDarkSurface = Color(0xFF201D1A) // Batch 866 Quiet Luxury
+val SkeuDarkSurfaceVariant = Color(0xFF2B2622) // Batch 866 Quiet Luxury
 
 // --- Typography ----------------------------------------------------------------
 // Batch 63 — undertone digeser dari krem hangat ("kertas/kulit") ke abu-perak dingin,
 // supaya koheren dgn pergantian aksen tembaga -> Titanium+Silver metalik di bawah
 // (metal dingin di atas typography hangat akan terasa nabrak/tidak otonom).
-val SkeuDarkText = Color(0xFFEFE6D8) // ivory hangat (kontras 14.5:1 di atas tile)
-val SkeuDarkSecondaryText = Color(0xFFC2B49C) // champagne/sand calm (8.8:1 di atas tile)
+val SkeuDarkText = Color(0xFFF2EFE9) // Batch 866 Quiet Luxury
+val SkeuDarkSecondaryText = Color(0xFFA8A096) // Batch 866 Quiet Luxury
 
 // --- Semantic status -------------------------------------------------------------
 val SkeuDarkError = Color(0xFFE5675A)
@@ -208,7 +208,7 @@ val SkeuDarkSuccess = Color(0xFF9DB58A) // sage redam
 // SkeuAccent = claret terang (mode gelap; 3.7:1 thd kanvas, ivory di atasnya 4.7:1); SkeuAccentLight =
 // burgundy pekat (mode terang; 8.3:1 thd kanvas, ivory di atasnya 9.8:1). `isSkeuTheme()` (Theme.kt)
 // mengenali KEDUANYA.
-val SkeuAccent = Color(0xFFB5495F)
+val SkeuAccent = Color(0xFFBE5D70) // Batch 866 Quiet Luxury
 val SkeuAccentLight = Color(0xFF741C32)
 val TitaniumDark = Color(0xFF6A2A3B) // wine (streak ambient)
 val TitaniumLight = Color(0xFFD9B8AE) // rose-sand (tak dipakai, nilai selaras palet)
@@ -263,7 +263,7 @@ val SkeuSpecularPressed = Color.White.copy(alpha = 0.10f)
 // Batch 564 — panel kini membawa UNDERTONE ANGGUR yang terbaca (dulu 0xFF1C1517 / 0xFFEFE8DE nyaris netral,
 // aksen burgundy hanya hidup sebagai titik kilau). Setelah diangkat mesin kedalaman (+9% putih) tile gelap
 // ~0xFF382A2E = arang-anggur, bukan abu-abu cokelat. Kontras ivory/champagne di atasnya tetap > 11:1 (hitungan offline).
-val SkeuNeuSurfaceDark = Color(0xFF231619)
+val SkeuNeuSurfaceDark = Color(0xFF201D1A) // Batch 866 Quiet Luxury
 val SkeuNeuSurfaceLight = Color(0xFFF1E8DF)
 
 // --- Aksen Zamrud (Batch 79, BARU) — "aksen Titanium yang dominan dengan sedikit sentuhan

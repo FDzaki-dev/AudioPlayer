@@ -550,7 +550,11 @@ fun Modifier.neuDepth(
     isDark: Boolean = LocalIsDarkTheme.current
 ): Modifier {
     val face = lerp(faceTop, faceBottom, 0.5f)
-    val tokens = remember(face, isDark) { reliefTokens(face, isDark) }
+    // Batch 866 — Quiet Luxury gelap: garis tepi ubin = emas champagne rata (pengganti gradien emas spesifikasi).
+    val gilded = isDark && isSkeuTheme()
+    val tokens = remember(face, isDark, gilded) {
+        reliefTokens(face, isDark).let { if (gilded) it.copy(bevel = SkeuGilt) else it }
+    }
     val press: State<Float>? = if (pressed != null) reliefPress(pressed) else null
     return this
         .reliefCast(shape, tokens, ReliefSpec.depthDp(elevation.value), press)

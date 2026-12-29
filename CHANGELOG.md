@@ -2,6 +2,16 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 866 — Quiet Luxury menggantikan Neumorphism (tahap 1: mode gelap)
+- Mode gelap: palet, bentuk, tipografi serif, garis tepi ubin emas, berlian emas di latar. Nama tema jadi "Quiet Luxury" (kunci simpan tetap).
+- Gradien, kilau radial, dan bayangan dari spesifikasi sengaja tidak dipakai (statis + anggaran GPU).
+- NOT VERIFIED: kompilasi/tes CI, tampilan, dan gpu p90.
+
+## Batch 865 — Latar Neumorphism dilukis
+- Kipas art-deco + panel dinding berbingkai ganda, garis tipis statis tanpa gradien dan tanpa lapisan offscreen.
+- Log build 723 (tile rata bergaris): gpu p90 umumnya 4-8 ms, sesekali 10-18 ms di Pengaturan.
+- NOT VERIFIED: kompilasi/tes CI, tampilan, dan gpu p90 dengan latar baru.
+
 ## Batch 864 — Tile rata bergaris tepi (permanen)
 - Tile: warna rata + garis tepi terang 1dp; bayangan dan pahatan tetap mati.
 - Ukuran build 722 (tile rata, tanpa garis): gpu p90 4-10 ms (build 721: ~18-27 ms).

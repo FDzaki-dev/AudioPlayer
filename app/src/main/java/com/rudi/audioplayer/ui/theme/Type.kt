@@ -448,3 +448,18 @@ val SpaceTypography = Typography(
         letterSpacing = 2.0.sp
     )
 )
+
+// Batch 866 — Quiet Luxury (mode gelap): judul serif editorial bawaan sistem, label berjarak lebar. Ukuran tetap
+// mengikuti SkeuTypography agar tata letak tak bergeser.
+private val QuietBase = Typography()
+
+val QuietLuxuryTypography = SkeuTypography.copy(
+    displaySmall = QuietBase.displaySmall.copy(fontFamily = FontFamily.Serif, letterSpacing = 0.5.sp),
+    headlineLarge = QuietBase.headlineLarge.copy(fontFamily = FontFamily.Serif),
+    headlineMedium = QuietBase.headlineMedium.copy(fontFamily = FontFamily.Serif, letterSpacing = 0.4.sp),
+    headlineSmall = QuietBase.headlineSmall.copy(fontFamily = FontFamily.Serif, letterSpacing = 0.4.sp),
+    titleLarge = SkeuTypography.titleLarge.copy(fontFamily = FontFamily.Serif, letterSpacing = 0.25.sp),
+    titleMedium = SkeuTypography.titleMedium.copy(letterSpacing = 0.3.sp),
+    labelLarge = SkeuTypography.labelLarge.copy(letterSpacing = 1.2.sp),
+    labelSmall = SkeuTypography.labelSmall.copy(letterSpacing = 1.4.sp)
+)

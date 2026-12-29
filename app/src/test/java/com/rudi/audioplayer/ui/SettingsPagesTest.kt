@@ -48,7 +48,7 @@ class SettingsPagesTest {
     @Test
     fun `ringkasan tema memuat nama tema dan mode, tema gelap permanen mengabaikan mode`() {
         assertEquals("Apple · Terang", themeSummary(ThemeIdentity.APPLE, ThemeMode.LIGHT))
-        assertEquals("Neumorphism · Ikuti Sistem", themeSummary(ThemeIdentity.SKEU_DARK_LITE, ThemeMode.SYSTEM))
+        assertEquals("Quiet Luxury · Ikuti Sistem", themeSummary(ThemeIdentity.SKEU_DARK_LITE, ThemeMode.SYSTEM))
         assertEquals("Space · Selalu gelap", themeSummary(ThemeIdentity.SPACE, ThemeMode.LIGHT))
         assertEquals("Klein Brutalist · Terang", themeSummary(ThemeIdentity.ULTRAMARINE, ThemeMode.LIGHT))
         assertEquals("Klein Brutalist · Gelap", themeSummary(ThemeIdentity.ULTRAMARINE, ThemeMode.DARK))
