@@ -53,6 +53,10 @@ performance:
 # (MusicRepository.kt:35-38), padahal kompiler Kotlin 0 peringatan; `UnusedUnaryOperator` menandai `-10f at 50` di keyframes
 # (terurai `(-10f) at 50`, nilainya dipakai).
 potential-bugs:
+  # Batch 847 — crash analyzer (run #272): NPE di DescriptorUtilKt.findPackage <- IgnoredReturnValue.kt:128 (detekt 1.23.8
+  # terhadap proyek Kotlin 2.4) membatalkan seluruh detektDebug. Hidupkan lagi bila detekt sudah mendukung Kotlin proyek.
+  IgnoredReturnValue:
+    active: false
   UnreachableCode:
     active: false
   UnusedUnaryOperator:

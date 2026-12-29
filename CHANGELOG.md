@@ -2,6 +2,10 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 847 — Crash detektDebug
+- Akar (run #272): rule `IgnoredReturnValue` detekt 1.23.8 NPE di `findPackage`; rule dimatikan. Kode aplikasi tidak berubah.
+- NOT VERIFIED: detektDebug di CI v847.
+
 ## Batch 846 — Diagnostik crash detektDebug
 - CI v845 (run #271): 772 tes, ArchUnit, SpotBugs, detekt, lint, assemble lulus; detektDebug crash (NPE pada EngineInstrumentationPanel.kt).
 - detektDebug dijalankan dengan `--stacktrace`; laporan memuat rantai `Caused by`. NPE belum diperbaiki; kode aplikasi tidak berubah.
