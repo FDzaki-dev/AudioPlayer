@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 846 — Diagnostik crash detektDebug
+- CI v845 (run #271): 772 tes, ArchUnit, SpotBugs, detekt, lint, assemble lulus; detektDebug crash (NPE pada EngineInstrumentationPanel.kt).
+- detektDebug dijalankan dengan `--stacktrace`; laporan memuat rantai `Caused by`. NPE belum diperbaiki; kode aplikasi tidak berubah.
+- NOT VERIFIED: keluaran di CI.
+
 ## Batch 845 — Ubin tema tak tersamarkan
 - Semua ubin engine (skema gelap): muka timbul lebih terang, garis tepi lebih terang, bibir bawah 2dp.
 - Pemilih tema: yang terpilih cekung, sisanya timbul.

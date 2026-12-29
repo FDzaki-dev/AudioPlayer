@@ -63,7 +63,7 @@ Arsip batch lama: `docs/archive/PROJECT_STATE_ARCHIVE.md` (Batch <=219 + Batch 4
 
 **Justifikasi file (Batch 845):** `ReliefEngine.kt` (semua ubin), `SettingsSections.kt` (keadaan pemilih tema).
 
-[RESUME POINT: BUG ubin tema tersamarkan -> v845, NOT VERIFIED -> NEXT: cek CI v845 + nilai pemilih tema dan keterbacaan teks ubin di perangkat; detektDebug masih FAILED (belum disentuh)]
+[RESUME POINT: BUG NPE detektDebug -> v846 pasang --stacktrace, NOT VERIFIED -> NEXT: baca "detektDebug: rantai penyebab" di laporan CI v846, perbaiki akar. Ubin tema v845: CI lulus, tampilan perangkat belum dinilai]
 
 **Justifikasi file (Batch 834):** `LibraryScreen.kt` + `LibrarySearch.kt` (dock); `PermissionEngineDashboard.kt` + `EngineInstrumentationPanel.kt` (isolasi detektDebug, SpotBugs).
 

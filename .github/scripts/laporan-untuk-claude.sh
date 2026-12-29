@@ -76,6 +76,11 @@ detekt_report() {
 }
 detekt_report detekt detekt detekt.xml
 detekt_report detektDebug detektDebug detekt-debug.xml
+# Batch 846: rantai penyebab bila detektDebug crash (ekor log saja tidak memuatnya).
+if [ "$(rc_of detektDebug)" != 0 ] && grep -q 'Caused by:' "$P/detektDebug.log" 2> /dev/null; then
+  section "detektDebug: rantai penyebab"
+  awk '/Caused by:/{n=20} n>0{print;n--}' "$P/detektDebug.log" | head -n 120 >> "$BODY"
+fi
 
 # lintDebug (laporan penuh)
 L="$P/lint-results-debug.xml"

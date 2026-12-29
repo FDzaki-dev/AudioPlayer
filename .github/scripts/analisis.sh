@@ -47,7 +47,8 @@ case "$LEG" in
     run detekt detekt
     cp app/build/reports/detekt/detekt.xml "$OUT/"
     # Terpisah: type resolution detekt 1.23.8 (Kotlin 2.0.21) belum tentu sanggup membaca Kotlin 2.4 (dinilai dari log).
-    run detektDebug detektDebug
+    # Batch 846: --stacktrace agar penyebab NPE analyzer tercatat di log.
+    run detektDebug detektDebug --stacktrace
     cp app/build/reports/detekt/debug.xml "$OUT/detekt-debug.xml"
     ;;
   assemble)
