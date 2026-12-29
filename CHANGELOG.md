@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 861 — Tile diam digambar lebih murah
+- Bayangan tile diam: 1 path (dulu 4). Tepi tile persegi membulat: 2 persegi tipis (dulu 2 path pahatan + stroke 3dp).
+- Temuan log build 719: gpu p90 Pengaturan/Perpustakaan masih ~27-57 ms; pemangkasan overdraw Batch 860 tidak terbukti menurunkannya.
+- NOT VERIFIED: kompilasi/tes CI, tampilan, dan gpu p90 di perangkat.
+
 ## Batch 860 — Kurangi overdraw latar dan tile
 - Latar window dibuang dan Scaffold selalu transparan: kanvas kosong digambar 1x (dulu 3x di screenshot overdraw).
 - Kilap putih tile timbul (skema gelap) dilebur ke warna isi: 1 lapisan seluas tile berkurang.

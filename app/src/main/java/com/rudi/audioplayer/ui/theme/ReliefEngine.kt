@@ -304,8 +304,8 @@ internal fun Modifier.reliefCast(shape: Shape, tokens: ReliefTokens, depthDp: In
             val t = press?.value ?: 0f
             if (ReliefCastMath.isRest(t)) {
                 if (ReliefCastMath.hasExtrusion(unit, depthDp)) {
-                    val rings = restRings.value
-                    drawCastRings(rings, tokens)
+                    // Batch 861 — diam: satu siluet bayangan (bibir terjauh), bukan 4 lapis bertingkat.
+                    drawPath(restRings.value.rim, tokens.wall)
                 }
                 drawContent()
             } else {
@@ -432,15 +432,22 @@ internal fun Modifier.reliefFace(
         fun faceAt(t: Float): Color =
             Color.White.copy(alpha = sheen * (1f - t)).compositeOver(lerp(tokens.face, tokens.floor, t))
         val restFace = faceAt(0f)
+        // Batch 861 — tile persegi membulat: tepi diam = 2 pita persegi (terpotong `.clip(shape)` pemanggil), tanpa Path
+        // pahatan dan tanpa stroke keliling. Pil/lingkaran dan panel kaca tetap memakai pahatan lama.
+        val flat = paintFace && (outline is Outline.Rectangle ||
+            (outline is Outline.Rounded && outline.roundRect.topLeftCornerRadius.x < edge / 2f - 0.5f))
         onDrawBehind {
             val t = if (sunken) 1f else press?.value ?: 0f
             if (paintFace) drawRect(if (t == 0f) restFace else faceAt(t))
             // Batch 842 — garis tepi 1dp rim-light (hanya bila rim lebih terang dari muka, yaitu skema gelap); separuh luar terpotong clip.
-            if (paintFace && edgeLit) {
+            if (paintFace && edgeLit && !flat) {
                 // Batch 845 — garis tepi terang; memudar saat cekung.
                 drawOutline(outline, tokens.bevel, alpha = 1f - 0.75f * t, style = edgeStroke)
             }
-            if (ReliefFaceMath.showsRest(t)) {
+            if (flat && ReliefFaceMath.showsRest(t)) {
+                drawRect(tokens.bevel, size = Size(size.width, lit), alpha = 1f - t)
+                drawRect(tokens.cavity, Offset(0f, size.height - shade), Size(size.width, shade), alpha = 1f - t)
+            } else if (ReliefFaceMath.showsRest(t)) {
                 val rest = restChisels.value
                 drawPath(rest.first, tokens.cavity, alpha = 1f - t)
                 drawPath(rest.second, tokens.bevel, alpha = 1f - t)
