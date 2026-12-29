@@ -44,7 +44,7 @@ import kotlin.math.roundToInt
 
 /** Angka tangga luminansi (lightness HSL) dan geometri relief. */
 internal object ReliefSpec {
-    /** Batch 863 — BUILD UJI A/B: tile hanya warna rata (tanpa bayangan & tepi). `false` = tampilan normal. */
+    /** Batch 864 — tile rata + garis tepi 1dp, tanpa bayangan/pahatan (diukur: efek tile = beban GPU utama). */
     val TILE_PLAIN = true
 
     const val CANVAS_MIN_L = 0.09f
@@ -435,6 +435,8 @@ internal fun Modifier.reliefFace(
         fun faceAt(t: Float): Color =
             Color.White.copy(alpha = sheen * (1f - t)).compositeOver(lerp(tokens.face, tokens.floor, t))
         val restFace = faceAt(0f)
+        // Stroke 2dp terpusat di tepi; separuh luar dipotong `.clip(shape)` pemanggil -> terlihat 1dp.
+        val hairline = Stroke(2.dp.toPx())
         // Batch 861 — tile persegi membulat: tepi diam = 2 pita persegi (terpotong `.clip(shape)` pemanggil), tanpa Path
         // pahatan dan tanpa stroke keliling. Pil/lingkaran dan panel kaca tetap memakai pahatan lama.
         val flat = paintFace && (outline is Outline.Rectangle ||
@@ -442,7 +444,10 @@ internal fun Modifier.reliefFace(
         onDrawBehind {
             val t = if (sunken) 1f else press?.value ?: 0f
             if (paintFace) drawRect(if (t == 0f) restFace else faceAt(t))
-            if (ReliefSpec.TILE_PLAIN) return@onDrawBehind
+            if (ReliefSpec.TILE_PLAIN) {
+                drawOutline(outline, tokens.bevel, alpha = 0.55f, style = hairline)
+                return@onDrawBehind
+            }
             // Batch 842 — garis tepi 1dp rim-light (hanya bila rim lebih terang dari muka, yaitu skema gelap); separuh luar terpotong clip.
             if (paintFace && edgeLit && !flat) {
                 // Batch 845 — garis tepi terang; memudar saat cekung.

@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 864 — Tile rata bergaris tepi (permanen)
+- Tile: warna rata + garis tepi terang 1dp; bayangan dan pahatan tetap mati.
+- Ukuran build 722 (tile rata, tanpa garis): gpu p90 4-10 ms (build 721: ~18-27 ms).
+- NOT VERIFIED: kompilasi/tes CI, tampilan, dan gpu p90 dengan garis tepi.
+
 ## Batch 863 — Build uji A/B: tile rata
 - `ReliefSpec.TILE_PLAIN = true`: mesin relief hanya mengisi warna muka; tanpa bayangan dan tepi (sementara, untuk diagnosis).
 - Log build 721: gpu p90 Pengaturan/Perpustakaan umumnya ~18-27 ms (build 719: ~37-46 ms).
