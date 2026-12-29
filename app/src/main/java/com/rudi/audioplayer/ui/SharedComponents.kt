@@ -1,11 +1,5 @@
 package com.rudi.audioplayer.ui
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
@@ -19,7 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -81,23 +75,16 @@ fun EmptyState(
  * selama kerangka muat tampil. Versi ini mengembalikan State (tak dibaca di komposisi); nilainya dibaca di fase GAMBAR oleh [shimmerBackground].
  */
 @Composable
-private fun rememberShimmerTranslate(): State<Float> {
-    val transition = rememberInfiniteTransition(label = "shimmer")
-    return transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 600f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1100, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "shimmerTranslate"
-    )
-}
+private fun rememberShimmerTranslate(): State<Float> = remember { mutableFloatStateOf(SHIMMER_GLINT_AT) }
 
-/** Latar shimmer: gradien digeser menurut [translate] yang dibaca di blok gambar (hanya fase gambar yang diinvalidasi). */
+/** Posisi kilap statis kerangka muat, pecahan lebar kotak. */
+private const val SHIMMER_GLINT_AT = 0.55f
+
+/** Kerangka muat statis: isi rata + satu pita kilap bertepi keras. Tanpa animasi, jadi tidak membangunkan frame. */
 private fun Modifier.shimmerBackground(translate: State<Float>, colors: List<Color>): Modifier = drawBehind {
-    val t = translate.value
-    drawRect(Brush.linearGradient(colors = colors, start = Offset(t - 200f, 0f), end = Offset(t, 200f)))
+    val x = size.width * translate.value
+    drawRect(colors[0])
+    drawRect(colors[1], topLeft = Offset(x, 0f), size = Size(size.width * 0.14f, size.height))
 }
 
 @Composable

@@ -2,6 +2,12 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 859 — Ornamen, slider, kerangka muat, header statis (tahap 3)
+- Ornamen tema, slider, rak editorial, header playlist: bidang rata bertingkat, 0 gradien.
+- Kerangka muat tak lagi beranimasi: satu pita kilap statis.
+- Temuan: log v858 (build 717) tema Neumorphism gpu p90 ~22-45 ms, median masih sekitar acuan v856. Membuang gradien TIDAK menurunkan beban GPU.
+- NOT VERIFIED: kompilasi/tes CI v859, tampilan di perangkat.
+
 ## Batch 858 — Now Playing, Pengaturan, Lock Screen statis (tahap 2)
 - Glow, bayangan lantai, kaca sampul: cakram dan pita rata bertepi keras; latar Now Playing satu warna wash, aksen tak lagi ditransisikan.
 - Lencana, medali, permata Pengaturan/PIN dan rim panel: warna rata, 0 gradien; titik PIN langsung berganti.
@@ -76,7 +82,3 @@
 - Semua ubin engine (skema gelap): muka timbul lebih terang, garis tepi lebih terang, bibir bawah 2dp.
 - Pemilih tema: yang terpilih cekung, sisanya timbul.
 - Klein Brutalist sebagai tema aktif tidak diubah. NOT VERIFIED: kompilasi/CI v845, tampilan di perangkat.
-
-## Batch 844 — Elevasi ubin kartu dinaikkan
-- Kedalaman 3/4/5dp -> 4/6/7dp; tombol aksen maks 6dp; dock Library diberi ruang.
-- NOT VERIFIED: kompilasi/CI v844, tampilan di perangkat.

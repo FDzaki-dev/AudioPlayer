@@ -14,7 +14,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.lerp
@@ -137,22 +136,15 @@ private fun DrawScope.drawNeuSliderTrack(fraction: Float, isDark: Boolean) {
     //    hanya sliver bawahnya yang tampak.
     drawRoundRect(color = lip, size = Size(w, h), cornerRadius = corner)
 
-    // 2) Lantai sumur: gradien vertikal gelap -> sedikit lebih terang.
-    drawRoundRect(
-        brush = Brush.verticalGradient(colors = listOf(floorTop, floorBottom), startY = 0f, endY = h - d),
-        size = Size(w, h - d),
-        cornerRadius = corner
-    )
+    // 2) Lantai sumur rata, separuh bawah sedikit lebih terang.
+    drawRoundRect(color = floorTop, size = Size(w, h - d), cornerRadius = corner)
+    drawRect(color = floorBottom, topLeft = Offset(corner.x, (h - d) / 2f), size = Size((w - 2f * corner.x).coerceAtLeast(0f), (h - d) / 2f))
 
-    // 3) Bayangan dinding atas (terdalam): memudar ke bawah.
-    drawRoundRect(
-        brush = Brush.verticalGradient(
-            colors = listOf(Color.Black.copy(alpha = if (isDark) 0.55f else 0.35f), Color.Transparent),
-            startY = 0f,
-            endY = h * 0.65f
-        ),
-        size = Size(w, h - d),
-        cornerRadius = corner
+    // 3) Bayangan dinding atas: satu pita bertepi keras.
+    drawRect(
+        color = Color.Black.copy(alpha = if (isDark) 0.40f else 0.22f),
+        topLeft = Offset(corner.x, 0f),
+        size = Size((w - 2f * corner.x).coerceAtLeast(0f), h * 0.28f)
     )
 
     // 4) Pita anggur terbenam (inset 2dp dari dinding) sepanjang nilai.
@@ -161,14 +153,12 @@ private fun DrawScope.drawNeuSliderTrack(fraction: Float, isDark: Boolean) {
     if (ribbonWidth > inset) {
         val ribbonSize = Size(ribbonWidth, h - d - 2f * inset)
         val ribbonCorner = CornerRadius((NeuSliderTrackCorner.toPx() - inset / 2f).coerceAtLeast(1f))
+        // Dua nada rata = batang terlihat bulat.
+        drawRoundRect(color = ribbonBottom, topLeft = Offset(inset, inset), size = ribbonSize, cornerRadius = ribbonCorner)
         drawRoundRect(
-            brush = Brush.verticalGradient(
-                colors = listOf(ribbonTop, ribbonBottom),
-                startY = inset,
-                endY = inset + ribbonSize.height
-            ),
+            color = ribbonTop,
             topLeft = Offset(inset, inset),
-            size = ribbonSize,
+            size = Size(ribbonSize.width, ribbonSize.height / 2f),
             cornerRadius = ribbonCorner
         )
         // 5) Sorot pita: garis terang tipis di tepi atas pita.

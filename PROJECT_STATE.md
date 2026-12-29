@@ -3,9 +3,12 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
-## [RESUME POINT] Batch 858
-FEAT "UI statis, 0 gradien" -> tahap 1-2 selesai, NOT VERIFIED -> NEXT: cek CI; log tema Neumorphism (gpu p90 per `layar=`, acuan v856 ~45 ms); tahap 3: `ThemeOrnaments`, `NeuSlider`, `SharedComponents` (shimmer), `HomeScreen`, `PlaylistHeader`, `OnboardingScreens`; tahap 4: animasi Aurora/Space/Phosphor, `BottomNavBar`, skin bubble/widget + drawable XML.
+## [RESUME POINT] Batch 859
+FEAT "UI statis, 0 gradien" -> tahap 1-3 selesai -> NEXT tahap 4: `OnboardingScreens`, `BottomNavBar`, animasi Aurora/Space/Phosphor, skin bubble/widget + drawable XML.
+BUG gpu p90 tinggi (Neumorphism) -> gradien TERBUKTI bukan penyebab utama (log v858) -> NEXT: ukur "Debug overdraw GPU" + "Profile HWUI rendering" di layar Pengaturan; tersangka belum terbukti: path pahatan `ReliefEngine`, lapisan Offscreen per baris `LibraryLists` (GL mtrack 183 MB).
 [BREADCRUMBS] WHY: user minta semua statis, dipanggang sekali, ilusi optik (warna rata bertepi keras). GOTCHA: `DecorBudgetTest` masih mewajibkan `snapshotFlow { gate() }` di `auroraGlow`; ubah tes bersama tahap 4. Gradien belum terbukti sebagai sumber beban GPU. KEY_FILE: `ui/theme/TactileDepth.kt`.
+
+**Justifikasi file (Batch 859):** tahap 3 = `ThemeOrnaments`, `NeuSlider`, `SharedComponents`, `HomeScreen`, `PlaylistHeader`.
 
 **Justifikasi file (Batch 858):** tahap 2 = `AlbumArtHero`, `NowPlayingScreen`, `SettingsComponents`, `LockScreen`, `BlurUtils`.
 

@@ -9,7 +9,6 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
@@ -21,7 +20,6 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import kotlin.math.cos
 import kotlin.math.sin
-import kotlin.math.sqrt
 import kotlin.random.Random
 
 // Batch 781 — ORNAMEN LATAR lima identitas yang tadinya hampa (user: "Perbanyak ornamen di seluruh tema yang masih hampa", "Perkuat
@@ -115,7 +113,7 @@ fun ThemeOrnamentBackdrop(identity: ThemeIdentity) {
     )
 }
 
-/** Geometri + brush satu ukuran; `dp` = piksel per dp, `k` = pengali alpha (mode terang sedikit lebih rendah di atas latar putih). */
+/** Geometri satu ukuran; `dp` = piksel per dp, `k` = pengali alpha (mode terang sedikit lebih rendah di atas latar putih). */
 private class OrnamentArt(
     private val kind: OrnamentTheme,
     canvas: Size,
@@ -200,11 +198,10 @@ private class OrnamentArt(
         }
         val halo = Offset(w * 0.04f, h * 0.93f)
         val haloRadius = w * 0.55f
-        drawCircle(
-            brush = Brush.radialGradient(listOf(accent.copy(alpha = 0.16f * k), Color.Transparent), center = halo, radius = haloRadius),
-            radius = haloRadius,
-            center = halo
-        )
+        // Halo bertingkat: tiga cakram rata sepusat.
+        for (i in 0 until 3) {
+            drawCircle(color = accent.copy(alpha = 0.04f * k), radius = haloRadius * (1f - 0.27f * i), center = halo)
+        }
     }
 
     // ---------------------------------------------------------------------------------------------------------------------------
@@ -225,7 +222,7 @@ private class OrnamentArt(
                 lineTo(x0 + skew, 0f)
                 close()
             }
-            drawPath(path, Brush.verticalGradient(listOf(Color.Transparent, glass.copy(alpha = b[2] * k)), startY = 0f, endY = h))
+            drawPath(path, glass.copy(alpha = b[2] * 0.5f * k))
             drawLine(glass.copy(alpha = b[2] * 1.6f * k), Offset(x0, h), Offset(x0 + skew, 0f), strokeWidth = 1f * dp)
         }
         // Penggaris putar bergerigi di tepi kanan (gerigi besar tiap 6).
@@ -280,11 +277,8 @@ private class OrnamentArt(
             drawLine(PhosphorDim.copy(alpha = 0.70f), Offset(louverX, y), Offset(louverX + louverW, y), strokeWidth = 2.2f * dp, cap = StrokeCap.Round)
         }
         val led = Offset(louverX - 16f * dp, 60f * dp + 15f * dp)
-        drawCircle(
-            brush = Brush.radialGradient(listOf(PhosphorAmber.copy(alpha = 0.22f), Color.Transparent), center = led, radius = 12f * dp),
-            radius = 12f * dp,
-            center = led
-        )
+        drawCircle(color = PhosphorAmber.copy(alpha = 0.08f), radius = 12f * dp, center = led)
+        drawCircle(color = PhosphorAmber.copy(alpha = 0.12f), radius = 7f * dp, center = led)
         drawCircle(color = PhosphorAmber.copy(alpha = 0.60f), radius = 3f * dp, center = led)
         // 4) Sekrup sudut bodi monitor (kepala Phillips, silang miring).
         val screwR = 6f * dp
@@ -300,15 +294,11 @@ private class OrnamentArt(
             }
         }
         // 5) Vignette tepi tabung kaca: terakhir, supaya ikut menggelapkan ornamen di pinggir.
-        val half = sqrt(w * w + h * h) / 2f
-        drawRect(
-            brush = Brush.radialGradient(
-                0.55f to Color.Transparent,
-                1f to Color.Black.copy(alpha = 0.50f),
-                center = Offset(w / 2f, h / 2f),
-                radius = half
-            )
-        )
+        // Bingkai bertingkat: dua garis tebal di tepi, mata membacanya sebagai lengkung tabung.
+        for (i in 1..2) {
+            val band = 9f * dp * i
+            drawRect(color = Color.Black.copy(alpha = 0.14f), size = Size(w, h), style = Stroke(width = band * 2f))
+        }
     }
 
     // ---------------------------------------------------------------------------------------------------------------------------
@@ -324,15 +314,8 @@ private class OrnamentArt(
         for (o in orbs) {
             val c = Offset(w * o[0], h * o[1])
             val r = w * o[2]
-            drawCircle(
-                brush = Brush.radialGradient(
-                    listOf(shine.copy(alpha = 0.16f * k), accent.copy(alpha = 0.06f * k), accent.copy(alpha = 0.02f * k)),
-                    center = c - Offset(r * 0.35f, r * 0.35f),
-                    radius = r * 1.4f
-                ),
-                radius = r,
-                center = c
-            )
+            drawCircle(color = accent.copy(alpha = 0.04f * k), radius = r, center = c)
+            drawCircle(color = shine.copy(alpha = 0.06f * k), radius = r * 0.55f, center = c - Offset(r * 0.25f, r * 0.25f))
             drawCircle(color = shine.copy(alpha = 0.11f * k), radius = r, center = c, style = Stroke(width = 1f * dp))
             drawArc(
                 color = shine.copy(alpha = 0.26f * k),
@@ -366,11 +349,10 @@ private class OrnamentArt(
         curtain(h * 0.20f, h * 0.060f, h * 0.25f, AuroraTeal, 0.11f)
         curtain(h * 0.30f, h * 0.050f, h * 0.22f, AuroraViolet, 0.10f)
         curtain(h * 0.06f, h * 0.030f, h * 0.17f, AuroraMagenta, 0.07f)
-        drawRect(
-            brush = Brush.verticalGradient(listOf(Color.Transparent, AuroraTeal.copy(alpha = 0.07f)), startY = h * 0.80f, endY = h),
-            topLeft = Offset(0f, h * 0.80f),
-            size = Size(w, h * 0.20f)
-        )
+        for (i in 0 until 3) {
+            val top = h * (0.80f + 0.06f * i)
+            drawRect(color = AuroraTeal.copy(alpha = 0.02f), topLeft = Offset(0f, top), size = Size(w, h - top))
+        }
     }
 
     private fun DrawScope.curtain(y0: Float, amp: Float, curtainHeight: Float, color: Color, alpha: Float) {
@@ -381,10 +363,7 @@ private class OrnamentArt(
             cubicTo(0.55f * w, y0 + amp + curtainHeight, 0.25f * w, y0 - amp + curtainHeight, -0.05f * w, y0 + curtainHeight)
             close()
         }
-        drawPath(
-            path,
-            Brush.verticalGradient(listOf(color.copy(alpha = alpha), Color.Transparent), startY = y0 - amp, endY = y0 + amp + curtainHeight)
-        )
+        drawPath(path, color.copy(alpha = alpha * 0.55f))
     }
 
     private fun DrawScope.drawStars() {

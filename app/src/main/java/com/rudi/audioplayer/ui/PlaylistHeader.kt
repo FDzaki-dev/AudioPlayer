@@ -38,8 +38,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -95,15 +96,6 @@ internal fun LazyListScope.playlistHeaderItems(
 private fun PlaylistHero(title: String) {
     val scheme = MaterialTheme.colorScheme
     val flat = isUltramarineTheme()
-    val brush = remember(scheme.primary) {
-        Brush.verticalGradient(
-            listOf(
-                scheme.primary.copy(alpha = PlaylistHeroLayout.HERO_TOP_ALPHA),
-                scheme.primary.copy(alpha = PlaylistHeroLayout.HERO_MID_ALPHA),
-                Color.Transparent
-            )
-        )
-    }
     val base = MaterialTheme.typography.headlineLarge
     val titleStyle = remember(base) {
         base.copy(
@@ -117,7 +109,20 @@ private fun PlaylistHero(title: String) {
         modifier = Modifier
             .fillMaxWidth()
             .height(PlaylistHeroLayout.HERO_HEIGHT_DP.dp)
-            .then(if (flat) Modifier.background(scheme.primaryContainer) else Modifier.background(brush))
+            .then(
+                if (flat) {
+                    Modifier.background(scheme.primaryContainer)
+                } else {
+                    // Dua bidang rata bertumpuk = ilusi pudar ke bawah tanpa gradien.
+                    Modifier.drawBehind {
+                        drawRect(scheme.primary.copy(alpha = PlaylistHeroLayout.HERO_MID_ALPHA), size = Size(size.width, size.height * 0.72f))
+                        drawRect(
+                            scheme.primary.copy(alpha = PlaylistHeroLayout.HERO_TOP_ALPHA - PlaylistHeroLayout.HERO_MID_ALPHA),
+                            size = Size(size.width, size.height * 0.36f)
+                        )
+                    }
+                }
+            )
             .padding(horizontal = EDGE, vertical = PlaylistHeroLayout.HERO_PADDING_V_DP.dp),
         contentAlignment = Alignment.BottomStart
     ) {

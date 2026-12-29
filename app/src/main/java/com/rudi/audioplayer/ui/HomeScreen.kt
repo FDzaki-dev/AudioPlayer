@@ -1,6 +1,5 @@
 package com.rudi.audioplayer.ui
 
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
@@ -693,8 +692,8 @@ private fun HomeSectionTitle(title: String) {
     )
 }
 
-/** Gradasi gelap statis di bawah sampul agar judul putih terbaca di sampul apa pun. */
-private val EDITORIAL_SCRIM = Brush.verticalGradient(0.4f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.85f))
+/** Pelat gelap rata di bawah judul agar teks putih terbaca di sampul apa pun. */
+private val EDITORIAL_PLATE = Color.Black.copy(alpha = 0.62f)
 
 /** Batch 821 — rak editorial: kartu potret 4:5, judul menumpang di atas sampul. */
 @Composable
@@ -716,8 +715,7 @@ private fun HomeEditorialRow(title: String, songs: List<Song>, onSongClick: (Son
                         .clickable(onClickLabel = "Putar lagu", role = Role.Button) { onSongClick(song) }
                 ) {
                     AlbumArt(artworkUri = song.uri, modifier = Modifier.fillMaxSize())
-                    Box(modifier = Modifier.matchParentSize().background(EDITORIAL_SCRIM))
-                    Column(modifier = Modifier.align(Alignment.BottomStart).padding(12.dp)) {
+                    Column(modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().background(EDITORIAL_PLATE).padding(12.dp)) {
                         Text(song.title, maxLines = 2, overflow = TextOverflow.Ellipsis, style = cardTitleStyle(), color = Color.White)
                         Text(song.artist, maxLines = 1, overflow = TextOverflow.Ellipsis, style = cardArtistStyle(), color = Color.White)
                     }
