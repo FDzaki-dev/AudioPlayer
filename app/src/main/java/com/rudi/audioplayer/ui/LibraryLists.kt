@@ -1,7 +1,7 @@
 package com.rudi.audioplayer.ui
 
-import com.rudi.audioplayer.ui.theme.themedShape
-import com.rudi.audioplayer.ui.theme.themedButtonShape
+import com.rudi.audioplayer.ui.theme.themedArtShape
+import com.rudi.audioplayer.ui.theme.themedControlShape
 import android.content.Intent
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -16,7 +16,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
@@ -51,7 +50,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import com.rudi.audioplayer.ui.theme.isCalmRetroTheme
 import com.rudi.audioplayer.ui.theme.calmScanlines
-import com.rudi.audioplayer.ui.theme.Radius
 import com.rudi.audioplayer.ui.theme.neuCastOnly
 import com.rudi.audioplayer.ui.theme.neuArtFillet
 import com.rudi.audioplayer.ui.theme.rememberIosFlingBehavior
@@ -92,7 +90,7 @@ private fun LibraryPlayRow(enabled: Boolean, onPlay: () -> Unit, onShuffle: () -
         horizontalArrangement = Arrangement.spacedBy(LibraryLayout.PLAY_GAP_DP.dp)
     ) {
         Button(
-            shape = themedButtonShape(),
+            shape = themedControlShape(),
             onClick = onPlay,
             enabled = enabled,
             modifier = Modifier.weight(1f).height(LibraryLayout.PLAY_BUTTON_DP.dp)
@@ -102,7 +100,7 @@ private fun LibraryPlayRow(enabled: Boolean, onPlay: () -> Unit, onShuffle: () -
             Text("Putar Semua", maxLines = 1)
         }
         FilledTonalButton(
-            shape = themedButtonShape(),
+            shape = themedControlShape(),
             onClick = onShuffle,
             enabled = enabled,
             modifier = Modifier.weight(1f).height(LibraryLayout.PLAY_BUTTON_DP.dp)
@@ -133,9 +131,6 @@ private fun LibrarySectionHeader(label: String) {
             .semantics { heading() }
     )
 }
-
-/** Bentuk sampul baris lagu (satu instance; jari-jari dari [LibraryRowMetrics.ART_RADIUS_DP]). */
-private val SONG_ART_SHAPE = RoundedCornerShape(LibraryRowMetrics.ART_RADIUS_DP.dp)
 
 /**
  * Batch 790 — TEKSTUR per baris daftar (AKAR jank gulir, log v789: GPU-bound, gpu p90 13-21 ms, ui p90 2-5 ms, 0 `Skipped frames`).
@@ -199,8 +194,8 @@ internal fun AlbumGridView(
                             // Batch 559 — art OPAK: bayangan jatuh saja (`neuCastOnly`, pola
                             // AlbumArtHero Batch 552), SEBELUM `.clip`; geometri kartu tak berubah.
                             // Batch 775 — jari-jari 16dp (dulu sepertiga sampul = blob).
-                            .neuCastOnly(themedShape(RoundedCornerShape(LibraryLayout.ALBUM_ART_RADIUS_DP.dp)), elevation = 8.dp)
-                            .clip(themedShape(RoundedCornerShape(LibraryLayout.ALBUM_ART_RADIUS_DP.dp)))
+                            .neuCastOnly(themedArtShape(), elevation = 8.dp)
+                            .clip(themedArtShape())
                     )
                     Spacer(modifier = Modifier.height(LibraryLayout.ALBUM_ART_TEXT_GAP_DP.dp))
                     Text(album, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
@@ -573,16 +568,16 @@ internal fun GroupedListView(
                         .animateItem()
                         .fillMaxWidth()
                         .cachedRowLayer()
-                        .padding(horizontal = LibraryRowMetrics.ROW_MARGIN_H_DP.dp, vertical = LibraryRowMetrics.ROW_MARGIN_V_DP.dp)
+                        .padding(horizontal = LibraryRowMetrics.ROW_MARGIN_H_DP.dp, vertical = if (LocalCompactRows.current) CompactRowMetrics.MARGIN_V_DP.dp else LibraryRowMetrics.ROW_MARGIN_V_DP.dp)
                         .libraryGlassTile(
-                            shape = themedShape(RoundedCornerShape(Radius.xl)),
+                            shape = themedControlShape(),
                             onClickLabel = "Buka grup"
                         ) { selectedGroup = group }
                         .padding(
                             start = LibraryRowMetrics.ROW_PADDING_H_DP.dp,
                             end = LibraryRowMetrics.ROW_PADDING_END_DP.dp,
-                            top = LibraryRowMetrics.ROW_PADDING_V_DP.dp,
-                            bottom = LibraryRowMetrics.ROW_PADDING_V_DP.dp
+                            top = if (LocalCompactRows.current) CompactRowMetrics.PADDING_V_DP.dp else LibraryRowMetrics.ROW_PADDING_V_DP.dp,
+                            bottom = if (LocalCompactRows.current) CompactRowMetrics.PADDING_V_DP.dp else LibraryRowMetrics.ROW_PADDING_V_DP.dp
                         ),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -647,8 +642,8 @@ internal fun GroupedListView(
 private fun LibraryGroupAvatar(name: String, icon: ImageVector?) {
     Box(
         modifier = Modifier
-            .size(LibraryRowMetrics.ART_SIZE_DP.dp)
-            .clip(if (icon == null) CircleShape else themedShape(RoundedCornerShape(LibraryRowMetrics.ART_RADIUS_DP.dp)))
+            .size(if (LocalCompactRows.current) CompactRowMetrics.ART_SIZE_DP.dp else LibraryRowMetrics.ART_SIZE_DP.dp)
+            .clip(if (icon == null) CircleShape else themedArtShape())
             .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
             // Nama grup sudah dibacakan oleh judul baris; huruf/ikon avatar hanya dekorasi.
             .clearAndSetSemantics { },
@@ -711,6 +706,9 @@ internal fun SongRow(
     // ketiganya, tidak perlu disentuh 1-1.
     val isCalmRetro = isCalmRetroTheme()
 
+    val compact = LocalCompactRows.current
+    val artShape = themedArtShape()
+
     Box(modifier = modifier.cachedRowLayer()) {
         Row(
             modifier = Modifier
@@ -719,12 +717,12 @@ internal fun SongRow(
                 // padding dalam 8/5dp = total 20/8dp SAMA dgn padding lama: posisi teks/art/durasi
                 // dan tinggi baris (64dp) TIDAK berubah. Highlight "sedang diputar" di bawah kini
                 // ter-clip ke bentuk tile.
-                .padding(horizontal = LibraryRowMetrics.ROW_MARGIN_H_DP.dp, vertical = LibraryRowMetrics.ROW_MARGIN_V_DP.dp)
+                .padding(horizontal = LibraryRowMetrics.ROW_MARGIN_H_DP.dp, vertical = if (compact) CompactRowMetrics.MARGIN_V_DP.dp else LibraryRowMetrics.ROW_MARGIN_V_DP.dp)
                 // Batch 561 — `held = isSelected`: baris TERPILIH tetap terbenam. Long-press -> sweep-select
                 // mengonsumsi gerakan jari (clickable dibatalkan), jadi tanpa ini sumur lenyap persis saat
                 // mode pilih/drag dimulai dan baris yang disapu tak berkedalaman sama sekali.
                 .libraryGlassTile(
-                    shape = themedShape(RoundedCornerShape(Radius.xl)),
+                    shape = themedControlShape(),
                     held = isSelected,
                     // Batch 745 — pembaca layar: label aksi + peran tombol; status diputar/dipilih di bawah.
                     onClickLabel = songRowClickLabel(selectionMode, isSelected),
@@ -755,8 +753,8 @@ internal fun SongRow(
                 .padding(
                     start = LibraryRowMetrics.ROW_PADDING_H_DP.dp,
                     end = LibraryRowMetrics.ROW_PADDING_END_DP.dp,
-                    top = LibraryRowMetrics.ROW_PADDING_V_DP.dp,
-                    bottom = LibraryRowMetrics.ROW_PADDING_V_DP.dp
+                    top = if (compact) CompactRowMetrics.PADDING_V_DP.dp else LibraryRowMetrics.ROW_PADDING_V_DP.dp,
+                    bottom = if (compact) CompactRowMetrics.PADDING_V_DP.dp else LibraryRowMetrics.ROW_PADDING_V_DP.dp
                 ),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -775,11 +773,11 @@ internal fun SongRow(
                 // Batch 741 — tanpa pemudaran 200 ms di daftar yang digulir cepat (lihat KDoc `AlbumArt`).
                 crossfade = false,
                 modifier = Modifier
-                    .size(LibraryRowMetrics.ART_SIZE_DP.dp)
+                    .size(if (compact) CompactRowMetrics.ART_SIZE_DP.dp else LibraryRowMetrics.ART_SIZE_DP.dp)
                     // Batch 775 — jari-jari 12dp (dulu 20dp: sampul hampir lingkaran).
-                    .clip(themedShape(SONG_ART_SHAPE))
+                    .clip(artShape)
                     // Batch 569 — fillet gilt Neumorphism (tema lain: no-op); setelah clip, bentuk SAMA.
-                    .neuArtFillet(themedShape(SONG_ART_SHAPE))
+                    .neuArtFillet(artShape)
                     .then(if (isCalmRetro) Modifier.calmScanlines() else Modifier)
             )
             Spacer(modifier = Modifier.width(LibraryRowMetrics.ART_TEXT_GAP_DP.dp))

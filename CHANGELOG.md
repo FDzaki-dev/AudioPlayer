@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 871 — Mode padat, cari di area jempol, bentuk per tema
+- Menu opsi pustaka: "Mode padat" (tersimpan). Pintu cari + kolom cari di bawah daftar, di atas keyboard.
+- Tombol, panel, sampul mengikuti bentuk tiap tema; tombol "Ke lagu diputar" berbingkai di semua tema; selubung Klein 0,55.
+- Perbaiki penjaga `LibraryModelsTest` dan `BrutalTileTest` (CI run 842).
+
 ## Batch 870 — Salah usap, Library tembus pandang, sisa UI Synthwave
 - Pindah tab butuh usapan yang jelas mendatar (slop pager 3x; isi halaman tetap normal).
 - Baris lagu/grup dan strip terakhir diputar: selubung tipis + garis tepi, teks sekunder diterangkan.

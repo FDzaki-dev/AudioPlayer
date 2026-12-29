@@ -44,6 +44,12 @@ class LibraryFilterStore(context: Context) {
         prefs.edit().putString(KEY_ALBUM_SORT, sort.name).apply()
     }
 
+    fun getCompactRows(): Boolean = prefs.getBoolean(KEY_COMPACT_ROWS, false)
+
+    fun setCompactRows(compact: Boolean) {
+        prefs.edit().putBoolean(KEY_COMPACT_ROWS, compact).apply()
+    }
+
     /** Applies the current exclusion rules to a freshly scanned song list. */
     fun apply(songs: List<Song>): List<Song> {
         val excludedFolders = getExcludedFolders()
@@ -58,6 +64,7 @@ class LibraryFilterStore(context: Context) {
         private const val KEY_HIDDEN_SONGS = "hidden_songs"
         private const val KEY_SONG_SORT = "song_sort"
         private const val KEY_ALBUM_SORT = "album_sort"
+        private const val KEY_COMPACT_ROWS = "compact_rows"
 
         /**
          * Pure predicate behind [apply], operating on plain folderPath/id instead of a full

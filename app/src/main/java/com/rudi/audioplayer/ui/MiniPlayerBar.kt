@@ -1,6 +1,6 @@
 package com.rudi.audioplayer.ui
 
-import com.rudi.audioplayer.ui.theme.themedShape
+import com.rudi.audioplayer.ui.theme.themedArtShape
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
@@ -21,7 +21,6 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -78,7 +77,6 @@ import com.rudi.audioplayer.ui.theme.SkeuWineLit
 import com.rudi.audioplayer.ui.theme.SkeuAccentLight
 import com.rudi.audioplayer.ui.theme.isCalmRetroTheme
 import com.rudi.audioplayer.ui.theme.calmAberration
-import com.rudi.audioplayer.ui.theme.Radius
 import kotlin.math.abs
 
 private const val DISMISS_WIDTH_FRACTION = 0.45f
@@ -309,7 +307,7 @@ fun MiniPlayerBar(
                 .padding(if (compactHeight) 6.dp else 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            val artShape = if (isUltramarine) MaterialTheme.shapes.small else themedShape(RoundedCornerShape(Radius.ml))
+            val artShape = if (isUltramarine) MaterialTheme.shapes.small else themedArtShape()
             AlbumArt(
                 artworkUri = song.uri,
                 modifier = Modifier

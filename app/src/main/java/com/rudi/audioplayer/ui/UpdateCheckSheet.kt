@@ -1,6 +1,6 @@
 package com.rudi.audioplayer.ui
 
-import com.rudi.audioplayer.ui.theme.themedButtonShape
+import com.rudi.audioplayer.ui.theme.themedControlShape
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
@@ -173,7 +173,7 @@ fun UpdateCheckSheet(onDismiss: () -> Unit) {
                                             )
                                         }
                                         Spacer(modifier = Modifier.height(12.dp))
-                                        Button(shape = themedButtonShape(), onClick = { UpdateManager.downloadAndPrepareInstall(context, s.release) }) {
+                                        Button(shape = themedControlShape(), onClick = { UpdateManager.downloadAndPrepareInstall(context, s.release) }) {
                                             Icon(Icons.Default.SystemUpdate, contentDescription = null)
                                             Spacer(modifier = Modifier.width(8.dp))
                                             Text("Unduh & Instal")
@@ -195,7 +195,7 @@ fun UpdateCheckSheet(onDismiss: () -> Unit) {
                                         )
                                         Spacer(modifier = Modifier.height(12.dp))
                                         // Posisi putar disimpan tepat sebelum pasang; panel ditutup agar snackbar terlihat.
-                                        Button(shape = themedButtonShape(), onClick = {
+                                        Button(shape = themedControlShape(), onClick = {
                                                 PlaybackService.requestPositionFlush(context)
                                                 UpdateManager.install(context, s.apkFile)
                                                 close()
@@ -219,7 +219,7 @@ fun UpdateCheckSheet(onDismiss: () -> Unit) {
                                         // Batch 708 — log v707: DNS gagal 18:03:10 lalu pengguna menutup+membuka ulang sheet (4 dtk) agar bisa mencoba lagi;
                                         // status Error sebelumnya tanpa aksi. Cek ulang -> Available -> "Unduh & Instal".
                                         Spacer(modifier = Modifier.height(12.dp))
-                                        OutlinedButton(shape = themedButtonShape(), onClick = { UpdateManager.checkForUpdate(BuildConfig.VERSION_NAME) }) {
+                                        OutlinedButton(shape = themedControlShape(), onClick = { UpdateManager.checkForUpdate(BuildConfig.VERSION_NAME) }) {
                                             Text("Coba lagi")
                                         }
                                     }

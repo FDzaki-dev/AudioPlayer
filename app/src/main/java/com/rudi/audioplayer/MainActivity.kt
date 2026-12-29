@@ -1,5 +1,6 @@
 package com.rudi.audioplayer
 
+import androidx.compose.foundation.layout.consumeWindowInsets
 import com.rudi.audioplayer.ui.GuardedTabSwipe
 import android.Manifest
 import android.content.Intent
@@ -1474,6 +1475,8 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
         Row(
             modifier = Modifier
                 .padding(padding)
+                // Inset yang sudah dipakai ditandai terpakai, agar `imePadding` halaman tidak menghitung bilah bawah dua kali.
+                .consumeWindowInsets(padding)
                 .fillMaxSize()
         ) {
             // Batch 101 — Adaptive: NavigationRail permanen di Medium/Expanded (tablet, foldable

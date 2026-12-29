@@ -1,6 +1,6 @@
 package com.rudi.audioplayer.ui
 
-import com.rudi.audioplayer.ui.theme.themedButtonShape
+import com.rudi.audioplayer.ui.theme.themedControlShape
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -504,7 +504,7 @@ private fun SmartPlaylistBuilderSheet(
                 // pintar belum kena bouncyPress standar app-wide.
                 val saveInteraction = remember { MutableInteractionSource() }
                 Button(
-                    shape = themedButtonShape(),
+                    shape = themedControlShape(),
                     onClick = { onSave(buildDraft()) },
                     interactionSource = saveInteraction,
                     modifier = Modifier.bouncyPress(saveInteraction)

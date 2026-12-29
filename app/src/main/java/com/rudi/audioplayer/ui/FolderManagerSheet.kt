@@ -1,6 +1,6 @@
 package com.rudi.audioplayer.ui
 
-import com.rudi.audioplayer.ui.theme.themedButtonShape
+import com.rudi.audioplayer.ui.theme.themedControlShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -139,7 +139,7 @@ fun FolderManagerSheet(
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     OutlinedButton(
-                        shape = themedButtonShape(),
+                        shape = themedControlShape(),
                         onClick = onAddCustomFolder,
                         modifier = Modifier
                             .padding(horizontal = 20.dp)

@@ -1,6 +1,6 @@
 package com.rudi.audioplayer.ui
 
-import com.rudi.audioplayer.ui.theme.themedButtonShape
+import com.rudi.audioplayer.ui.theme.themedControlShape
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -287,7 +287,7 @@ fun EqualizerSheet(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    OutlinedButton(shape = themedButtonShape(), onClick = { importLauncher.launch(arrayOf("*/*")) }) {
+                    OutlinedButton(shape = themedControlShape(), onClick = { importLauncher.launch(arrayOf("*/*")) }) {
                         Text("Impor profil AutoEq")
                     }
                     if (state.selectedUserPreset.isNotEmpty()) {

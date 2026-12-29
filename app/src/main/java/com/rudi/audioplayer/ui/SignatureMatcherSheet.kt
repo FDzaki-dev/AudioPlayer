@@ -1,6 +1,6 @@
 package com.rudi.audioplayer.ui
 
-import com.rudi.audioplayer.ui.theme.themedButtonShape
+import com.rudi.audioplayer.ui.theme.themedControlShape
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -137,7 +137,7 @@ fun SignatureMatcherSheet(onDismiss: () -> Unit, onInfoMessage: (String) -> Unit
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 OutlinedButton(
-                    shape = themedButtonShape(),
+                    shape = themedControlShape(),
                     onClick = { showLogDialog = true },
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -162,7 +162,7 @@ private fun ApkPickerRow(label: String, result: ApkSignatureResult?, onPick: () 
         Spacer(modifier = Modifier.height(6.dp))
         val pickInteraction = remember { MutableInteractionSource() }
         OutlinedButton(
-            shape = themedButtonShape(),
+            shape = themedControlShape(),
             onClick = onPick,
             interactionSource = pickInteraction,
             modifier = Modifier.fillMaxWidth().bouncyPress(pickInteraction)

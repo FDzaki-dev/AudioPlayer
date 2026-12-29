@@ -1,6 +1,6 @@
 package com.rudi.audioplayer.ui
 
-import com.rudi.audioplayer.ui.theme.themedButtonShape
+import com.rudi.audioplayer.ui.theme.themedControlShape
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -127,7 +127,7 @@ fun BackupRestoreSheet(onDismiss: () -> Unit, onInfoMessage: (String) -> Unit) {
 
             val backupInteraction = remember { MutableInteractionSource() }
             OutlinedButton(
-                shape = themedButtonShape(),
+                shape = themedControlShape(),
                 onClick = {
                     scope.launch(Dispatchers.IO) {
                         val fileName = BackupManager.exportToDocuments(context)
@@ -159,7 +159,7 @@ fun BackupRestoreSheet(onDismiss: () -> Unit, onInfoMessage: (String) -> Unit) {
 
             val restoreInteraction = remember { MutableInteractionSource() }
             OutlinedButton(
-                shape = themedButtonShape(),
+                shape = themedControlShape(),
                 onClick = { importLauncher.launch(arrayOf("application/json")) },
                 interactionSource = restoreInteraction,
                 modifier = Modifier.fillMaxWidth().bouncyPress(restoreInteraction)

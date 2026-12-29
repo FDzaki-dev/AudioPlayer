@@ -1,6 +1,6 @@
 package com.rudi.audioplayer.ui
 
-import com.rudi.audioplayer.ui.theme.themedButtonShape
+import com.rudi.audioplayer.ui.theme.themedControlShape
 import android.provider.MediaStore
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -180,7 +180,7 @@ fun SongInfoEditSheet(
                 Spacer(modifier = Modifier.width(8.dp))
                 val saveInteraction = remember { MutableInteractionSource() }
                 Button(
-                    shape = themedButtonShape(),
+                    shape = themedControlShape(),
                     onClick = {
                         onSave(
                             Id3TagWriter.EditableTags(

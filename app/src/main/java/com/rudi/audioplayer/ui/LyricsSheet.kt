@@ -1,6 +1,6 @@
 package com.rudi.audioplayer.ui
 
-import com.rudi.audioplayer.ui.theme.themedButtonShape
+import com.rudi.audioplayer.ui.theme.themedControlShape
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -142,7 +142,7 @@ fun LyricsSheet(
                     Spacer(modifier = Modifier.height(12.dp))
                     val markInteraction = remember { MutableInteractionSource() }
                     Button(
-                        shape = themedButtonShape(),
+                        shape = themedControlShape(),
                         onClick = {
                             val next = LrcSyncEditor.mark(session, positionMs)
                             if (next.isComplete) {
@@ -216,7 +216,7 @@ fun LyricsSheet(
                         }) { Text("Batal") }
                         Spacer(modifier = Modifier.weight(1f))
                         Button(
-                            shape = themedButtonShape(),
+                            shape = themedControlShape(),
                             onClick = { onSave(draft.trim()); editing = false },
                             enabled = draft.isNotBlank()
                         ) { Text("Simpan") }
@@ -246,7 +246,7 @@ fun LyricsSheet(
                             textAlign = TextAlign.Center
                         )
                         Spacer(modifier = Modifier.height(12.dp))
-                        Button(shape = themedButtonShape(), onClick = { editing = true }) { Text("Tambah Lirik") }
+                        Button(shape = themedControlShape(), onClick = { editing = true }) { Text("Tambah Lirik") }
                     }
                 }
                 else -> {

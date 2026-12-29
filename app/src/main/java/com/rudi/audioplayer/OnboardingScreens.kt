@@ -1,6 +1,6 @@
 package com.rudi.audioplayer
 
-import com.rudi.audioplayer.ui.theme.themedButtonShape
+import com.rudi.audioplayer.ui.theme.themedControlShape
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -114,7 +114,7 @@ internal fun WelcomeScreen(onContinue: () -> Unit) {
 
         Spacer(modifier = Modifier.height(32.dp))
 
-        Button(shape = themedButtonShape(), onClick = onContinue, modifier = Modifier.fillMaxWidth()) {
+        Button(shape = themedControlShape(), onClick = onContinue, modifier = Modifier.fillMaxWidth()) {
             Text("Lanjutkan")
         }
     }
@@ -173,7 +173,7 @@ internal fun PermissionRationale(onRequest: () -> Unit) {
             textAlign = TextAlign.Center
         )
         Spacer(modifier = Modifier.height(24.dp))
-        Button(shape = themedButtonShape(), onClick = onRequest, modifier = Modifier.fillMaxWidth()) {
+        Button(shape = themedControlShape(), onClick = onRequest, modifier = Modifier.fillMaxWidth()) {
             Text("Coba Lagi")
         }
         Spacer(modifier = Modifier.height(8.dp))

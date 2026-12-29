@@ -2,7 +2,6 @@ package com.rudi.audioplayer.ui.theme
 
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
@@ -179,11 +178,3 @@ internal fun DrawScope.drawSynthRelief(outline: Outline, tokens: ReliefTokens, p
         drawRect(tokens.bevel, Offset(w - step, 0f), Size(step, h), alpha = press)
     }
 }
-
-/** Bentuk hardcode milik layar: Synthwave memaksanya ke sudut 2dp; tema lain memakai [default] apa adanya. */
-@Composable
-fun themedShape(default: Shape): Shape = if (isSynthwaveTheme()) synthShapeFor(default) else default
-
-/** Tombol M3 berbentuk pil penuh dan tidak membaca `Shapes` tema, jadi bentuknya diteruskan eksplisit. */
-@Composable
-fun themedButtonShape(): Shape = themedShape(ButtonDefaults.shape)

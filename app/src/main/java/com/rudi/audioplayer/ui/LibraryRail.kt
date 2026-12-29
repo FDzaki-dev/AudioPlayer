@@ -1,11 +1,10 @@
 package com.rudi.audioplayer.ui
 
+import com.rudi.audioplayer.ui.theme.themedControlShape
 import androidx.compose.ui.graphics.Color
-import com.rudi.audioplayer.ui.theme.themedShape
 import com.rudi.audioplayer.ui.theme.isSynthwaveTheme
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.foundation.BorderStroke
-import com.rudi.audioplayer.ui.theme.themedButtonShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -22,7 +21,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
@@ -127,7 +125,7 @@ internal fun LibraryAlphaRail(
     Column(
         modifier = modifier
             .width(LibraryRailMetrics.GUTTER_DP.dp)
-            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f), themedShape(RoundedCornerShape(11.dp)))
+            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f), themedControlShape())
             .blockParentHorizontalSwipe()
             .pointerInput(stops) {
                 detectTapGestures(onTap = { offset ->
@@ -178,7 +176,7 @@ internal fun LibraryAlphaRail(
 internal fun LibraryPlayingJumpButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val synth = isSynthwaveTheme()
     Button(
-        shape = themedButtonShape(),
+        shape = themedControlShape(),
         onClick = onClick,
         modifier = modifier.heightIn(min = 48.dp),
         colors = if (synth) {
@@ -189,7 +187,7 @@ internal fun LibraryPlayingJumpButton(onClick: () -> Unit, modifier: Modifier = 
         } else {
             ButtonDefaults.buttonColors()
         },
-        border = if (synth) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null
+        border = BorderStroke(1.dp, if (synth) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.28f))
     ) {
         Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
@@ -203,7 +201,7 @@ internal fun LibraryRailBubble(label: String, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .size(56.dp)
-            .clip(themedShape(RoundedCornerShape(16.dp)))
+            .clip(themedControlShape())
             .background(MaterialTheme.colorScheme.primary),
         contentAlignment = Alignment.Center
     ) {
@@ -238,7 +236,7 @@ internal fun LibraryRecentStrip(
                 Column(
                     modifier = Modifier
                         .width(LibraryRailMetrics.CHIP_WIDTH_DP.dp)
-                        .clip(themedShape(RoundedCornerShape(12.dp)))
+                        .clip(themedControlShape())
                         .background(libraryGlassVeil())
                         .background(if (playing) MaterialTheme.colorScheme.primary.copy(alpha = LibraryGlass.PRESSED_TINT) else Color.Transparent)
                         .clickable(enabled = enabled, onClickLabel = "Putar", role = Role.Button) { onSongClick(index) }

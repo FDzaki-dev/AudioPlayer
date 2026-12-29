@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 871: + ui/LibraryDensity.kt, ui/theme/ThemeShapeRoles.kt, test LibraryDensityTest.kt.
 # Batch 870: + ui/TabSwipeGuard.kt, ui/LibraryGlassRow.kt, test LibraryGlassTest.kt.
 # Batch 869: + ui/theme/SynthwaveTheme.kt, SynthwaveScene.kt, test SynthwaveThemeTest.kt.
 # Batch 841: + ui/GestureGuard.kt.
@@ -377,6 +378,7 @@ app/src/main/java/com/rudi/audioplayer/ui/GestureGuard.kt
 app/src/main/java/com/rudi/audioplayer/ui/GuidePage.kt
 app/src/main/java/com/rudi/audioplayer/ui/HomeModels.kt
 app/src/main/java/com/rudi/audioplayer/ui/HomeScreen.kt
+app/src/main/java/com/rudi/audioplayer/ui/LibraryDensity.kt
 app/src/main/java/com/rudi/audioplayer/ui/LibraryGlassRow.kt
 app/src/main/java/com/rudi/audioplayer/ui/LibraryLists.kt
 app/src/main/java/com/rudi/audioplayer/ui/LibraryModels.kt
@@ -442,6 +444,7 @@ app/src/main/java/com/rudi/audioplayer/ui/theme/TactileDepth.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/Theme.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/ThemeOrnaments.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/ThemeScenes.kt
+app/src/main/java/com/rudi/audioplayer/ui/theme/ThemeShapeRoles.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/Type.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/UiScale.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/UltramarineWell.kt
@@ -566,6 +569,7 @@ app/src/test/java/com/rudi/audioplayer/ui/HomeLayoutTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/HomeModelsTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/HomeScreenA11yTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/HomeShortcutsTest.kt
+app/src/test/java/com/rudi/audioplayer/ui/LibraryDensityTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/LibraryGlassTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/LibraryModelsTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/LibraryRailTest.kt

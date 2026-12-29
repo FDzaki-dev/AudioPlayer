@@ -18,7 +18,6 @@ import androidx.compose.ui.unit.dp
 import com.rudi.audioplayer.ui.theme.LocalIsDarkTheme
 import com.rudi.audioplayer.ui.theme.isUltramarineTheme
 import com.rudi.audioplayer.ui.theme.neuInstantPress
-import com.rudi.audioplayer.ui.theme.themedShape
 
 /** Baris daftar Library yang hampir tembus pandang. Angka opasitas dan warna teks dikunci di sini. */
 internal object LibraryGlass {
@@ -27,7 +26,7 @@ internal object LibraryGlass {
     const val VEIL_LIGHT = 0.45f
 
     /** Latar Klein berupa blok kontras keras, perlu selubung lebih tebal. */
-    const val VEIL_HARD_BACKDROP = 0.70f
+    const val VEIL_HARD_BACKDROP = 0.55f
     const val PRESSED_TINT = 0.16f
     const val EDGE_ALPHA = 0.40f
 
@@ -66,7 +65,7 @@ internal fun Modifier.libraryGlassTile(
     val interactionSource = remember { MutableInteractionSource() }
     val touching = remember { mutableStateOf(false) }
     val active = touching.value || held
-    val form = themedShape(shape)
+    val form = shape
     val accent = MaterialTheme.colorScheme.primary
     val edge = if (active) accent else MaterialTheme.colorScheme.outlineVariant.copy(alpha = LibraryGlass.EDGE_ALPHA)
     return this

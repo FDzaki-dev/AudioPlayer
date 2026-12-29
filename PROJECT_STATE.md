@@ -3,6 +3,12 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 871
+FIX 2 tes penjaga gagal CI run 842. FEAT daftar Batch 807 tuntas (mode padat, cari di area jempol; "ke lagu diputar" sudah 849). Bentuk tombol/panel/sampul kini per tema (`ThemeShapeRoles.kt`) -> CI BELUM dijalankan -> NEXT: CI, lalu HP: keyboard vs kolom cari bawah, mode padat, bentuk di 9 tema.
+Masih tertunda: UI statis tahap 4; Quiet Luxury mode terang/widget/lock screen.
+**Justifikasi >5 file (871):** permintaan user berlaku di seluruh tema dan layar Library.
+[BREADCRUMBS] GOTCHA: `consumeWindowInsets(padding)` di Scaffold diperlukan `imePadding` Library.
+
 ## [RESUME POINT] Batch 870
 FEAT (a) pencegah salah usap tab (`TabSwipeGuard`, slop 3x) (b) baris Library hampir transparan (`LibraryGlassRow.kt`, semua tema) (c) tombol/panel bersudut ikut Synthwave -> BELUM dikompilasi -> NEXT: CI, lalu HP: usap tab datar vs diagonal; baca daftar di tiap tema (terutama Klein + terang).
 **Justifikasi >5 file (870):** M3 Button tak membaca `Shapes`, jadi bentuk diteruskan per call site.

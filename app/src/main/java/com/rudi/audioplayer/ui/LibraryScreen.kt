@@ -1,6 +1,8 @@
 package com.rudi.audioplayer.ui
 
-import com.rudi.audioplayer.ui.theme.themedShape
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.runtime.CompositionLocalProvider
+import com.rudi.audioplayer.ui.theme.themedPanelShape
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -19,7 +21,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.Album
@@ -60,7 +61,6 @@ import com.rudi.audioplayer.ui.theme.isLiquidGlassTheme
 import com.rudi.audioplayer.ui.theme.neuSurface
 import com.rudi.audioplayer.ui.theme.frostedGlass
 import com.rudi.audioplayer.ui.theme.calmScanlines
-import com.rudi.audioplayer.ui.theme.Radius
 import com.rudi.audioplayer.ui.theme.rememberIosFlingBehavior
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -323,7 +323,11 @@ fun LibraryScreen(
         else -> 0
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    var compactRows by remember { mutableStateOf(filterStore.getCompactRows()) }
+    var focusSearch by remember { mutableStateOf(false) }
+
+    CompositionLocalProvider(LocalCompactRows provides compactRows) {
+    Column(modifier = Modifier.fillMaxSize().then(if (searchActive) Modifier.imePadding() else Modifier)) {
         if (selectionMode) {
             SelectionActionBar(
                 count = selectedIds.size,
@@ -345,6 +349,11 @@ fun LibraryScreen(
                 summary = summaryText,
                 sortOptions = headerSortOptions,
                 sortSelectedIndex = headerSortSelected,
+                compactRows = compactRows,
+                onToggleCompactRows = {
+                    compactRows = !compactRows
+                    filterStore.setCompactRows(compactRows)
+                },
                 onSortSelect = { index ->
                     if (selectedTab == 0) {
                         val chosen = SongSort.values()[index]
@@ -356,14 +365,6 @@ fun LibraryScreen(
                         filterStore.setAlbumSort(chosen)
                     }
                 }
-            )
-        }
-
-        if (searchActive) {
-            LibrarySearchField(
-                query = searchQuery,
-                onQueryChange = { searchQuery = it },
-                onClose = { searchActive = false; searchQuery = "" }
             )
         }
 
@@ -579,6 +580,19 @@ fun LibraryScreen(
             }
         }
 
+        // Area jempol: kolom cari (atau pintunya) berada di bawah daftar, di atas keyboard.
+        if (searchActive) {
+            LibrarySearchField(
+                query = searchQuery,
+                onQueryChange = { searchQuery = it },
+                onClose = { searchActive = false; searchQuery = "" },
+                autoFocus = focusSearch,
+                onAutoFocused = { focusSearch = false }
+            )
+        } else if (!selectionMode && !compactHeight) {
+            LibraryThumbSearchButton(onClick = { searchActive = true; focusSearch = true })
+        }
+
         if (!searchActive) {
             LibraryFilterChips(
                 selectedTab = selectedTab,
@@ -586,6 +600,7 @@ fun LibraryScreen(
                 compactHeight = compactHeight
             )
         }
+    }
     }
 
     val pendingSong = songForPlaylistDialog
@@ -703,15 +718,15 @@ fun LibraryScreen(
                     .fillMaxWidth()
                     .then(
                         when {
-                            isTactile -> Modifier.tactileEmboss(shape = themedShape(RoundedCornerShape(Radius.xxl)), elevation = 10.dp)
-                            isSkeu -> Modifier.skeuEmboss(shape = themedShape(RoundedCornerShape(Radius.xxl)), elevation = 10.dp)
+                            isTactile -> Modifier.tactileEmboss(shape = themedPanelShape(), elevation = 10.dp)
+                            isSkeu -> Modifier.skeuEmboss(shape = themedPanelShape(), elevation = 10.dp)
                             isLiquidGlass -> Modifier.frostedGlass()
                             // Batch 552 — Apple/Calm Retro/Aurora: kedalaman Neumorphism Boomly
                             // (`neuSurface()`), Surface selalu transparan.
-                            else -> Modifier.neuSurface(shape = themedShape(RoundedCornerShape(Radius.xxl)), elevation = 10.dp)
+                            else -> Modifier.neuSurface(shape = themedPanelShape(), elevation = 10.dp)
                         }
                     ),
-                shape = themedShape(RoundedCornerShape(Radius.xxl)),
+                shape = themedPanelShape(),
                 color = Color.Transparent,
                 // Batch 48/49 lesson: don't rely on Surface's own contentColor-from-color
                 // fallback when color is Transparent — set it explicitly so this never

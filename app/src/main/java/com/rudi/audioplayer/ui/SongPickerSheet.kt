@@ -1,6 +1,6 @@
 package com.rudi.audioplayer.ui
 
-import com.rudi.audioplayer.ui.theme.themedButtonShape
+import com.rudi.audioplayer.ui.theme.themedControlShape
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -291,7 +291,7 @@ fun SongPickerSheet(
                 // bouncyPress standar app-wide.
                 val confirmInteraction = remember { MutableInteractionSource() }
                 Button(
-                    shape = themedButtonShape(),
+                    shape = themedControlShape(),
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         onConfirm(selected.toList())

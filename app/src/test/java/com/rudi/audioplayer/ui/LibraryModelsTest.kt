@@ -180,7 +180,8 @@ class LibraryModelsTest {
         assertTrue(row.contains("LibraryRowMetrics.ART_SIZE_DP.dp"))
         assertTrue(row.contains("LibraryRowMetrics.ART_TEXT_GAP_DP.dp"))
         // Sampul memakai bentuk bersama berjari-jari metrik, bukan Radius.xxl 20dp lama.
-        assertTrue(row.contains(".clip(SONG_ART_SHAPE)"))
+        assertTrue(row.contains(".clip(artShape)"))
+        assertTrue(row.contains("val artShape = themedArtShape()"))
         assertFalse(row.contains("Radius.xxl"))
         // Durasi ada SEBELUM tombol favorit (= di kolom teks, bukan lagi di slot kanan) dan tetap dibacakan sebagai kalimat.
         val duration = row.indexOf("formatDuration(song.duration)")

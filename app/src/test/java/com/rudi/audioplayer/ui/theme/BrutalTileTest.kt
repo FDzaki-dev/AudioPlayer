@@ -242,7 +242,7 @@ class BrutalTileTest {
         assertTrue("bayangan keras harus SEBELUM .clip(barShape) (di dalam clip ia terpotong habis)", clip > shadow)
         assertTrue("frostedGlass tak boleh menggambar bayangan yang tak terlihat", mini.contains("Modifier.frostedGlass(outerShadow = !isUltramarine)"))
         assertTrue(mini.contains("isUltramarine -> MaterialTheme.shapes.small"))
-        assertTrue(mini.contains("val artShape = if (isUltramarine) MaterialTheme.shapes.small else RoundedCornerShape(Radius.ml)"))
+        assertTrue(mini.contains("val artShape = if (isUltramarine) MaterialTheme.shapes.small else themedArtShape()"))
         assertTrue(mini.contains("isUltramarine -> Modifier.border(BrutalBorderWidth, brutalEdge, miniPlayPauseShape)"))
         assertTrue("tema lain tetap bulat", mini.contains("else -> CircleShape"))
     }

@@ -1,6 +1,6 @@
 package com.rudi.audioplayer.ui
 
-import com.rudi.audioplayer.ui.theme.themedButtonShape
+import com.rudi.audioplayer.ui.theme.themedControlShape
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -98,7 +98,7 @@ internal fun SleepTimerDialog(
         if (currentRemainingMs != null) {
             Spacer(modifier = Modifier.height(20.dp))
             OutlinedButton(
-                shape = themedButtonShape(),
+                shape = themedControlShape(),
                 onClick = {
                     onCancelTimer()
                     close()

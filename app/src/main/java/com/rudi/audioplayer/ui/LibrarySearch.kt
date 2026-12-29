@@ -1,6 +1,14 @@
 package com.rudi.audioplayer.ui
 
-import com.rudi.audioplayer.ui.theme.themedShape
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import com.rudi.audioplayer.ui.theme.themedControlShape
+import com.rudi.audioplayer.ui.theme.themedPanelShape
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Done
@@ -16,7 +24,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Check
@@ -75,7 +82,9 @@ internal fun LibraryHeader(
     // Batch 775 — pilihan urutan tab aktif (Lagu/Album); kosong = tanpa ikon urutan. Menggantikan baris "Urutkan" sendiri.
     sortOptions: List<String> = emptyList(),
     sortSelectedIndex: Int = 0,
-    onSortSelect: (Int) -> Unit = {}
+    onSortSelect: (Int) -> Unit = {},
+    compactRows: Boolean = false,
+    onToggleCompactRows: () -> Unit = {}
 ) {
     // Batch 775 — judul besar (pola `PlaylistHeroLayout` Batch 774: turunan `titleLarge` tema agar keluarga huruf tak berubah).
     val baseTitle = MaterialTheme.typography.titleLarge
@@ -131,7 +140,12 @@ internal fun LibraryHeader(
         if (sortOptions.isNotEmpty()) {
             LibrarySortMenuButton(options = sortOptions, selectedIndex = sortSelectedIndex, onSelect = onSortSelect)
         }
-        LibraryOverflowMenuButton(onOpenFolderManager = onOpenFolderManager, onRescan = onRescan)
+        LibraryOverflowMenuButton(
+            onOpenFolderManager = onOpenFolderManager,
+            onRescan = onRescan,
+            compactRows = compactRows,
+            onToggleCompactRows = onToggleCompactRows
+        )
     }
 }
 
@@ -168,13 +182,26 @@ private fun LibrarySortMenuButton(options: List<String>, selectedIndex: Int, onS
 
 /** Batch 775 — menu opsi pustaka: "Kelola folder" + "Pindai ulang" (aksi jarang; dulu dua ikon permanen di kepala). */
 @Composable
-private fun LibraryOverflowMenuButton(onOpenFolderManager: () -> Unit, onRescan: () -> Unit) {
+private fun LibraryOverflowMenuButton(
+    onOpenFolderManager: () -> Unit,
+    onRescan: () -> Unit,
+    compactRows: Boolean,
+    onToggleCompactRows: () -> Unit
+) {
     var expanded by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { expanded = true }) {
             Icon(Icons.Default.MoreVert, contentDescription = "Opsi pustaka")
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { Text("Mode padat") },
+                trailingIcon = { if (compactRows) Icon(Icons.Default.Check, contentDescription = "Aktif") },
+                onClick = {
+                    expanded = false
+                    onToggleCompactRows()
+                }
+            )
             DropdownMenuItem(
                 text = { Text("Kelola folder") },
                 leadingIcon = { Icon(Icons.Default.Tune, contentDescription = null) },
@@ -196,7 +223,21 @@ private fun LibraryOverflowMenuButton(onOpenFolderManager: () -> Unit, onRescan:
 }
 
 @Composable
-internal fun LibrarySearchField(query: String, onQueryChange: (String) -> Unit, onClose: () -> Unit) {
+internal fun LibrarySearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onClose: () -> Unit,
+    autoFocus: Boolean = false,
+    onAutoFocused: () -> Unit = {}
+) {
+    // Fokus hanya bila dibuka lewat tombol bawah; pemulihan layar tidak memunculkan keyboard sendiri.
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(autoFocus) {
+        if (autoFocus) {
+            focusRequester.requestFocus()
+            onAutoFocused()
+        }
+    }
     // Batch 36: field ini sebelumnya tidak set ImeAction sama sekali — hasil pencarian sudah
     // live/reaktif per keystroke, tapi tombol "Selesai/Cari" di keyboard tidak melakukan
     // apa-apa, jadi satu-satunya cara nutup keyboard adalah tombol back atau tap di luar field.
@@ -208,7 +249,8 @@ internal fun LibrarySearchField(query: String, onQueryChange: (String) -> Unit, 
         onValueChange = onQueryChange,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 4.dp),
+            .padding(horizontal = 20.dp, vertical = 4.dp)
+            .focusRequester(focusRequester),
         singleLine = true,
         placeholder = { Text("Cari judul atau artis...") },
         leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
@@ -217,7 +259,7 @@ internal fun LibrarySearchField(query: String, onQueryChange: (String) -> Unit, 
                 Icon(Icons.Default.Close, contentDescription = "Tutup pencarian")
             }
         },
-        shape = themedShape(RoundedCornerShape(Radius.xxl)),
+        shape = themedControlShape(),
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = MaterialTheme.colorScheme.primary,
             unfocusedBorderColor = MaterialTheme.colorScheme.surfaceVariant
@@ -249,14 +291,14 @@ private val LIBRARY_MORE_TAB_LABELS = listOf("Folder", "Favorit", "Playlist", "O
 private fun Modifier.libraryChipSurface(selected: Boolean, chipRadius: Dp): Modifier =
     if (isSkeuTheme()) {
         this.neuRowTile(
-            shape = themedShape(RoundedCornerShape(10.dp)),
+            shape = themedControlShape(),
             elevation = 3.dp,
             pressed = selected,
             active = selected
         )
     } else {
         this
-            .clip(themedShape(RoundedCornerShape(chipRadius)))
+            .clip(themedControlShape())
             .background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface)
     }
 
@@ -291,7 +333,7 @@ internal fun LibraryFilterChips(
     // Batch 834 — dock kategori seragam dengan NowPlayingDock: di bawah daftar, slot sama lebar, ikon + label.
     val onSurface = MaterialTheme.colorScheme.onSurface
     // Batch 840 — sudut konsentris: radius tile 10dp + padding 8dp (ruang untuk dinding ubin 6dp).
-    val dockShape = themedShape(RoundedCornerShape(18.dp))
+    val dockShape = themedPanelShape()
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -505,5 +547,23 @@ internal fun SearchResultsView(
                 // Batch 558 — divider dibuang (baris = tile berkedalaman, Batch 557).
             }
         }
+    }
+}
+
+/** Pintu cari di area jempol (tepat di atas dock kategori). Ikon cari di kepala tetap ada. */
+@Composable
+internal fun LibraryThumbSearchButton(onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = LibraryLayout.EDGE_DP.dp, vertical = 4.dp)
+            .libraryGlassTile(shape = themedControlShape(), onClickLabel = "Cari lagu", onClick = onClick)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(Icons.Default.Search, contentDescription = null)
+        Spacer(modifier = Modifier.width(12.dp))
+        Text("Cari lagu atau artis", style = MaterialTheme.typography.bodyMedium)
     }
 }

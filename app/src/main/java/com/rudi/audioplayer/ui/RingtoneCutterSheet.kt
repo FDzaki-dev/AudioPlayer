@@ -1,6 +1,6 @@
 package com.rudi.audioplayer.ui
 
-import com.rudi.audioplayer.ui.theme.themedButtonShape
+import com.rudi.audioplayer.ui.theme.themedControlShape
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -163,7 +163,7 @@ fun RingtoneCutterSheet(
             Spacer(Modifier.height(16.dp))
             val cutInteraction = remember { MutableInteractionSource() }
             Button(
-                shape = themedButtonShape(),
+                shape = themedControlShape(),
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     onCut(song, range, destination, song.title)

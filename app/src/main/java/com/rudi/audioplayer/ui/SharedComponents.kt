@@ -1,11 +1,11 @@
 package com.rudi.audioplayer.ui
 
-import com.rudi.audioplayer.ui.theme.themedShape
-import com.rudi.audioplayer.ui.theme.themedButtonShape
+import com.rudi.audioplayer.ui.theme.themedArtShape
+import com.rudi.audioplayer.ui.theme.themedPanelShape
+import com.rudi.audioplayer.ui.theme.themedControlShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material3.*
@@ -19,7 +19,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.rudi.audioplayer.ui.theme.Radius
 
 // Batch 507 (T1, docs/PENDING_CodeTidyPlan.md) — komponen bersama dipindah dari LibraryScreen.kt.
 // MOVE-ONLY: badan fungsi identik dengan sebelumnya; satu-satunya perubahan `ShimmerList`
@@ -64,7 +63,7 @@ fun EmptyState(
             // — 1 fix di sini otomatis nyebar ke SEMUA pemanggil `EmptyState` dengan CTA.
             val actionInteraction = remember { MutableInteractionSource() }
             Button(
-                shape = themedButtonShape(),
+                shape = themedControlShape(),
                 onClick = onAction,
                 interactionSource = actionInteraction,
                 modifier = Modifier.bouncyPress(actionInteraction)
@@ -104,7 +103,7 @@ private fun ShimmerRow() {
         Box(
             modifier = Modifier
                 .size(48.dp)
-                .clip(themedShape(RoundedCornerShape(Radius.xxl)))
+                .clip(themedPanelShape())
                 .shimmerBackground(translate, colors)
         )
         Spacer(modifier = Modifier.width(12.dp))
@@ -113,7 +112,7 @@ private fun ShimmerRow() {
                 modifier = Modifier
                     .fillMaxWidth(0.6f)
                     .height(14.dp)
-                    .clip(themedShape(RoundedCornerShape(Radius.xs)))
+                    .clip(themedArtShape())
                     .shimmerBackground(translate, colors)
             )
             Spacer(modifier = Modifier.height(6.dp))
@@ -121,7 +120,7 @@ private fun ShimmerRow() {
                 modifier = Modifier
                     .fillMaxWidth(0.4f)
                     .height(11.dp)
-                    .clip(themedShape(RoundedCornerShape(Radius.xs)))
+                    .clip(themedArtShape())
                     .shimmerBackground(translate, colors)
             )
         }
