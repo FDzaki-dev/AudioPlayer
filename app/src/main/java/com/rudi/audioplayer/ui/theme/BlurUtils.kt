@@ -82,6 +82,7 @@ fun Modifier.frostedGlass(
     val isSpace = isSpaceTheme()
     // Batch 759 — Klein Brutalist: panel opak, border tinta padat + bayangan padat (tanpa rim gradien/bevel/blur).
     val isUltramarine = isUltramarineTheme()
+    val isSynthwave = isSynthwaveTheme()
     val isDark = LocalIsDarkTheme.current
     // Shape now follows the active theme's own shape tokens instead of a hardcoded 24dp —
     // otherwise every sheet/mini-player using this modifier would keep Apple's soft rounding
@@ -160,7 +161,7 @@ fun Modifier.frostedGlass(
     // — skenario itu dulu darurat/sementara (bug cross-window blur belum ketemu), sekarang jadi
     // status permanen dengan kebutuhan visual yang identik: tint tanpa blur di baliknya.
     val liquidGlassAlpha = if (isDark) 0.85f else 0.90f
-    val effectiveAlpha = if (isSkeu || isUltramarine) 1f else if (isLiquidGlass) liquidGlassAlpha else alpha
+    val effectiveAlpha = if (isSkeu || isUltramarine || isSynthwave) 1f else if (isLiquidGlass) liquidGlassAlpha else alpha
     // Batch 53 — spec §8 "Glass edge / highlight" + §9 "Lighting model" (single simulated light,
     // top-left -> bottom-right): a flat single-color border reads as a printed outline, not
     // reflected light. A diagonal two-stop brush (Highlight fading to a second stop) is the
@@ -183,8 +184,9 @@ fun Modifier.frostedGlass(
     // remember key/dipakai di dalam lambda — bukan dipanggil ulang di dalamnya.
     val onSurfaceColor = MaterialTheme.colorScheme.onSurface
     val themeBackgroundColor = MaterialTheme.colorScheme.background
-    val edgeBrush = remember(isTactile, isLiquidGlass, isAurora, isSpace, isUltramarine, isDark, onSurfaceColor, themeBackgroundColor) {
+    val edgeBrush = remember(isTactile, isLiquidGlass, isAurora, isSpace, isUltramarine, isSynthwave, isDark, onSurfaceColor, themeBackgroundColor) {
         when {
+        isSynthwave -> SolidColor(SynthRimLight)
         isTactile -> SolidColor(if (isDark) TactileHighlight else TactileLightHighlight)
         // Batch 281 — Liquid Glass fase 3, komponen inti pertama (MiniPlayerBar dkk semua
         // route lewat sini — file header di atas). Own branch, BUKAN jatuh ke `else` di bawah:

@@ -87,7 +87,9 @@ class ReliefEngineTest {
     fun `semua skema gelap punya tangga kanvas, permukaan, varian`() {
         ThemeIdentity.entries.forEach { id ->
             val c = colorsFor(id, true)
-            assertTrue("$id kanvas ${l(c.background)}", l(c.background) >= ReliefSpec.CANVAS_MIN_L - 0.006f)
+            // Synthwave: kanvas #0F1119 literal dari spesifikasi (L 0,078), sedikit di bawah lantai umum.
+            val floor = if (id == ThemeIdentity.SYNTHWAVE) 0.075f else ReliefSpec.CANVAS_MIN_L - 0.006f
+            assertTrue("$id kanvas ${l(c.background)}", l(c.background) >= floor)
             assertTrue("$id permukaan-kanvas", l(c.surface) - l(c.background) >= ReliefSpec.STEP_MIN_L - 0.006f)
             assertTrue("$id varian", l(c.surfaceVariant) >= l(c.surface))
         }

@@ -233,11 +233,10 @@ internal class TactileScene(spec: SceneSpec) : ThemeScene(spec) {
         drawCircle(shade(0.55f), radius = knobR + 3f * dp, center = Offset(knob.x - 7f * dp, knob.y + 14f * dp))
         drawCircle(tone(steel, 0.20f), radius = knobR, center = knob)
         // Gerigi tepi: pasangan garis terang/gelap.
-        var t = 0f
-        while (t < 360f) {
+        for (tooth in 0 until 90) {
+            val t = tooth * 4f
             drawLine(tone(steel, 0.44f), polar(knob, knobR * 0.88f, t), polar(knob, knobR, t), strokeWidth = 2.4f * dp)
             drawLine(shade(0.55f), polar(knob, knobR * 0.88f, t + 2f), polar(knob, knobR, t + 2f), strokeWidth = 1.6f * dp)
-            t += 4f
         }
         drawCircle(tone(steel, 0.13f), radius = knobR * 0.86f, center = knob)
         drawCircle(tone(steel, 0.19f), radius = knobR * 0.70f, center = knob)
@@ -429,11 +428,10 @@ internal class QuietLuxuryScene(spec: SceneSpec, private val gilt: Color) : Them
         ring(fanCenter, fanR * 0.56f, gold(0.80f), 2f * dp)
         ring(fanCenter, fanR * 0.50f, gold(0.55f), 1f * dp)
         ring(fanCenter, fanR * 0.34f, gold(0.45f), 1f * dp)
-        var a = 6f
-        while (a < 180f) {
+        for (bead in 0 until 15) {
+            val a = 6f + bead * 12f
             drawCircle(gold(0.75f), radius = 1.8f * dp, center = polar(fanCenter, fanR * 0.53f, a))
             drawLine(gold(0.30f), polar(fanCenter, fanR * 0.36f, a), polar(fanCenter, fanR * 0.48f, a), strokeWidth = 1f * dp)
-            a += 12f
         }
         ring(fanCenter, fanR * 1.16f, gold(0.30f), 1f * dp)
         ring(fanCenter, fanR * 1.20f, gold(0.18f), 1f * dp)

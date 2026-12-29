@@ -48,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -65,6 +66,7 @@ import com.rudi.audioplayer.ui.theme.ThemeIdentity
 import com.rudi.audioplayer.ui.theme.ThemeMode
 import com.rudi.audioplayer.ui.theme.calmAberration
 import com.rudi.audioplayer.ui.theme.colorsFor
+import com.rudi.audioplayer.ui.theme.drawSolarDisc
 import com.rudi.audioplayer.ui.theme.neuDepth
 import com.rudi.audioplayer.ui.theme.skeuEmboss
 import com.rudi.audioplayer.ui.theme.tactileEmboss
@@ -216,6 +218,7 @@ private fun ThemePreviewTile(
     val isTactilePreview = identity == ThemeIdentity.TACTILE
     val isSkeuPreview = identity == ThemeIdentity.SKEU_DARK_LITE
     val isCalmRetroPreview = identity == ThemeIdentity.CALM_RETRO
+    val isSynthPreview = identity == ThemeIdentity.SYNTHWAVE
     val shape = RoundedCornerShape(Radius.xl)
 
     Surface(
@@ -260,10 +263,17 @@ private fun ThemePreviewTile(
                             .size(26.dp)
                             .then(if (isCalmRetroPreview) Modifier.calmAberration(bias = 2.dp) else Modifier)
                             .clip(CircleShape)
-                            .background(previewColors.primary),
+                            // Synthwave: swatch = cakram matahari terbelah, tanpa ikon di atasnya.
+                            .then(
+                                if (isSynthPreview) {
+                                    Modifier.drawBehind { drawSolarDisc(center, size.minDimension / 2f) }
+                                } else {
+                                    Modifier.background(previewColors.primary)
+                                }
+                            ),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
+                        if (!isSynthPreview) Icon(
                             Icons.Default.MusicNote,
                             contentDescription = null,
                             tint = previewColors.onPrimary,

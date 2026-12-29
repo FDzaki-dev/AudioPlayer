@@ -2,6 +2,12 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 869 — Tema baru: Synthwave Noir
+- Identitas ke-9 dari spesifikasi 04: palet Midnight Asphalt, sudut 2dp, judul berjarak lebar + label monospace, relief +Z/-Z (rim terang, 3 lapis ekstrusi).
+- Latar statis: kisi terpahat, sumur cekung, cakram matahari terbelah, horizon grid perspektif; sampul default dan swatch ikut.
+- SpotBugs `FL_FLOATS_AS_LOOP_COUNTERS` (2) di `ThemeScenes.kt` diperbaiki.
+- NOT VERIFIED: kompilasi/tes CI, perangkat, waktu GPU. JetBrains Mono/Inter tidak dibundel (font sistem).
+
 ## Batch 868 — Latar baru: Liquid Glass, Quiet Luxury, Tactile, Apple
 - File baru `ui/theme/ThemeScenes.kt`: empat adegan berlapis, statis, warna rata, terang + gelap (lensa pembias; ruang damask + panel; konsol studio; lipatan + cakram).
 - `ThemeOrnaments.kt`: penggambar lama keempat tema dibuang; ukuran nol tak membangun geometri; `ThemeOrnamentsTest` ikut menjaga berkas adegan.

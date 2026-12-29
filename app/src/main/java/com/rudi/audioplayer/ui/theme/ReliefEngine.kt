@@ -102,7 +102,9 @@ internal data class ReliefTokens(
     val wall: Color,
     /** Batch 842 — tangga dinding: lapis 1 (terdekat) dan 2; [wall] = lapis 3 ke bawah. */
     val wallTop: Color = wall,
-    val wallMid: Color = wall
+    val wallMid: Color = wall,
+    /** true = relief bertingkat literal Synthwave ([drawSynthRelief]); warna token dipakai apa adanya. */
+    val stepped: Boolean = false
 )
 
 internal fun hslLightness(color: Color): Float =
@@ -152,6 +154,7 @@ internal fun atLeastLightness(color: Color, minLightness: Float): Color =
 /** Token relief dari satu warna permukaan tema. [liftFace] = false mempertahankan permukaan apa adanya. */
 internal fun reliefTokens(surface: Color, isDark: Boolean, liftFace: Boolean = true): ReliefTokens {
     val opaque = surface.copy(alpha = 1f)
+    synthwaveReliefTokens(opaque)?.let { return it }
     return if (isDark) {
         val face = if (liftFace) atLeastLightness(opaque, ReliefSpec.RAISED_MIN_L) else opaque
         val l = hslLightness(face)
@@ -184,6 +187,7 @@ internal fun reliefTokens(surface: Color, isDark: Boolean, liftFace: Boolean = t
 /** Token aksen: dinding = aksen digelapkan, bibir = aksen diterangkan; rona tema tetap. */
 internal fun accentReliefTokens(accent: Color): ReliefTokens {
     val face = accent.copy(alpha = 1f)
+    synthwaveAccentTokens(face)?.let { return it }
     val wall = lerp(face, Color.Black, 0.40f)
     val lip = lerp(face, Color.White, 0.45f)
     return ReliefTokens(
@@ -363,7 +367,7 @@ private fun buildCastRings(outline: Outline, unit: Float, depth: Int): CastRings
 
 /** Urutan lukis jauh -> dekat: bibir pengunci, lapis 3, lapis 2, lapis 1. */
 private fun DrawScope.drawCastRings(rings: CastRings, tokens: ReliefTokens) {
-    drawPath(rings.rim, tokens.rim)
+    drawPath(rings.rim, if (tokens.stepped) tokens.wall else tokens.rim)
     drawPath(rings.wall, tokens.wall)
     drawPath(rings.mid, tokens.wallMid)
     drawPath(rings.top, tokens.wallTop)
@@ -431,7 +435,7 @@ internal fun Modifier.reliefFace(
             FaceChiselCache.pair(chiselKey(outline, FACE_SUNK, inset, lit)) { buildSunkChisels(outline, inset, lit) }
         }
         // Batch 860 — kilap muka timbul dilebur ke warna isi (dulu `drawRect` putih kedua seluas tile = +1 overdraw).
-        val sheen = if (edgeLit) ReliefSpec.RAISED_SHEEN_ALPHA else 0f
+        val sheen = if (edgeLit && !tokens.stepped) ReliefSpec.RAISED_SHEEN_ALPHA else 0f
         fun faceAt(t: Float): Color =
             Color.White.copy(alpha = sheen * (1f - t)).compositeOver(lerp(tokens.face, tokens.floor, t))
         val restFace = faceAt(0f)
@@ -444,6 +448,10 @@ internal fun Modifier.reliefFace(
         onDrawBehind {
             val t = if (sunken) 1f else press?.value ?: 0f
             if (paintFace) drawRect(if (t == 0f) restFace else faceAt(t))
+            if (tokens.stepped) {
+                drawSynthRelief(outline, tokens, t)
+                return@onDrawBehind
+            }
             if (ReliefSpec.TILE_PLAIN) {
                 drawOutline(outline, tokens.bevel, alpha = 0.55f, style = hairline)
                 return@onDrawBehind

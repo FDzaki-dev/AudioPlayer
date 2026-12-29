@@ -36,7 +36,7 @@ import kotlin.random.Random
 
 /** Identitas yang memakai [ThemeOrnamentBackdrop]. Space + Klein punya latar sendiri (`SpaceCosmosBackdrop`, `UltramarineWellBackdrop`); Neumorphism = ruang art-deco (Batch 865). */
 internal enum class OrnamentTheme {
-    APPLE, TACTILE, CALM_RETRO, LIQUID_GLASS, AURORA, NEUMORPHISM;
+    APPLE, TACTILE, CALM_RETRO, LIQUID_GLASS, AURORA, NEUMORPHISM, SYNTHWAVE;
 
     companion object {
         fun of(identity: ThemeIdentity): OrnamentTheme? = when (identity) {
@@ -46,6 +46,7 @@ internal enum class OrnamentTheme {
             ThemeIdentity.LIQUID_GLASS -> LIQUID_GLASS
             ThemeIdentity.AURORA -> AURORA
             ThemeIdentity.SKEU_DARK_LITE -> NEUMORPHISM
+            ThemeIdentity.SYNTHWAVE -> SYNTHWAVE
             else -> null
         }
     }
@@ -84,7 +85,7 @@ internal object OrnamentMath {
 fun hasOrnamentBackdrop(): Boolean {
     val primary = MaterialTheme.colorScheme.primary
     return primary == AppleAccent || primary == AppleAccentLight ||
-        isTactileTheme() || isCalmRetroTheme() || isLiquidGlassTheme() || isAuroraTheme()
+        isTactileTheme() || isCalmRetroTheme() || isLiquidGlassTheme() || isAuroraTheme() || isSynthwaveTheme()
 }
 
 /**
@@ -114,6 +115,7 @@ fun ThemeOrnamentBackdrop(identity: ThemeIdentity) {
                     OrnamentTheme.TACTILE -> TactileScene(spec)
                     OrnamentTheme.LIQUID_GLASS -> LiquidGlassScene(spec)
                     OrnamentTheme.NEUMORPHISM -> QuietLuxuryScene(spec, if (dark) gilt else SkeuGiltDeep)
+                    OrnamentTheme.SYNTHWAVE -> SynthwaveScene(spec)
                     OrnamentTheme.CALM_RETRO, OrnamentTheme.AURORA -> null
                 }
                 val art = if (scene == null) OrnamentArt(kind, size, density) else null
@@ -179,7 +181,8 @@ private class OrnamentArt(
             OrnamentTheme.CALM_RETRO -> drawCalmRetro()
             OrnamentTheme.AURORA -> drawAurora()
             // Empat tema ini digambar oleh `ThemeScenes.kt`.
-            OrnamentTheme.APPLE, OrnamentTheme.TACTILE, OrnamentTheme.LIQUID_GLASS, OrnamentTheme.NEUMORPHISM -> Unit
+            OrnamentTheme.APPLE, OrnamentTheme.TACTILE, OrnamentTheme.LIQUID_GLASS, OrnamentTheme.NEUMORPHISM,
+            OrnamentTheme.SYNTHWAVE -> Unit
         }
     }
 

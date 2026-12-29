@@ -20,7 +20,7 @@ class SettingsPagesTest {
     fun `tema yang selalu gelap = Calm Retro, Aurora, Space saja`() {
         val dark = ThemeIdentity.entries.filter { it.alwaysDark }.toSet()
         assertEquals(
-            setOf(ThemeIdentity.CALM_RETRO, ThemeIdentity.AURORA, ThemeIdentity.SPACE),
+            setOf(ThemeIdentity.CALM_RETRO, ThemeIdentity.AURORA, ThemeIdentity.SPACE, ThemeIdentity.SYNTHWAVE),
             dark
         )
     }

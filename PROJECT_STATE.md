@@ -3,6 +3,11 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 869
+FEAT tema Synthwave Noir (identitas ke-9, `synthwave`, selalu gelap) -> dikerjakan, BELUM dikompilasi -> NEXT: CI, lalu HP: pilih tema, cek teks di atas cakram, relief tile, mini player/tab bawah, sampul default.
+**Justifikasi >5 file (869):** identitas baru = perubahan kontrak (enum, skema, relief, latar, bentuk, sampul, preview + tes penjaga).
+[BREADCRUMBS] GOTCHA: token relief Synthwave dikenali dari warna permukaan PERSIS (`SynthSurfaces`). `primary` = #D468A5 (turunan, demi kontras); #9E2A6B = `primaryContainer`. KEY_FILE: `ui/theme/SynthwaveTheme.kt`, `SynthwaveScene.kt`.
+
 ## [RESUME POINT] Batch 868
 FEAT latar tema 5/3/2/1 -> `ui/theme/ThemeScenes.kt` dibuat, hanya disimulasikan -> NEXT: CI + nilai di HP (Pratinjau Latar Penuh, lalu layar daftar: teks di atas motif; cek terang + gelap).
 **Justifikasi file (868):** `ThemeScenes.kt` (baru, agar penggambar lama tak membengkak), `ThemeOrnaments.kt`, `ThemeOrnamentsTest.kt`.

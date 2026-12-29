@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 869: + ui/theme/SynthwaveTheme.kt, SynthwaveScene.kt, test SynthwaveThemeTest.kt.
 # Batch 841: + ui/GestureGuard.kt.
 # Batch 838: + ui/FloatingMiniPlayer.kt, ui/GuidePage.kt.
 # Batch 868: + app/src/main/java/com/rudi/audioplayer/ui/theme/ThemeScenes.kt.
@@ -366,14 +367,15 @@ app/src/main/java/com/rudi/audioplayer/ui/AlbumArtPlaceholder.kt
 app/src/main/java/com/rudi/audioplayer/ui/BackupRestoreSheet.kt
 app/src/main/java/com/rudi/audioplayer/ui/DiagnosticLogSheet.kt
 app/src/main/java/com/rudi/audioplayer/ui/DuplicateFinderSheet.kt
+app/src/main/java/com/rudi/audioplayer/ui/EngineInstrumentationPanel.kt
 app/src/main/java/com/rudi/audioplayer/ui/EqualizerSheet.kt
 app/src/main/java/com/rudi/audioplayer/ui/FeatureHintBanner.kt
-app/src/main/java/com/rudi/audioplayer/ui/FolderManagerSheet.kt
-app/src/main/java/com/rudi/audioplayer/ui/HomeModels.kt
-app/src/main/java/com/rudi/audioplayer/ui/HomeScreen.kt
 app/src/main/java/com/rudi/audioplayer/ui/FloatingMiniPlayer.kt
+app/src/main/java/com/rudi/audioplayer/ui/FolderManagerSheet.kt
 app/src/main/java/com/rudi/audioplayer/ui/GestureGuard.kt
 app/src/main/java/com/rudi/audioplayer/ui/GuidePage.kt
+app/src/main/java/com/rudi/audioplayer/ui/HomeModels.kt
+app/src/main/java/com/rudi/audioplayer/ui/HomeScreen.kt
 app/src/main/java/com/rudi/audioplayer/ui/LibraryLists.kt
 app/src/main/java/com/rudi/audioplayer/ui/LibraryModels.kt
 app/src/main/java/com/rudi/audioplayer/ui/LibraryRail.kt
@@ -390,6 +392,7 @@ app/src/main/java/com/rudi/audioplayer/ui/NeuSwitch.kt
 app/src/main/java/com/rudi/audioplayer/ui/NowPlayingDialogs.kt
 app/src/main/java/com/rudi/audioplayer/ui/NowPlayingDock.kt
 app/src/main/java/com/rudi/audioplayer/ui/NowPlayingScreen.kt
+app/src/main/java/com/rudi/audioplayer/ui/PermissionEngineDashboard.kt
 app/src/main/java/com/rudi/audioplayer/ui/PlaybackSheetModels.kt
 app/src/main/java/com/rudi/audioplayer/ui/PlaybackSheets.kt
 app/src/main/java/com/rudi/audioplayer/ui/PlaylistHeader.kt
@@ -398,8 +401,6 @@ app/src/main/java/com/rudi/audioplayer/ui/PlaylistScreen.kt
 app/src/main/java/com/rudi/audioplayer/ui/QueueSheet.kt
 app/src/main/java/com/rudi/audioplayer/ui/RingtoneCutterSheet.kt
 app/src/main/java/com/rudi/audioplayer/ui/SettingsComponents.kt
-app/src/main/java/com/rudi/audioplayer/ui/EngineInstrumentationPanel.kt
-app/src/main/java/com/rudi/audioplayer/ui/PermissionEngineDashboard.kt
 app/src/main/java/com/rudi/audioplayer/ui/SettingsPages.kt
 app/src/main/java/com/rudi/audioplayer/ui/SettingsScreen.kt
 app/src/main/java/com/rudi/audioplayer/ui/SettingsSections.kt
@@ -432,6 +433,8 @@ app/src/main/java/com/rudi/audioplayer/ui/theme/PhosphorCrtMotion.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/ReliefEngine.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/SpaceCosmos.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/Spacing.kt
+app/src/main/java/com/rudi/audioplayer/ui/theme/SynthwaveScene.kt
+app/src/main/java/com/rudi/audioplayer/ui/theme/SynthwaveTheme.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/TactileDepth.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/Theme.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/ThemeOrnaments.kt
@@ -578,6 +581,7 @@ app/src/test/java/com/rudi/audioplayer/ui/theme/BrutalTileTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/theme/HapticPacingTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/theme/PhosphorCrtMotionTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/theme/ReliefEngineTest.kt
+app/src/test/java/com/rudi/audioplayer/ui/theme/SynthwaveThemeTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/theme/ThemeContrastTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/theme/ThemeOrnamentsTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/theme/UiScaleTest.kt

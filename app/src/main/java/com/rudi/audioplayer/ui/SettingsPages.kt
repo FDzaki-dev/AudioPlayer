@@ -85,7 +85,8 @@ private const val EYEBROW = "PENGATURAN"
  * memakai satu palet gelap untuk kedua mode, dan deskripsinya menyebut "selalu gelap").
  */
 internal val ThemeIdentity.alwaysDark: Boolean
-    get() = this == ThemeIdentity.CALM_RETRO || this == ThemeIdentity.AURORA || this == ThemeIdentity.SPACE
+    get() = this == ThemeIdentity.CALM_RETRO || this == ThemeIdentity.AURORA || this == ThemeIdentity.SPACE ||
+        this == ThemeIdentity.SYNTHWAVE
 
 // Batch 760 — `alwaysLight` (Batch 759, Klein Brutalist terkunci terang) DIHAPUS: Klein kini otonom di kedua mode, jadi satu-satunya
 // tema terkunci tinggal yang `alwaysDark`.

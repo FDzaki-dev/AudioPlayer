@@ -60,7 +60,9 @@ enum class ThemeIdentity(val storageKey: String, val displayName: String, val de
     // Latar = `UltramarineWellBackdrop()`, bentuk = `UltramarineShapes` (sudut potong), panel = border + `brutalShadow()`.
     // Batch 760 — mode gelap diadopsi (paket Klein v3 edisi Dark Mode): otonom di kedua mode seperti Apple/Tactile/Skeu, jadi
     // deskripsi TIDAK BOLEH memuat "selalu terang"/"selalu gelap" (dijaga SettingsPagesTest).
-    ULTRAMARINE("ultramarine", "Klein Brutalist", "Neo-Brutalist Klein: geometri kaku, blok kontras tajam, sudut potong, bayangan padat — terang atau gelap sesuai toggle Mode");
+    ULTRAMARINE("ultramarine", "Klein Brutalist", "Neo-Brutalist Klein: geometri kaku, blok kontras tajam, sudut potong, bayangan padat — terang atau gelap sesuai toggle Mode"),
+    // Spesifikasi "04_Theme_Synthwave_Noir" (SynthwaveTheme.kt + SynthwaveScene.kt). Terkunci gelap: spesifikasi hanya gelap.
+    SYNTHWAVE("synthwave", "Synthwave Noir", "Neon malam kalem: aspal tengah malam, magenta redam, horizon grid dan matahari terbelah — selalu gelap, tidak mengikuti toggle Mode");
 
     companion object {
         fun fromStorageKey(key: String?): ThemeIdentity = entries.find { it.storageKey == key } ?: APPLE
@@ -716,6 +718,7 @@ fun colorsFor(identity: ThemeIdentity, isDark: Boolean) = when (identity) {
     ThemeIdentity.SPACE -> SpaceColors
     // Batch 760 — Klein Brutalist otonom di kedua mode (Batch 759 terkunci terang; kini gelap = paket Klein v3 Dark Mode).
     ThemeIdentity.ULTRAMARINE -> if (isDark) UltramarineDarkColors else UltramarineColors
+    ThemeIdentity.SYNTHWAVE -> SynthwaveColors
 }
 
 @Composable
@@ -728,7 +731,7 @@ fun AudioPlayerTheme(
     // Batch 656 — Space terkunci gelap: sinyal LocalIsDarkTheme (mesin kedalaman neu*/frostedGlass) WAJIB gelap walau
     // sistem sedang mode terang, kalau tidak panel memakai token terang di atas skema warna gelap. Identitas lain TIDAK diubah.
     val modeIsDark = resolveIsDark(mode)
-    val isDark = modeIsDark || identity == ThemeIdentity.SPACE
+    val isDark = modeIsDark || identity == ThemeIdentity.SPACE || identity == ThemeIdentity.SYNTHWAVE
     // Batch 61 — provides the mode signal to every descendant (tactileEmboss()/skeuEmboss()/
     // frostedGlass()) so their light/dark token branching stays centralized instead of each call
     // site re-deriving it.
@@ -784,6 +787,7 @@ fun AudioPlayerTheme(
                 ThemeIdentity.CALM_RETRO -> CalmRetroTypography
                 ThemeIdentity.AURORA -> AuroraTypography
                 ThemeIdentity.SPACE -> SpaceTypography
+                ThemeIdentity.SYNTHWAVE -> SynthwaveTypography
                 else -> AppleTypography
             },
             shapes = when (identity) {
@@ -794,6 +798,7 @@ fun AudioPlayerTheme(
                 ThemeIdentity.AURORA -> AuroraShapes
                 ThemeIdentity.SPACE -> SpaceShapes
                 ThemeIdentity.ULTRAMARINE -> UltramarineShapes
+                ThemeIdentity.SYNTHWAVE -> SynthwaveShapes
                 else -> AppleShapes
             },
             content = {

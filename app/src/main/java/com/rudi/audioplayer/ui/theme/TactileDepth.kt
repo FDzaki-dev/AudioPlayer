@@ -549,7 +549,9 @@ fun Modifier.neuDepth(
     pressed: Boolean? = null,
     isDark: Boolean = LocalIsDarkTheme.current
 ): Modifier {
-    val face = lerp(faceTop, faceBottom, 0.5f)
+    // Warna sama dipakai apa adanya: token literal Synthwave dikenali lewat kesamaan warna persis.
+    val face = if (faceTop == faceBottom) faceTop else lerp(faceTop, faceBottom, 0.5f)
+    val form = if (isSynthwaveTheme()) synthShapeFor(shape) else shape
     // Batch 866 — Quiet Luxury gelap: garis tepi ubin = emas champagne rata (pengganti gradien emas spesifikasi).
     val gilded = isDark && isSkeuTheme()
     val tokens = remember(face, isDark, gilded) {
@@ -557,9 +559,9 @@ fun Modifier.neuDepth(
     }
     val press: State<Float>? = if (pressed != null) reliefPress(pressed) else null
     return this
-        .reliefCast(shape, tokens, ReliefSpec.depthDp(elevation.value), press)
-        .clip(shape)
-        .reliefFace(shape, tokens, press)
+        .reliefCast(form, tokens, ReliefSpec.depthDp(elevation.value), press)
+        .clip(form)
+        .reliefFace(form, tokens, press)
 }
 
 /** Keadaan tekan statis 0/1: tanpa interpolasi, jadi tile hanya digambar sekali saat ditekan dan sekali saat dilepas. */
@@ -700,11 +702,12 @@ fun Modifier.neuAccentKey(
     val tokens = accentReliefTokens(accent)
     val press = reliefPress(pressed)
     val depth = min(ReliefSpec.depthDp(elevation.value), ReliefSpec.ACCENT_DEPTH_DP)
+    val form = if (isSynthwaveTheme()) synthShapeFor(shape) else shape
     return this
-        .reliefCast(shape, tokens.copy(rim = outerRim), depth, press)
-        .clip(shape)
-        .reliefFace(shape, tokens, press, insetDp = ReliefSpec.WELL_INSET_DP)
-        .drawBehind { if (bezel != null) drawNeuBezel(shape, bezel, press.value) }
+        .reliefCast(form, tokens.copy(rim = outerRim), depth, press)
+        .clip(form)
+        .reliefFace(form, tokens, press, insetDp = ReliefSpec.WELL_INSET_DP)
+        .drawBehind { if (bezel != null) drawNeuBezel(form, bezel, press.value) }
 }
 
 // Batch 565 — [bezel] (dipakai HANYA Neumorphism = gilt): cincin tipis 1.25dp inset 5dp, menjadikan tombol aksi utama
@@ -774,9 +777,10 @@ fun Modifier.neuTrough(
     this.brutalTrough(base = base, shape = brutalTileShapeFor(shape), isDark = isDark)
 } else {
     val tokens = remember(base, isDark) { reliefTokens(base, isDark) }
+    val form = if (isSynthwaveTheme()) synthShapeFor(shape) else shape
     this
-        .clip(shape)
-        .reliefFace(shape, tokens, press = null, sunken = true, insetDp = ReliefSpec.WELL_INSET_DP)
+        .clip(form)
+        .reliefFace(form, tokens, press = null, sunken = true, insetDp = ReliefSpec.WELL_INSET_DP)
 }
 
 /**
@@ -805,7 +809,7 @@ fun Modifier.neuSlidingKey(
     }
     val tokens = remember(base, isDark) { reliefTokens(base, isDark, liftFace = false) }
     return this.reliefKey(
-        shape = shape,
+        shape = if (isSynthwaveTheme()) synthShapeFor(shape) else shape,
         tokens = tokens,
         count = count,
         widthFraction = widthFraction,

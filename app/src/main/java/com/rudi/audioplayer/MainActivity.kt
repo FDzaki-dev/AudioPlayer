@@ -482,7 +482,8 @@ class MainActivity : FragmentActivity() {
                 // (identitas lain TIDAK diubah).
                 // Batch 760 — Klein Brutalist kini mengikuti mode (Batch 759 sempat memaksa ikon bilah sistem gelap): tanpa
                 // pengecualian identitas di sini selain Space.
-                val lightBars = !isDarkTheme && appThemeIdentity != ThemeIdentity.SPACE
+                val lightBars = !isDarkTheme && appThemeIdentity != ThemeIdentity.SPACE &&
+                    appThemeIdentity != ThemeIdentity.SYNTHWAVE
                 val decorView = LocalView.current
                 SideEffect {
                     WindowCompat.getInsetsController(window, decorView).apply {

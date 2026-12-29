@@ -42,6 +42,7 @@ import com.rudi.audioplayer.ui.theme.calmScanlines
 import com.rudi.audioplayer.ui.theme.BrutalTileShape
 import com.rudi.audioplayer.ui.theme.LocalIsDarkTheme
 import com.rudi.audioplayer.ui.theme.brutalSunkenFrame
+import com.rudi.audioplayer.ui.theme.isSynthwaveTheme
 import com.rudi.audioplayer.ui.theme.isUltramarineTheme
 import com.rudi.audioplayer.ui.theme.SkeuGilt
 import com.rudi.audioplayer.ui.theme.SkeuGiltDeep
@@ -187,7 +188,8 @@ internal fun AlbumArtHero(
         // global TIDAK diubah). Cabang Tactile/Skeu tetap `MaterialTheme.shapes.large`.
         val heroCornerRadius = Radius.hero * (artSize / 280.dp)
         val isKlein = isUltramarineTheme()
-        val heroShape = if (isKlein) BrutalTileShape else if (isPanelTheme) MaterialTheme.shapes.large else RoundedCornerShape(heroCornerRadius)
+        val isSynthwave = isSynthwaveTheme()
+        val heroShape = if (isKlein) BrutalTileShape else if (isPanelTheme || isSynthwave) MaterialTheme.shapes.large else RoundedCornerShape(heroCornerRadius)
         // Batch 560 — user (screenshot): "album tidak menampilkan effect depth sama sekali saat
         // tidak ada kontak". Dulu hero hanya bayangan jatuh tipis (neuCastOnly + .shadow) -> datar
         // saat diam. Kini SEMUA tema: PELAT TIMBUL (`neuRowTile`: Tactile -> tactileEmboss,
@@ -197,7 +199,7 @@ internal fun AlbumArtHero(
         // di dalam mengecil sebesar 2x bingkai.
         val frameInset = (artSize * 0.045f).coerceIn(8.dp, 14.dp)
         val innerShape = if (isKlein) BrutalTileShape
-        else if (isPanelTheme) MaterialTheme.shapes.medium
+        else if (isPanelTheme || isSynthwave) MaterialTheme.shapes.medium
         else RoundedCornerShape((heroCornerRadius - frameInset).coerceAtLeast(8.dp))
         // Glow aksen di belakang. Batch 560 — fix kotak terang (blur default `Rectangle` memotong glow di tepi Box) -> glow
         // harus meluruh halus keluar tepi Box.
