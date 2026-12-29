@@ -1,5 +1,6 @@
 package com.rudi.audioplayer.ui
 
+import com.rudi.audioplayer.ui.theme.themedButtonShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
@@ -265,6 +266,7 @@ private fun VaultSetupSection(onPinSet: (String) -> Unit) {
         Spacer(modifier = Modifier.height(12.dp))
         val activateInteraction = remember { MutableInteractionSource() }
         Button(
+            shape = themedButtonShape(),
             onClick = {
                 when {
                     pin.length != 6 -> error = "PIN harus 6 digit"
@@ -332,6 +334,7 @@ private fun VaultUnlockSection(
         Spacer(modifier = Modifier.height(12.dp))
         val unlockInteraction = remember { MutableInteractionSource() }
         Button(
+            shape = themedButtonShape(),
             onClick = {
                 when (val result = vaultStore.verifyPin(pin)) {
                     is VaultStore.PinResult.Success -> onUnlocked()
@@ -348,6 +351,7 @@ private fun VaultUnlockSection(
             Spacer(modifier = Modifier.height(8.dp))
             val biometricInteraction = remember { MutableInteractionSource() }
             OutlinedButton(
+                shape = themedButtonShape(),
                 onClick = onRequestBiometric,
                 enabled = lockedUntil == null,
                 interactionSource = biometricInteraction,

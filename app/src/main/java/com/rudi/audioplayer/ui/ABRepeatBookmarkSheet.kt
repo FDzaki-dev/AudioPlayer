@@ -1,5 +1,6 @@
 package com.rudi.audioplayer.ui
 
+import com.rudi.audioplayer.ui.theme.themedButtonShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
@@ -195,7 +196,7 @@ fun ABRepeatBookmarkSheet(
 @Composable
 private fun AbPointButton(label: String, value: Long?, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
-    OutlinedButton(onClick = onClick, interactionSource = interaction, modifier = modifier.bouncyPress(interaction)) {
+    OutlinedButton(shape = themedButtonShape(), onClick = onClick, interactionSource = interaction, modifier = modifier.bouncyPress(interaction)) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(label, style = MaterialTheme.typography.labelSmall)
             Text(

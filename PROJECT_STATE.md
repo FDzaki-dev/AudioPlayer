@@ -3,6 +3,11 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 870
+FEAT (a) pencegah salah usap tab (`TabSwipeGuard`, slop 3x) (b) baris Library hampir transparan (`LibraryGlassRow.kt`, semua tema) (c) tombol/panel bersudut ikut Synthwave -> BELUM dikompilasi -> NEXT: CI, lalu HP: usap tab datar vs diagonal; baca daftar di tiap tema (terutama Klein + terang).
+**Justifikasi >5 file (870):** M3 Button tak membaca `Shapes`, jadi bentuk diteruskan per call site.
+[BREADCRUMBS] GOTCHA: `restoreSlop` wajib membungkus isi halaman pager. Kontras dihitung hanya untuk Synthwave.
+
 ## [RESUME POINT] Batch 869
 FEAT tema Synthwave Noir (identitas ke-9, `synthwave`, selalu gelap) -> dikerjakan, BELUM dikompilasi -> NEXT: CI, lalu HP: pilih tema, cek teks di atas cakram, relief tile, mini player/tab bawah, sampul default.
 **Justifikasi >5 file (869):** identitas baru = perubahan kontrak (enum, skema, relief, latar, bentuk, sampul, preview + tes penjaga).

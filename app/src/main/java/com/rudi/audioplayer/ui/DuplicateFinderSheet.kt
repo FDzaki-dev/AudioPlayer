@@ -1,5 +1,6 @@
 package com.rudi.audioplayer.ui
 
+import com.rudi.audioplayer.ui.theme.themedButtonShape
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -165,6 +166,7 @@ fun DuplicateFinderSheet(
                 Spacer(modifier = Modifier.height(8.dp))
                 val deleteInteraction = remember { MutableInteractionSource() }
                 Button(
+                    shape = themedButtonShape(),
                     onClick = { if (selectedIds.isNotEmpty()) showConfirm = true },
                     enabled = selectedIds.isNotEmpty(),
                     interactionSource = deleteInteraction,

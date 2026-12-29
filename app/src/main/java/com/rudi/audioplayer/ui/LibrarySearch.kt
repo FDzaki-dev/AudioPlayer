@@ -1,5 +1,6 @@
 package com.rudi.audioplayer.ui
 
+import com.rudi.audioplayer.ui.theme.themedShape
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Done
@@ -216,7 +217,7 @@ internal fun LibrarySearchField(query: String, onQueryChange: (String) -> Unit, 
                 Icon(Icons.Default.Close, contentDescription = "Tutup pencarian")
             }
         },
-        shape = RoundedCornerShape(Radius.xxl),
+        shape = themedShape(RoundedCornerShape(Radius.xxl)),
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = MaterialTheme.colorScheme.primary,
             unfocusedBorderColor = MaterialTheme.colorScheme.surfaceVariant
@@ -248,14 +249,14 @@ private val LIBRARY_MORE_TAB_LABELS = listOf("Folder", "Favorit", "Playlist", "O
 private fun Modifier.libraryChipSurface(selected: Boolean, chipRadius: Dp): Modifier =
     if (isSkeuTheme()) {
         this.neuRowTile(
-            shape = RoundedCornerShape(10.dp),
+            shape = themedShape(RoundedCornerShape(10.dp)),
             elevation = 3.dp,
             pressed = selected,
             active = selected
         )
     } else {
         this
-            .clip(RoundedCornerShape(chipRadius))
+            .clip(themedShape(RoundedCornerShape(chipRadius)))
             .background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface)
     }
 
@@ -290,7 +291,7 @@ internal fun LibraryFilterChips(
     // Batch 834 — dock kategori seragam dengan NowPlayingDock: di bawah daftar, slot sama lebar, ikon + label.
     val onSurface = MaterialTheme.colorScheme.onSurface
     // Batch 840 — sudut konsentris: radius tile 10dp + padding 8dp (ruang untuk dinding ubin 6dp).
-    val dockShape = RoundedCornerShape(18.dp)
+    val dockShape = themedShape(RoundedCornerShape(18.dp))
     Row(
         modifier = Modifier
             .fillMaxWidth()

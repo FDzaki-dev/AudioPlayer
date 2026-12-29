@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 870: + ui/TabSwipeGuard.kt, ui/LibraryGlassRow.kt, test LibraryGlassTest.kt.
 # Batch 869: + ui/theme/SynthwaveTheme.kt, SynthwaveScene.kt, test SynthwaveThemeTest.kt.
 # Batch 841: + ui/GestureGuard.kt.
 # Batch 838: + ui/FloatingMiniPlayer.kt, ui/GuidePage.kt.
@@ -376,6 +377,7 @@ app/src/main/java/com/rudi/audioplayer/ui/GestureGuard.kt
 app/src/main/java/com/rudi/audioplayer/ui/GuidePage.kt
 app/src/main/java/com/rudi/audioplayer/ui/HomeModels.kt
 app/src/main/java/com/rudi/audioplayer/ui/HomeScreen.kt
+app/src/main/java/com/rudi/audioplayer/ui/LibraryGlassRow.kt
 app/src/main/java/com/rudi/audioplayer/ui/LibraryLists.kt
 app/src/main/java/com/rudi/audioplayer/ui/LibraryModels.kt
 app/src/main/java/com/rudi/audioplayer/ui/LibraryRail.kt
@@ -413,6 +415,7 @@ app/src/main/java/com/rudi/audioplayer/ui/SongInfoSheet.kt
 app/src/main/java/com/rudi/audioplayer/ui/SongPickerSheet.kt
 app/src/main/java/com/rudi/audioplayer/ui/StaticBottomSheet.kt
 app/src/main/java/com/rudi/audioplayer/ui/StatsDashboardScreen.kt
+app/src/main/java/com/rudi/audioplayer/ui/TabSwipeGuard.kt
 app/src/main/java/com/rudi/audioplayer/ui/ThemeBackgroundPreview.kt
 app/src/main/java/com/rudi/audioplayer/ui/UpdateCheckSheet.kt
 app/src/main/java/com/rudi/audioplayer/ui/Utils.kt
@@ -563,6 +566,7 @@ app/src/test/java/com/rudi/audioplayer/ui/HomeLayoutTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/HomeModelsTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/HomeScreenA11yTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/HomeShortcutsTest.kt
+app/src/test/java/com/rudi/audioplayer/ui/LibraryGlassTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/LibraryModelsTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/LibraryRailTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/LibrarySearchIndexTest.kt

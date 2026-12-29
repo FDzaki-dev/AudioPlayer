@@ -1,5 +1,6 @@
 package com.rudi.audioplayer.ui
 
+import com.rudi.audioplayer.ui.theme.themedButtonShape
 import android.content.Context
 import android.media.MediaMetadataRetriever
 import android.os.SystemClock
@@ -361,7 +362,7 @@ fun SongInfoSheet(
             }
             if (onEdit != null) {
                 Spacer(modifier = Modifier.height(12.dp))
-                OutlinedButton(onClick = onEdit, modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(shape = themedButtonShape(), onClick = onEdit, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Default.Edit, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text("Edit Info Lagu")

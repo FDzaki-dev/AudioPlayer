@@ -1,5 +1,7 @@
 package com.rudi.audioplayer.ui
 
+import com.rudi.audioplayer.ui.theme.themedShape
+import com.rudi.audioplayer.ui.theme.themedButtonShape
 import android.content.Intent
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -52,7 +54,6 @@ import com.rudi.audioplayer.ui.theme.calmScanlines
 import com.rudi.audioplayer.ui.theme.Radius
 import com.rudi.audioplayer.ui.theme.neuCastOnly
 import com.rudi.audioplayer.ui.theme.neuArtFillet
-import com.rudi.audioplayer.ui.theme.neuPressTile
 import com.rudi.audioplayer.ui.theme.rememberIosFlingBehavior
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -91,6 +92,7 @@ private fun LibraryPlayRow(enabled: Boolean, onPlay: () -> Unit, onShuffle: () -
         horizontalArrangement = Arrangement.spacedBy(LibraryLayout.PLAY_GAP_DP.dp)
     ) {
         Button(
+            shape = themedButtonShape(),
             onClick = onPlay,
             enabled = enabled,
             modifier = Modifier.weight(1f).height(LibraryLayout.PLAY_BUTTON_DP.dp)
@@ -100,6 +102,7 @@ private fun LibraryPlayRow(enabled: Boolean, onPlay: () -> Unit, onShuffle: () -
             Text("Putar Semua", maxLines = 1)
         }
         FilledTonalButton(
+            shape = themedButtonShape(),
             onClick = onShuffle,
             enabled = enabled,
             modifier = Modifier.weight(1f).height(LibraryLayout.PLAY_BUTTON_DP.dp)
@@ -196,8 +199,8 @@ internal fun AlbumGridView(
                             // Batch 559 — art OPAK: bayangan jatuh saja (`neuCastOnly`, pola
                             // AlbumArtHero Batch 552), SEBELUM `.clip`; geometri kartu tak berubah.
                             // Batch 775 — jari-jari 16dp (dulu sepertiga sampul = blob).
-                            .neuCastOnly(RoundedCornerShape(LibraryLayout.ALBUM_ART_RADIUS_DP.dp), elevation = 8.dp)
-                            .clip(RoundedCornerShape(LibraryLayout.ALBUM_ART_RADIUS_DP.dp))
+                            .neuCastOnly(themedShape(RoundedCornerShape(LibraryLayout.ALBUM_ART_RADIUS_DP.dp)), elevation = 8.dp)
+                            .clip(themedShape(RoundedCornerShape(LibraryLayout.ALBUM_ART_RADIUS_DP.dp)))
                     )
                     Spacer(modifier = Modifier.height(LibraryLayout.ALBUM_ART_TEXT_GAP_DP.dp))
                     Text(album, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
@@ -230,7 +233,7 @@ internal fun AlbumGridView(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                        Text(formatDuration(song.duration), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+                        Text(formatDuration(song.duration), style = MaterialTheme.typography.bodySmall, color = libraryGlassSecondary())
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
                 }
@@ -571,11 +574,9 @@ internal fun GroupedListView(
                         .fillMaxWidth()
                         .cachedRowLayer()
                         .padding(horizontal = LibraryRowMetrics.ROW_MARGIN_H_DP.dp, vertical = LibraryRowMetrics.ROW_MARGIN_V_DP.dp)
-                        .neuPressTile(
-                            shape = RoundedCornerShape(Radius.xl),
-                            elevation = 3.dp,
-                            onClickLabel = "Buka grup",
-                            role = Role.Button
+                        .libraryGlassTile(
+                            shape = themedShape(RoundedCornerShape(Radius.xl)),
+                            onClickLabel = "Buka grup"
                         ) { selectedGroup = group }
                         .padding(
                             start = LibraryRowMetrics.ROW_PADDING_H_DP.dp,
@@ -599,7 +600,7 @@ internal fun GroupedListView(
                             "$count lagu",
                             maxLines = 1,
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.secondary
+                            color = libraryGlassSecondary()
                         )
                     }
                     // Dekoratif: baris sendiri sudah tombol "Buka grup" (pembaca layar tak perlu ikon panah).
@@ -647,7 +648,7 @@ private fun LibraryGroupAvatar(name: String, icon: ImageVector?) {
     Box(
         modifier = Modifier
             .size(LibraryRowMetrics.ART_SIZE_DP.dp)
-            .clip(if (icon == null) CircleShape else RoundedCornerShape(LibraryRowMetrics.ART_RADIUS_DP.dp))
+            .clip(if (icon == null) CircleShape else themedShape(RoundedCornerShape(LibraryRowMetrics.ART_RADIUS_DP.dp)))
             .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
             // Nama grup sudah dibacakan oleh judul baris; huruf/ikon avatar hanya dekorasi.
             .clearAndSetSemantics { },
@@ -722,20 +723,17 @@ internal fun SongRow(
                 // Batch 561 — `held = isSelected`: baris TERPILIH tetap terbenam. Long-press -> sweep-select
                 // mengonsumsi gerakan jari (clickable dibatalkan), jadi tanpa ini sumur lenyap persis saat
                 // mode pilih/drag dimulai dan baris yang disapu tak berkedalaman sama sekali.
-                .neuPressTile(
-                    shape = RoundedCornerShape(Radius.xl),
-                    elevation = 3.dp,
+                .libraryGlassTile(
+                    shape = themedShape(RoundedCornerShape(Radius.xl)),
                     held = isSelected,
                     // Batch 745 — pembaca layar: label aksi + peran tombol; status diputar/dipilih di bawah.
                     onClickLabel = songRowClickLabel(selectionMode, isSelected),
-                    role = Role.Button,
                     onClick = { if (selectionMode) onToggleSelect() else onClick() }
                 )
                 .semantics {
                     songRowStateDescription(isPlaying, selectionMode, isSelected)?.let { stateDescription = it }
                 }
-                // Batch 559 — `.clickable` pindah ke dalam `neuPressTile` (sumur saat ditekan);
-                // highlight di bawah kini setelah tile, ripple tetap menimpanya.
+                // Klik ada di dalam `libraryGlassTile` (rona + garis aksen saat disentuh); highlight di bawah sesudahnya.
                 // Batch 163 pending-item fix: samakan pola highlight "sedang diputar" dengan
                 // `QueueRow` (primary 12% alpha bg). Batch 559: background kini SESUDAH `neuPressTile`
                 // (clickable ada di dalamnya); ripple digambar di atas konten, jadi tetap kelihatan.
@@ -779,9 +777,9 @@ internal fun SongRow(
                 modifier = Modifier
                     .size(LibraryRowMetrics.ART_SIZE_DP.dp)
                     // Batch 775 — jari-jari 12dp (dulu 20dp: sampul hampir lingkaran).
-                    .clip(SONG_ART_SHAPE)
+                    .clip(themedShape(SONG_ART_SHAPE))
                     // Batch 569 — fillet gilt Neumorphism (tema lain: no-op); setelah clip, bentuk SAMA.
-                    .neuArtFillet(SONG_ART_SHAPE)
+                    .neuArtFillet(themedShape(SONG_ART_SHAPE))
                     .then(if (isCalmRetro) Modifier.calmScanlines() else Modifier)
             )
             Spacer(modifier = Modifier.width(LibraryRowMetrics.ART_TEXT_GAP_DP.dp))
@@ -804,7 +802,8 @@ internal fun SongRow(
                         maxLines = 1,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = if (isPlaying) FontWeight.Bold else FontWeight.Normal,
-                        color = if (isPlaying) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        // Judul aktif tetap warna teks utama: aksen kurang terbaca di atas latar; penandanya ikon, tebal, dan rona.
+                        color = MaterialTheme.colorScheme.onSurface,
                         // Batch 756 — judul diam + elipsis (video: marquee semua baris bersamaan tertangkap setengah
                         // jalan, awal judul terpotong; Batch 755 sudah memutuskan hal sama untuk Beranda). TalkBack
                         // tetap membaca teks penuh.
@@ -833,7 +832,7 @@ internal fun SongRow(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.secondary,
+                        color = libraryGlassSecondary(),
                         modifier = Modifier.weight(1f, fill = false)
                     )
                     Text(
@@ -841,7 +840,7 @@ internal fun SongRow(
                         maxLines = 1,
                         softWrap = false,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.secondary,
+                        color = libraryGlassSecondary(),
                         // Batch 745 — "03:45" dibaca mentah oleh pembaca layar; ganti dengan kalimat durasi.
                         modifier = Modifier.semantics { contentDescription = a11yDuration(song.duration) }
                     )

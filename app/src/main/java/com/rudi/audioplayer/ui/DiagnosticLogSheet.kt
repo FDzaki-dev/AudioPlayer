@@ -1,5 +1,6 @@
 package com.rudi.audioplayer.ui
 
+import com.rudi.audioplayer.ui.theme.themedButtonShape
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -226,6 +227,7 @@ fun DiagnosticLogSheet(onDismiss: () -> Unit, onInfoMessage: (String) -> Unit) {
             Spacer(modifier = Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
+                    shape = themedButtonShape(),
                     onClick = {
                         scope.launch(Dispatchers.IO) {
                             val ok = AppLogger.exportLogToDocuments(context)
@@ -252,6 +254,7 @@ fun DiagnosticLogSheet(onDismiss: () -> Unit, onInfoMessage: (String) -> Unit) {
                     Text("Simpan Log", maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 OutlinedButton(
+                    shape = themedButtonShape(),
                     onClick = {
                         scope.launch(Dispatchers.IO) {
                             AppLogger.clearLog()
@@ -582,6 +585,7 @@ private fun DumpsysPermissionPanel(modifier: Modifier) {
         // Tombol Shizuku sesuai keadaan.
         when (panel.shizuku) {
             ShizukuBridge.State.NEED_PERMISSION -> OutlinedButton(
+                shape = themedButtonShape(),
                 onClick = {
                     note = if (ShizukuBridge.requestPermission()) null else "Gagal membuka dialog izin Shizuku."
                 },
@@ -590,6 +594,7 @@ private fun DumpsysPermissionPanel(modifier: Modifier) {
             ) { Text("Izinkan lewat Shizuku", maxLines = 1, overflow = TextOverflow.Ellipsis) }
 
             ShizukuBridge.State.READY -> if (!panel.granted || !panel.usageGranted) OutlinedButton(
+                shape = themedButtonShape(),
                 onClick = {
                     working = true
                     scope.launch {
@@ -605,6 +610,7 @@ private fun DumpsysPermissionPanel(modifier: Modifier) {
             ) { Text(if (working) "Memberi izin…" else "Beri izin DUMP + Usage Stats via Shizuku", maxLines = 1, overflow = TextOverflow.Ellipsis) }
 
             ShizukuBridge.State.NOT_RUNNING -> OutlinedButton(
+                shape = themedButtonShape(),
                 onClick = {
                     ShizukuBridge.launchIntent(context)?.let { intent ->
                         note = if (runCatching { context.startActivity(intent) }.isSuccess) null else "Gagal membuka Shizuku."
@@ -639,6 +645,7 @@ private fun DumpsysPermissionPanel(modifier: Modifier) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (showAdb) {
                 OutlinedButton(
+                    shape = themedButtonShape(),
                     onClick = {
                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                         clipboard.setPrimaryClip(ClipData.newPlainText("perintah izin dumpsys", command))
@@ -653,6 +660,7 @@ private fun DumpsysPermissionPanel(modifier: Modifier) {
                 }
             }
             OutlinedButton(
+                shape = themedButtonShape(),
                 onClick = { refreshTick++ },
                 enabled = !checking,
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),

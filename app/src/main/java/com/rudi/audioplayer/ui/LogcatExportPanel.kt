@@ -1,5 +1,6 @@
 package com.rudi.audioplayer.ui
 
+import com.rudi.audioplayer.ui.theme.themedButtonShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -45,6 +46,7 @@ internal fun LogcatExportPanel(
             detail = "Keluaran logcat aplikasi apa adanya: tanpa triase, tanpa dumpsys, tanpa penyaringan."
         ) {
             Button(
+                shape = themedButtonShape(),
                 onClick = { onExport(LogcatExportKind.RAW) },
                 enabled = running == null,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
@@ -74,6 +76,7 @@ internal fun LogcatExportPanel(
             detail = "Satu berkas: triase, snapshot perangkat, log diagnostik, dumpsys (bila diizinkan), dan logcat."
         ) {
             OutlinedButton(
+                shape = themedButtonShape(),
                 onClick = { onExport(LogcatExportKind.REPORT) },
                 enabled = running == null,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)

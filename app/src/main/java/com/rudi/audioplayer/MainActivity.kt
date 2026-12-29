@@ -1,5 +1,6 @@
 package com.rudi.audioplayer
 
+import com.rudi.audioplayer.ui.GuardedTabSwipe
 import android.Manifest
 import android.content.Intent
 import android.content.SharedPreferences
@@ -1528,6 +1529,7 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
             popExitTransition = { fadeOut(animationSpec = tween(Motion.DURATION_QUICK, easing = Motion.IosEasing)) }
         ) {
             composable("home") {
+                GuardedTabSwipe { restoreSlop ->
                 HorizontalPager(
                     state = tabPagerState,
                     modifier = Modifier.fillMaxSize(),
@@ -1540,6 +1542,7 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                         snapAnimationSpec = spring(stiffness = Spring.StiffnessMediumLow)
                     )
                 ) { page ->
+                    restoreSlop {
                         when (TAB_ROUTES[page]) {
                             "home" -> {
                                 var showHomeEqualizer by androidx.compose.runtime.saveable.rememberSaveable {
@@ -1664,6 +1667,8 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                                 }
                             }
                         }
+                    }
+                }
                 }
             }
             composable(

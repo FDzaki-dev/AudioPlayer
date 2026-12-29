@@ -1,5 +1,6 @@
 package com.rudi.audioplayer.ui
 
+import com.rudi.audioplayer.ui.theme.themedShape
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
@@ -308,7 +309,7 @@ fun MiniPlayerBar(
                 .padding(if (compactHeight) 6.dp else 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            val artShape = if (isUltramarine) MaterialTheme.shapes.small else RoundedCornerShape(Radius.ml)
+            val artShape = if (isUltramarine) MaterialTheme.shapes.small else themedShape(RoundedCornerShape(Radius.ml))
             AlbumArt(
                 artworkUri = song.uri,
                 modifier = Modifier

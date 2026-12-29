@@ -227,7 +227,7 @@ class BrutalTileTest {
         assertTrue(hero.contains(".neuRowTile(shape = heroShape, elevation = 16.dp)"))
         assertTrue(hero.contains("Modifier.brutalSunkenFrame(isDark)"))
         val rows = File(dir, "LibraryLists.kt").readText()
-        assertTrue("baris lagu tetap lewat neuPressTile (tile brutalis datang dari mesin)", rows.contains(".neuPressTile("))
+        assertTrue("baris lagu Library = selubung tembus, bukan ubin padat", rows.contains(".libraryGlassTile("))
         assertFalse(rows.contains("brutalTile("))
     }
 

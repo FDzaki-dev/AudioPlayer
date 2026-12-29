@@ -1,5 +1,7 @@
 package com.rudi.audioplayer.ui
 
+import com.rudi.audioplayer.ui.theme.themedShape
+import com.rudi.audioplayer.ui.theme.themedButtonShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
@@ -62,6 +64,7 @@ fun EmptyState(
             // — 1 fix di sini otomatis nyebar ke SEMUA pemanggil `EmptyState` dengan CTA.
             val actionInteraction = remember { MutableInteractionSource() }
             Button(
+                shape = themedButtonShape(),
                 onClick = onAction,
                 interactionSource = actionInteraction,
                 modifier = Modifier.bouncyPress(actionInteraction)
@@ -101,7 +104,7 @@ private fun ShimmerRow() {
         Box(
             modifier = Modifier
                 .size(48.dp)
-                .clip(RoundedCornerShape(Radius.xxl))
+                .clip(themedShape(RoundedCornerShape(Radius.xxl)))
                 .shimmerBackground(translate, colors)
         )
         Spacer(modifier = Modifier.width(12.dp))
@@ -110,7 +113,7 @@ private fun ShimmerRow() {
                 modifier = Modifier
                     .fillMaxWidth(0.6f)
                     .height(14.dp)
-                    .clip(RoundedCornerShape(Radius.xs))
+                    .clip(themedShape(RoundedCornerShape(Radius.xs)))
                     .shimmerBackground(translate, colors)
             )
             Spacer(modifier = Modifier.height(6.dp))
@@ -118,7 +121,7 @@ private fun ShimmerRow() {
                 modifier = Modifier
                     .fillMaxWidth(0.4f)
                     .height(11.dp)
-                    .clip(RoundedCornerShape(Radius.xs))
+                    .clip(themedShape(RoundedCornerShape(Radius.xs)))
                     .shimmerBackground(translate, colors)
             )
         }

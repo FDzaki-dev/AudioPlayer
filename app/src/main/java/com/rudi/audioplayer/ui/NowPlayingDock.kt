@@ -1,5 +1,6 @@
 package com.rudi.audioplayer.ui
 
+import com.rudi.audioplayer.ui.theme.themedShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -42,9 +43,9 @@ internal fun NowPlayingDock(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(DOCK_SHAPE)
+            .clip(themedShape(DOCK_SHAPE))
             .background(onSurface.copy(alpha = 0.06f))
-            .border(1.dp, onSurface.copy(alpha = 0.12f), DOCK_SHAPE)
+            .border(1.dp, onSurface.copy(alpha = 0.12f), themedShape(DOCK_SHAPE))
             .padding(4.dp)
     ) {
         DockItem("Antrean", Icons.AutoMirrored.Filled.QueueMusic, accent, onQueue)
@@ -73,7 +74,7 @@ private fun RowScope.DockItem(
         modifier = Modifier
             .weight(1f)
             .heightIn(min = 56.dp)
-            .clip(DOCK_SHAPE)
+            .clip(themedShape(DOCK_SHAPE))
             .clickable(onClickLabel = label, role = Role.Button, onClick = onClick)
             .padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

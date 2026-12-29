@@ -1,5 +1,11 @@
 package com.rudi.audioplayer.ui
 
+import androidx.compose.ui.graphics.Color
+import com.rudi.audioplayer.ui.theme.themedShape
+import com.rudi.audioplayer.ui.theme.isSynthwaveTheme
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.BorderStroke
+import com.rudi.audioplayer.ui.theme.themedButtonShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -121,7 +127,7 @@ internal fun LibraryAlphaRail(
     Column(
         modifier = modifier
             .width(LibraryRailMetrics.GUTTER_DP.dp)
-            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f), RoundedCornerShape(11.dp))
+            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f), themedShape(RoundedCornerShape(11.dp)))
             .blockParentHorizontalSwipe()
             .pointerInput(stops) {
                 detectTapGestures(onTap = { offset ->
@@ -170,7 +176,21 @@ internal fun LibraryAlphaRail(
 /** Batch 849 — lompat ke baris lagu yang sedang diputar; pemanggil menampilkannya hanya saat baris itu di luar layar. */
 @Composable
 internal fun LibraryPlayingJumpButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Button(onClick = onClick, modifier = modifier.heightIn(min = 48.dp)) {
+    val synth = isSynthwaveTheme()
+    Button(
+        shape = themedButtonShape(),
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 48.dp),
+        colors = if (synth) {
+            ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            )
+        } else {
+            ButtonDefaults.buttonColors()
+        },
+        border = if (synth) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null
+    ) {
         Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
         Text("Ke lagu diputar")
@@ -183,7 +203,7 @@ internal fun LibraryRailBubble(label: String, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .size(56.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(themedShape(RoundedCornerShape(16.dp)))
             .background(MaterialTheme.colorScheme.primary),
         contentAlignment = Alignment.Center
     ) {
@@ -204,7 +224,7 @@ internal fun LibraryRecentStrip(
             "Terakhir diputar",
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = libraryGlassSecondary(),
             modifier = Modifier
                 .padding(start = LibraryLayout.EDGE_DP.dp, bottom = 6.dp)
                 .semantics { heading() }
@@ -218,8 +238,9 @@ internal fun LibraryRecentStrip(
                 Column(
                     modifier = Modifier
                         .width(LibraryRailMetrics.CHIP_WIDTH_DP.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+                        .clip(themedShape(RoundedCornerShape(12.dp)))
+                        .background(libraryGlassVeil())
+                        .background(if (playing) MaterialTheme.colorScheme.primary.copy(alpha = LibraryGlass.PRESSED_TINT) else Color.Transparent)
                         .clickable(enabled = enabled, onClickLabel = "Putar", role = Role.Button) { onSongClick(index) }
                         .padding(horizontal = 12.dp, vertical = 10.dp)
                 ) {
@@ -227,14 +248,14 @@ internal fun LibraryRecentStrip(
                         song.title,
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = if (playing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         song.artist,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = libraryGlassSecondary(),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )

@@ -2,6 +2,12 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 870 — Salah usap, Library tembus pandang, sisa UI Synthwave
+- Pindah tab butuh usapan yang jelas mendatar (slop pager 3x; isi halaman tetap normal).
+- Baris lagu/grup dan strip terakhir diputar: selubung tipis + garis tepi, teks sekunder diterangkan.
+- Synthwave: tombol Material, tombol "Ke lagu diputar", rel, pencarian, sampul, dock bersudut 2dp.
+- NOT VERIFIED: kompilasi/tes CI, rasa usap dan keterbacaan di perangkat.
+
 ## Batch 869 — Tema baru: Synthwave Noir
 - Identitas ke-9 dari spesifikasi 04: palet Midnight Asphalt, sudut 2dp, judul berjarak lebar + label monospace, relief +Z/-Z (rim terang, 3 lapis ekstrusi).
 - Latar statis: kisi terpahat, sumur cekung, cakram matahari terbelah, horizon grid perspektif; sampul default dan swatch ikut.

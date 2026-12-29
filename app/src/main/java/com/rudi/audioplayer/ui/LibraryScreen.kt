@@ -1,5 +1,6 @@
 package com.rudi.audioplayer.ui
 
+import com.rudi.audioplayer.ui.theme.themedShape
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -702,15 +703,15 @@ fun LibraryScreen(
                     .fillMaxWidth()
                     .then(
                         when {
-                            isTactile -> Modifier.tactileEmboss(shape = RoundedCornerShape(Radius.xxl), elevation = 10.dp)
-                            isSkeu -> Modifier.skeuEmboss(shape = RoundedCornerShape(Radius.xxl), elevation = 10.dp)
+                            isTactile -> Modifier.tactileEmboss(shape = themedShape(RoundedCornerShape(Radius.xxl)), elevation = 10.dp)
+                            isSkeu -> Modifier.skeuEmboss(shape = themedShape(RoundedCornerShape(Radius.xxl)), elevation = 10.dp)
                             isLiquidGlass -> Modifier.frostedGlass()
                             // Batch 552 — Apple/Calm Retro/Aurora: kedalaman Neumorphism Boomly
                             // (`neuSurface()`), Surface selalu transparan.
-                            else -> Modifier.neuSurface(shape = RoundedCornerShape(Radius.xxl), elevation = 10.dp)
+                            else -> Modifier.neuSurface(shape = themedShape(RoundedCornerShape(Radius.xxl)), elevation = 10.dp)
                         }
                     ),
-                shape = RoundedCornerShape(Radius.xxl),
+                shape = themedShape(RoundedCornerShape(Radius.xxl)),
                 color = Color.Transparent,
                 // Batch 48/49 lesson: don't rely on Surface's own contentColor-from-color
                 // fallback when color is Transparent — set it explicitly so this never
