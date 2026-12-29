@@ -3,6 +3,13 @@ package com.rudi.audioplayer
 import android.Manifest
 import android.content.Intent
 import android.content.SharedPreferences
+import com.rudi.audioplayer.ui.LocalTabPageActive
+import kotlinx.coroutines.Job
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.activity.compose.BackHandler
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -19,12 +26,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.AnimatedContentTransitionScope
-import androidx.compose.animation.ExitTransition
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.animation.fadeIn
-import androidx.navigation.NavBackStackEntry
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
@@ -198,7 +200,6 @@ import dev.chrisbanes.haze.rememberHazeState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.graphicsLayer
@@ -221,19 +222,9 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.foundation.gestures.awaitFirstDown
 
 // Batch 435 — urutan resmi 3 tab bawah (sama persis urutan NavigationBarItem/NavigationRailItem
-// di AppNavHost bawah: Beranda, Perpustakaan, Pengaturan). Dipakai gesture swipe untuk hitung
-// tab tujuan (index±1) — SATU sumber kebenaran urutan, bukan didup di 2 tempat.
+// di AppNavHost bawah: Beranda, Perpustakaan, Pengaturan). Urutan halaman HorizontalPager dan
+// kolom bilah — SATU sumber kebenaran urutan, bukan didup di 2 tempat.
 private val TAB_ROUTES = listOf("home", "library", "settings")
-
-/** Batch 851 — arah geser antar tab menurut urutan bilah; null = bukan pindah tab (transisi lain tetap pudar). */
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.tabSlideDirection(): AnimatedContentTransitionScope.SlideDirection? {
-    val from = TAB_ROUTES.indexOf(initialState.destination.route)
-    val to = TAB_ROUTES.indexOf(targetState.destination.route)
-    if (from < 0 || to < 0 || from == to) return null
-    return if (to > from) AnimatedContentTransitionScope.SlideDirection.Start else AnimatedContentTransitionScope.SlideDirection.End
-}
-
-private fun tabSlideSpec() = tween<androidx.compose.ui.unit.IntOffset>(Motion.DURATION_EMPHASIZED, easing = Motion.IosEasing)
 
 // Batch 657 — gerak bilah tab diukur dari video acuan (frame-by-frame 60 fps, 3 rekaman geser/tap/lepas):
 // (1) KUNCI/pil = PEGAS (bukan tween): menempuh 1 tab ~220 ms dgn overshoot ~1,3% -> ζ ≈ 0,8, ω ≈ 21 rad/dtk
@@ -259,11 +250,7 @@ private const val STATE_BACKGROUNDED_AT = "sonix_state_backgrounded_at" // Batch
  */
 private const val APP_SAVEABLE_STATE_KEY = "sonix_app_saveable_state"
 
-/** Batch 651 — batas aman topeng "pemulihan tab": konten NavHost TIDAK PERNAH tersembunyi lebih lama dari ini. */
-private const val TAB_RESTORE_MASK_TIMEOUT_MS = 800L
 
-// Batch 658 — jumlah frame menunggu setelah navigate() pemulihan sebelum konten ditampakkan (konten Beranda lama dilepas AnimatedContent).
-private const val TAB_RESTORE_REVEAL_FRAMES = 3
 
 private fun navKeyGlideSpec() = spring<Float>(
     dampingRatio = NAV_PILL_DAMPING,
@@ -998,113 +985,48 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
     }
 
     val currentBackStackEntry by navController.currentBackStackEntryAsState()
-    val currentRoute = currentBackStackEntry?.destination?.route
-    // Batch 651 — keluhan user (v647): "mekanisme pulihkan tab terakhir belum optimal, lebih sering balik ke home".
-    // AKAR: Batch 647 (SaveableStateProvider) hanya menyelamatkan state selama PROSES hidup. Log device: OEM sering mematikan
-    // proses saat di latar belakang (ApplicationExitInfo `reclaim_process_start`, importance CACHED) lalu memulai ulang saat user
-    // kembali -> NavController mulai dari startDestination "home". SOLUSI: simpan tab terakhir ke disk (LastTabStore) dan,
-    // bila app baru mulai di "home" padahal tab tersimpan lain, pindah ke tab itu dgn navigate() yang IDENTIK dgn tap tab bawah.
-    // Supaya Beranda tidak sempat berkedip: konten NavHost disembunyikan (alpha 0) + transisi dimatikan HANYA selama pemulihan
-    // (`tabRestoreSettled` false); jalur normal (tak ada tab tersimpan / sudah home) mulai `true` = perilaku lama, 0 perubahan.
+    val navRoute = currentBackStackEntry?.destination?.route
+    // Batch 852 — tiga tab = tiga halaman HorizontalPager di dalam rute "home". Halaman mengikuti jari; tab terakhir
+    // (LastTabStore) menjadi halaman awal, jadi tak perlu navigate()/masker pemulihan.
     val tabStoreContext = LocalContext.current.applicationContext
     val lastTabStore = remember { LastTabStore(tabStoreContext) }
-    val savedTab = remember { lastTabStore.getLastTab() }
-    var tabRestoreChecked by remember { mutableStateOf(false) }
-    var tabRestoreSettled by remember { mutableStateOf(savedTab == null || savedTab == LastTabStore.START_TAB) }
-    var tabRestoreNavigated by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        delay(TAB_RESTORE_MASK_TIMEOUT_MS)
-        tabRestoreSettled = true
-    }
-    // Batch 658 — user (v657): "masih ada kilatan tab home pada mekanisme tab pemulihan". Dua AKAR (dibaca dari kode, bukan log: log tak
-    // merekam frame): (1) BILAH: `selected`/pil/`navPillIndexAnim` dibaca dari `currentRoute` yang SELALU `home` di 1-3 frame pertama
-    // (NavHost baru memasang graf, lalu `navigate()` pemulihan jalan di efek) -> item Beranda menyala + pil di Beranda lalu melompat
-    // (`LaunchedEffect(currentRoute)` Batch 656 baru snap SETELAH 1 frame). Hanya NavHost yang ditutup alpha 0, bilah tidak. FIX: `barRoute` =
-    // tab tersimpan selama pemulihan berlangsung (aturan murni `LastTabStore.barRoute`), dipakai bilah/rail/pil -> sorotan + pil sudah di tab
-    // tujuan sejak frame pertama, tanpa lompatan. (2) KONTEN: `tabRestoreSettled = true` (alpha 1 + transisi hidup) dipasang di frame yang
-    // sama saat rute baru teramati, padahal konten Beranda lama baru dilepas `AnimatedContent` 1-2 frame setelah `navigate()` (transisi `None`
-    // pun butuh frame) -> Beranda tampak 1 frame. FIX: SETELAH `navigate()` pemulihan, tunggu 3 frame sebelum menampakkan konten. Menunggu
-    // HANYA bila pemulihan benar-benar menavigasi (`tabRestoreNavigated`); jalur lain (mis. buka kunci dgn rute sudah benar) tetap 0 tunggu.
-    // Pengaman 800 ms (`TAB_RESTORE_MASK_TIMEOUT_MS`) tak berubah.
-    val barRoute = LastTabStore.barRoute(tabRestoreSettled, savedTab, currentRoute)
-    LaunchedEffect(currentRoute) {
-        val route = currentRoute ?: return@LaunchedEffect
-        if (!tabRestoreChecked) {
-            tabRestoreChecked = true
-            val target = LastTabStore.restoreTarget(savedTab, route)
-            if (target != null) {
-                tabRestoreNavigated = true
-                navController.navigate(target) {
-                    popUpTo("home") { saveState = true }
-                    launchSingleTop = true
-                    restoreState = true
-                }
-                return@LaunchedEffect
-            }
-        }
-        if (route in TAB_ROUTES) lastTabStore.setLastTab(route)
-        if (!tabRestoreSettled && tabRestoreNavigated) {
-            repeat(TAB_RESTORE_REVEAL_FRAMES) { androidx.compose.runtime.withFrameNanos { } }
-        }
-        tabRestoreSettled = true
+    val tabPagerState = rememberPagerState(
+        initialPage = TAB_ROUTES.indexOf(lastTabStore.getLastTab()).coerceAtLeast(0)
+    ) { TAB_ROUTES.size }
+    val currentRoute = if (navRoute == null || navRoute == "home") TAB_ROUTES[tabPagerState.targetPage] else navRoute
+    LaunchedEffect(tabPagerState) {
+        snapshotFlow { tabPagerState.settledPage }.collect { lastTabStore.setLastTab(TAB_ROUTES[it]) }
     }
 
-    // Batch 435 — request eksplisit user: "tambahkan gesture swipe able lintas 3 tab, alih-alih
-    // user hanya bisa tap-tab manual berulang". App ini pakai Jetpack Navigation Compose dengan
-    // 3 route top-level TERPISAH (home/library/settings, bukan HorizontalPager 1-route) — swipe
-    // di sini DIDETEKSI lalu memicu navController.navigate() yang SAMA PERSIS dgn onClick
-    // NavigationBarItem/NavigationRailItem di bawah (popUpTo("home"){saveState=true} +
-    // launchSingleTop + restoreState), jadi 0 perubahan ke state-preservation tab yang sudah ada.
-    // enter/exitTransition NavHost (Batch 330, fade 200/150ms) SENGAJA tidak disentuh — tetap
-    // dipakai apa adanya baik utk tap maupun swipe. Pola threshold 120px + haptic +
-    // dragOffsetPx(sinkron)/Animatable(springback-only) di bawah REUSE 1:1 dari AlbumArtHero
-    // (NowPlayingScreen.kt, Batch 434) — sumbu bug sinkron-vs-asinkron yang sama sengaja tidak
-    // diulang di sini. Modifier gesture-nya sendiri HANYA dipasang saat currentRoute ada di
-    // TAB_ROUTES (lihat Box pembungkus NavHost di bawah) supaya 0 rebutan dgn gesture horizontal
-    // lain yang sudah ada di layar non-tab (mis. swipe next/prev AlbumArtHero di "now_playing").
     val tabSwipeHaptic = LocalHapticFeedback.current
     val tabSwipeScope = rememberCoroutineScope()
-    val tabDragOffsetPx = remember { mutableFloatStateOf(0f) }
-    val tabDragOffset = remember { Animatable(0f) }
-    // Batch 479 — HOISTED dari dalam lambda `bottomBar =` (posisi lama, lihat komentar penuh di
-    // titik pemakaian `NavigationBar` di bawah) ke scope `AppNavHost` di sini — pola sinkronisasi
-    // yang SAMA PERSIS dgn `tabSwipeScope`/`tabDragOffsetPx`/`tabDragOffset` di atas (semua di
-    // scope ini justru SUPAYA bisa dibaca lintas lambda `content =` & `bottomBar =` milik
-    // `Scaffold`, 2 lambda terpisah yg 0 saling lihat state satu sama lain). Root cause bug "drag
-    // lintas tab, bottom nav diam" (lihat RESUME POINT Batch 478 di PROJECT_STATE.md): sebelum
-    // hoist ini, `navPillIndexAnim` cuma bisa disentuh dari DALAM `bottomBar =` (tab-bar-drag-end
-    // & 3 onClick `NavigationBarItem`) — swipe KONTEN (`content =`, blok pointerInput di bawah
-    // NavHost) 0 pernah bisa menyentuhnya sama sekali walau navigate()-nya sendiri berhasil.
     val navPillIndexAnim = remember {
         Animatable(
-            (TAB_ROUTES.indexOfFirst { it == barRoute }.coerceAtLeast(0) + 0.5f)
+            (tabPagerState.currentPage + 0.5f)
         )
     }
 
-    // Batch 437 — request eksplisit user: efek "kaca pembesar" ala iOS di label bawah, bereaksi
-    // kontinu mengikuti gesture drag yang SAMA PERSIS dgn Batch 435 (0 gesture/state baru) —
-    // `tabDragOffsetPx` di atas SUDAH live ter-update tiap frame selama `onHorizontalDrag`
-    // (±40px, lihat Box pembungkus NavHost di bawah) dan sudah spring-back ke 0 di `onDragEnd`/
-    // `onDragCancel`; fungsi ini murni MEMBACA ulang sinyal itu sebagai bobot fokus per-tab, 0
-    // pointerInput/Animatable kedua. Dipanggil di titik pemakaian (dalam tiap `label = { ... }`
-    // NavigationBarItem, bukan di-hoist ke NavigationBar) SENGAJA — scope recomposition tetap
-    // sekecil mungkin (hanya Text label yang berubah tiap frame drag, bukan seluruh NavigationBar).
-    // Batch 556 — `tabMagnifyFocus` (berbasis `currentRoute`, biner 1f/0f saat diam) DIGANTI `navPillFocus`: fokus = fungsi
-    // tenda jarak PUSAT KUNCI yang meluncur (`navPillIndexAnim` + geseran nudge swipe-konten) ke pusat kolom tab. Warna/
-    // skala ikon+label kini berganti TEPAT di tepi kunci (termasuk tab yang cuma dilewati saat lompat 2 tab), persis
-    // `SkeuTabBar` Boomly B191, dan tetap serasi dgn durasi gerak kunci berapa pun. Diam = 1f/0f (identik lama); nudge =
-    // identik `tabMagnifyFocus` lama (geser penuh = 1f -> 0f).
-    // Batch 657 — `navPillFocus(tabIndex)` (fokus tenda per tab -> lerp warna/skala) DIGANTI `navPillPosition()`: SATU posisi
-    // PUSAT pil (satuan tab; pegas `navPillIndexAnim` + nudge swipe-konten ±0,5 tab) yang dibaca SERENTAK oleh kunci timbul
-    // (`neuSlidingKey`) dan oleh lapisan warna ter-klip tiap tab (`CustomNavBarTabItem`) -> warna oranye/aksen tepat di
-    // dalam bentuk pil seperti video acuan (ikon/label separuh berwarna saat pil melintas), bukan memudar linear.
-    // Dibaca di fase GAMBAR (0 rekomposisi per frame).
-    fun navPillPosition(): Float {
-        val offset = tabDragOffsetPx.floatValue // -40f..40f; negatif = geser ke arah tab BERIKUTNYA
-        val towardNext = (-offset / 40f).coerceIn(0f, 1f)
-        val towardPrev = (offset / 40f).coerceIn(0f, 1f)
-        return navPillIndexAnim.value + (towardNext - towardPrev) * 0.5f
+    val tabBarPressed = remember { mutableStateOf(false) }
+    val tabScrollJob = remember { mutableStateOf<Job?>(null) }
+    // Posisi PUSAT pil (satuan tab), dibaca di fase gambar. Usap konten: mengikuti pager; tap/geser bilah: beranimasi sendiri.
+    fun navPillPosition(): Float = navPillIndexAnim.value
+    LaunchedEffect(tabPagerState) {
+        snapshotFlow { tabPagerState.currentPage + tabPagerState.currentPageOffsetFraction }.collect { position ->
+            if (tabScrollJob.value?.isActive != true && !tabBarPressed.value) navPillIndexAnim.snapTo(position + 0.5f)
+        }
     }
+    fun goToTab(route: String) {
+        val page = TAB_ROUTES.indexOf(route)
+        if (page < 0) return
+        if (navController.currentDestination?.route != "home") navController.popBackStack("home", inclusive = false)
+        tabScrollJob.value?.cancel()
+        tabScrollJob.value = tabSwipeScope.launch {
+            tabPagerState.animateScrollToPage(page, animationSpec = tween(Motion.DURATION_SCREEN, easing = Motion.IosEasing))
+        }
+        tabSwipeScope.launch { navPillIndexAnim.animateTo(page + 0.5f, navKeyGlideSpec()) }
+    }
+    // Kembali sistem di tab lain -> Beranda (dulu perilaku popBackStack). Dipasang sebelum halaman: handler halaman menang.
+    BackHandler(enabled = navRoute == "home" && tabPagerState.targetPage != 0) { goToTab("home") }
 
     // Batch 101 — Adaptive (multi-device). widthClass dihitung dari LocalConfiguration, jadi
     // otomatis berubah live saat rotasi/lipat-buka foldable/resize split-screen — TIDAK perlu
@@ -1121,7 +1043,7 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
     val nowPlayingVisible = currentRoute == "now_playing" || showTwoPane
     val songPlaying = uiState.isPlaying
     SideEffect { AmbientMotion.update(nowPlayingVisible, songPlaying) }
-    SideEffect { FrameScreenLabel.set((currentRoute ?: "?") + if (showTwoPane) "+panel" else "") } // Batch 806
+    SideEffect { FrameScreenLabel.set(currentRoute + if (showTwoPane) "+panel" else "") } // Batch 806
     DisposableEffect(Unit) { onDispose { AmbientMotion.reset() } }
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -1295,7 +1217,7 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
         bottomBar = {
             Column {
                 if (widthClass == AppWidthClass.COMPACT &&
-                    (barRoute == "home" || barRoute == "library" || barRoute == "settings")
+                    (currentRoute == "home" || currentRoute == "library" || currentRoute == "settings")
                 ) {
                     // Batch 438 — 1 interactionSource per tab, dibagi ke NavigationBarItem (klik)
                     // dan GlassTabIcon (bouncyPress) supaya keduanya sepakat kapan "pressed" true,
@@ -1307,8 +1229,7 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                     // closure `pointerInput(Unit)`) — closure key-`Unit` cuma dibuat SEKALI, baca
                     // `currentRoute` polos di dalamnya akan BEKU ke nilai komposisi pertama
                     // (stale), tidak ikut update tiap kali tab berpindah selama drag berlangsung.
-                    // Batch 658 — `barRoute` (bukan `currentRoute`): sorotan/pil bilah ikut tab tersimpan selama pemulihan; di luar itu identik `currentRoute`.
-                    val currentRouteState = rememberUpdatedState(barRoute)
+                    val currentRouteState = rememberUpdatedState(currentRoute)
                     // Batch 556 — label/ikon kini mengikuti posisi KUNCI (`navPillFocus`), jadi kunci WAJIB sama dgn route aktif
                     // begitu bilah muncul (mis. setelah navigasi lewat NavigationRail di layar lebar lalu kembali compact, atau
                     // balik dari Now Playing). Hanya saat masuk komposisi (bukan tiap pindah tab) -> 0 tabrakan dgn glide tap/drag.
@@ -1328,27 +1249,10 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                     // coroutine/snapTo per-delta) — sumbu sinkron-vs-asinkron yang sama yang
                     // sudah dijaga Batch 433/434.
                     val tabBarDragIndexPx = remember { mutableFloatStateOf(Float.NaN) }
-                    // Batch 656 — BUG user (screenshot): tab Perpustakaan dipulihkan tapi bilah menyorot Beranda. AKAR: `navPillIndexAnim`
-                    // hanya digeser oleh tap/swipe/drag; snap di `LaunchedEffect(Unit)` di atas terjadi SEKALI saat bilah pertama
-                    // tampil (rute masih `home`), sedangkan pemulihan Batch 651 memanggil `navigate()` langsung -> kunci tertinggal.
-                    // FIX: tiap rute berganti, tunggu 1 frame (jalur tap/swipe/drag meluncurkan animateTo-nya sendiri dulu), lalu
-                    // BILA kunci diam (bukan sedang animasi/drag) dan beda dari rute -> snap ke tab rute itu. Jalur normal = 0 perubahan.
-                    LaunchedEffect(barRoute) {
-                        val idx = TAB_ROUTES.indexOfFirst { it == barRoute }
-                        if (idx < 0) return@LaunchedEffect
-                        androidx.compose.runtime.withFrameNanos { }
-                        val target = idx + 0.5f
-                        if (!navPillIndexAnim.isRunning &&
-                            tabBarDragIndexPx.floatValue.isNaN() &&
-                            kotlin.math.abs(navPillIndexAnim.value - target) > 0.01f
-                        ) {
-                            navPillIndexAnim.snapTo(target)
-                        }
-                    }
                     // Tahanan visual (rubber-band) saat jari didorong lewat ujung kolom
                     // pertama/terakhir (Beranda/Pengaturan) — sebelumnya 0 sinyal apa pun, index
-                    // cuma coerceIn diam-diam. Pola SAMA PERSIS dgn tabDragOffsetPx/tabDragOffset
-                    // (swipe konten Batch 435, di bawah) & AlbumArtHero (NowPlayingScreen.kt,
+                    // cuma coerceIn diam-diam. Sumber sinkron *Px + Animatable untuk pegas balik
+                    // (pola AlbumArtHero, Batch 434): *Px = sumber kebenaran sinkron dibaca graphicsLayer, Animatable
                     // Batch 434): *Px = sumber kebenaran sinkron dibaca graphicsLayer, Animatable
                     // HANYA dipakai fase springback (reuse tabSwipeScope yang sudah ada) supaya
                     // 0 nge-block awaitEachGesture menunggu gesture berikutnya selama springback
@@ -1360,7 +1264,6 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                     // menekan (video: Alarm tetap oranye walau pil sudah di Stopwatch, baru putih saat jari diangkat), (b) pemicu
                     // pembesaran bilah. `tabBarPressScale` = skala bilah 1,0 <-> 1,05 (pegas kurang teredam, lihat konstanta di atas).
                     // Keduanya dibaca di fase gambar/graphicsLayer (0 rekomposisi per tekan).
-                    val tabBarPressed = remember { mutableStateOf(false) }
                     val tabBarPressScale = remember { Animatable(1f) }
                     val pillPosition: () -> Float = { navPillPosition() }
                     // Batch 556 — `isTabBarDragging` DIHAPUS: `GlassTabIcon` tak lagi punya animasi sendiri (fokus = posisi kunci).
@@ -1532,11 +1435,7 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                                     }
                                     val target = TAB_ROUTES.getOrNull(commitIndex)
                                     if (target != null && target != fromRoute) {
-                                        navController.navigate(target) {
-                                            popUpTo("home") { saveState = true }
-                                            launchSingleTop = true
-                                            restoreState = true
-                                        }
+                                        goToTab(target)
                                     }
                                     tabSwipeScope.launch { navPillIndexAnim.animateTo(commitIndex + 0.5f, navKeyGlideSpec()) }
                                 }
@@ -1547,7 +1446,7 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                             // `GlassTabIcon` -> SATU kunci untuk 6 tema, digambar DI BELAKANG ikon/label (Surface NavigationBar transparan,
                             // lihat `containerColor` di bawah). Geometri = `TAB_PILL_*_FRACTION` (Batch 725: 84% lebar kolom x 84% tinggi bar; dulu 74%/62%), sudut 16.dp,
                             // pusat = `idxPos` (satuan tab) di-clamp ke tepi bar. Sumber posisi 3 tingkat TIDAK berubah (Batch 448): (1) drag
-                            // LANGSUNG di bar (`tabBarDragIndexPx`), (2) nudge swipe-konten (`tabDragOffsetPx`), (3) rest `navPillIndexAnim`.
+                            // LANGSUNG di bar (`tabBarDragIndexPx`), (2) posisi pager, (3) rest `navPillIndexAnim`.
                             // Lambda dibaca di fase GAMBAR (0 rekomposisi per frame); hanya menutup 3 state stabil hasil `remember`.
                             .neuSlidingKey(
                                 shape = RoundedCornerShape(16.dp),
@@ -1598,7 +1497,7 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                         // sini), `.selectable(indication = null, ...)` di `CustomNavBarTabItem`
                         // sudah cukup, 0 override composition-local diperlukan lagi.
                         CustomNavBarTabItem(
-                            selected = barRoute == "home",
+                            selected = currentRoute == "home",
                             onClick = {
                                 // Batch 301 — user melaporkan stuttering pas transisi antar tab
                                 // (beda dari stutter SCROLL Batch 300 yang sudah dijawab lewat
@@ -1612,17 +1511,7 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                                 // CHANGELOG/komentar lama 0 nemuin alasan terdokumentasi kenapa
                                 // Home beda sendiri dari Library/Settings di bawah, jadi ini
                                 // disamakan jadi 1 pola konsisten bertiga, bukan kasus khusus.
-                                navController.navigate("home") {
-                                    popUpTo("home") { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                                // Batch 448 — tap biasa (0 drag): pill unified ikut pindah ke
-                                // kolom ini, tween 220ms SAMA PERSIS `glassAlphaAnim` (icon/label)
-                                // supaya tiba bersamaan. Animatable.animateTo mulai otomatis dari
-                                // posisi TERKINI (kalau lagi mid-animasi tap sebelumnya, pola sama
-                                // `glassAlphaAnim`) — 0 penanganan spesial dibutuhkan.
-                                tabSwipeScope.launch { navPillIndexAnim.animateTo(0.5f, navKeyGlideSpec()) }
+                                goToTab("home")
                             },
                             interactionSource = homeTabInteraction,
                             tabCount = TAB_ROUTES.size,
@@ -1638,16 +1527,10 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                             )
                         }
                         CustomNavBarTabItem(
-                            selected = barRoute == "library",
+                            selected = currentRoute == "library",
                             onClick = {
                                 // Batch 301 — sama seperti onClick "home" di atas.
-                                navController.navigate("library") {
-                                    popUpTo("home") { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                                // Batch 448 — sama seperti onClick "home" di atas.
-                                tabSwipeScope.launch { navPillIndexAnim.animateTo(1.5f, navKeyGlideSpec()) }
+                                goToTab("library")
                             },
                             interactionSource = libraryTabInteraction,
                             tabCount = TAB_ROUTES.size,
@@ -1662,16 +1545,10 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                             )
                         }
                         CustomNavBarTabItem(
-                            selected = barRoute == "settings",
+                            selected = currentRoute == "settings",
                             onClick = {
                                 // Batch 301 — sama seperti onClick "home" di atas.
-                                navController.navigate("settings") {
-                                    popUpTo("home") { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                                // Batch 448 — sama seperti onClick "home" di atas.
-                                tabSwipeScope.launch { navPillIndexAnim.animateTo(2.5f, navKeyGlideSpec()) }
+                                goToTab("settings")
                             },
                             interactionSource = settingsTabInteraction,
                             tabCount = TAB_ROUTES.size,
@@ -1709,334 +1586,180 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                 // diberi napas 4dp kiri/kanan (nilai sama Batch 452) supaya label terpanjang tak rata tepi panel.
                 NavigationRail(windowInsets = WindowInsets(0, 0, 0, 0)) {
                     NavigationRailItem(
-                        selected = barRoute == "home",
+                        selected = currentRoute == "home",
                         onClick = {
                             // Batch 301 — mirror NavigationBarItem "home" fix di atas (layar
                             // Medium/Expanded pakai Rail ini, bukan NavigationBar bawah).
-                            navController.navigate("home") {
-                                popUpTo("home") { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
+                            goToTab("home")
                         },
                         icon = { Icon(Icons.Default.Home, contentDescription = null) },
                         label = { Text("Beranda", modifier = Modifier.padding(horizontal = 4.dp)) }
                     )
                     NavigationRailItem(
-                        selected = barRoute == "library",
+                        selected = currentRoute == "library",
                         onClick = {
                             // Batch 301 — sama seperti onClick "home" Rail di atas.
-                            navController.navigate("library") {
-                                popUpTo("home") { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
+                            goToTab("library")
                         },
                         icon = { Icon(Icons.Default.LibraryMusic, contentDescription = null) },
                         label = { Text("Perpustakaan", modifier = Modifier.padding(horizontal = 4.dp)) }
                     )
                     NavigationRailItem(
-                        selected = barRoute == "settings",
+                        selected = currentRoute == "settings",
                         onClick = {
                             // Batch 301 — sama seperti onClick "home" Rail di atas.
-                            navController.navigate("settings") {
-                                popUpTo("home") { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
+                            goToTab("settings")
                         },
                         icon = { Icon(Icons.Default.Settings, contentDescription = null) },
                         label = { Text("Pengaturan", modifier = Modifier.padding(horizontal = 4.dp)) }
                     )
                 }
             }
-        // Batch 477 — FIX BUG (laporan user: "video drag langsung lintas tab ternyata tidak
-        // berefek pada pergerakan bilah bottom nav sama sekali"): root cause — pointerInput di
-        // bawah (Batch 435, content-area swipe) di-key `currentRoute`. Persis pola bahaya yang
-        // SUDAH didokumentasikan di `currentRouteState`/Batch 442 (dekat NavigationBar di atas):
-        // begitu `navigate()` di `onDragEnd` mengubah `currentRoute`, key berubah → Compose
-        // cancel+restart coroutine gesture ini di komposisi berikutnya. Untuk drag SATU tab tetap
-        // 0 kelihatan (restart terjadi SETELAH gesture selesai), tapi utk swipe LANGSUNG LINTAS
-        // >1 tab dalam 1 gesture kontinu (jari belum terangkat): begitu batas tab pertama
-        // terlewati, instance lama mati, instance baru cuma `awaitFirstDown()` — down utk jari
-        // yg SUDAH menekan sejak awal TIDAK PERNAH datang lagi, sisa drag itu 0 diproses sama
-        // sekali (tabDragOffsetPx/tabMagnifyFocus/nudge konten beku, pill/label bottom nav 0
-        // bergerak lagi). `currentRouteState` yang sudah ada (Batch 442, dekat deklarasi
-        // `homeTabInteraction`) TIDAK bisa dipakai ulang di sini — scope-nya di dalam lambda
-        // `bottomBar =` milik `Scaffold`, sudah di luar jangkauan di lambda `content =` ini. Fix:
-        // instance BARU (scope lokal di sini saja, 0 mengubah yang lama sama sekali) + key
-        // `pointerInput` diganti `Unit` di bawah — 0 formula/threshold 120px/damping 0.3f/clamp
-        // ±40px Batch 435/437 disentuh, murni pindah pola sinkronisasi state yg SUDAH terbukti.
-        val contentSwipeRouteState = rememberUpdatedState(currentRoute)
-        val isOnTabRoute = TAB_ROUTES.any { it == currentRoute }
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                // Batch 329 — `.hazeSource(state = hazeState)` (Batch 296) DILEPAS. Root cause:
-                // user matikan `hazeEffect` permanen app-wide (BlurUtils.kt) krn ini + MiniPlayerBar
-                // yang terus resample tiap frame selama musik main adalah biaya GPU yang sudah
-                // diperingatkan sejak awal. Kalau capture ini dibiarkan terpasang tanpa 1 consumer
-                // pun, tetap bayar sebagian besar biaya capture tsb demi 0 manfaat visual — jadi
-                // dilepas juga, bukan cuma dinonaktifkan di sisi consumer. `hazeState`/
-                // `CompositionLocalProvider(LocalHazeState)` di bawah SENGAJA TIDAK dibongkar —
-                // reuse persis state Batch 295 (murni plumbing, 0 consumer), lihat rasionalisasi
-                // penuh di BlurUtils.kt.
-                // Batch 435 — nudge visual damped searah jari selama swipe (feedback "tergenggam",
-                // bukan page-turn 1:1 — page-swap SEBENARNYA tetap lewat fade NavHost Batch 330
-                // begitu navigate() terpicu, translationX ini cuma sinyal tangkapan gesture).
-                .graphicsLayer { translationX = tabDragOffsetPx.floatValue }
-                .then(
-                    if (isOnTabRoute) {
-                        Modifier.pointerInput(Unit) {
-                            var totalTabDrag = 0f
-                            detectHorizontalDragGestures(
-                                onDragStart = {
-                                    totalTabDrag = 0f
-                                    // jaring pengaman sama seperti AlbumArtHero: hentikan
-                                    // springback lama supaya tidak menimpa drag baru.
-                                    tabSwipeScope.launch { tabDragOffset.stop() }
-                                },
-                                onDragEnd = {
-                                    val fromIdx = TAB_ROUTES.indexOfFirst { it == contentSwipeRouteState.value }
-                                    val targetRoute = when {
-                                        totalTabDrag < -120f -> TAB_ROUTES.getOrNull(fromIdx + 1)
-                                        totalTabDrag > 120f -> TAB_ROUTES.getOrNull(fromIdx - 1)
-                                        else -> null
-                                    }
-                                    if (targetRoute != null) {
-                                        tabSwipeHaptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        // Pola navigate IDENTIK dgn onClick NavigationBarItem/
-                                        // NavigationRailItem (Batch 301) — 0 state baru, reuse
-                                        // saveState/restoreState yang sudah ada.
-                                        navController.navigate(targetRoute) {
-                                            popUpTo("home") { saveState = true }
-                                            launchSingleTop = true
-                                            restoreState = true
-                                        }
-                                        // Batch 479 — FIX root cause (data log instrumentasi Batch
-                                        // 478 dikonfirmasi user: drag/navigate di atas TERBUKTI
-                                        // jalan normal, currentRoute berubah sesuai target — tapi
-                                        // pill bottom nav tetap diam). Penyebab sebenarnya:
-                                        // `navPillIndexAnim` (deklarasi di-hoist ke scope
-                                        // AppNavHost atas, lihat komentar di titik deklarasinya)
-                                        // SEBELUMNYA cuma disinkronkan dari 2 jalur — selesai drag
-                                        // LANGSUNG di tab-bar (Batch 444/448) & onClick 3
-                                        // `NavigationBarItem` (Batch 448) — blok swipe KONTEN ini
-                                        // manggil navController.navigate() langsung TANPA PERNAH
-                                        // menyentuh navPillIndexAnim, jadi pill kehilangan sinyal
-                                        // pindah tab walau navigasi & konten sudah benar
-                                        // berpindah. Fix: 1 panggilan eksplisit tambahan HANYA di
-                                        // jalur ini (bukan LaunchedEffect(currentRoute) generik —
-                                        // sengaja dihindari, lihat rasionalisasi asli di titik
-                                        // deklarasi navPillIndexAnim, supaya 0 race start-animasi
-                                        // ganda dgn 2 jalur lain) — pola tween(220) IDENTIK dgn 3
-                                        // onClick NavigationBarItem, 0 angka/formula baru.
-                                        tabSwipeScope.launch {
-                                            val keyTo = TAB_ROUTES.indexOfFirst { it == targetRoute } + 0.5f
-                                            navPillIndexAnim.animateTo(keyTo, navKeyGlideSpec())
-                                        }
-                                    }
-                                    tabSwipeScope.launch {
-                                        tabDragOffset.snapTo(tabDragOffsetPx.floatValue)
-                                        tabDragOffset.animateTo(
-                                            0f,
-                                            spring(
-                                                // Batch 581 — default Compose, tanpa pantulan.
-                                                dampingRatio = Spring.DampingRatioNoBouncy,
-                                                stiffness = Spring.StiffnessMedium
-                                            )
-                                        ) {
-                                            tabDragOffsetPx.floatValue = value
-                                        }
-                                    }
-                                },
-                                onDragCancel = {
-                                    tabSwipeScope.launch {
-                                        tabDragOffset.snapTo(tabDragOffsetPx.floatValue)
-                                        tabDragOffset.animateTo(
-                                            0f,
-                                            spring(
-                                                // Batch 581 — default Compose, tanpa pantulan.
-                                                dampingRatio = Spring.DampingRatioNoBouncy,
-                                                stiffness = Spring.StiffnessMedium
-                                            )
-                                        ) {
-                                            tabDragOffsetPx.floatValue = value
-                                        }
-                                    }
-                                },
-                                onHorizontalDrag = { change, dragAmount ->
-                                    totalTabDrag += dragAmount
-                                    change.consume()
-                                    tabDragOffsetPx.floatValue = (totalTabDrag * 0.3f).coerceIn(-40f, 40f)
-                                }
-                            )
-                        }
-                    } else {
-                        Modifier
-                    }
-                )
-        ) {
+        Box(modifier = Modifier.weight(1f)) {
         NavHost(
             navController = navController,
             startDestination = "home",
-            modifier = Modifier.clipToBounds().graphicsLayer { this.alpha = if (tabRestoreSettled) 1f else 0f },
-            // Batch 330 — default crossfade app-wide (tab bawah home/library/settings +
-            // push stats_dashboard). Sebelum ini 0 enter/exitTransition di level NavHost =
-            // cut instan bawaan Compose Navigation, kontras dgn "now_playing" yang sudah
-            // punya slide+fade sendiri sejak lama. Angka 200/150 REUSE persis dari yang
-            // sudah ada (tween(200) exitTransition "now_playing" bawah, tween(150) fadeIn
-            // NowPlayingScreen.kt) — bukan angka baru. Simetris maju/mundur (pop = sama
-            // dgn forward) karena tab switch bukan hierarki push/pop searah.
-            // Batch 481 — durasi 200/150 di bawah 0 diubah (masih Motion.DURATION_STANDARD/
-            // DURATION_QUICK, alias angka yang sama persis), yang diubah HANYA easing:
-            // default `tween()` bawaan (FastOutSlowInEasing, kurva Material) diganti
-            // `Motion.IosEasing` (S-curve iOS) sesuai instruksi eksplisit user batch ini
-            // ("polish animasi/transisi biar mulus like iOS"). Non-breaking murni di
-            // lapisan kurva, 0 formula/threshold gesture lain disentuh.
-            // Batch 851 — antar tab: dua halaman bergeser bersama (tanpa tumpang tindih pudar). Selain itu tetap pudar.
-            enterTransition = {
-                val direction = tabSlideDirection()
-                when {
-                    !tabRestoreSettled -> EnterTransition.None
-                    direction != null -> slideIntoContainer(direction, tabSlideSpec())
-                    else -> fadeIn(animationSpec = tween(Motion.DURATION_STANDARD, easing = Motion.IosEasing))
-                }
-            },
-            exitTransition = {
-                val direction = tabSlideDirection()
-                when {
-                    !tabRestoreSettled -> ExitTransition.None
-                    direction != null -> slideOutOfContainer(direction, tabSlideSpec())
-                    else -> fadeOut(animationSpec = tween(Motion.DURATION_QUICK, easing = Motion.IosEasing))
-                }
-            },
-            popEnterTransition = {
-                tabSlideDirection()?.let { slideIntoContainer(it, tabSlideSpec()) }
-                    ?: fadeIn(animationSpec = tween(Motion.DURATION_STANDARD, easing = Motion.IosEasing))
-            },
-            popExitTransition = {
-                tabSlideDirection()?.let { slideOutOfContainer(it, tabSlideSpec()) }
-                    ?: fadeOut(animationSpec = tween(Motion.DURATION_QUICK, easing = Motion.IosEasing))
-            }
+            enterTransition = { fadeIn(animationSpec = tween(Motion.DURATION_STANDARD, easing = Motion.IosEasing)) },
+            exitTransition = { fadeOut(animationSpec = tween(Motion.DURATION_QUICK, easing = Motion.IosEasing)) },
+            popEnterTransition = { fadeIn(animationSpec = tween(Motion.DURATION_STANDARD, easing = Motion.IosEasing)) },
+            popExitTransition = { fadeOut(animationSpec = tween(Motion.DURATION_QUICK, easing = Motion.IosEasing)) }
         ) {
             composable("home") {
-                var showHomeEqualizer by androidx.compose.runtime.saveable.rememberSaveable {
-                    androidx.compose.runtime.mutableStateOf(false)
-                }
-                HomeScreen(
-                    rawSongs = librarySongs,
-                    loading = libraryLoading,
-                    favoriteIds = favoriteIds,
-                    onSongClick = { songs, index -> playerViewModel.playQueue(songs, index) },
-                    // Batch 743 — seksi otomatis Beranda: antrean diperluas dgn lagu lain dari pustaka (anti kurungan 13-15 lagu).
-                    onSectionSongClick = { section, index, library -> playerViewModel.playFromSection(section, index, library) },
-                    resumePreview = { songs -> playerViewModel.peekSavedSong(songs) },
-                    onResumeClick = { songs -> playerViewModel.resumeFromSaved(songs) },
-                    recentSongsProvider = { songs -> playerViewModel.getRecentSongs(songs) },
-                    mostPlayedProvider = { songs -> playerViewModel.getMostPlayedSongs(songs) },
-                    topArtistMixProvider = { songs -> playerViewModel.getTopArtistMix(songs) },
-                    flashbackProvider = { songs -> playerViewModel.getFlashback(songs) },
-                    statsVersion = statsVersion,
-                    onShuffleAll = { songs -> playerViewModel.shuffleAll(songs) },
-                    // Batch 755 — kartu "Lanjutkan" disembunyikan bila lagu itu sudah termuat di mini player.
-                    currentSongId = uiState.currentSong?.id,
-                    onOpenStats = { navController.navigate("stats_dashboard") },
-                    onOpenEqualizer = { showHomeEqualizer = true }
-                )
-                if (showHomeEqualizer) {
-                    // Pasang efek juga saat sheet dipulihkan setelah rotasi.
-                    LaunchedEffect(Unit) { playerViewModel.ensureEqualizerAttached() }
-                    com.rudi.audioplayer.ui.EqualizerSheet(
-                        state = equalizerState,
-                        onDismiss = { showHomeEqualizer = false },
-                        onToggleEnabled = { playerViewModel.setEqualizerEnabled(it) },
-                        onBandChange = { band, level -> playerViewModel.setEqualizerBand(band, level) },
-                        onPresetSelect = { index -> playerViewModel.useEqualizerPreset(index) },
-                        onBoldPresetSelect = { preset -> playerViewModel.useBoldEqualizerPreset(preset) }
+                HorizontalPager(
+                    state = tabPagerState,
+                    modifier = Modifier.fillMaxSize(),
+                    // Tetangga sudah tersusun sebelum diusap -> frame pertama geseran tak tersendat.
+                    beyondViewportPageCount = 1,
+                    verticalAlignment = Alignment.Top,
+                    key = { TAB_ROUTES[it] },
+                    flingBehavior = PagerDefaults.flingBehavior(
+                        state = tabPagerState,
+                        snapAnimationSpec = spring(stiffness = Spring.StiffnessMediumLow)
                     )
-                }
-            }
-            composable("library") {
-                // Batch 726 — menu ⋮ lagu di Library kini punya "Edit Info Lagu": penyimpan tag sama
-                // dengan yang dipakai Now Playing (`requestSaveTags`, alur izin tulis sudah global di sini).
-                CompositionLocalProvider(
-                    LocalSongTagSaver provides { song, tags -> playerViewModel.requestSaveTags(song, tags) }
-                ) {
-                LibraryScreen(
-                    rawSongs = librarySongs,
-                    loading = libraryLoading,
-                    onRescan = { playerViewModel.refreshLibrary() },
-                    favoriteIds = favoriteIds,
-                    onToggleFavorite = { playerViewModel.toggleFavorite(it) },
-                    onSongClick = { songs, index -> playerViewModel.playQueue(songs, index) },
-                    onPlayNext = { song ->
-                        if (uiState.currentSong == null) {
-                            playerViewModel.playQueue(listOf(song), 0)
-                        } else {
-                            playerViewModel.playNext(song)
+                ) { page ->
+                    CompositionLocalProvider(LocalTabPageActive provides (page == tabPagerState.settledPage)) {
+                        when (TAB_ROUTES[page]) {
+                            "home" -> {
+                                var showHomeEqualizer by androidx.compose.runtime.saveable.rememberSaveable {
+                                    androidx.compose.runtime.mutableStateOf(false)
+                                }
+                                HomeScreen(
+                                    rawSongs = librarySongs,
+                                    loading = libraryLoading,
+                                    favoriteIds = favoriteIds,
+                                    onSongClick = { songs, index -> playerViewModel.playQueue(songs, index) },
+                                    // Batch 743 — seksi otomatis Beranda: antrean diperluas dgn lagu lain dari pustaka (anti kurungan 13-15 lagu).
+                                    onSectionSongClick = { section, index, library -> playerViewModel.playFromSection(section, index, library) },
+                                    resumePreview = { songs -> playerViewModel.peekSavedSong(songs) },
+                                    onResumeClick = { songs -> playerViewModel.resumeFromSaved(songs) },
+                                    recentSongsProvider = { songs -> playerViewModel.getRecentSongs(songs) },
+                                    mostPlayedProvider = { songs -> playerViewModel.getMostPlayedSongs(songs) },
+                                    topArtistMixProvider = { songs -> playerViewModel.getTopArtistMix(songs) },
+                                    flashbackProvider = { songs -> playerViewModel.getFlashback(songs) },
+                                    statsVersion = statsVersion,
+                                    onShuffleAll = { songs -> playerViewModel.shuffleAll(songs) },
+                                    // Batch 755 — kartu "Lanjutkan" disembunyikan bila lagu itu sudah termuat di mini player.
+                                    currentSongId = uiState.currentSong?.id,
+                                    onOpenStats = { navController.navigate("stats_dashboard") },
+                                    onOpenEqualizer = { showHomeEqualizer = true }
+                                )
+                                if (showHomeEqualizer) {
+                                    // Pasang efek juga saat sheet dipulihkan setelah rotasi.
+                                    LaunchedEffect(Unit) { playerViewModel.ensureEqualizerAttached() }
+                                    com.rudi.audioplayer.ui.EqualizerSheet(
+                                        state = equalizerState,
+                                        onDismiss = { showHomeEqualizer = false },
+                                        onToggleEnabled = { playerViewModel.setEqualizerEnabled(it) },
+                                        onBandChange = { band, level -> playerViewModel.setEqualizerBand(band, level) },
+                                        onPresetSelect = { index -> playerViewModel.useEqualizerPreset(index) },
+                                        onBoldPresetSelect = { preset -> playerViewModel.useBoldEqualizerPreset(preset) }
+                                    )
+                                }
+                            }
+                            "library" -> {
+                                // Batch 726 — menu ⋮ lagu di Library kini punya "Edit Info Lagu": penyimpan tag sama
+                                // dengan yang dipakai Now Playing (`requestSaveTags`, alur izin tulis sudah global di sini).
+                                CompositionLocalProvider(
+                                    LocalSongTagSaver provides { song, tags -> playerViewModel.requestSaveTags(song, tags) }
+                                ) {
+                                LibraryScreen(
+                                    rawSongs = librarySongs,
+                                    loading = libraryLoading,
+                                    onRescan = { playerViewModel.refreshLibrary() },
+                                    favoriteIds = favoriteIds,
+                                    onToggleFavorite = { playerViewModel.toggleFavorite(it) },
+                                    onSongClick = { songs, index -> playerViewModel.playQueue(songs, index) },
+                                    onPlayNext = { song ->
+                                        if (uiState.currentSong == null) {
+                                            playerViewModel.playQueue(listOf(song), 0)
+                                        } else {
+                                            playerViewModel.playNext(song)
+                                        }
+                                    },
+                                    onAddToQueue = { song ->
+                                        if (uiState.currentSong == null) {
+                                            playerViewModel.playQueue(listOf(song), 0)
+                                        } else {
+                                            playerViewModel.addToQueue(song)
+                                        }
+                                    },
+                                    playlists = playlists,
+                                    onCreatePlaylist = { name -> playerViewModel.createPlaylist(name) },
+                                    onDeletePlaylist = { id -> playerViewModel.deletePlaylist(id) },
+                                    onRenamePlaylist = { id, name -> playerViewModel.renamePlaylist(id, name) },
+                                    onAddSongToPlaylist = { id, songId -> playerViewModel.addSongToPlaylist(id, songId) },
+                                    onRemoveSongFromPlaylist = { id, songId -> playerViewModel.removeSongFromPlaylist(id, songId) },
+                                    onMoveSongInPlaylist = { id, from, to -> playerViewModel.moveSongInPlaylist(id, from, to) },
+                                    smartPlaylists = smartPlaylists,
+                                    onCreateSmartPlaylist = { playlist -> playerViewModel.createSmartPlaylist(playlist) },
+                                    onUpdateSmartPlaylist = { playlist -> playerViewModel.updateSmartPlaylist(playlist) },
+                                    onDeleteSmartPlaylist = { id -> playerViewModel.deleteSmartPlaylist(id) },
+                                    customFolders = customFolders,
+                                    onAddCustomFolder = { uri -> playerViewModel.addCustomFolder(uri) },
+                                    onRemoveCustomFolder = { uri -> playerViewModel.removeCustomFolder(uri) },
+                                    onDeleteSongs = { songs -> deleteSongsFromDevice(songs) },
+                                    onInfoMessage = { message -> playerViewModel.showInfoMessage(message) },
+                                    // Pending item Batch 163: SongRow tidak pernah tahu lagu mana yang sedang
+                                    // diputar — `uiState.currentSong` sudah lama ada di scope composable ini
+                                    // (dipakai `onPlayNext`/`onAddToQueue` di atas), cuma belum pernah
+                                    // diteruskan ke LibraryScreen. `?.id` — null wajar saat belum ada lagu
+                                    // diputar sama sekali (cold start), LibraryScreen sudah handle null lewat
+                                    // default parameter yang sama.
+                                    currentSongId = uiState.currentSong?.id
+                                )
+                                }
+                            }
+                            else -> {
+                                val settingsThemeIdentity by playerViewModel.themeIdentity.collectAsStateWithLifecycle()
+                                val settingsThemeMode by playerViewModel.themeMode.collectAsStateWithLifecycle()
+                                SettingsScreen(
+                                    currentThemeIdentity = settingsThemeIdentity,
+                                    currentThemeMode = settingsThemeMode,
+                                    onSelectThemeIdentity = { identity -> playerViewModel.setThemeIdentity(identity) },
+                                    onSelectThemeMode = { mode -> playerViewModel.setThemeMode(mode) },
+                                    lockEnabled = lockEnabled,
+                                    biometricEnabled = biometricEnabled,
+                                    biometricAvailable = biometricAvailable,
+                                    onSetPin = { pin -> playerViewModel.setPin(pin) },
+                                    onDisableLock = { playerViewModel.disableLock() },
+                                    onToggleBiometric = { enabled -> playerViewModel.setBiometricEnabled(enabled) },
+                                    shakeToSkipEnabled = shakeToSkipEnabled,
+                                    onToggleShakeToSkip = { enabled -> playerViewModel.setShakeToSkipEnabled(enabled) },
+                                    radioAutoContinueEnabled = radioAutoContinueEnabled,
+                                    onToggleRadioAutoContinue = { enabled -> playerViewModel.setRadioAutoContinueEnabled(enabled) },
+                                    floatingBubbleEnabled = floatingBubbleEnabled,
+                                    onToggleFloatingBubble = { enabled -> toggleFloatingBubble(enabled) },
+                                    silenceSkipEnabled = silenceSkipEnabled,
+                                    onToggleSilenceSkip = { enabled -> playerViewModel.setSilenceSkipEnabled(enabled) },
+                                    onInfoMessage = { message -> playerViewModel.showInfoMessage(message) },
+                                    onOpenStats = { navController.navigate("stats_dashboard") },
+                                    songs = librarySongs,
+                                    onDeleteSongs = { songs -> deleteSongsFromDevice(songs) }
+                                )
+                            }
                         }
-                    },
-                    onAddToQueue = { song ->
-                        if (uiState.currentSong == null) {
-                            playerViewModel.playQueue(listOf(song), 0)
-                        } else {
-                            playerViewModel.addToQueue(song)
-                        }
-                    },
-                    playlists = playlists,
-                    onCreatePlaylist = { name -> playerViewModel.createPlaylist(name) },
-                    onDeletePlaylist = { id -> playerViewModel.deletePlaylist(id) },
-                    onRenamePlaylist = { id, name -> playerViewModel.renamePlaylist(id, name) },
-                    onAddSongToPlaylist = { id, songId -> playerViewModel.addSongToPlaylist(id, songId) },
-                    onRemoveSongFromPlaylist = { id, songId -> playerViewModel.removeSongFromPlaylist(id, songId) },
-                    onMoveSongInPlaylist = { id, from, to -> playerViewModel.moveSongInPlaylist(id, from, to) },
-                    smartPlaylists = smartPlaylists,
-                    onCreateSmartPlaylist = { playlist -> playerViewModel.createSmartPlaylist(playlist) },
-                    onUpdateSmartPlaylist = { playlist -> playerViewModel.updateSmartPlaylist(playlist) },
-                    onDeleteSmartPlaylist = { id -> playerViewModel.deleteSmartPlaylist(id) },
-                    customFolders = customFolders,
-                    onAddCustomFolder = { uri -> playerViewModel.addCustomFolder(uri) },
-                    onRemoveCustomFolder = { uri -> playerViewModel.removeCustomFolder(uri) },
-                    onDeleteSongs = { songs -> deleteSongsFromDevice(songs) },
-                    onInfoMessage = { message -> playerViewModel.showInfoMessage(message) },
-                    // Pending item Batch 163: SongRow tidak pernah tahu lagu mana yang sedang
-                    // diputar — `uiState.currentSong` sudah lama ada di scope composable ini
-                    // (dipakai `onPlayNext`/`onAddToQueue` di atas), cuma belum pernah
-                    // diteruskan ke LibraryScreen. `?.id` — null wajar saat belum ada lagu
-                    // diputar sama sekali (cold start), LibraryScreen sudah handle null lewat
-                    // default parameter yang sama.
-                    currentSongId = uiState.currentSong?.id
-                )
+                    }
                 }
-            }
-            composable("settings") {
-                val settingsThemeIdentity by playerViewModel.themeIdentity.collectAsStateWithLifecycle()
-                val settingsThemeMode by playerViewModel.themeMode.collectAsStateWithLifecycle()
-                SettingsScreen(
-                    currentThemeIdentity = settingsThemeIdentity,
-                    currentThemeMode = settingsThemeMode,
-                    onSelectThemeIdentity = { identity -> playerViewModel.setThemeIdentity(identity) },
-                    onSelectThemeMode = { mode -> playerViewModel.setThemeMode(mode) },
-                    lockEnabled = lockEnabled,
-                    biometricEnabled = biometricEnabled,
-                    biometricAvailable = biometricAvailable,
-                    onSetPin = { pin -> playerViewModel.setPin(pin) },
-                    onDisableLock = { playerViewModel.disableLock() },
-                    onToggleBiometric = { enabled -> playerViewModel.setBiometricEnabled(enabled) },
-                    shakeToSkipEnabled = shakeToSkipEnabled,
-                    onToggleShakeToSkip = { enabled -> playerViewModel.setShakeToSkipEnabled(enabled) },
-                    radioAutoContinueEnabled = radioAutoContinueEnabled,
-                    onToggleRadioAutoContinue = { enabled -> playerViewModel.setRadioAutoContinueEnabled(enabled) },
-                    floatingBubbleEnabled = floatingBubbleEnabled,
-                    onToggleFloatingBubble = { enabled -> toggleFloatingBubble(enabled) },
-                    silenceSkipEnabled = silenceSkipEnabled,
-                    onToggleSilenceSkip = { enabled -> playerViewModel.setSilenceSkipEnabled(enabled) },
-                    onInfoMessage = { message -> playerViewModel.showInfoMessage(message) },
-                    onOpenStats = { navController.navigate("stats_dashboard") },
-                    songs = librarySongs,
-                    onDeleteSongs = { songs -> deleteSongsFromDevice(songs) }
-                )
             }
             composable(
                 route = "stats_dashboard",

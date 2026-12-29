@@ -17,6 +17,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +33,9 @@ import com.rudi.audioplayer.ui.theme.Motion
 import com.rudi.audioplayer.ui.theme.ThemeIdentity
 import com.rudi.audioplayer.ui.theme.ThemeMode
 import kotlinx.coroutines.launch
+
+/** false = halaman tab tersusun tetapi tak tampil (pager): handler kembali miliknya harus diam. */
+internal val LocalTabPageActive = compositionLocalOf { true }
 
 // Batch 742 — SettingsScreen = CANGKANG: pemilik state/sheet/dialog + perute HUB <-> sub-halaman. Tampilan tiap halaman
 // ada di SettingsPages.kt, komponennya di SettingsComponents.kt. Tanda tangan fungsi ini TIDAK berubah (MainActivity
@@ -87,7 +91,7 @@ fun SettingsScreen(
     val scope = rememberCoroutineScope()
 
     // Tombol/gestur kembali sistem menutup sub-halaman dulu (kembali ke hub); di hub dibiarkan ke perilaku bawaan app.
-    BackHandler(enabled = page != SettingsPage.HUB) { page = page.parent }
+    BackHandler(enabled = page != SettingsPage.HUB && LocalTabPageActive.current) { page = page.parent }
 
     AnimatedContent(
         targetState = page,

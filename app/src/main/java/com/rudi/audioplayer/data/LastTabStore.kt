@@ -22,29 +22,11 @@ class LastTabStore(context: Context) {
     }
 
     companion object {
-        /** Rute awal NavHost (selalu `home`); pemulihan hanya dilakukan bila app baru mulai di sini. */
+        /** Rute NavHost yang memuat pager; juga nilai tab pertama (Beranda). */
         const val START_TAB = "home"
 
         private const val PREFS_NAME = "last_tab"
         private const val KEY_LAST_TAB = "route"
         private val TABS = setOf(START_TAB, "library", "settings")
-
-        /**
-         * Rute tujuan pemulihan, atau null bila tidak perlu pindah. Pindah HANYA bila rute pertama yang teramati
-         * adalah rute awal (`home` = start dingin / proses baru) dan tab tersimpan adalah tab valid yang BERBEDA.
-         * Bila NavController sudah dipulihkan sistem/SaveableStateProvider ke tab lain, rute pertama bukan `home`
-         * -> null (tidak menimpa pemulihan yang sudah benar).
-         */
-        fun restoreTarget(saved: String?, firstRoute: String?): String? =
-            saved?.takeIf { firstRoute == START_TAB && it != START_TAB && it in TABS }
-
-        /**
-         * Batch 658 — rute yang ditampilkan BILAH tab (sorotan item + posisi pil). Selama pemulihan belum selesai
-         * ([settled] false) dan rute NavController masih `home`/belum ada (= persis kondisi saat [restoreTarget]
-         * akan memindahkan), bilah langsung menyorot tab tersimpan sehingga Beranda tidak sempat berkedip di bilah.
-         * Di luar kondisi itu (sudah selesai, tak ada tab tersimpan, atau NavController sudah di tab lain) = [current].
-         */
-        fun barRoute(settled: Boolean, saved: String?, current: String?): String? =
-            if (!settled && saved != null && saved in TABS && (current == null || current == START_TAB)) saved else current
     }
 }

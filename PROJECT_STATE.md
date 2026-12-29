@@ -63,7 +63,9 @@ Arsip batch lama: `docs/archive/PROJECT_STATE_ARCHIVE.md` (Batch <=219 + Batch 4
 
 **Justifikasi file (Batch 845):** `ReliefEngine.kt` (semua ubin), `SettingsSections.kt` (keadaan pemilih tema).
 
-[RESUME POINT: BUG swipe tab kasar + gulir patah -> v851, NOT VERIFIED -> NEXT: cek CI v851 + rasakan di perangkat. Bila usap masih terasa tak mengikuti jari: refactor 3 tab ke HorizontalPager (sentuh rute, pemulihan tab, pil). Deprecation Gradle ditunda]
+[RESUME POINT: REFACTOR tab -> HorizontalPager v852, NOT VERIFIED -> NEXT: cek CI v852; uji perangkat: usap 3 tab, tap/geser bilah, tombol kembali, buka Now Playing lalu kembali, sub-halaman Pengaturan, tab terakhir setelah app ditutup]
+
+**Justifikasi file (Batch 852):** `MainActivity.kt` (pager) + `SettingsScreen.kt` (handler kembali hanya saat halaman tampil) + `LastTabStore.kt` (+ hapus tesnya).
 
 **Justifikasi file (Batch 851):** `MainActivity.kt` (transisi) + `LibraryRail.kt`/`LibraryLists.kt` (luncuran) + `LibraryRailTest.kt`.
 

@@ -2,6 +2,12 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 852 — Tab dirombak ke HorizontalPager
+- Beranda/Perpustakaan/Pengaturan menjadi tiga halaman pager: mengikuti jari, menetap dengan pegas lembut; pil bilah mengikuti posisi halaman.
+- Menggantikan navigasi per-rute, geser manual, dan masker pemulihan tab (`restoreTarget`/`barRoute` + tesnya dihapus).
+- Kembali sistem dari tab lain menuju Beranda.
+- NOT VERIFIED: kompilasi/tes CI v849-852, rasa geser di perangkat.
+
 ## Batch 851 — Transisi tab geser + gulir ke lagu tanpa patah
 - Pindah tab (usap/ketuk): dua halaman bergeser searah, menggantikan pudar yang menumpuk.
 - "Ke lagu diputar": lompat ke 8 baris sebelum tujuan, lalu meluncur; lagu berhenti di sepertiga atas.
