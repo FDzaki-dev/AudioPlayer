@@ -979,6 +979,12 @@ class PlayerViewModel(private val appContext: Context) : ViewModel() {
             try {
                 val songs = withContext(Dispatchers.IO) {
                     val mediaStoreSongs = musicRepository.getAllSongs()
+                    // Batch 850 — muat pertama (daftar masih kosong): tampilkan hasil MediaStore dulu, folder tambahan (SAF,
+                    // dibaca per berkas) menyusul. Cache + pembersihan yatim tetap hanya memakai daftar lengkap di bawah.
+                    if (generation == libraryRefreshGeneration.get() && _librarySongs.value.isEmpty() && mediaStoreSongs.isNotEmpty()) {
+                        _librarySongs.value = mediaStoreSongs
+                        _libraryLoading.value = false
+                    }
                     val mediaStoreSignatures = mediaStoreSongs.asSequence()
                         .map(::dedupeSignature)
                         .toHashSet()

@@ -16,53 +16,9 @@ class MusicRepository(private val context: Context) {
     fun getAllSongs(): List<Song> = querySongs(selection = ALL_SONGS_SELECTION, selectionArgs = null)
 
     /**
-     * Gap List #11 — genre has no plain column on the main Media row (unlike track/disc/
-     * album-artist above), it only exists via the separate Genres/Genres.Members tables.
-     * Building one id->name map here costs one query per GENRE THE DEVICE HAS (typically a
-     * handful to a few dozen), not one per song — deliberately avoiding the N+1-per-song
-     * cost that was the stated reason genre was skipped back in Batch 89's SmartPlaylist work.
-     */
-    private fun buildGenreMap(): Map<Long, String> {
-        val map = mutableMapOf<Long, String>()
-        context.contentResolver.query(
-            MediaStore.Audio.Genres.EXTERNAL_CONTENT_URI,
-            arrayOf(MediaStore.Audio.Genres._ID, MediaStore.Audio.Genres.NAME),
-            null, null, null
-        )?.use { genresCursor ->
-            val genreIdCol = genresCursor.getColumnIndexOrThrow(MediaStore.Audio.Genres._ID)
-            val nameCol = genresCursor.getColumnIndexOrThrow(MediaStore.Audio.Genres.NAME)
-            while (genresCursor.moveToNext()) {
-                val genreName = genresCursor.getString(nameCol)?.takeIf { it.isNotBlank() } ?: continue
-                val genreId = genresCursor.getLong(genreIdCol)
-                val membersUri = MediaStore.Audio.Genres.Members.getContentUri("external", genreId)
-                context.contentResolver.query(
-                    membersUri,
-                    arrayOf(MediaStore.Audio.Genres.Members.AUDIO_ID),
-                    null, null, null
-                )?.use { membersCursor ->
-                    val audioIdCol = membersCursor.getColumnIndexOrThrow(MediaStore.Audio.Genres.Members.AUDIO_ID)
-                    while (membersCursor.moveToNext()) {
-                        // A song that's (unusually) tagged into more than one genre bucket
-                        // keeps whichever genre this loop visits last — acceptable for a
-                        // single display field, same simplification the gap list's own
-                        // "multiple genre bila format memungkinkan" phrasing treats as
-                        // optional, not mandatory.
-                        map[membersCursor.getLong(audioIdCol)] = genreName
-                    }
-                }
-            }
-        }
-        return map
-    }
-
-    /**
      * Targeted lookup for just a few IDs — used to restore a saved queue without a full library scan.
      *
-     * Batch 690: [includeGenre] = false melewati [buildGenreMap] (1 query daftar genre + 1 query anggota PER genre di
-     * SELURUH perpustakaan, lalu dibuang kecuali untuk id yang diminta). Pemulihan antrean hanya butuh judul/artis/album/uri
-     * (genre tak masuk `MediaItem`), padahal pada log v689 (19 Nov, pemulihan pasca-update) tahap baca antrean 135 lagu
-     * ±0,4 dtk (selisih cap waktu log) di jalur kritis "musik mati -> musik hidup lagi"; porsi peta genre di angka itu
-     * masih DUGAAN, diukur di log berikut lewat `pulih_antrean=`. Default `true` = perilaku lama utuh.
+     * [includeGenre] = false tidak meminta kolom genre (pemulihan antrean tak memakainya).
      */
     fun getSongsByIds(ids: List<Long>, includeGenre: Boolean = true): List<Song> {
         if (ids.isEmpty()) return emptyList()
@@ -75,7 +31,6 @@ class MusicRepository(private val context: Context) {
     private fun querySongs(selection: String, selectionArgs: Array<String>?, includeGenre: Boolean = true): List<Song> {
         val songs = mutableListOf<Song>()
         val collection = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
-        val genreMap: Map<Long, String> = if (includeGenre) buildGenreMap() else emptyMap()
 
         // Sektor SDK_INT legacy mati (Batch 402 katalog, dieksekusi hati-hati batch ini): minSdk
         // 31 (sejak Batch 290) sudah di atas Q (29) — RELATIVE_PATH SELALU tersedia, cabang DATA
@@ -101,7 +56,9 @@ class MusicRepository(private val context: Context) {
             MediaStore.Audio.Media.COMPOSER,
             MediaStore.Audio.Media.SIZE,
             MediaStore.Audio.Media.MIME_TYPE
-        ) + trackDiscColumns()
+        ) + trackDiscColumns() +
+            // Batch 850 — GENRE adalah kolom baris media sejak API 30: ikut query yang sama (tanpa 1 query per genre).
+            (if (includeGenre) arrayOf(MediaStore.MediaColumns.GENRE) else emptyArray())
 
         val sortOrder = "${MediaStore.Audio.Media.TITLE} ASC"
 
@@ -123,6 +80,8 @@ class MusicRepository(private val context: Context) {
             // TRACK gabungan lama (pre-R) tidak pernah dibaca lagi lewat jalur query ini.
             val trackCol = cursor.getColumnIndex(CD_TRACK_NUMBER_COLUMN)
             val discCol = cursor.getColumnIndex(DISC_NUMBER_COLUMN)
+
+            val genreCol = cursor.getColumnIndex(MediaStore.MediaColumns.GENRE)
 
             while (cursor.moveToNext()) {
                 val id = cursor.getLong(idCol)
@@ -169,7 +128,7 @@ class MusicRepository(private val context: Context) {
                         discNumber = discNumber,
                         fileSize = fileSize,
                         mimeType = mimeType,
-                        genre = genreMap[id]
+                        genre = genreCol.takeIf { it >= 0 }?.let { cursor.getString(it) }?.takeIf { it.isNotBlank() }
                     )
                 )
             }

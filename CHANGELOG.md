@@ -2,6 +2,12 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 850 — Gulir halus + muat perpustakaan lebih ringan
+- "Ke lagu diputar" kini menggulir beranimasi.
+- Genre dibaca dari kolom MediaStore dalam query utama (sebelumnya 1 query per genre tiap pindai).
+- Muat pertama: lagu MediaStore tampil sebelum folder tambahan selesai dipindai.
+- NOT VERIFIED: kompilasi/tes CI v849-850, waktu muat di perangkat (belum diukur).
+
 ## Batch 849 — Tombol ke lagu yang diputar
 - Daftar Lagu/Favorit: tombol "Ke lagu diputar" muncul saat baris lagu aktif di luar layar; ketuk untuk melompat. Tersembunyi saat mode pilih.
 - Deprecation Gradle (AGP, detekt) ditunda atas pilihan user.

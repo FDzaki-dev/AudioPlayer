@@ -516,7 +516,7 @@ internal fun SongListView(
         }
         if (playingOffScreen && !selectionMode) {
             LibraryPlayingJumpButton(
-                onClick = { railScope.launch { listState.scrollToItem(railTargetItem(RailStop("", playingIndex), headerItems)) } },
+                onClick = { railScope.launch { listState.animateScrollToItem(railTargetItem(RailStop("", playingIndex), headerItems)) } },
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp)
             )
         }
