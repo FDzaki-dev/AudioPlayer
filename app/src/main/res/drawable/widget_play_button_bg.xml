@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Batch 831 — Aurora cosmic violet. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_pressed="true"><shape android:shape="oval"><gradient android:angle="315" android:startColor="#5A32D6" android:endColor="#14807F"/><stroke android:width="1.5dp" android:color="#CCF3EFFF"/></shape></item>
-    <item><shape android:shape="oval"><gradient android:angle="315" android:startColor="#8B5CFF" android:endColor="#1FA6A6"/><stroke android:width="1.5dp" android:color="#CCF3EFFF"/></shape></item>
+    <item android:state_pressed="true"><shape android:shape="oval"><solid android:color="#4A2BB8"/><stroke android:width="1.5dp" android:color="#CCF3EFFF"/></shape></item>
+    <item><shape android:shape="oval"><solid android:color="#6E48E0"/><stroke android:width="1.5dp" android:color="#CCF3EFFF"/></shape></item>
 </selector>

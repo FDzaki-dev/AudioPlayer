@@ -17,10 +17,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.rudi.audioplayer.ui.theme.neuInstantPress
 
-/** Baris daftar Library setengah tembus. Angka opasitas dan warna teks dikunci di sini. */
+/** Baris daftar Library tembus sebagian. Angka opasitas dan warna teks dikunci di sini. */
 internal object LibraryGlass {
-    /** Ubin 50/50: warna permukaan setengah pekat, agar baris jadi pegangan fokus tanpa menutup latar sepenuhnya. */
-    const val TILE_ALPHA = 0.50f
+    /** Ubin dua pertiga pekat (67%): warna permukaan, agar baris jadi pegangan fokus tanpa menutup latar sepenuhnya. */
+    const val TILE_ALPHA = 0.67f
     const val PRESSED_TINT = 0.16f
     const val EDGE_ALPHA = 0.40f
 

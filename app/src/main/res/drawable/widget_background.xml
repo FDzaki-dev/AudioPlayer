@@ -11,8 +11,8 @@
     dikurangi inset-nya, supaya bevel tetap sejajar tepi.
 
     Panel RemoteViews tidak bisa menggambar bayangan jatuh (batas widget meng-clip), jadi kedalaman dibangun
-    dari BEVEL di dalam batas: 1) dasar rim gelap (kanan-bawah) -> 2) rim terang (kiri-atas, gradien memudar)
-    -> 3) permukaan cembung -> 4) wash anggur kiri-atas + peredam kanan-bawah -> 5) hairline gilt tepi atas
+    dari BEVEL di dalam batas: 1) dasar rim gelap (kanan-bawah) -> 2) rim terang (warna rata)
+    -> 3) permukaan cembung -> 5) hairline gilt tepi atas
     -> 6) border gilt tipis. Hex = token Color.kt: permukaan SkeuNeuSurfaceDark 0xFF231619 (+9% putih sisi
     terang, neuStyle()), wash SkeuWineLit 0xFFA33550, gilt SkeuGilt 0xFFDCC393. Border gilt 1dp = pengganti
     border Batch 207 ("pembatas visual", permintaan user). Rim bevel 1.5dp DI DALAM border (strip total 2.5dp).
@@ -33,12 +33,7 @@
     <item android:right="2.5dp"
         android:bottom="2.5dp">
         <shape android:shape="rectangle">
-            <gradient
-                android:type="linear"
-                android:angle="315"
-                android:startColor="#8A787C"
-                android:centerColor="#4A3C40"
-                android:endColor="#1E1417" />
+            <solid android:color="#4A3C40" />
             <corners
                 android:topLeftRadius="28dp"
                 android:topRightRadius="12dp"
@@ -52,52 +47,7 @@
         android:right="2.5dp"
         android:bottom="2.5dp">
         <shape android:shape="rectangle">
-            <gradient
-                android:type="linear"
-                android:angle="315"
-                android:startColor="#36292D"
-                android:centerColor="#291C20"
-                android:endColor="#1E1417" />
-            <corners
-                android:topLeftRadius="25.5dp"
-                android:topRightRadius="9.5dp"
-                android:bottomRightRadius="25.5dp"
-                android:bottomLeftRadius="9.5dp" />
-        </shape>
-    </item>
-    <item
-        android:left="2.5dp"
-        android:top="2.5dp"
-        android:right="2.5dp"
-        android:bottom="2.5dp">
-        <shape android:shape="rectangle">
-            <gradient
-                android:type="radial"
-                android:centerX="0.04"
-                android:centerY="0.06"
-                android:gradientRadius="170dp"
-                android:startColor="#3DA33550"
-                android:endColor="#00A33550" />
-            <corners
-                android:topLeftRadius="25.5dp"
-                android:topRightRadius="9.5dp"
-                android:bottomRightRadius="25.5dp"
-                android:bottomLeftRadius="9.5dp" />
-        </shape>
-    </item>
-    <item
-        android:left="2.5dp"
-        android:top="2.5dp"
-        android:right="2.5dp"
-        android:bottom="2.5dp">
-        <shape android:shape="rectangle">
-            <gradient
-                android:type="radial"
-                android:centerX="0.96"
-                android:centerY="0.94"
-                android:gradientRadius="150dp"
-                android:startColor="#73000000"
-                android:endColor="#00000000" />
+            <solid android:color="#291C20" />
             <corners
                 android:topLeftRadius="25.5dp"
                 android:topRightRadius="9.5dp"
@@ -112,12 +62,7 @@
         android:height="1dp"
         android:gravity="top|fill_horizontal">
         <shape android:shape="rectangle">
-            <gradient
-                android:type="linear"
-                android:angle="0"
-                android:startColor="#00DCC393"
-                android:centerColor="#99DCC393"
-                android:endColor="#00DCC393" />
+            <solid android:color="#99DCC393" />
         </shape>
     </item>
     <item

@@ -221,11 +221,7 @@ private val TAB_ROUTES = listOf("home", "library", "settings")
 // (2) BILAH membesar 1,05x (lebar 633->665 px, tinggi 130->136 px) selagi jari menekan, kembali saat lepas dgn
 //     pegas kurang teredam (menyusut ±1,3% di bawah ukuran diam lalu pulih, overshoot ±25% -> ζ ≈ 0,42, ω ≈ 18).
 // Pengganti `NavKeyEasing`/tween 300-540 ms (Batch 556: ease-out CubicBezier, durasi sebanding jarak).
-private const val NAV_PILL_DAMPING = 0.8f
-private const val NAV_PILL_STIFFNESS = 440f
 private const val NAV_BAR_PRESS_SCALE = 1.05f
-private const val NAV_BAR_PRESS_DAMPING = 0.42f
-private const val NAV_BAR_PRESS_STIFFNESS = 340f
 
 /** Batch 631 — kunci Bundle status kunci aplikasi yang dibawa lewat rotasi (lihat `MainActivity.onSaveInstanceState`). */
 private const val STATE_UNLOCKED = "sonix_state_unlocked"
@@ -240,16 +236,6 @@ private const val STATE_BACKGROUNDED_AT = "sonix_state_backgrounded_at" // Batch
 private const val APP_SAVEABLE_STATE_KEY = "sonix_app_saveable_state"
 
 
-
-private fun navKeyGlideSpec() = spring<Float>(
-    dampingRatio = NAV_PILL_DAMPING,
-    stiffness = NAV_PILL_STIFFNESS
-)
-
-private fun navBarPressSpec() = spring<Float>(
-    dampingRatio = NAV_BAR_PRESS_DAMPING,
-    stiffness = NAV_BAR_PRESS_STIFFNESS
-)
 
 class MainActivity : FragmentActivity() {
 
@@ -608,7 +594,7 @@ class MainActivity : FragmentActivity() {
                             // Batch 781 — Surface root kini transparan utk Aurora (di bawah): tanpa ini warna opak Surface menutup pendar ini.
                             // Batch 784 — aliran warna hanya berjalan saat Now Playing tampil + lagu diputar (`AmbientMotion`); selain itu beku.
                             if (appThemeIdentity == ThemeIdentity.AURORA) {
-                                Modifier.background(rootBackgroundColor).auroraGlow(animated = { AmbientMotion.animating })
+                                Modifier.background(rootBackgroundColor).auroraGlow()
                             } else Modifier
                         )
                         // Batch 736 — refresh rate tinggi untuk SEMUA layer root (gulir + transisi), bukan hanya saat jari menyentuh.
@@ -923,7 +909,7 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
         tabScrollJob.value = tabSwipeScope.launch {
             tabPagerState.animateScrollToPage(page, animationSpec = tween(Motion.DURATION_SCREEN, easing = Motion.IosEasing))
         }
-        tabSwipeScope.launch { navPillIndexAnim.animateTo(page + 0.5f, navKeyGlideSpec()) }
+        tabSwipeScope.launch { navPillIndexAnim.snapTo(page + 0.5f) }
     }
     // Kembali sistem di tab lain -> Beranda (dulu perilaku popBackStack). Dipasang sebelum halaman: handler halaman menang.
     TabHomeBackHandler(tabPagerState, onHomeRoute = navRoute == "home") { goToTab("home") }
@@ -1266,7 +1252,7 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                                     val tabCount = TAB_ROUTES.size
                                     tabSwipeScope.launch { tabBarOverscrollAnim.stop() }
                                     tabBarPressed.value = true
-                                    tabSwipeScope.launch { tabBarPressScale.animateTo(NAV_BAR_PRESS_SCALE, navBarPressSpec()) }
+                                    tabSwipeScope.launch { tabBarPressScale.snapTo(NAV_BAR_PRESS_SCALE) }
                                     var hoveredIndex = tabIndexAt(down.position.x, barWidthPx, tabCount)
                                     // Tap (jari belum melewati touch slop) = pil meluncur ke PUSAT tab yang ditekan; baru setelah jari
                                     // bergeser melewati slop (`dragging`, sticky) pil mengikuti jari. Mencegah pil berhenti "di antara"
@@ -1277,7 +1263,7 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                                     // langsung bisa menemukan NaN yg diset `finally` saat jari sudah lepas -> `animateTo(NaN)`).
                                     val downTarget = hoveredIndex + 0.5f
                                     tabBarDragIndexPx.floatValue = downTarget
-                                    tabSwipeScope.launch { navPillIndexAnim.animateTo(downTarget, navKeyGlideSpec()) }
+                                    tabSwipeScope.launch { navPillIndexAnim.snapTo(downTarget) }
                                     var released = false
                                     try {
                                         while (true) {
@@ -1298,7 +1284,7 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                                                 hoveredIndex + 0.5f
                                             }
                                             tabBarDragIndexPx.floatValue = pillTarget
-                                            tabSwipeScope.launch { navPillIndexAnim.animateTo(pillTarget, navKeyGlideSpec()) }
+                                            tabSwipeScope.launch { navPillIndexAnim.snapTo(pillTarget) }
                                             // Tahanan visual (Batch 444): overscroll dari rawX (BUKAN x yg di-coerce), redaman 0.3f, ±24px.
                                             val overscroll = when {
                                                 rawX < 0f -> rawX
@@ -1316,19 +1302,10 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                                     } finally {
                                         tabBarPressed.value = false
                                         tabBarDragIndexPx.floatValue = Float.NaN
-                                        tabSwipeScope.launch { tabBarPressScale.animateTo(1f, navBarPressSpec()) }
+                                        tabSwipeScope.launch { tabBarPressScale.snapTo(1f) }
                                         tabSwipeScope.launch {
-                                            tabBarOverscrollAnim.snapTo(tabBarOverscrollPx.floatValue)
-                                            tabBarOverscrollAnim.animateTo(
-                                                0f,
-                                                spring(
-                                                    // Batch 581 — default Compose, tanpa pantulan.
-                                                    dampingRatio = Spring.DampingRatioNoBouncy,
-                                                    stiffness = Spring.StiffnessMedium
-                                                )
-                                            ) {
-                                                tabBarOverscrollPx.floatValue = value
-                                            }
+                                            tabBarOverscrollAnim.snapTo(0f)
+                                            tabBarOverscrollPx.floatValue = 0f
                                         }
                                     }
                                     // Dicapai HANYA bila loop selesai tanpa pengecualian (pembatalan komposisi melompati ini).
@@ -1342,7 +1319,7 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                                     if (target != null && target != fromRoute) {
                                         goToTab(target)
                                     }
-                                    tabSwipeScope.launch { navPillIndexAnim.animateTo(commitIndex + 0.5f, navKeyGlideSpec()) }
+                                    tabSwipeScope.launch { navPillIndexAnim.snapTo(commitIndex + 0.5f) }
                                 }
                             }
                             .graphicsLayer { translationX = tabBarOverscrollPx.floatValue }

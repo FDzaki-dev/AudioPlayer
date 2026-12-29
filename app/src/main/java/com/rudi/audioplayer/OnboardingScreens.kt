@@ -35,7 +35,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -51,11 +50,7 @@ internal fun WelcomeScreen(onContinue: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.background)
-                )
-            )
+            .background(MaterialTheme.colorScheme.background)
             // Batch 111 — layar ini render DI LUAR Scaffold (lihat setContent di MainActivity),
             // jadi tidak dapat contentWindowInsets bawaan Scaffold sama sekali. Di gesture-nav
             // (Android 16 test device) bar cuma overlay tipis nyaris tak kelihatan; di 3-button

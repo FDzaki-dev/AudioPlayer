@@ -2,15 +2,12 @@ package com.rudi.audioplayer.widget
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
-import android.graphics.RadialGradient
 import android.graphics.Rect
 import android.graphics.RectF
-import android.graphics.Shader
 import android.graphics.Typeface
 import kotlin.math.PI
 import kotlin.math.max
@@ -87,8 +84,6 @@ internal object CrtWidgetPainter {
         strokeCap = Paint.Cap.ROUND
     }
 
-    private fun shaded(shader: Shader) = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.shader = shader }
-
     /** Bingkai lengkap seukuran widget. Semua koordinat dalam dp (kanvas diskalakan). */
     fun frame(widthDp: Int, heightDp: Int, spec: CrtFrameGeometry.Spec, playing: Boolean, seed: Int, density: Float): Bitmap {
         val scale = CrtFrameGeometry.renderScale(widthDp, heightDp, density)
@@ -106,7 +101,7 @@ internal object CrtWidgetPainter {
 
         canvas.save()
         canvas.clipPath(Path().apply { addRoundRect(body, radius, radius, Path.Direction.CW) })
-        canvas.drawRect(body, shaded(LinearGradient(0f, 0f, w, h, CASING, GLASS, Shader.TileMode.CLAMP)))
+        canvas.drawRect(body, fill(CASING))
         glow(canvas, w * 0.9f, 0f, max(w, h) * 0.7f, alpha(VIOLET, 0.45f))
         glow(canvas, w * 0.05f, h, max(w, h) * 0.55f, alpha(TEAL, 0.22f))
         val energy = if (playing) 1f else 0.6f
@@ -120,13 +115,7 @@ internal object CrtWidgetPainter {
         ridge(canvas, w, h, 0.95f, alpha(GLASS, 0.9f), 2.7f)
         canvas.restore()
 
-        val rim = line(WHITE, 1f).apply {
-            shader = LinearGradient(
-                0f, 0f, w, h,
-                intArrayOf(alpha(CORE, 0.85f), alpha(CORE, 0.12f), alpha(TEAL, 0.55f)),
-                floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP
-            )
-        }
+        val rim = line(alpha(CORE, 0.6f), 1f)
         canvas.drawRoundRect(body, radius, radius, rim)
         val inner = RectF(body).apply { inset(3.5f, 3.5f) }
         canvas.drawRoundRect(inner, radius - 3.5f, radius - 3.5f, line(alpha(CORE, 0.22f), 0.6f))
@@ -137,7 +126,8 @@ internal object CrtWidgetPainter {
     }
 
     private fun glow(canvas: Canvas, x: Float, y: Float, r: Float, color: Int) {
-        canvas.drawCircle(x, y, r, shaded(RadialGradient(x, y, r, color, alpha(color, 0f), Shader.TileMode.CLAMP)))
+        // Cakram rata bertepi keras: separuh jari-jari, seperempat kepekatan.
+        canvas.drawCircle(x, y, r * 0.55f, fill(alpha(color, (color ushr 24) / 255f * 0.35f)))
     }
 
     /** Satu tirai aurora: tepi atas bergelombang, memudar ke bawah. */
@@ -151,11 +141,7 @@ internal object CrtWidgetPainter {
         path.lineTo(w, h)
         path.lineTo(0f, h)
         path.close()
-        val start = h * (top - swing)
-        canvas.drawPath(
-            path,
-            shaded(LinearGradient(0f, start, 0f, start + h * 0.6f, color, alpha(color, 0f), Shader.TileMode.CLAMP))
-        )
+        canvas.drawPath(path, fill(alpha(color, (color ushr 24) / 255f * 0.35f)))
     }
 
     private const val CURTAIN_STEPS = 48
@@ -217,13 +203,7 @@ internal object CrtWidgetPainter {
             val top = h * (0.02f + n * 0.3f)
             val bottom = top + h * (0.3f + n * 0.35f)
             val color = when (i % 3) { 0 -> TEAL; 1 -> CORE; else -> AMBER }
-            val paint = line(WHITE, 2f + n * 5f).apply {
-                shader = LinearGradient(
-                    x, top, x, bottom,
-                    intArrayOf(alpha(color, 0f), alpha(color, 0.38f * energy), alpha(color, 0f)),
-                    floatArrayOf(0f, 0.65f, 1f), Shader.TileMode.CLAMP
-                )
-            }
+            val paint = line(alpha(color, 0.18f * energy), 2f + n * 5f)
             canvas.drawLine(x, top, x - h * 0.06f, bottom, paint)
             x += 9f + n * 12f
             i++
@@ -271,12 +251,7 @@ internal object CrtWidgetPainter {
         val y = h - spec.padBottom / 2f
         val edge = max(spec.padX + 8f, 18f)
         val half = if (spec.footer > 0f) (spec.footer * 0.42f).coerceIn(3f, 10f) else (spec.padBottom * 0.32f).coerceIn(1.2f, 3f)
-        val paint = line(WHITE, 2.2f).apply {
-            shader = LinearGradient(
-                edge, y, w - edge, y,
-                intArrayOf(TEAL, CORE, AMBER), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP
-            )
-        }
+        val paint = line(CORE, 2.2f)
         var bits = seed or 1
         var x = edge
         while (x <= w - edge) {
@@ -316,9 +291,9 @@ internal object CrtWidgetPainter {
         val c = s / 2f
         val radius = s * 0.22f
         val box = RectF(0f, 0f, s, s)
-        canvas.drawRoundRect(box, radius, radius, shaded(LinearGradient(0f, 0f, s, s, BEZEL, GLASS, Shader.TileMode.CLAMP)))
+        canvas.drawRoundRect(box, radius, radius, fill(BEZEL))
         glow(canvas, c, c, s * 0.46f, alpha(VIOLET, 0.75f))
-        canvas.drawCircle(c, c, s * 0.2f, shaded(LinearGradient(c - s * 0.2f, c - s * 0.2f, c + s * 0.2f, c + s * 0.2f, CORE, TEAL, Shader.TileMode.CLAMP)))
+        canvas.drawCircle(c, c, s * 0.2f, fill(CORE))
         ring(canvas, s, radius)
         return out
     }
@@ -326,9 +301,7 @@ internal object CrtWidgetPainter {
     private fun ring(canvas: Canvas, s: Float, radius: Float) {
         val width = s * 0.022f
         val rect = RectF(width / 2f, width / 2f, s - width / 2f, s - width / 2f)
-        val paint = line(WHITE, width).apply {
-            shader = LinearGradient(0f, 0f, s, s, CORE, alpha(TEAL, 0.6f), Shader.TileMode.CLAMP)
-        }
+        val paint = line(CORE, width)
         canvas.drawRoundRect(rect, radius, radius, paint)
     }
 }

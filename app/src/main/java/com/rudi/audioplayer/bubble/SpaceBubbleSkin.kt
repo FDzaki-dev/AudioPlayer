@@ -1,25 +1,15 @@
 package com.rudi.audioplayer.bubble
 
-import android.animation.ValueAnimator
 import android.graphics.Canvas
 import android.graphics.ColorFilter
-import android.graphics.LinearGradient
-import android.graphics.Matrix
 import android.graphics.Outline
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
-import android.graphics.RadialGradient
 import android.graphics.Rect
 import android.graphics.RectF
-import android.graphics.Shader
-import android.graphics.SweepGradient
 import android.graphics.drawable.Animatable
 import android.graphics.drawable.Drawable
-import android.os.Handler
-import android.os.Looper
-import android.os.SystemClock
-import com.rudi.audioplayer.util.PowerProbe
 import com.rudi.audioplayer.util.SafeGuard
 import kotlin.math.PI
 import kotlin.math.cos
@@ -34,9 +24,9 @@ import kotlin.random.Random
 // kapsul + lencana minimized: void gradien, 3 awan nebula hanyut, bintang berkelip + kilau silang, meteor, kilatan
 // kaca, rim sweep cyan-violet-rose berputar, halo + cincin planet + bulan mengorbit), [SpaceOrbDrawable] (orb
 // Play berpendar), [SpaceKeyDrawable] (kenop kristal Prev/Next). Aturan performa (pelajaran Batch 328/440):
-// 0 alokasi di draw, shader dibangun SEKALI di onBoundsChange, jam ~30 fps (Handler 32 ms, Batch 668) yang BERHENTI
+// Statis: warna rata, 0 gradien, 0 animasi. Lencana dan panel digambar sekali per perubahan.
 // otomatis saat view tak terlihat (setVisible -> layar mati / bubble diminimize = 0 biaya) dan statis bila animator
-// sistem dimatikan; lencana minimized beku setelah [BADGE_LIVE_MS]. Warna = cermin token Color.kt (Space*), sengaja literal agar Service overlay tak menarik Compose.
+// Warna = cermin token Color.kt (Space*), sengaja literal agar Service overlay tak menarik Compose.
 
 internal object SpaceBubblePalette {
     val ACCENT: Int = 0xFF5CD6FF.toInt()
@@ -130,71 +120,21 @@ internal class SpaceBubbleStars(val count: Int, seed: Int) {
     }
 }
 
-/** Pengatur jam (~30 fps) dipakai bersama oleh ketiga Drawable.
- *
- * Batch 668 (baterai) — dulu 1 `ValueAnimator` INFINITE: callback-nya datang di SETIAP vsync (120x/dtk di layar 120 Hz)
- * lalu 3 dari 4 dibuang oleh penyaring 32 ms, jadi thread utama + SurfaceFlinger dibangunkan 120x/dtk hanya untuk
- * menggambar ~30 frame. Kini `Handler.postDelayed` 32 ms (~31 bangun/dtk); gerak tetap berbasis waktu nyata
- * (`seconds` dari uptime), jadi kecepatan orbit/kedip tak berubah. [liveMs] > 0 = jam BEKU di frame terakhir setelah
- * sekian ms sejak [start] (dipakai lencana minimized: tak ada alasan menggambar ulang overlay 30x/dtk selamanya di
- * atas aplikasi lain); [start] berikutnya (view tampil lagi / layar menyala) menyalakannya lagi sebentar. */
-private class SpaceClock(private val liveMs: Long = 0L, private val onFrame: (Float) -> Unit) {
-    private val handler = Handler(Looper.getMainLooper())
-    private var active = false
-    private var originMs = 0L
-    private var liveStartMs = 0L
-    var seconds = 0f
-        private set
+/** Skin statis: satu bingkai pada t = 0, tak pernah menjadwalkan gambar ulang. */
+private class SpaceClock {
+    val seconds = 0f
+    val running = false
 
-    val running: Boolean get() = active
+    fun start() = Unit
 
-    private val tickRunnable = object : Runnable {
-        override fun run() {
-            if (!active) return
-            val now = SystemClock.uptimeMillis()
-            seconds = (now - originMs) / 1000f
-            onFrame(seconds)
-            PowerProbe.hit(PowerProbe.Hit.BUBBLE_FRAME) // Batch 669 — penghitung frame untuk catcher daya
-            if (liveMs > 0L && now - liveStartMs >= liveMs) {
-                active = false // beku di frame yang baru digambar; tak ada tick terjadwal lagi
-                return
-            }
-            handler.postDelayed(this, FRAME_GAP_MS)
-        }
-    }
-
-    fun start() {
-        if (active) return
-        // Animator dimatikan sistem (hemat baterai / skala animasi 0) -> tampil statis di detik terakhir.
-        if (!ValueAnimator.areAnimatorsEnabled()) return
-        val now = SystemClock.uptimeMillis()
-        originMs = now - (seconds * 1000f).toLong()
-        liveStartMs = now
-        active = true
-        handler.postDelayed(tickRunnable, FRAME_GAP_MS)
-    }
-
-    fun stop() {
-        active = false
-        handler.removeCallbacks(tickRunnable)
-    }
-
-    private companion object {
-        const val FRAME_GAP_MS = 32L
-    }
+    fun stop() = Unit
 }
 
 private const val PANEL_STAR_COUNT = 28
 private const val BADGE_STAR_COUNT = 9
-private const val BADGE_LIVE_MS = 8_000L // Batch 668 — lencana minimized beku setelah 8 dtk tampil (0 = animasi selamanya)
-private const val METEOR_PERIOD_S = 9f
-private const val METEOR_ACTIVE = 0.16f
-private const val SHIMMER_PERIOD_S = 6.5f
-private const val SHIMMER_ACTIVE = 0.42f
 private const val RIM_PERIOD_S = 10f
 private const val MOON_PERIOD_S = 7f
 private const val BADGE_PLANET_DP = 17f
-private const val TRAIL_SEGMENTS = 7
 private const val MOON_TAIL = 6
 
 /**
@@ -205,12 +145,10 @@ private const val MOON_TAIL = 6
 internal class SpaceSkinDrawable(private val density: Float, private val badge: Boolean) : Drawable(), Animatable {
 
     private val stars = SpaceBubbleStars(if (badge) BADGE_STAR_COUNT else PANEL_STAR_COUNT, if (badge) 6601 else 6602)
-    private val clock = SpaceClock(if (badge) BADGE_LIVE_MS else 0L) { invalidateSelf() }
+    private val clock = SpaceClock()
 
     private val clipPath = Path()
     private val rimPath = Path()
-    private val matrixRim = Matrix()
-    private val matrixRing = Matrix()
 
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val cloudPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -221,24 +159,17 @@ internal class SpaceSkinDrawable(private val density: Float, private val badge: 
     }
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
-    private val shimmerPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val orbitPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val moonPaint = Paint(Paint.ANTI_ALIAS_FLAG)
 
-    private var bgShader: Shader? = null
-    private var rimShader: SweepGradient? = null
-    private var shimmerShader: Shader? = null
-    private var haloShader: Shader? = null
-    private var ringShader: SweepGradient? = null
-    private val cloudShaders = arrayOfNulls<Shader>(CLOUD_COUNT)
+    private val cloudColors = IntArray(CLOUD_COUNT)
     private val cloudCx = FloatArray(CLOUD_COUNT)
     private val cloudCy = FloatArray(CLOUD_COUNT)
     private val cloudR = FloatArray(CLOUD_COUNT)
 
     private var cornerPx = 0f
-    private var shimmerWidth = 0f
     private var planetX = 0f
     private var planetY = 0f
     private var planetR = 0f
@@ -254,40 +185,13 @@ internal class SpaceSkinDrawable(private val density: Float, private val badge: 
         planetX = cx
         planetY = cy
         planetR = r
-        if (r <= 0f) {
-            haloShader = null
-            ringShader = null
-            return
-        }
-        val p = SpaceBubblePalette
-        haloShader = RadialGradient(
-            cx, cy, r * 2.1f,
-            intArrayOf(p.withAlpha(p.ACCENT, 0.34f), p.withAlpha(p.NEBULA_VIOLET, 0.14f), p.withAlpha(p.NEBULA_VIOLET, 0f)),
-            floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP
-        )
-        ringShader = SweepGradient(cx, cy, rimColors(), RIM_STOPS)
-    }
-
-    private fun rimColors(): IntArray {
-        val p = SpaceBubblePalette
-        return intArrayOf(
-            p.withAlpha(p.ACCENT, 0.95f),
-            p.withAlpha(p.NEBULA_VIOLET, 0.9f),
-            p.withAlpha(p.NEBULA_ROSE, 0.9f),
-            p.withAlpha(p.ACCENT, 0.95f)
-        )
     }
 
     private fun cloud(i: Int, cx: Float, cy: Float, r: Float, color: Int, alpha: Float) {
-        val p = SpaceBubblePalette
         cloudCx[i] = cx
         cloudCy[i] = cy
-        cloudR[i] = r
-        cloudShaders[i] = RadialGradient(
-            cx, cy, r,
-            intArrayOf(p.withAlpha(color, alpha), p.withAlpha(color, alpha * 0.35f), p.withAlpha(color, 0f)),
-            floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP
-        )
+        cloudR[i] = r * 0.55f
+        cloudColors[i] = SpaceBubblePalette.withAlpha(color, alpha * 0.45f)
     }
 
     override fun onBoundsChange(bounds: Rect) {
@@ -305,22 +209,10 @@ internal class SpaceSkinDrawable(private val density: Float, private val badge: 
         rimPath.addRoundRect(inset, inset, w - inset, h - inset, cornerPx - inset, cornerPx - inset, Path.Direction.CW)
         rimPaint.strokeWidth = strokeW
 
-        bgShader = LinearGradient(
-            0f, 0f, 0f, h,
-            intArrayOf(p.VOID_TOP, p.VOID_MID, p.VOID_BOTTOM),
-            floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP
-        )
         val reach = max(w, h)
         cloud(0, w * 0.10f, h * 0.15f, reach * 0.62f, p.NEBULA_INDIGO, 0.60f)
         cloud(1, w * 0.62f, h * 1.00f, reach * 0.55f, p.NEBULA_VIOLET, 0.42f)
         cloud(2, w * 0.97f, h * 0.05f, reach * 0.40f, p.NEBULA_ROSE, 0.38f)
-        rimShader = SweepGradient(w / 2f, h / 2f, rimColors(), RIM_STOPS)
-        shimmerWidth = if (badge) w * 0.55f else w * 0.26f
-        shimmerShader = LinearGradient(
-            0f, 0f, shimmerWidth, 0f,
-            intArrayOf(p.withAlpha(p.STAR_WHITE, 0f), p.withAlpha(p.STAR_WHITE, 0.20f), p.withAlpha(p.STAR_WHITE, 0f)),
-            floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP
-        )
         if (badge) applyPlanet(w / 2f, h / 2f, BADGE_PLANET_DP * density)
     }
 
@@ -349,39 +241,20 @@ internal class SpaceSkinDrawable(private val density: Float, private val badge: 
     }
 
     private fun drawSky(canvas: Canvas, w: Float, h: Float, t: Float) {
-        fillPaint.shader = bgShader
+        fillPaint.color = SpaceBubblePalette.VOID_MID
         canvas.drawRect(0f, 0f, w, h, fillPaint)
 
         for (i in 0 until CLOUD_COUNT) {
-            val shader = cloudShaders[i] ?: continue
-            val dx = sin(t * CLOUD_RATE[i] + i * 1.7f) * 3f * density
-            val dy = cos(t * CLOUD_RATE[i] * 0.8f + i * 0.9f) * 2f * density
-            canvas.save()
-            canvas.translate(dx, dy)
-            cloudPaint.shader = shader
+            cloudPaint.color = cloudColors[i]
             canvas.drawCircle(cloudCx[i], cloudCy[i], cloudR[i], cloudPaint)
-            canvas.restore()
         }
 
         if (planetR > 0f) {
-            haloPaint.shader = haloShader
-            haloPaint.alpha = (190f + 65f * SpaceBubbleMath.pulse(t, 4.2f)).toInt()
-            canvas.drawCircle(planetX, planetY, planetR * 2.1f, haloPaint)
+            haloPaint.color = SpaceBubblePalette.withAlpha(SpaceBubblePalette.ACCENT, 0.20f)
+            canvas.drawCircle(planetX, planetY, planetR * 1.5f, haloPaint)
         }
 
         drawStars(canvas, w, h, t)
-        drawMeteor(canvas, w, h, t)
-
-        val sweep = SpaceBubbleMath.burstProgress(t, SHIMMER_PERIOD_S, SHIMMER_ACTIVE, 0f)
-        if (sweep >= 0f) {
-            val x = -shimmerWidth + (w + 2f * shimmerWidth) * sweep
-            canvas.save()
-            canvas.translate(x, 0f)
-            canvas.skew(-0.35f, 0f)
-            shimmerPaint.shader = shimmerShader
-            canvas.drawRect(0f, 0f, shimmerWidth, h, shimmerPaint)
-            canvas.restore()
-        }
     }
 
     private fun drawStars(canvas: Canvas, w: Float, h: Float, t: Float) {
@@ -405,26 +278,6 @@ internal class SpaceSkinDrawable(private val density: Float, private val badge: 
         }
     }
 
-    private fun drawMeteor(canvas: Canvas, w: Float, h: Float, t: Float) {
-        val mp = SpaceBubbleMath.burstProgress(t, METEOR_PERIOD_S, METEOR_ACTIVE, 2.5f)
-        if (mp < 0f) return
-        val envelope = sin(PI.toFloat() * mp)
-        val headX = w * (0.96f - 0.62f * mp)
-        val headY = h * (-0.25f + 1.45f * mp)
-        val stepX = w * 0.62f * 0.045f
-        val stepY = h * 1.45f * 0.045f
-        linePaint.strokeWidth = 1.1f * density
-        for (k in 0 until TRAIL_SEGMENTS) {
-            val a = envelope * (1f - k / TRAIL_SEGMENTS.toFloat()) * 0.85f
-            linePaint.color = SpaceBubblePalette.withAlpha(SpaceBubblePalette.STAR_WHITE, a)
-            canvas.drawLine(
-                headX + stepX * k, headY - stepY * k,
-                headX + stepX * (k + 1), headY - stepY * (k + 1),
-                linePaint
-            )
-        }
-    }
-
     private fun drawRim(canvas: Canvas, w: Float, h: Float, t: Float) {
         val p = SpaceBubblePalette
         glowPaint.color = p.withAlpha(p.ACCENT, 0.07f)
@@ -433,24 +286,16 @@ internal class SpaceSkinDrawable(private val density: Float, private val badge: 
         glowPaint.color = p.withAlpha(p.NEBULA_VIOLET, 0.12f)
         glowPaint.strokeWidth = 3f * density
         canvas.drawPath(rimPath, glowPaint)
-        val sweep = rimShader ?: return
-        matrixRim.setRotate(360f * SpaceBubbleMath.wrapUnit(t / RIM_PERIOD_S), w / 2f, h / 2f)
-        sweep.setLocalMatrix(matrixRim)
-        rimPaint.shader = sweep
+        rimPaint.color = p.withAlpha(p.ACCENT, 0.95f)
         canvas.drawPath(rimPath, rimPaint)
     }
 
     private fun drawPlanetDecor(canvas: Canvas, t: Float) {
         if (planetR <= 0f) return
         val p = SpaceBubblePalette
-        val ring = ringShader
-        if (ring != null) {
-            matrixRing.setRotate(-360f * SpaceBubbleMath.wrapUnit(t / (RIM_PERIOD_S * 0.8f)), planetX, planetY)
-            ring.setLocalMatrix(matrixRing)
-            ringPaint.shader = ring
-            ringPaint.strokeWidth = 2f * density
-            canvas.drawCircle(planetX, planetY, planetR + 1.2f * density, ringPaint)
-        }
+        ringPaint.color = p.withAlpha(p.ACCENT, 0.95f)
+        ringPaint.strokeWidth = 2f * density
+        canvas.drawCircle(planetX, planetY, planetR + 1.2f * density, ringPaint)
         val orbitR = planetR + 5.5f * density
         orbitPaint.color = p.withAlpha(p.STAR_WHITE, 0.16f)
         orbitPaint.strokeWidth = 0.7f * density
@@ -503,15 +348,13 @@ internal class SpaceSkinDrawable(private val density: Float, private val badge: 
     private companion object {
         const val CLOUD_COUNT = 3
         const val RIM_DP = 1.5f
-        val CLOUD_RATE = floatArrayOf(0.35f, 0.28f, 0.42f)
-        val RIM_STOPS = floatArrayOf(0f, 0.34f, 0.67f, 1f)
     }
 }
 
 /** Orb Play berpendar: aura berdenyut + riak melebar saat memutar, inti gradien cyan->indigo, kilau bintang. */
 internal class SpaceOrbDrawable(private val density: Float) : Drawable(), Animatable {
 
-    private val clock = SpaceClock { invalidateSelf() }
+    private val clock = SpaceClock()
     private val auraPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val corePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
@@ -520,8 +363,6 @@ internal class SpaceOrbDrawable(private val density: Float) : Drawable(), Animat
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
     }
-    private var auraShader: Shader? = null
-    private var coreShader: Shader? = null
     private var playing = false
     private var failureReported = false
 
@@ -529,28 +370,6 @@ internal class SpaceOrbDrawable(private val density: Float) : Drawable(), Animat
         if (playing == value) return
         playing = value
         invalidateSelf()
-    }
-
-    override fun onBoundsChange(bounds: Rect) {
-        super.onBoundsChange(bounds)
-        val w = bounds.width().toFloat()
-        val h = bounds.height().toFloat()
-        if (w <= 0f || h <= 0f) return
-        val p = SpaceBubblePalette
-        val cx = w / 2f
-        val cy = h / 2f
-        val r = min(w, h) / 2f
-        val coreR = r * CORE_FRACTION
-        auraShader = RadialGradient(
-            cx, cy, r,
-            intArrayOf(p.withAlpha(p.ACCENT, 0.60f), p.withAlpha(p.ACCENT, 0.40f), p.withAlpha(p.NEBULA_VIOLET, 0f)),
-            floatArrayOf(0f, CORE_FRACTION, 1f), Shader.TileMode.CLAMP
-        )
-        coreShader = RadialGradient(
-            cx - 0.25f * coreR, cy - 0.30f * coreR, coreR * 1.5f,
-            intArrayOf(p.ORB_HIGHLIGHT, p.ACCENT, p.ORB_DEEP, p.NEBULA_INDIGO),
-            floatArrayOf(0f, 0.38f, 0.75f, 1f), Shader.TileMode.CLAMP
-        )
     }
 
     override fun draw(canvas: Canvas) {
@@ -577,9 +396,8 @@ internal class SpaceOrbDrawable(private val density: Float) : Drawable(), Animat
         val scale = if (playing) 0.84f + 0.16f * SpaceBubbleMath.pulse(t, 1.8f) else 0.82f
         canvas.save()
         canvas.scale(scale, scale, cx, cy)
-        auraPaint.shader = auraShader
-        auraPaint.alpha = if (playing) 255 else 150
-        canvas.drawCircle(cx, cy, r, auraPaint)
+        auraPaint.color = p.withAlpha(p.ACCENT, if (playing) 0.36f else 0.22f)
+        canvas.drawCircle(cx, cy, r * 0.82f, auraPaint)
         canvas.restore()
 
         if (playing) {
@@ -589,7 +407,7 @@ internal class SpaceOrbDrawable(private val density: Float) : Drawable(), Animat
             canvas.drawCircle(cx, cy, coreR + (r - coreR) * rp, ripplePaint)
         }
 
-        corePaint.shader = coreShader
+        corePaint.color = p.ACCENT
         canvas.drawCircle(cx, cy, coreR, corePaint)
         rimPaint.strokeWidth = 1f * density
         rimPaint.color = p.withAlpha(p.STAR_WHITE, 0.55f)
@@ -640,21 +458,6 @@ internal class SpaceKeyDrawable(private val density: Float) : Drawable() {
         strokeCap = Paint.Cap.ROUND
     }
     private val arcRect = RectF()
-    private var shader: Shader? = null
-
-    override fun onBoundsChange(bounds: Rect) {
-        super.onBoundsChange(bounds)
-        val w = bounds.width().toFloat()
-        val h = bounds.height().toFloat()
-        if (w <= 0f || h <= 0f) return
-        val p = SpaceBubblePalette
-        val r = min(w, h) / 2f
-        shader = RadialGradient(
-            w / 2f - 0.2f * r, h / 2f - 0.3f * r, r * 1.3f,
-            intArrayOf(p.KEY_TOP, p.KEY_MID, p.KEY_BOTTOM),
-            floatArrayOf(0f, 0.6f, 1f), Shader.TileMode.CLAMP
-        )
-    }
 
     override fun draw(canvas: Canvas) {
         val w = bounds.width().toFloat()
@@ -664,7 +467,7 @@ internal class SpaceKeyDrawable(private val density: Float) : Drawable() {
         val r = min(w, h) / 2f
         val saved = canvas.save()
         canvas.translate(bounds.left.toFloat(), bounds.top.toFloat())
-        fillPaint.shader = shader
+        fillPaint.color = p.KEY_MID
         canvas.drawCircle(w / 2f, h / 2f, r, fillPaint)
         rimPaint.strokeWidth = 1f * density
         rimPaint.color = p.withAlpha(p.ACCENT, 0.38f)

@@ -18,8 +18,8 @@ class LibraryGlassTest {
     }
 
     @Test
-    fun `ubin daftar setengah pekat`() {
-        assertEquals(0.50f, LibraryGlass.TILE_ALPHA, 0f)
+    fun `ubin daftar 67 persen pekat`() {
+        assertEquals(0.67f, LibraryGlass.TILE_ALPHA, 0f)
     }
 
     @Test

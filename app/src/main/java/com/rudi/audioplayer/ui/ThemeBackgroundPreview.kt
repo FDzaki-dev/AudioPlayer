@@ -58,7 +58,7 @@ internal fun ThemeBackgroundPreview(initial: ThemeIdentity, initialDark: Boolean
                             .then(if (identity == ThemeIdentity.CALM_RETRO) Modifier.calmGrain() else Modifier)
                             .then(
                                 if (identity == ThemeIdentity.AURORA) {
-                                    Modifier.background(canvas).auroraGlow(animated = { false })
+                                    Modifier.background(canvas).auroraGlow()
                                 } else {
                                     Modifier
                                 }

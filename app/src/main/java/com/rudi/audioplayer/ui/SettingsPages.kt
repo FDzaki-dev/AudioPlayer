@@ -126,41 +126,42 @@ internal fun securitySummary(lockEnabled: Boolean, biometricEnabled: Boolean, bi
     else -> "Kunci PIN aktif"
 }
 
-/** Hub utama: hanya tiga kategori. Rinciannya ada di halaman kategori masing-masing. */
+/** Hub utama: hanya tiga kategori, berukuran sama dengan baris Pengaturan lain. */
 @Composable
-internal fun SettingsHub(
-    listState: LazyListState,
-    appearanceStatus: String,
-    securityStatus: String,
-    onOpen: (SettingsPage) -> Unit
-) {
+internal fun SettingsHub(listState: LazyListState, onOpen: (SettingsPage) -> Unit) {
     SettingsPageScaffold(eyebrow = "SONIX", title = SettingsPage.HUB.title, onBack = null, state = listState) {
         item(key = "personal") {
-            SettingsHubCard(
-                icon = Icons.Default.Palette,
-                title = SettingsPage.PERSONAL.title,
-                description = "Tema, tampilan, dan pemutaran",
-                status = appearanceStatus,
-                onClick = { onOpen(SettingsPage.PERSONAL) }
-            )
+            SettingsGroup {
+                SettingsNavRow(
+                    icon = Icons.Default.Palette,
+                    title = SettingsPage.PERSONAL.title,
+                    subtitle = "Tema dan pemutaran",
+                    onClick = { onOpen(SettingsPage.PERSONAL) },
+                    emphasis = true
+                )
+            }
         }
         item(key = "privacy") {
-            SettingsHubCard(
-                icon = Icons.Default.Lock,
-                title = SettingsPage.PRIVACY.title,
-                description = "Kunci, perizinan, dan perpustakaan",
-                status = securityStatus,
-                onClick = { onOpen(SettingsPage.PRIVACY) }
-            )
+            SettingsGroup {
+                SettingsNavRow(
+                    icon = Icons.Default.Lock,
+                    title = SettingsPage.PRIVACY.title,
+                    subtitle = "Kunci, izin, dan pustaka",
+                    onClick = { onOpen(SettingsPage.PRIVACY) },
+                    emphasis = true
+                )
+            }
         }
         item(key = "more") {
-            SettingsHubCard(
-                icon = Icons.AutoMirrored.Filled.MenuBook,
-                title = SettingsPage.MORE.title,
-                description = "Pembaruan, panduan, dan developer",
-                status = "SONIX v${BuildConfig.VERSION_NAME}",
-                onClick = { onOpen(SettingsPage.MORE) }
-            )
+            SettingsGroup {
+                SettingsNavRow(
+                    icon = Icons.AutoMirrored.Filled.MenuBook,
+                    title = SettingsPage.MORE.title,
+                    subtitle = "Pembaruan dan panduan",
+                    onClick = { onOpen(SettingsPage.MORE) },
+                    emphasis = true
+                )
+            }
         }
     }
 }

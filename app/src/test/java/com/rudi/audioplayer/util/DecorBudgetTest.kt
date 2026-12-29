@@ -218,19 +218,15 @@ class DecorBudgetTest {
     }
 
     @Test
-    fun `penjaga - loop withFrameNanos hanya di latar kosmos dan animasi Phosphor dengan jeda minimal 33 ms`() {
-        val loops = kotlinSources().filter { (_, t) -> Regex("while\\s*\\([^)]*\\)\\s*\\{[^}]*withFrameNanos").containsMatchIn(t) }
-        // Batch 785 — + animasi Phosphor CRT (hanya Now Playing, lewat gerbang AmbientMotion).
-        assertEquals(listOf("ui/theme/PhosphorCrtMotion.kt", "ui/theme/SpaceCosmos.kt"), loops.map { it.first }.sorted())
-        val crt = loops.first { it.first == "ui/theme/PhosphorCrtMotion.kt" }.second
-        val crtGaps = Regex("FRAME_GAP_MS\\s*=\\s*(\\d+)L").findAll(crt).map { it.groupValues[1].toLong() }.toList()
-        assertTrue("Jeda antarframe Phosphor harus >= 33 ms, ditemukan $crtGaps", crtGaps.isNotEmpty() && crtGaps.all { it >= 33L })
-        val cosmos = loops.first { it.first == "ui/theme/SpaceCosmos.kt" }.second
-        val gaps = Regex("(?:IDLE|METEOR)_GAP_MS\\s*=\\s*(\\d+)L").findAll(
-            // konstanta ada di berkas asli; stripComments tak menyentuhnya.
-            cosmos
-        ).map { it.groupValues[1].toLong() }.toList()
-        assertTrue("Jeda antarframe kosmos harus >= 33 ms (maks 30 fps), ditemukan $gaps", gaps.isNotEmpty() && gaps.all { it >= 33L })
+    fun `penjaga - UI statis, tanpa loop jam frame dan tanpa gradien di kode maupun drawable`() {
+        val loops = kotlinSources().filter { (_, t) -> t.contains("withFrameNanos") }.map { it.first }
+        assertEquals("jam frame tak boleh kembali", emptyList<String>(), loops)
+        val gradients = kotlinSources().filter { (_, t) -> Regex("(Linear|Radial|Sweep)Gradient\\(|Brush\\.\\w*[Gg]radient").containsMatchIn(t) }
+            .map { it.first }
+        assertEquals("gradien tak boleh kembali", emptyList<String>(), gradients)
+        val res = listOf("src/main/res/drawable", "app/src/main/res/drawable").map { java.io.File(it) }.firstOrNull { it.isDirectory }
+        val xml = res?.listFiles().orEmpty().filter { it.readText().contains("<gradient") }.map { it.name }
+        assertEquals("drawable bergradien", emptyList<String>(), xml)
     }
 
     @Test
@@ -289,18 +285,13 @@ class DecorBudgetTest {
     }
 
     @Test
-    fun `penjaga - animasi ambient hanya lewat gerbang AmbientMotion`() {
+    fun `penjaga - gerbang AmbientMotion tetap ditulis, latar tetap statis`() {
         val sources = kotlinSources().toMap()
-        val cosmos = sources.getValue("ui/theme/SpaceCosmos.kt")
-        assertTrue("Latar kosmos harus menanyakan gerbang", cosmos.contains("AmbientMotion.animating"))
-        assertFalse("Jam kosmos tak boleh hidup hanya karena level FULL", cosmos.contains("val animated = level == DecorBudget.FULL"))
-        val depth = sources.getValue("ui/theme/TactileDepth.kt")
-        assertTrue("auroraGlow harus menerima gerbang", depth.contains("fun Modifier.auroraGlow(animated: () -> Boolean"))
-        assertTrue("Gerbang Aurora dibaca lewat snapshotFlow (tanpa rekomposisi)", depth.contains("snapshotFlow { gate() }"))
-        assertFalse("Aurora tak boleh kembali ke transisi tak berhingga", depth.contains("rememberInfiniteTransition("))
-        assertTrue("Animasi Phosphor CRT harus menanyakan gerbang", sources.getValue("ui/theme/PhosphorCrtMotion.kt").contains("AmbientMotion.animating"))
+        assertFalse("Aurora statis", sources.getValue("ui/theme/TactileDepth.kt").contains("snapshotFlow"))
+        assertFalse("Kosmos statis", sources.getValue("ui/theme/SpaceCosmos.kt").contains("LaunchedEffect"))
+        assertFalse("Phosphor statis", sources.getValue("ui/theme/PhosphorCrtMotion.kt").contains("LaunchedEffect"))
         val main = sources.getValue("MainActivity.kt")
-        assertTrue("Root harus memasang gerbang ke Aurora", main.contains("auroraGlow(animated = { AmbientMotion.animating })"))
+        assertTrue("Root memasang Aurora statis", main.contains("auroraGlow()"))
         assertTrue("AppNavHost harus menulis gerbang", main.contains("AmbientMotion.update(nowPlayingVisible, songPlaying)"))
         assertTrue("AppNavHost harus menutup gerbang saat keluar komposisi", main.contains("AmbientMotion.reset()"))
         assertTrue("Now Playing = route now_playing atau panel dua-panel", main.contains("currentRoute == \"now_playing\" || showTwoPane"))

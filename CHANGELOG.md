@@ -2,6 +2,10 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 873 — Hub ramping, ubin 67%, UI statis tahap 4
+- Kartu hub Pengaturan seukuran baris biasa. Ubin daftar Library 67%.
+- Space, Aurora, Phosphor, onboarding, skin bubble, widget, drawable: warna rata, 0 gradien, 0 animasi hias. Bilah tab berpindah seketika.
+
 ## Batch 872 — Pengaturan 3 hub, ubin daftar 50/50
 - Halaman utama Pengaturan hanya tiga kartu: Personalisasi, Privasi & Data, Bantuan & Info.
 - Ubin daftar Library: warna permukaan 50% di semua tema.

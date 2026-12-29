@@ -67,22 +67,15 @@ class PhosphorCrtMotionTest {
     }
 
     @Test
-    fun `penjaga sumber - hanya di Now Playing, lewat gerbang, hemat GPU`() {
+    fun `penjaga sumber - statis dan hanya di Now Playing`() {
         val dir = sourceDir()
         assumeTrue("Dilewati: direktori sumber tak ditemukan (cwd=" + File("").absolutePath + ")", dir != null)
         val motion = code(File(dir, "ui/theme/PhosphorCrtMotion.kt"))
-        assertTrue("jam hanya selama gerbang terbuka", motion.contains("AmbientMotion.animating"))
-        assertTrue(motion.contains("if (!animated) return@LaunchedEffect"))
-        assertTrue("jam dibaca di fase gambar", motion.contains("onDrawBehind"))
-        listOf(".blur(", "RenderEffect", "BlurEffect(", "BlurMaskFilter", "ImageBitmap", "CompositingStrategy", "rememberInfiniteTransition(", "infiniteRepeatable(").forEach {
-            assertFalse("PhosphorCrtMotion.kt memakai $it (melanggar anggaran GPU Batch 740)", motion.contains(it))
+        listOf("LaunchedEffect", "withFrameNanos", "graphicsLayer", "Brush.", ".blur(", "RenderEffect").forEach {
+            assertFalse("PhosphorCrtMotion.kt memakai $it", motion.contains(it))
         }
         val now = code(File(dir, "ui/NowPlayingScreen.kt"))
         assertTrue("hanya tema Phosphor CRT", now.contains("if (isCalmRetro) PhosphorCrtMotion(modifier = Modifier.fillMaxSize())"))
-        // satu-satunya pemasang: bukan di root/layar lain (animasi hanya di Now Playing).
-        val installers = dir!!.walkTopDown().filter { it.isFile && it.extension == "kt" && it.name != "PhosphorCrtMotion.kt" }
-            .filter { code(it).contains("PhosphorCrtMotion(") }.map { it.name }.toList()
-        assertEquals(listOf("NowPlayingScreen.kt"), installers)
     }
 
     @Test
@@ -99,17 +92,5 @@ class PhosphorCrtMotionTest {
             "pita + jejak = area kotor per frame, harus jauh di bawah layar penuh",
             PhosphorMotion.BAND_FRACTION + PhosphorMotion.TRACE_REGION_FRACTION <= 0.35f
         )
-    }
-
-    @Test
-    fun `penjaga sumber - pita hanya digeser dan jejak di lapisan sempit, bukan satu Spacer layar penuh`() {
-        val dir = sourceDir()
-        assumeTrue("Dilewati: direktori sumber tak ditemukan (cwd=" + File("").absolutePath + ")", dir != null)
-        val motion = code(File(dir, "ui/theme/PhosphorCrtMotion.kt"))
-        assertEquals("dua lapisan (pita + jejak)", 2, Regex("""\.graphicsLayer\s*\{""").findAll(motion).count())
-        assertTrue("pita digeser lewat translationY di blok lapisan", motion.contains("translationY = PhosphorMotion.bandTop("))
-        assertTrue(motion.contains("fillMaxHeight(PhosphorMotion.BAND_FRACTION)"))
-        assertTrue(motion.contains("fillMaxHeight(PhosphorMotion.TRACE_REGION_FRACTION)"))
-        assertFalse("tak boleh ada simpul gambar layar penuh (seluruh layar kotor tiap frame)", motion.contains("fillMaxSize()"))
     }
 }

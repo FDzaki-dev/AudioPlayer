@@ -1,6 +1,5 @@
 package com.rudi.audioplayer.ui.theme
 
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -9,14 +8,11 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -27,7 +23,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
@@ -45,7 +40,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import kotlin.math.abs
 import kotlin.math.min
 import kotlin.random.Random
 import androidx.compose.animation.core.Animatable
@@ -55,8 +49,6 @@ import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.DrawModifierNode
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
@@ -492,41 +484,24 @@ fun Modifier.calmGrain(): Modifier {
 //
 // BELUM dipasang ke root Surface (MainActivity.kt, protected/parsial) — itu fase berikutnya,
 // sesudah ThemeIdentity.AURORA + AuroraColors terdaftar (fase 2).
-// Batch 784 — kebijakan user "animasi hanya di layar Now Playing saat lagu diputar": aliran warna HANYA berjalan selama [animated]
-// bernilai true (dari `MainActivity`: `AmbientMotion.animating`); gerbang tutup = loop dibatalkan dan fase BEKU di nilai terakhir
-// (latar statis, tanpa lompatan), gerbang buka lagi = lanjut dari fase itu dengan kecepatan sama (20 dtk per 0..1, bolak-balik).
-// `Animatable` + loop terstruktur menggantikan `rememberInfiniteTransition` (tak bisa dijeda tanpa mereset fase). Fase dibaca di FASE
-// GAMBAR (`drawBehind`), bukan komposisi: tiap frame hanya menggambar ulang kotak root, 0 rekomposisi (pelajaran Batch 328).
-// `animated` default true = perilaku lama bagi pemanggil lain; dibaca lewat `snapshotFlow` sehingga perubahan gerbang tak merekomposisi.
-@Composable
-fun Modifier.auroraGlow(animated: () -> Boolean = { true }): Modifier {
-    val phase = remember { Animatable(0f) }
-    val gate by rememberUpdatedState(animated)
-    LaunchedEffect(Unit) {
-        snapshotFlow { gate() }.collectLatest { on ->
-            if (!on) return@collectLatest
-            while (isActive) {
-                val target = if (phase.value < 0.5f) 1f else 0f
-                val legMs = (abs(target - phase.value) * AURORA_LEG_MS).toInt().coerceAtLeast(1)
-                phase.animateTo(target, tween(durationMillis = legMs, easing = LinearEasing))
-            }
-        }
+/** Latar Aurora statis: tiga pita miring berwarna rata, bertepi keras. */
+fun Modifier.auroraGlow(): Modifier = drawWithCache {
+    fun band(top: Float, height: Float): Path = Path().apply {
+        moveTo(0f, size.height * (top + 0.18f))
+        lineTo(size.width, size.height * top)
+        lineTo(size.width, size.height * (top + height))
+        lineTo(0f, size.height * (top + height + 0.18f))
+        close()
     }
-    return this.drawBehind { drawRect(brush = auroraGlowBrush(phase.value)) }
+    val green = band(0.04f, 0.16f)
+    val violet = band(0.30f, 0.14f)
+    val magenta = band(0.56f, 0.10f)
+    onDrawBehind {
+        drawPath(green, AuroraTeal.copy(alpha = AuroraGlowAlpha * 0.6f))
+        drawPath(violet, AuroraViolet.copy(alpha = AuroraGlowAlpha * 0.5f))
+        drawPath(magenta, AuroraMagenta.copy(alpha = AuroraGlowAlpha * 0.35f))
+    }
 }
-
-/** Durasi satu arah penuh (fase 0 -> 1) aliran warna Aurora: 20 dtk, sengaja lambat/tenang (elemen ambient di belakang konten). */
-private const val AURORA_LEG_MS = 20_000f
-
-private fun auroraGlowBrush(phase: Float): Brush = Brush.linearGradient(
-    colorStops = arrayOf(
-        0.00f to Color.Transparent,
-        0.22f to lerp(AuroraGreen, AuroraTeal, phase).copy(alpha = AuroraGlowAlpha),
-        0.48f to lerp(AuroraTeal, AuroraViolet, phase).copy(alpha = AuroraGlowAlpha * 0.85f),
-        0.74f to lerp(AuroraViolet, AuroraMagenta, phase).copy(alpha = AuroraGlowAlpha * 0.6f),
-        1.00f to Color.Transparent
-    )
-)
 
 // ============================================================================
 // Batch 767 — PINTU MESIN KEDALAMAN BERSAMA (semua identitas). Gambar relief ada di `ReliefEngine.kt`

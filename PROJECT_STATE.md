@@ -3,6 +3,11 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 873
+FEAT hub Pengaturan ramping, ubin Library 67%, UI statis tahap 4 -> CI BELUM dijalankan -> NEXT: CI; HP: widget, bubble, latar Space/Aurora/Phosphor, geser bilah tab.
+**Justifikasi >5 file (873):** tahap 4 menyentuh semua hiasan bergradien/beranimasi.
+[BREADCRUMBS] GOTCHA: `DecorBudgetTest` kini melarang gradien + jam frame. Tertunda: Quiet Luxury mode terang/widget/lock screen. Shimmer `SharedComponents` (izin lama) tidak diubah.
+
 ## [RESUME POINT] Batch 872
 FEAT Pengaturan 3 hub kategori + ubin Library 50% (`surface`, semua tema) -> CI BELUM dijalankan -> NEXT: CI, lalu HP: hub -> kategori -> detail -> Kembali.
 [BREADCRUMBS] KEY_FILE: `ui/SettingsPages.kt` (`parent` = hirarki kembali). Tertunda: UI statis tahap 4; Quiet Luxury terang/widget/lock screen.

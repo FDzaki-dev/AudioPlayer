@@ -116,12 +116,7 @@ fun SettingsScreen(
     ) { target ->
         val goBack = { page = target.parent }
         when (target) {
-            SettingsPage.HUB -> SettingsHub(
-                listState = hubListState,
-                appearanceStatus = themeSummary(currentThemeIdentity, currentThemeMode),
-                securityStatus = securitySummary(lockEnabled, biometricEnabled, biometricAvailable),
-                onOpen = { page = it }
-            )
+            SettingsPage.HUB -> SettingsHub(listState = hubListState, onOpen = { page = it })
 
             SettingsPage.PERSONAL -> PersonalCategoryPage(
                 appearanceStatus = themeSummary(currentThemeIdentity, currentThemeMode),
