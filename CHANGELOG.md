@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 858 — Now Playing, Pengaturan, Lock Screen statis (tahap 2)
+- Glow, bayangan lantai, kaca sampul: cakram dan pita rata bertepi keras; latar Now Playing satu warna wash, aksen tak lagi ditransisikan.
+- Lencana, medali, permata Pengaturan/PIN dan rim panel: warna rata, 0 gradien; titik PIN langsung berganti.
+- NOT VERIFIED: kompilasi/tes CI v857-858, tampilan, dan penurunan gpu p90 di perangkat (hanya cek sintaks + penjaga sumber lokal).
+
 ## Batch 857 — Tema Neumorphism statis tanpa gradien (tahap 1)
 - Latar root Tactile/Neumorphism jadi satu warna rata; wash gradien layar penuh dibuang.
 - Tile, hairline gilt, permata, kunci tab, fillet sampul, saklar, placeholder sampul, garis mini player: warna rata bertepi keras (ilusi cahaya kiri-atas), 0 gradien.
@@ -75,8 +80,3 @@
 ## Batch 844 — Elevasi ubin kartu dinaikkan
 - Kedalaman 3/4/5dp -> 4/6/7dp; tombol aksen maks 6dp; dock Library diberi ruang.
 - NOT VERIFIED: kompilasi/CI v844, tampilan di perangkat.
-
-## Batch 843 — Ubin timbul vs cekung lebih tegas
-- Timbul: dinding 3-4dp, sorot atas 2dp, garis tepi terang.
-- Cekung/terpilih: bayangan dalam 5dp, garis tepi diredupkan.
-- Klein Brutalist tidak diubah. NOT VERIFIED: kompilasi/CI v843, tampilan di perangkat.

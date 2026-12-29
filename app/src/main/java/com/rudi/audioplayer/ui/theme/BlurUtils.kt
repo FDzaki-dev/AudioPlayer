@@ -6,7 +6,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.unit.Dp
@@ -186,9 +185,7 @@ fun Modifier.frostedGlass(
     val themeBackgroundColor = MaterialTheme.colorScheme.background
     val edgeBrush = remember(isTactile, isLiquidGlass, isAurora, isSpace, isUltramarine, isDark, onSurfaceColor, themeBackgroundColor) {
         when {
-        isTactile -> Brush.linearGradient(
-            colors = if (isDark) listOf(TactileHighlight, TactileEdge) else listOf(TactileLightHighlight, TactileLightEdge)
-        )
+        isTactile -> SolidColor(if (isDark) TactileHighlight else TactileLightHighlight)
         // Batch 281 — Liquid Glass fase 3, komponen inti pertama (MiniPlayerBar dkk semua
         // route lewat sini — file header di atas). Own branch, BUKAN jatuh ke `else` di bawah:
         // `else` cuma benar mendeteksi "Apple light" (`background == AppleLightBackground`
@@ -200,13 +197,7 @@ fun Modifier.frostedGlass(
         // onSurface ala Apple) utk highlight rim bernuansa ungu tipis — satu-satunya tempat
         // identitas ini dapat "refraction hint" berwarna, selaras estetika kaca CONVX, TETAP di
         // dalam batas §3b Opsi B (gradient statis, bukan sampling backdrop asli).
-        isLiquidGlass -> Brush.linearGradient(
-            colors = if (isDark) {
-                listOf(LiquidGlassAccent.copy(alpha = 0.32f), LiquidGlassAccent.copy(alpha = 0.06f))
-            } else {
-                listOf(LiquidGlassAccent.copy(alpha = 0.22f), LiquidGlassAccent.copy(alpha = 0.05f))
-            }
-        )
+        isLiquidGlass -> SolidColor(LiquidGlassAccent.copy(alpha = if (isDark) 0.22f else 0.16f))
         // Batch 310 — Aurora rim-glow per-panel, permintaan user langsung ("lanjut wiring
         // rim-glow kesemua area") menutup item yang sejak Batch 306 dicatat eksplisit "ditunda,
         // BUKAN dibatalkan". Own branch, bukan jatuh ke `else` di bawah — pola sama alasan
@@ -259,30 +250,16 @@ fun Modifier.frostedGlass(
         // 0.85x/0.65x/0.46x) TETAP dipertahankan statis — itu bukan penyebab regresi (keluhan user
         // soal alpha & soal stutter adalah 2 laporan device terpisah), dan sudah correct
         // rasionalisasinya (level "accent-glow biasa", lihat Batch 327 di atas).
-        isAurora -> Brush.linearGradient(
-            colors = listOf(
-                AuroraGreen.copy(alpha = AuroraRimGlowAlpha),
-                AuroraTeal.copy(alpha = AuroraRimGlowAlpha * 0.85f),
-                AuroraViolet.copy(alpha = AuroraRimGlowAlpha * 0.65f),
-                AuroraMagenta.copy(alpha = AuroraRimGlowAlpha * 0.46f)
-            )
-        )
-        // Batch 656 — Space: 3-stop cyan-pulsar -> violet nebula -> rose nebula, alpha menurun (1.0x/0.8x/0.5x) dari
-        // `SpaceRimGlowAlpha`; STATIS (pelajaran Batch 328: rim beranimasi = recomposition semua panel = stutter).
-        isSpace -> Brush.linearGradient(
-            colors = listOf(
-                SpaceAccent.copy(alpha = SpaceRimGlowAlpha),
-                SpaceNebulaViolet.copy(alpha = SpaceRimGlowAlpha * 0.8f),
-                SpaceNebulaRose.copy(alpha = SpaceRimGlowAlpha * 0.5f)
-            )
-        )
+        isAurora -> SolidColor(AuroraTeal.copy(alpha = AuroraRimGlowAlpha * 0.8f))
+        // Batch 656 — Space: rim cyan rata; STATIS (pelajaran Batch 328).
+        isSpace -> SolidColor(SpaceAccent.copy(alpha = SpaceRimGlowAlpha * 0.8f))
         // Batch 760 — gelap: garis tepi Glacial Ice (paket Dark Mode: bingkai tegas 2dp, bukan tinta).
         isUltramarine -> SolidColor(if (isDark) UltramarineDarkIce else UltramarineInk)
         else -> {
             val flat = onSurfaceColor.copy(
                 alpha = if (themeBackgroundColor == AppleLightBackground) 0.14f else 0.24f
             )
-            Brush.linearGradient(colors = listOf(flat, flat))
+            SolidColor(flat)
         }
     }
     }

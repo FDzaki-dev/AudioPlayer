@@ -39,10 +39,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -220,7 +221,7 @@ internal fun SettingsGroupLabel(text: String, modifier: Modifier = Modifier) {
         Box(
             modifier = Modifier
                 .size(8.dp)
-                .drawBehind {
+                .drawWithCache {
                     val path = Path().apply {
                         moveTo(size.width / 2f, 0f)
                         lineTo(size.width, size.height / 2f)
@@ -228,15 +229,19 @@ internal fun SettingsGroupLabel(text: String, modifier: Modifier = Modifier) {
                         lineTo(0f, size.height / 2f)
                         close()
                     }
-                    drawPath(
-                        path = path,
-                        brush = Brush.linearGradient(
-                            colors = listOf(gemHi, gemLo),
-                            start = Offset(0f, 0f),
-                            end = Offset(size.width, size.height)
-                        )
-                    )
-                    drawPath(path = path, color = gilt.copy(alpha = 0.75f), style = Stroke(width = 0.8.dp.toPx()))
+                    // Faset terang di paruh kiri-atas = ilusi permata tanpa gradien.
+                    val facet = Path().apply {
+                        moveTo(size.width / 2f, 0f)
+                        lineTo(size.width / 2f, size.height / 2f)
+                        lineTo(0f, size.height / 2f)
+                        close()
+                    }
+                    val edge = Stroke(width = 0.8.dp.toPx())
+                    onDrawBehind {
+                        drawPath(path, gemLo)
+                        drawPath(facet, gemHi)
+                        drawPath(path, gilt.copy(alpha = 0.75f), style = edge)
+                    }
                 }
         )
         Spacer(modifier = Modifier.width(8.dp))
@@ -245,11 +250,10 @@ internal fun SettingsGroupLabel(text: String, modifier: Modifier = Modifier) {
                 .weight(1f)
                 .height(1.dp)
                 .drawBehind {
-                    drawRect(
-                        brush = Brush.horizontalGradient(
-                            colors = listOf(gilt.copy(alpha = 0.55f), gilt.copy(alpha = 0f))
-                        )
-                    )
+                    // Garis meruncing: tiga pita bertumpuk yang makin pendek.
+                    drawRect(gilt.copy(alpha = 0.18f))
+                    drawRect(gilt.copy(alpha = 0.18f), size = Size(size.width * 0.66f, size.height))
+                    drawRect(gilt.copy(alpha = 0.22f), size = Size(size.width * 0.33f, size.height))
                 }
         )
     }
@@ -434,7 +438,8 @@ internal fun SettingsIconBadge(icon: ImageVector, tint: Color? = null) {
         modifier = Modifier
             .size(BadgeSize)
             .clip(shape)
-            .background(Brush.verticalGradient(listOf(accent.copy(alpha = 0.26f), accent.copy(alpha = 0.10f))))
+            .background(accent.copy(alpha = 0.12f))
+            .drawBehind { drawRect(accent.copy(alpha = 0.12f), size = Size(size.width, size.height / 2f)) }
             .border(0.5.dp, accent.copy(alpha = 0.28f), shape),
         contentAlignment = Alignment.Center
     ) {
@@ -454,37 +459,19 @@ private fun SkeuMedallion(icon: ImageVector) {
                 val tl = Offset((size.width - side) / 2f, (size.height - side) / 2f)
                 val sz = Size(side, side)
                 val r = CornerRadius(9.dp.toPx())
-                val br = Offset(tl.x + side, tl.y + side)
                 drawRoundRect(
                     color = Color.Black.copy(alpha = 0.35f),
                     topLeft = Offset(tl.x, tl.y + 1.5.dp.toPx()),
                     size = sz,
                     cornerRadius = r
                 )
+                drawRoundRect(color = SkeuWineDeep, topLeft = tl, size = sz, cornerRadius = r)
+                // Paruh atas lebih terang bertepi keras = enamel mengilap.
+                clipRect(top = tl.y, bottom = tl.y + side * 0.5f) {
+                    drawRoundRect(color = SkeuWineLit, topLeft = tl, size = sz, cornerRadius = r, alpha = 0.55f)
+                }
                 drawRoundRect(
-                    brush = Brush.linearGradient(listOf(SkeuWineLit, SkeuWineDeep), start = tl, end = br),
-                    topLeft = tl,
-                    size = sz,
-                    cornerRadius = r
-                )
-                drawRoundRect(
-                    brush = Brush.verticalGradient(
-                        0.00f to Color.White.copy(alpha = 0.20f),
-                        0.55f to Color.White.copy(alpha = 0f),
-                        1.00f to Color.White.copy(alpha = 0f),
-                        startY = tl.y,
-                        endY = tl.y + side
-                    ),
-                    topLeft = tl,
-                    size = sz,
-                    cornerRadius = r
-                )
-                drawRoundRect(
-                    brush = Brush.linearGradient(
-                        listOf(gilt.copy(alpha = 0.85f), gilt.copy(alpha = 0.25f)),
-                        start = tl,
-                        end = br
-                    ),
+                    color = gilt.copy(alpha = 0.65f),
                     topLeft = Offset(tl.x + 0.5.dp.toPx(), tl.y + 0.5.dp.toPx()),
                     size = Size(side - 1.dp.toPx(), side - 1.dp.toPx()),
                     cornerRadius = CornerRadius(8.5.dp.toPx()),

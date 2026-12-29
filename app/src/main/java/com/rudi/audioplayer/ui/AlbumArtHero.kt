@@ -19,12 +19,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -51,7 +52,6 @@ import com.rudi.audioplayer.util.DecorBudget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.withTransform
 import com.rudi.audioplayer.ui.theme.neuRowTile
@@ -211,19 +211,11 @@ internal fun AlbumArtHero(
                 .size(artSize + 20.dp)
                 .drawBehind {
                     if (!glowOn) return@drawBehind
-                    val glowRadius = size.minDimension / 2f + 110.dp.toPx()
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            0.00f to accentColor.copy(alpha = 0.30f),
-                            0.55f to accentColor.copy(alpha = 0.20f),
-                            0.80f to accentColor.copy(alpha = 0.07f),
-                            1.00f to accentColor.copy(alpha = 0f),
-                            center = center,
-                            radius = glowRadius
-                        ),
-                        radius = glowRadius,
-                        center = center
-                    )
+                    // Halo bertingkat: tiga cakram rata sepusat. Tepi yang berundak dibaca mata sebagai cahaya.
+                    val base = size.minDimension / 2f
+                    drawCircle(accentColor, radius = base + 66.dp.toPx(), center = center, alpha = 0.04f)
+                    drawCircle(accentColor, radius = base + 40.dp.toPx(), center = center, alpha = 0.06f)
+                    drawCircle(accentColor, radius = base + 18.dp.toPx(), center = center, alpha = 0.09f)
                 }
         )
         // Batch 562 — user: "Album hero masih kurang berasa realistic depth nya saat idle". Statis (0
@@ -242,17 +234,9 @@ internal fun AlbumArtHero(
                     val cy = size.height + 10.dp.toPx()
                     val r = size.width * 0.50f
                     withTransform({ scale(1f, 0.13f, pivot = Offset(cx, cy)) }) {
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                0f to Color.Black.copy(alpha = if (isDark) 0.70f else 0.34f),
-                                0.55f to Color.Black.copy(alpha = if (isDark) 0.32f else 0.14f),
-                                1f to Color.Black.copy(alpha = 0f),
-                                center = Offset(cx, cy),
-                                radius = r
-                            ),
-                            radius = r,
-                            center = Offset(cx, cy)
-                        )
+                        val shade = if (isDark) 0.30f else 0.14f
+                        drawCircle(Color.Black, radius = r, center = Offset(cx, cy), alpha = shade * 0.6f)
+                        drawCircle(Color.Black, radius = r * 0.68f, center = Offset(cx, cy), alpha = shade)
                     }
                 }
         )
@@ -264,16 +248,12 @@ internal fun AlbumArtHero(
                 .neuRowTile(shape = heroShape, elevation = 16.dp)
                 // Cahaya pantul aksen pada bingkai (ter-clip ke bentuk pelat; art menutupi tengah).
                 .clip(heroShape)
-                .drawBehind {
-                    if (isKlein) return@drawBehind
-                    drawRect(
-                        brush = Brush.radialGradient(
-                            0.70f to accentColor.copy(alpha = 0f),
-                            1f to accentColor.copy(alpha = if (isDark) 0.34f else 0.24f),
-                            center = center,
-                            radius = size.width * 0.55f
-                        )
-                    )
+                .drawWithCache {
+                    val rim = heroShape.createOutline(size, layoutDirection, this)
+                    val band = Stroke(width = frameInset.toPx())
+                    onDrawBehind {
+                        if (!isKlein) drawOutline(rim, accentColor, alpha = if (isDark) 0.20f else 0.14f, style = band)
+                    }
                 }
         ) {
             AlbumArt(
@@ -283,95 +263,39 @@ internal fun AlbumArtHero(
                     .clip(innerShape)
                     .then(if (isCalmRetroHero) Modifier.calmScanlines() else Modifier)
                     .then(if (isKlein) Modifier.brutalSunkenFrame(isDark) else Modifier)
-                    .drawWithContent {
-                        drawContent()
-                        if (isKlein) return@drawWithContent
+                    .drawWithCache {
+                        // Kaca dan bibir bingkai dipanggang sekali per ukuran: warna rata bertepi keras, tanpa gradien.
                         val w = size.width
                         val h = size.height
-                        // Batch 562 — vignette sudut (lengkung cembung kaca): terang di sisi cahaya
-                        // kiri-atas, menggelap ke sudut kanan-bawah.
-                        drawRect(
-                            brush = Brush.radialGradient(
-                                0.60f to Color.Black.copy(alpha = 0f),
-                                1f to Color.Black.copy(alpha = if (isDark) 0.34f else 0.20f),
-                                center = Offset(w * 0.42f, h * 0.38f),
-                                radius = max(w, h) * 0.85f
-                            )
-                        )
-                        // Sumur cekung di tepi art (bibir bingkai): gelap kiri-atas, terang kanan-bawah.
-                        val band = 14.dp.toPx()
-                        val dark = Color.Black.copy(alpha = if (isDark) 0.52f else 0.32f)
-                        val light = Color.White.copy(alpha = if (isDark) 0.12f else 0.30f)
-                        drawRect(
-                            brush = Brush.verticalGradient(
-                                colors = listOf(dark, Color.Transparent),
-                                startY = 0f,
-                                endY = band
-                            ),
-                            size = Size(size.width, band)
-                        )
-                        drawRect(
-                            brush = Brush.horizontalGradient(
-                                colors = listOf(dark, Color.Transparent),
-                                startX = 0f,
-                                endX = band
-                            ),
-                            size = Size(band, size.height)
-                        )
-                        drawRect(
-                            brush = Brush.verticalGradient(
-                                colors = listOf(Color.Transparent, light),
-                                startY = size.height - band,
-                                endY = size.height
-                            ),
-                            topLeft = Offset(0f, size.height - band),
-                            size = Size(size.width, band)
-                        )
-                        drawRect(
-                            brush = Brush.horizontalGradient(
-                                colors = listOf(Color.Transparent, light),
-                                startX = size.width - band,
-                                endX = size.width
-                            ),
-                            topLeft = Offset(size.width - band, 0f),
-                            size = Size(band, size.height)
-                        )
-                        // Batch 562 — kilau kaca: sapuan diagonal dari sudut kiri-atas (searah sumber cahaya).
-                        drawRect(
-                            brush = Brush.linearGradient(
-                                0f to Color.White.copy(alpha = if (isDark) 0.16f else 0.26f),
-                                0.34f to Color.White.copy(alpha = 0.05f),
-                                0.52f to Color.White.copy(alpha = 0f),
-                                start = Offset(0f, 0f),
-                                end = Offset(w, h)
-                            )
-                        )
-                        // Batch 562 — catchlight: garis terang tipis di tepi atas kaca.
-                        drawRect(
-                            brush = Brush.horizontalGradient(
-                                0f to Color.White.copy(alpha = 0f),
-                                0.20f to Color.White.copy(alpha = 0.55f),
-                                0.80f to Color.White.copy(alpha = 0.30f),
-                                1f to Color.White.copy(alpha = 0f)
-                            ),
-                            size = Size(w, 1.5.dp.toPx())
-                        )
-                        // Batch 566 — Neumorphism: FILLET gilt tipis di tepi art (seperti bingkai lukisan): garis emas diagonal
-                        // terang -> redup -> terang, 2.5dp berpusat di tepi (separuh luar ter-clip `innerShape` = 1.25dp tampak),
-                        // digambar PALING ATAS di atas kaca. Tema lain 0 perubahan.
-                        if (isSkeu) {
-                            val filletGilt = if (isDark) SkeuGilt else SkeuGiltDeep
-                            drawOutline(
-                                outline = innerShape.createOutline(size, layoutDirection, this),
-                                brush = Brush.linearGradient(
-                                    0.0f to filletGilt.copy(alpha = 0.90f),
-                                    0.5f to filletGilt.copy(alpha = 0.18f),
-                                    1.0f to filletGilt.copy(alpha = 0.60f),
-                                    start = Offset(0f, 0f),
-                                    end = Offset(w, h)
-                                ),
-                                style = Stroke(width = 2.5.dp.toPx())
-                            )
+                        val glare = Path().apply {
+                            moveTo(0f, 0f)
+                            lineTo(w * 0.62f, 0f)
+                            lineTo(0f, h * 0.62f)
+                            close()
+                        }
+                        val outline = innerShape.createOutline(size, layoutDirection, this)
+                        val step = 6.dp.toPx()
+                        val lip = 3.dp.toPx()
+                        val line = 1.5.dp.toPx()
+                        val fillet = Stroke(width = 2.5.dp.toPx())
+                        val dark = Color.Black.copy(alpha = if (isDark) 0.24f else 0.15f)
+                        val light = Color.White.copy(alpha = if (isDark) 0.14f else 0.30f)
+                        onDrawWithContent {
+                            drawContent()
+                            if (isKlein) return@onDrawWithContent
+                            drawPath(glare, Color.White, alpha = if (isDark) 0.07f else 0.12f)
+                            // Sumur cekung: dua undakan bayangan kiri-atas, satu bibir terang kanan-bawah.
+                            drawRect(dark, size = Size(w, step))
+                            drawRect(dark, size = Size(w, step * 2f))
+                            drawRect(dark, topLeft = Offset(0f, step * 2f), size = Size(step, h - step * 2f))
+                            drawRect(dark, topLeft = Offset(step, step * 2f), size = Size(step, h - step * 2f))
+                            drawRect(light, topLeft = Offset(0f, h - lip), size = Size(w, lip))
+                            drawRect(light, topLeft = Offset(w - lip, 0f), size = Size(lip, h - lip))
+                            drawRect(Color.White.copy(alpha = 0.40f), topLeft = Offset(w * 0.16f, 0f), size = Size(w * 0.68f, line))
+                            if (isSkeu) {
+                                val gilt = if (isDark) SkeuGilt else SkeuGiltDeep
+                                drawOutline(outline, gilt, alpha = 0.70f, style = fillet)
+                            }
                         }
                     }
             )

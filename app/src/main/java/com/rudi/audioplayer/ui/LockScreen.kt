@@ -1,9 +1,7 @@
 package com.rudi.audioplayer.ui
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.keyframes
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -23,7 +21,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
@@ -190,30 +187,21 @@ fun LockScreen(
                             radius = r + 1.dp.toPx(),
                             center = Offset(c.x, c.y + 2.dp.toPx())
                         )
+                        // Kubah dua cakram rata: muka terang digeser ke arah cahaya, menyisakan sabit gelap.
+                        drawCircle(color = SkeuWineDeep, radius = r, center = c)
                         drawCircle(
-                            brush = Brush.linearGradient(
-                                listOf(SkeuWineLit, SkeuWineDeep),
-                                start = Offset(c.x - r, c.y - r),
-                                end = Offset(c.x + r, c.y + r)
-                            ),
-                            radius = r,
-                            center = c
+                            color = SkeuWineLit,
+                            radius = r * 0.82f,
+                            center = Offset(c.x - 0.12f * r, c.y - 0.14f * r),
+                            alpha = 0.60f
                         )
                         drawCircle(
-                            brush = Brush.radialGradient(
-                                listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0f)),
-                                center = Offset(c.x - 0.30f * r, c.y - 0.38f * r),
-                                radius = r * 0.9f
-                            ),
-                            radius = r,
-                            center = c
+                            color = Color.White.copy(alpha = 0.14f),
+                            radius = r * 0.30f,
+                            center = Offset(c.x - 0.30f * r, c.y - 0.38f * r)
                         )
                         drawCircle(
-                            brush = Brush.linearGradient(
-                                listOf(medalRim.copy(alpha = 0.95f), medalRim.copy(alpha = 0.25f)),
-                                start = Offset(c.x - r, c.y - r),
-                                end = Offset(c.x + r, c.y + r)
-                            ),
+                            color = medalRim.copy(alpha = 0.60f),
                             radius = r - 0.75.dp.toPx(),
                             center = c,
                             style = Stroke(width = 1.5.dp.toPx())
@@ -266,11 +254,7 @@ fun LockScreen(
                 if (isSkeu) {
                     // Batch 566 — Neumorphism: titik PIN = SUMUR kecil (kosong) yang terisi PERMATA ruby bergilt (muncul
                     // membesar 140ms); salah = permata merah `error`. Digambar di fase gambar (0 rekomposisi per frame).
-                    val gemT by animateFloatAsState(
-                        targetValue = if (filled) 1f else 0f,
-                        animationSpec = tween(durationMillis = 140),
-                        label = "pinGem"
-                    )
+                    val gemT = if (filled) 1f else 0f
                     val socketDark = LocalIsDarkTheme.current
                     val errorTone = MaterialTheme.colorScheme.error
                     val gemRim = if (socketDark) SkeuGilt else SkeuGiltDeep

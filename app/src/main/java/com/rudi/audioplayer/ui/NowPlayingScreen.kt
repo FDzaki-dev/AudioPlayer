@@ -4,7 +4,6 @@ import android.content.Intent
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
@@ -56,8 +55,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.graphicsLayer
@@ -388,11 +387,8 @@ fun NowPlayingScreen(
     // sekarang meluas ke accent juga: SELALU CalmRetroAccent literal, tidak pernah ikut album
     // art, konsisten dgn filosofi "tidak ikut-ikutan" identitas ini. Ini SATU titik kontrol
     // (animatedAccent dipakai jadi seluruh CTA/wash/rating di bawah), jadi cukup 1 baris.
-    val animatedAccent by animateColorAsState(
-        targetValue = if (isCalmRetro) fallback else (accentColor ?: fallback),
-        animationSpec = tween(700),
-        label = "accentColor"
-    )
+    // Statis: aksen langsung berganti, jadi tekstur latar tidak dirender ulang selama transisi warna.
+    val animatedAccent = if (isCalmRetro) fallback else (accentColor ?: fallback)
 
     Box(modifier = Modifier.fillMaxSize()) {
         // v3 upgrade — audit item "Do's" spec palet_warna_calm_retro_v3.md yang Batch 133
@@ -417,25 +413,10 @@ fun NowPlayingScreen(
                 modifier = Modifier.fillMaxSize()
             )
 
-            // Batch 398 — `NowPlayingScreen(...)` (fungsi ini) adalah 1 badan composable BESAR
-            // (~1400 baris) yang membaca BANYAK state langsung di scope yang sama (dialog show/hide,
-            // queue, sleep timer, dst — live position sendiri SUDAH diisolasi terpisah sejak Batch
-            // 353, lihat `WithLivePlaybackProgress` di bawah, tapi state lain TIDAK). Brush wash
-            // di bawah cuma bergantung 2 input nyata (`animatedAccent`,
-            // `MaterialTheme.colorScheme.background`) yang jauh lebih jarang berubah drpd frekuensi
-            // recomposition scope ini secara keseluruhan — pola identik `identityRootBrush` (Batch
-            // 392, `MainActivity.kt`). Warna background dibaca ke `val` biasa DI LUAR `remember{}`
-            // (pola fix Batch 393 utk `@DisallowComposableCalls`) sebelum jadi remember key.
-            val nowPlayingBgColor = MaterialTheme.colorScheme.background
-            val accentWashBrush = remember(animatedAccent, nowPlayingBgColor) {
-                Brush.verticalGradient(
-                    listOf(
-                        animatedAccent.copy(alpha = 0.35f),
-                        nowPlayingBgColor.copy(alpha = 0.75f),
-                        nowPlayingBgColor.copy(alpha = 0.97f)
-                    )
-                )
-            }
+            // Wash satu warna rata (aksen dicampur ke warna kanvas); SolidColor, bukan gradien.
+            val accentWashBrush = SolidColor(
+                lerp(MaterialTheme.colorScheme.background, animatedAccent, 0.16f).copy(alpha = 0.84f)
+            )
             Box(
                 modifier = Modifier
                     .fillMaxSize()
