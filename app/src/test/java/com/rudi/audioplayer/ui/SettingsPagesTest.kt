@@ -154,11 +154,12 @@ class SettingsPagesTest {
     }
 
     @Test
-    fun `tombol kembali sistem ditangani hanya di sub-halaman`() {
+    fun `tombol kembali sistem ditangani hanya di sub-halaman tab aktif`() {
         val dir = sourceDir()
         assumeTrue("Dilewati: direktori sumber tak ditemukan (cwd=" + File("").absolutePath + ")", dir != null)
         val screen = File(dir, "SettingsScreen.kt").readText()
-        assertTrue(screen.contains("BackHandler(enabled = page != SettingsPage.HUB)"))
+        // Batch 853 — pager menjaga halaman tetangga tetap tersusun: handler wajib mati di tab non-aktif.
+        assertTrue(screen.contains("BackHandler(enabled = page != SettingsPage.HUB && LocalTabPageActive.current)"))
     }
 
     // --- Batch 758/759 — tema kunci `ultramarine` (kini Neo-Brutalist Klein) ---------------------------------------

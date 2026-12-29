@@ -3,6 +3,10 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 853
+CI run #824 (tes penjaga BackHandler) -> diperbaiki + `build.yml` jadi matrix test/apk -> NEXT: baca hasil CI v853 (lama tiap kaki di `SNX_waktu`).
+[BREADCRUMBS] GOTCHA: artifact `lf-part-*` sengaja tidak dihapus saat gagal. KEY_FILE: `.github/workflows/build.yml`. Justifikasi 4 berkas: workflow + tes + 2 doc.
+
 RAM instan sesi kerja — hanya rule AKTIF final. Tanpa histori revisi, kutipan user, atau
 kronologi batch. Histori lengkap tiap batch: `CHANGELOG.md`. Ringkasan fitur: `README.md`.
 Arsip batch lama: `docs/archive/PROJECT_STATE_ARCHIVE.md` (Batch <=219 + Batch 425-503 [dipindah Batch 523]; Batch 220-424 TIDAK ditemukan di arsip — hanya di `CHANGELOG.md`). Batch 512-783 (paragraf satu-baris catatan/justifikasi) dipindah VERBATIM Batch 794 ke `docs/archive/PROJECT_STATE_ARCHIVE_b512-783.md`.
