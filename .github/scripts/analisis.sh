@@ -52,7 +52,8 @@ case "$LEG" in
     cp app/build/reports/detekt/debug.xml "$OUT/detekt-debug.xml"
     ;;
   assemble)
-    run assemble assembleDebug --warning-mode all
+    # Batch 848: trace agar pemanggil tiap API deprecated tercatat.
+    run assemble assembleDebug --warning-mode all -Dorg.gradle.deprecation.trace=true
     ls app/build/outputs/apk/debug/*.apk > "$OUT/apk.txt" 2> /dev/null
     ;;
   *)

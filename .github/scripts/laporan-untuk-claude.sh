@@ -125,9 +125,12 @@ else
   unverified "Peringatan Kotlin" assemble "compileDebugKotlin tidak dieksekusi"
 fi
 if grep -q -E '^BUILD SUCCESSFUL' "$LOG" 2> /dev/null; then
-  D="$(grep -i 'deprecat' "$LOG" | grep -v -E '^w: |suppressGradlePluginWarnings=' | sort -u)"
+  D="$(grep -i 'deprecat' "$LOG" | grep -v -E '^w: |suppressGradlePluginWarnings=|^[[:space:]]+at ' | sort -u)"
   N="$(printf '%s' "$D" | grep -c .)"
   [ "$N" = 0 ] && status "Deprecation Gradle" "LULUS" || { status "Deprecation Gradle" "$N baris"; section "Deprecation Gradle (--warning-mode all)"; echo "$D" >> "$BODY"; }
+  # Batch 848: frame pemanggil di luar Gradle/JDK/Groovy (maks 12 per peringatan).
+  T="$(awk '/has been deprecated/{m=substr($0,1,90);n=0;p=1;next} p && /^[ \t]+at /{if($0!~/at (org\.gradle|java\.|jdk\.|org\.codehaus|groovy\.)/ && n<12){if(!n)print "## " m;print;n++};next} {p=0}' "$LOG")"
+  [ -n "$T" ] && { section "Pemanggil API deprecated"; echo "$T" >> "$BODY"; }
 else
   unverified "Deprecation Gradle" assemble "build tidak sukses"
 fi

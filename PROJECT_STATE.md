@@ -63,7 +63,7 @@ Arsip batch lama: `docs/archive/PROJECT_STATE_ARCHIVE.md` (Batch <=219 + Batch 4
 
 **Justifikasi file (Batch 845):** `ReliefEngine.kt` (semua ubin), `SettingsSections.kt` (keadaan pemilih tema).
 
-[RESUME POINT: BUG NPE detektDebug -> v847 matikan IgnoredReturnValue (crash findPackage), NOT VERIFIED -> NEXT: cek detektDebug di CI v847 (temuan atau crash rule lain). Tampilan ubin tema v845 di perangkat belum dinilai]
+[RESUME POINT: deprecation Gradle -> v848 pasang trace, NOT VERIFIED -> NEXT: baca "Pemanggil API deprecated" di laporan CI v848. detektDebug lulus di v847. Tampilan ubin tema v845 di perangkat belum dinilai]
 
 **Justifikasi file (Batch 834):** `LibraryScreen.kt` + `LibrarySearch.kt` (dock); `PermissionEngineDashboard.kt` + `EngineInstrumentationPanel.kt` (isolasi detektDebug, SpotBugs).
 

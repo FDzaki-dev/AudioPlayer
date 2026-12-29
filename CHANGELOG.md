@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 848 — Lacak sumber deprecation
+- CI v847 (run #273): semua pemeriksaan lulus termasuk detektDebug; 3 baris deprecation Gradle.
+- assembleDebug memakai `org.gradle.deprecation.trace=true`; laporan memuat frame pemanggil. Kode aplikasi tidak berubah.
+- NOT VERIFIED: keluaran di CI v848.
+
 ## Batch 847 — Crash detektDebug
 - Akar (run #272): rule `IgnoredReturnValue` detekt 1.23.8 NPE di `findPackage`; rule dimatikan. Kode aplikasi tidak berubah.
 - NOT VERIFIED: detektDebug di CI v847.
