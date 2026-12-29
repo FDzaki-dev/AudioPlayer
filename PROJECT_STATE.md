@@ -3,9 +3,11 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
-## [RESUME POINT] Batch 856
-BUG Neumorphism lebih berat dari Apple -> wash per tile dibuang (hipotesis, belum diuji) -> NEXT: log dua tema, bandingkan gpu p90 per `layar=`.
-[BREADCRUMBS] GOTCHA: `AppNavHost` dilarang membaca `tabPagerState` saat komposisi; Apple pun belum masuk anggaran frame. KEY_FILE: `ui/theme/TactileDepth.kt`.
+## [RESUME POINT] Batch 857
+FEAT "UI statis, 0 gradien" -> tahap 1 selesai, NOT VERIFIED -> NEXT: cek CI; log tema Neumorphism (gpu p90 per `layar=`, acuan v856 ~45 ms); tahap 2: `AlbumArtHero`, `NowPlayingScreen`, `SettingsComponents`, `LockScreen`, `BlurUtils`; tahap 3: `ThemeOrnaments`, `NeuSlider`, `SharedComponents` (shimmer), `HomeScreen`, `PlaylistHeader`, `OnboardingScreens`; tahap 4: animasi Aurora/Space/Phosphor, skin bubble/widget + drawable XML.
+[BREADCRUMBS] WHY: user minta semua statis, dipanggang sekali, ilusi optik (warna rata bertepi keras). GOTCHA: `DecorBudgetTest` masih mewajibkan `snapshotFlow { gate() }` di `auroraGlow`; ubah tes bersama tahap 4. Gradien belum terbukti sebagai sumber beban GPU. KEY_FILE: `ui/theme/TactileDepth.kt`.
+
+**Justifikasi file (Batch 857):** kontrak visual Neumorphism tersebar di 5 berkas (`MainActivity`, `TactileDepth`, `NeuSwitch`, `AlbumArtPlaceholder`, `MiniPlayerBar`).
 
 RAM instan sesi kerja — hanya rule AKTIF final. Tanpa histori revisi, kutipan user, atau
 kronologi batch. Histori lengkap tiap batch: `CHANGELOG.md`. Ringkasan fitur: `README.md`.

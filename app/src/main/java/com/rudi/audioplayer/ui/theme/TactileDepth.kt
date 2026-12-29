@@ -1,7 +1,6 @@
 package com.rudi.audioplayer.ui.theme
 
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -25,13 +24,14 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -183,16 +183,9 @@ fun Modifier.skeuEmboss(
         )
     }
 
-    val pressT by animateFloatAsState(
-        targetValue = if (pressed) 1f else 0f,
-        animationSpec = tween(durationMillis = if (pressed) 70 else 160),
-        label = "skeuEmbossWinePress"
-    )
-    val activeT by animateFloatAsState(
-        targetValue = if (active) 1f else 0f,
-        animationSpec = tween(durationMillis = 260),
-        label = "skeuEmbossWineActive"
-    )
+    val pressT = if (pressed) 1f else 0f
+    val activeT = if (active) 1f else 0f
+
     // Batch 563 — bentuk "old money": radius dp hardcode pemanggil (`Radius.xl/xxl`, `shapes.*`) dipangkas
     // ke <= 12dp; pil/lingkaran dibiarkan. `remember(shape)` + data class = kunci cache bitmap tetap stabil.
     val tailored = remember(shape) { SkeuCappedShape(shape) }
@@ -226,21 +219,8 @@ private fun DrawScope.drawSkeuWine(shape: Shape, isDark: Boolean, press: Float, 
         drawRect(color = wine, alpha = (if (isDark) 0.30f else 0.12f) * 0.55f * lit * SKEU_WASH_MEAN)
     }
 
-    // 2. HAIRLINE gilt tepi atas, tepat di bawah bevel 1.5dp (memudar di kedua ujung).
-    val gx0 = w * 0.07f
-    val gx1 = w * 0.93f
-    val giltA = (if (isDark) 0.42f else 0.30f) * (1f + 0.5f * lit)
-    drawRect(
-        brush = Brush.horizontalGradient(
-            0.0f to gilt.copy(alpha = 0f),
-            0.5f to gilt.copy(alpha = giltA.coerceAtMost(0.7f)),
-            1.0f to gilt.copy(alpha = 0f),
-            startX = gx0,
-            endX = gx1
-        ),
-        topLeft = Offset(gx0, 1.5.dp.toPx()),
-        size = Size(gx1 - gx0, 0.75.dp.toPx())
-    )
+    // 2. HAIRLINE gilt tepi atas: tiga pita bertumpuk = ilusi ujung meruncing tanpa gradien.
+    drawGiltHairline(gilt, ((if (isDark) 0.42f else 0.30f) * (1f + 0.5f * lit)).coerceAtMost(0.7f), 0f, w, 0.07f)
 
     // 3. REL penanda kiri: hanya tile berukuran baris (40-140dp tinggi) & bukan pil/lingkaran.
     if (lit <= 0f || h < 40.dp.toPx() || h > 140.dp.toPx()) return
@@ -251,24 +231,24 @@ private fun DrawScope.drawSkeuWine(shape: Shape, isDark: Boolean, press: Float, 
     val railH = (h * 0.42f).coerceIn(14.dp.toPx(), 30.dp.toPx())
     val railY = (h - railH) / 2f
     val railA = 0.62f + 0.38f * lit
-    // pendar di sekitar rel (setengah lingkaran lebar, bukan titik): redup saat idle, terang saat aktif.
-    drawRect(
-        brush = Brush.radialGradient(
-            colors = listOf(ruby.copy(alpha = 0.10f + 0.30f * lit), ruby.copy(alpha = 0f)),
-            center = Offset(0f, h / 2f),
-            radius = (h * 0.9f).coerceAtLeast(24.dp.toPx())
-        )
-    )
-    drawRoundRect(
-        brush = Brush.verticalGradient(
-            colors = listOf(ruby.copy(alpha = railA), wine.copy(alpha = railA)),
-            startY = railY,
-            endY = railY + railH
-        ),
-        topLeft = Offset(-railW, railY),
-        size = Size(railW * 2f, railH),
-        cornerRadius = CornerRadius(railW)
-    )
+    // Pendar bertingkat (dua cakram tipis) + rel dua warna dengan kilat 1dp: tampak cembung mengilap.
+    drawCircle(ruby, radius = railH, center = Offset(0f, h / 2f), alpha = 0.06f * lit)
+    drawCircle(ruby, radius = railH * 0.62f, center = Offset(0f, h / 2f), alpha = 0.09f * lit)
+    drawRoundRect(wine, Offset(-railW, railY), Size(railW * 2f, railH), CornerRadius(railW), alpha = railA)
+    drawRect(ruby, Offset(0f, railY + 1.dp.toPx()), Size(railW, railH / 2f - 1.dp.toPx()), alpha = railA)
+    drawRect(Color.White, Offset(0.5.dp.toPx(), railY + 2.dp.toPx()), Size(0.75.dp.toPx(), railH * 0.3f), alpha = 0.45f * lit)
+}
+
+/** Garis emas 0,75dp di bawah bevel atas. Tiga pita menyempit dengan alpha rata: mata membacanya sebagai pudar. */
+private fun DrawScope.drawGiltHairline(gilt: Color, alpha: Float, left: Float, width: Float, inset: Float) {
+    val y = 1.5.dp.toPx()
+    val t = 0.75.dp.toPx()
+    val span = width * (1f - 2f * inset)
+    val mid = left + width / 2f
+    for (i in 0 until 3) {
+        val half = span * (0.5f - 0.16f * i)
+        drawRect(gilt, Offset(mid - half, y), Size(half * 2f, t), alpha = alpha * 0.45f)
+    }
 }
 
 /**
@@ -295,25 +275,20 @@ internal fun DrawScope.drawSkeuGem(
     if (halo > 0.01f) {
         drawCircle(color = hi.copy(alpha = 0.28f * halo), radius = radius + 3.2f * d, center = center)
     }
-    drawCircle(
-        brush = Brush.linearGradient(
-            0.0f to rim.copy(alpha = 0.95f),
-            1.0f to rim.copy(alpha = 0.35f),
-            start = Offset(center.x - radius, center.y - radius),
-            end = Offset(center.x + radius, center.y + radius)
-        ),
-        radius = radius + 1.1f * d,
-        center = center
+    // Permata faset: cincin dua nada, badan gelap, sabit terang digeser ke arah cahaya, satu titik kilat.
+    val ringR = radius + 1.1f * d
+    drawCircle(color = rim, radius = ringR, center = center, alpha = 0.40f)
+    drawArc(
+        color = rim,
+        startAngle = 160f,
+        sweepAngle = 130f,
+        useCenter = true,
+        topLeft = Offset(center.x - ringR, center.y - ringR),
+        size = Size(ringR * 2f, ringR * 2f),
+        alpha = 0.95f
     )
-    drawCircle(
-        brush = Brush.radialGradient(
-            colors = listOf(hi, lo),
-            center = Offset(center.x - 0.28f * radius, center.y - 0.32f * radius),
-            radius = radius * 1.5f
-        ),
-        radius = radius,
-        center = center
-    )
+    drawCircle(color = lo, radius = radius, center = center)
+    drawCircle(color = hi, radius = radius * 0.70f, center = Offset(center.x - 0.18f * radius, center.y - 0.20f * radius))
     drawCircle(
         color = Color.White.copy(alpha = 0.75f),
         radius = (0.16f * radius).coerceAtLeast(0.6f * d),
@@ -321,33 +296,19 @@ internal fun DrawScope.drawSkeuGem(
     )
 }
 
-/** Batch 566 — SUMUR bulat kecil (dudukan permata / titik kosong): bibir luar gelap kiri-atas -> terang kanan-bawah,
- *  lantai gelap, bayangan dinding menguat ke tepi. Pasangan [drawSkeuGem]; tanpa bitmap. */
+/** Batch 566 — SUMUR bulat kecil (dudukan permata / titik kosong). Ilusi cekung dari tiga cakram rata: bibir gelap
+ *  digeser ke kiri-atas, bibir terang ke kanan-bawah, lantai di tengah. */
 internal fun DrawScope.drawSkeuSocket(center: Offset, radius: Float, isDark: Boolean) {
     if (radius < 1f) return
     val d = 1.dp.toPx()
     drawCircle(
-        brush = Brush.linearGradient(
-            0.0f to Color.Black.copy(alpha = 0.55f),
-            1.0f to Color.White.copy(alpha = if (isDark) 0.22f else 0.60f),
-            start = Offset(center.x - radius, center.y - radius),
-            end = Offset(center.x + radius, center.y + radius)
-        ),
-        radius = radius + 1.1f * d,
-        center = center
+        color = Color.White.copy(alpha = if (isDark) 0.22f else 0.60f),
+        radius = radius,
+        center = Offset(center.x + d, center.y + d)
     )
+    drawCircle(color = Color.Black.copy(alpha = 0.55f), radius = radius, center = Offset(center.x - d, center.y - d))
     drawCircle(
         color = if (isDark) Color(0xFF120B0E) else Color(0xFFD9CCC0),
-        radius = radius,
-        center = center
-    )
-    drawCircle(
-        brush = Brush.radialGradient(
-            0.45f to Color.Transparent,
-            1.00f to Color.Black.copy(alpha = if (isDark) 0.55f else 0.22f),
-            center = Offset(center.x + 0.35f * radius, center.y + 0.40f * radius),
-            radius = radius * 1.6f
-        ),
         radius = radius,
         center = center
     )
@@ -422,24 +383,8 @@ fun Modifier.calmAberration(bias: Dp = 3.dp): Modifier {
             val off = bias.toPx()
             val radius = size.minDimension / 2f + off * 2f
             val center = Offset(size.width / 2f, size.height / 2f)
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(CalmRetroAberrationLeft.copy(alpha = PhosphorGlowAlpha * 0.8f), Color.Transparent),
-                    center = center - Offset(off, off),
-                    radius = radius
-                ),
-                radius = radius,
-                center = center - Offset(off, off)
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(CalmRetroAberrationRight.copy(alpha = PhosphorGlowAlpha), Color.Transparent),
-                    center = center + Offset(off, off),
-                    radius = radius
-                ),
-                radius = radius,
-                center = center + Offset(off, off)
-            )
+            drawCircle(CalmRetroAberrationLeft.copy(alpha = PhosphorGlowAlpha * 0.32f), radius - off, center - Offset(off, off))
+            drawCircle(CalmRetroAberrationRight.copy(alpha = PhosphorGlowAlpha * 0.4f), radius - off, center + Offset(off, off))
         }
     }
     return this.then(aberrationModifier)
@@ -459,23 +404,18 @@ fun Modifier.calmAberration(bias: Dp = 3.dp): Modifier {
 // judul (larangan eksplisit spec). alpha 0.03f = literal "opacity: 0.03" spec.
 @Composable
 fun Modifier.calmScanlines(): Modifier {
-    return this.drawWithContent {
-        drawContent()
-        val lineHeight = 4.dp.toPx()
-        drawRect(
-            brush = Brush.verticalGradient(
-                colorStops = arrayOf(
-                    0.00f to Color.Transparent,
-                    0.50f to Color.Transparent,
-                    0.50f to Color.Black,
-                    1.00f to Color.Black
-                ),
-                startY = 0f,
-                endY = lineHeight,
-                tileMode = TileMode.Repeated
-            ),
-            alpha = 0.03f
-        )
+    return this.drawWithCache {
+        val half = 2.dp.toPx().coerceAtLeast(1f)
+        val lines = Path()
+        var y = half
+        while (y < size.height) {
+            lines.addRect(Rect(0f, y, size.width, y + half))
+            y += half * 2f
+        }
+        onDrawWithContent {
+            drawContent()
+            drawPath(lines, Color.Black, alpha = 0.03f)
+        }
     }
 }
 
@@ -611,20 +551,16 @@ fun Modifier.neuDepth(
 ): Modifier {
     val face = lerp(faceTop, faceBottom, 0.5f)
     val tokens = remember(face, isDark) { reliefTokens(face, isDark) }
-    val press: State<Float>? = if (pressed != null) reliefPress(pressed, "neuDepthPress") else null
+    val press: State<Float>? = if (pressed != null) reliefPress(pressed) else null
     return this
         .reliefCast(shape, tokens, ReliefSpec.depthDp(elevation.value), press)
         .clip(shape)
         .reliefFace(shape, tokens, press)
 }
 
-/** Progres tekan 0..1: masuk 60ms (instan di ujung jari), keluar 120ms. */
+/** Keadaan tekan statis 0/1: tanpa interpolasi, jadi tile hanya digambar sekali saat ditekan dan sekali saat dilepas. */
 @Composable
-private fun reliefPress(pressed: Boolean, label: String): State<Float> = animateFloatAsState(
-    targetValue = if (pressed) 1f else 0f,
-    animationSpec = tween(durationMillis = if (pressed) ReliefSpec.PRESS_IN_MS else ReliefSpec.PRESS_OUT_MS),
-    label = label
-)
+private fun reliefPress(pressed: Boolean): State<Float> = rememberUpdatedState(if (pressed) 1f else 0f)
 
 /** Kartu datar tema non-panel (Apple, Calm Retro, Aurora) — warna permukaan dari `colorScheme.surface`.
  *  Pasangkan dengan `Surface(color = Color.Transparent, tonalElevation = 0.dp)` (pola yang sama
@@ -758,7 +694,7 @@ fun Modifier.neuAccentKey(
     val canvas = MaterialTheme.colorScheme.background
     val outerRim = remember(canvas, isDark) { reliefTokens(canvas, isDark).rim }
     val tokens = accentReliefTokens(accent)
-    val press = reliefPress(pressed, "neuAccentKeyPress")
+    val press = reliefPress(pressed)
     val depth = min(ReliefSpec.depthDp(elevation.value), ReliefSpec.ACCENT_DEPTH_DP)
     return this
         .reliefCast(shape, tokens.copy(rim = outerRim), depth, press)
@@ -776,17 +712,11 @@ private fun DrawScope.drawNeuBezel(shape: Shape, bezel: Color, t: Float) {
     if (rw <= 8f || rh <= 8f) return
     val ringA = 1f - 0.5f * t
     translate(left = inset, top = inset) {
-        drawOutline(
-            outline = shape.createOutline(Size(rw, rh), layoutDirection, this),
-            brush = Brush.linearGradient(
-                0.00f to bezel.copy(alpha = 0.85f * ringA),
-                0.50f to bezel.copy(alpha = 0.22f * ringA),
-                1.00f to bezel.copy(alpha = 0.60f * ringA),
-                start = Offset(0f, 0f),
-                end = Offset(rw, rh)
-            ),
-            style = Stroke(width = 1.25.dp.toPx())
-        )
+        val ring = shape.createOutline(Size(rw, rh), layoutDirection, this)
+        val line = Stroke(width = 1.25.dp.toPx())
+        // Alur pahat: bayangan 1dp di bawah cincin emas rata.
+        translate(left = 0f, top = 1.dp.toPx()) { drawOutline(ring, Color.Black, alpha = 0.30f * ringA, style = line) }
+        drawOutline(ring, bezel, alpha = 0.70f * ringA, style = line)
     }
 }
 
@@ -882,47 +812,15 @@ fun Modifier.neuSlidingKey(
     ) { kw, kh -> if (wine) drawSkeuKeyWine(kw, kh, isDark) }
 }
 
-/** Batch 565 — lapisan aksen burgundy kunci geser bilah tab Neumorphism (lihat KDoc [neuSlidingKey]). [kw]/[kh] =
- *  ukuran KUNCI (bukan node); dipanggil di dalam `translate` + `clipPath(keyPath)`, jadi koordinat (0,0) = pojok
- *  kiri-atas kunci. Tanpa bitmap/BlurMaskFilter: 3 gradien langsung. */
+/** Batch 565 — aksen burgundy kunci geser bilah tab Neumorphism. [kw]/[kh] = ukuran KUNCI; koordinat (0,0) = pojok kiri-atas.
+ *  Warna rata + paruh atas lebih terang bertepi keras (ilusi permukaan mengilap) + hairline gilt. */
 private fun DrawScope.drawSkeuKeyWine(kw: Float, kh: Float, isDark: Boolean) {
     if (kw < 8f || kh < 8f) return
     val wine = if (isDark) SkeuWine else SkeuAccentLight
     val gilt = if (isDark) SkeuGilt else SkeuGiltDeep
-    val ruby = if (isDark) SkeuRubyHi else SkeuWineLit
-    // 1. WASH anggur diagonal (arah cahaya tema): pekat kiri-atas, habis di kanan-bawah.
-    drawRect(
-        brush = Brush.linearGradient(
-            0.00f to wine.copy(alpha = if (isDark) 0.46f else 0.16f),
-            0.65f to wine.copy(alpha = if (isDark) 0.14f else 0.05f),
-            1.00f to wine.copy(alpha = 0f),
-            start = Offset(0f, 0f),
-            end = Offset(kw, kh)
-        ),
-        size = Size(kw, kh)
-    )
-    // 2. PENDAR ruby di belakang ikon (pusat sedikit di atas tengah, tempat ikon duduk): permata menyala dari dalam.
-    drawRect(
-        brush = Brush.radialGradient(
-            colors = listOf(ruby.copy(alpha = if (isDark) 0.20f else 0.09f), ruby.copy(alpha = 0f)),
-            center = Offset(kw / 2f, kh * 0.40f),
-            radius = kw * 0.46f
-        ),
-        size = Size(kw, kh)
-    )
-    // 3. HAIRLINE gilt tepi atas, tepat di bawah bevel (memudar di kedua ujung) — keluarga sama dgn `drawSkeuWine`.
-    val inset = kw * 0.14f
-    drawRect(
-        brush = Brush.horizontalGradient(
-            0.0f to gilt.copy(alpha = 0f),
-            0.5f to gilt.copy(alpha = if (isDark) 0.55f else 0.42f),
-            1.0f to gilt.copy(alpha = 0f),
-            startX = inset,
-            endX = kw - inset
-        ),
-        topLeft = Offset(inset, 1.5.dp.toPx()),
-        size = Size(kw - 2f * inset, 0.75.dp.toPx())
-    )
+    drawRect(wine, size = Size(kw, kh), alpha = if (isDark) 0.28f else 0.09f)
+    drawRect(Color.White, size = Size(kw, kh * 0.48f), alpha = if (isDark) 0.05f else 0.16f)
+    drawGiltHairline(gilt, if (isDark) 0.55f else 0.42f, 0f, kw, 0.14f)
 }
 
 /**
@@ -998,18 +896,15 @@ private class NeuDepthIndicationNode(
 fun Modifier.neuArtFillet(shape: Shape): Modifier {
     if (!isSkeuTheme()) return this
     val gilt = if (LocalIsDarkTheme.current) SkeuGilt else SkeuGiltDeep
-    return this.drawWithContent {
-        drawContent()
-        drawOutline(
-            outline = shape.createOutline(size, layoutDirection, this),
-            brush = Brush.linearGradient(
-                0.0f to gilt.copy(alpha = 0.90f),
-                0.5f to gilt.copy(alpha = 0.18f),
-                1.0f to gilt.copy(alpha = 0.60f),
-                start = Offset(0f, 0f),
-                end = Offset(size.width, size.height)
-            ),
-            style = Stroke(width = 1.6.dp.toPx())
-        )
+    return this.drawWithCache {
+        val outline = shape.createOutline(size, layoutDirection, this)
+        val line = Stroke(width = 1.6.dp.toPx())
+        val step = 1.dp.toPx()
+        onDrawWithContent {
+            drawContent()
+            // Fillet pahat: garis gelap digeser 1dp + garis emas rata. Outline dibangun sekali per ukuran.
+            translate(left = step, top = step) { drawOutline(outline, Color.Black, alpha = 0.35f, style = line) }
+            drawOutline(outline, gilt, alpha = 0.70f, style = line)
+        }
     }
 }

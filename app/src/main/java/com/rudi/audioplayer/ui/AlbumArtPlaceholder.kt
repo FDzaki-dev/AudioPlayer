@@ -8,8 +8,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -17,7 +17,7 @@ import androidx.compose.ui.graphics.lerp
 
 /**
  * Batch 778 — placeholder "tanpa sampul": piringan hitam + lengan pemutar bergaya 3D, warna mengikuti `colorScheme` tema.
- * Statis (tanpa animasi/blur/bitmap); warna dan brush di-cache per ukuran (`drawWithCache`) agar murah di daftar panjang.
+ * Statis (tanpa animasi/blur/bitmap); warna rata dan geometri di-cache per ukuran (`drawWithCache`) agar murah di daftar panjang.
  * Bentuk tepi tetap milik pemanggil (clip pada modifier [AlbumArt]); seluruh elemen muat di dalam klip lingkaran.
  */
 @Composable
@@ -37,7 +37,7 @@ internal fun BoxScope.AlbumArtPlaceholder() {
     )
 }
 
-/** Geometri + brush satu ukuran; `d` = sisi pendek dan komposisi dipusatkan (kotak 32x44dp tetap proporsional). */
+/** Geometri + warna satu ukuran; `d` = sisi pendek dan komposisi dipusatkan (kotak 32x44dp tetap proporsional). */
 private class VinylArt(
     canvas: Size,
     base: Color,
@@ -55,27 +55,24 @@ private class VinylArt(
     private val discTopLeft = disc - Offset(discRadius, discRadius)
     private val discSize = Size(discRadius * 2f, discRadius * 2f)
 
-    private val backdrop = Brush.linearGradient(
-        colors = listOf(lerp(base, accent, 0.22f), lerp(base, Color.Black, 0.16f)),
-        start = Offset.Zero,
-        end = Offset(canvas.width, canvas.height)
-    )
-    private val vinyl = Brush.linearGradient(
-        colors = listOf(lerp(Color.Black, accent, 0.30f), lerp(Color.Black, accent, 0.07f)),
-        start = discTopLeft,
-        end = disc + Offset(discRadius, discRadius)
-    )
-    private val label = Brush.linearGradient(
-        colors = listOf(lerp(accent, Color.White, 0.12f), lerp(accent, Color.Black, 0.22f)),
-        start = disc - Offset(labelRadius, labelRadius),
-        end = disc + Offset(labelRadius, labelRadius)
-    )
+    private val backdrop = lerp(base, accent, 0.14f)
+    private val vinyl = lerp(Color.Black, accent, 0.16f)
+    private val labelShade = lerp(accent, Color.Black, 0.22f)
+
+    // Segitiga kanan-bawah bertepi keras = ilusi cahaya dari kiri-atas. Dibangun sekali per ukuran.
+    private val shade = Path().apply {
+        moveTo(canvas.width, 0f)
+        lineTo(canvas.width, canvas.height)
+        lineTo(0f, canvas.height)
+        close()
+    }
 
     private fun at(x: Float, y: Float) = Offset(origin.x + d * x, origin.y + d * y)
 
     fun DrawScope.drawVinyl() {
         if (d <= 0f) return
-        drawRect(brush = backdrop)
+        drawRect(color = backdrop)
+        drawPath(shade, Color.Black, alpha = 0.14f)
         drawDisc()
         drawNote()
         val shadow = Color.Black.copy(alpha = 0.26f)
@@ -92,7 +89,7 @@ private class VinylArt(
             radius = discRadius * 1.02f,
             center = disc + Offset(d * 0.025f, d * 0.04f)
         )
-        drawCircle(brush = vinyl, radius = discRadius, center = disc)
+        drawCircle(color = vinyl, radius = discRadius, center = disc)
         // Pantulan khas piringan: dua juring terang berseberangan.
         val sheen = Color.White.copy(alpha = 0.07f)
         drawArc(sheen, 195f, 50f, useCenter = true, topLeft = discTopLeft, size = discSize)
@@ -105,7 +102,10 @@ private class VinylArt(
         val rim = Stroke(width = (d * 0.014f).coerceAtLeast(1f), cap = StrokeCap.Round)
         drawArc(Color.White.copy(alpha = 0.38f), 180f, 100f, useCenter = false, topLeft = discTopLeft, size = discSize, style = rim)
         drawArc(Color.White.copy(alpha = 0.14f), 10f, 70f, useCenter = false, topLeft = discTopLeft, size = discSize, style = rim)
-        drawCircle(brush = label, radius = labelRadius, center = disc)
+        // Label: cakram gelap + cakram aksen digeser ke arah cahaya = sabit bayangan tanpa gradien.
+        drawCircle(color = labelShade, radius = labelRadius, center = disc)
+        val lift = labelRadius * 0.10f
+        drawCircle(color = accent, radius = labelRadius - lift, center = disc - Offset(lift, lift))
     }
 
     /** Not balok pada label: geometri ikon Material `MusicNote` (grid 24). */

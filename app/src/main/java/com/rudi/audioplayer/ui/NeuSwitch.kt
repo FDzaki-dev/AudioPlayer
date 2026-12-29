@@ -1,7 +1,5 @@
 package com.rudi.audioplayer.ui
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -21,7 +19,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
@@ -58,31 +55,9 @@ import com.rudi.audioplayer.ui.theme.brutalEdgeTopLeft
 import com.rudi.audioplayer.ui.theme.isSkeuTheme
 import com.rudi.audioplayer.ui.theme.isUltramarineTheme
 
-// Batch 564 — SAKLAR DIGAMBAR ULANG: sumur berdinding, kenop kuningan berkubah, permata ruby.
-// Batch 563 merakit saklar dari `neuTrough` (bitmap sumur 0.75x) + `neuSlidingKey` (kunci datar): hasilnya
-// sumur nyaris tanpa dinding (bayangan dalam 1.6dp), kenop = pelat beige polos tanpa kubah/sorot/pantul.
-// Kini seluruh badan digambar langsung dengan gradien (0 bitmap, 0 BlurMaskFilter; state `progress` dibaca di
-// fase GAMBAR -> 0 rekomposisi per frame animasi), berlapis dari belakang ke depan:
-//   HALO (di luar bidang)  pendar anggur melebar 4 lapis saat ON + bibir luar sumur (gelap kiri-atas, terang
-//                          kanan-bawah) — bibir ini yang membuat sumur terbaca MASUK ke permukaan tile.
-//   LANTAI                 gradien vertikal: OFF = arang-anggur nyaris hitam, ON = burgundy (atas pekat,
-//                          bawah menyala) + pendar ruby yang berpusat di kenop (cahaya permata memantul).
-//   DINDING                bayangan dinding atas (terdalam) + kiri, bibir terang dinding kanan-bawah,
-//                          oklusi ambien di sepanjang tepi (gradien: kuat kiri-atas, tipis kanan-bawah).
-//   TANDA PAHAT            "I" gilt (ON, di sisi kiri yang kosong) / cincin "O" (OFF, di sisi kanan) seperti
-//                          saklar fisik; keduanya cross-fade mengikuti progress. Keadaan terbaca tanpa warna.
-//   KENOP                  bayangan jatuh 4 lapis ke lantai (jatuh kanan-bawah), badan kuningan diagonal,
-//                          piringan cekung (dish) di tengah, sorot spekular kiri-atas, bevel tepi, lalu di
-//                          pusat: ON = permata ruby bersorot + pendar, OFF = lubang pahatan gelap.
-//                          OFF kenop redup (pewter-champagne), ON mengilap penuh (gilt) — tidak sama persis
-//                          supaya "menyala" terbaca dari kenopnya juga.
-// Resolusi `Switch` tetap lewat package yang sama (Batch 563): 14 titik panggil TIDAK disentuh; pemanggil yang
-// memakai parameter yang tak ada di sini (`colors`, `thumbContent`, `interactionSource`) jatuh balik ke
-// `Switch` M3 (hari ini 14/14 titik panggil hanya memakai `checked`, `onCheckedChange`, `enabled`).
-// Geometri luar IDENTIK Batch 563 (track 52x30dp, kenop 22dp, jarak 4dp) -> tata letak baris tak bergeser.
-// Neumorphism = sudut persegi membulat (track 9dp, kenop 7dp); tema lain = pil + kenop bulat, palet turunan
-// colorScheme (bukan token Neumorphism). Tekan = `LocalIndication` (`NeuDepthIndication`, Batch 560).
-// NOT VERIFIED: belum dikompilasi/dilihat di device; alpha/warna = simulasi statis.
+// Saklar statis: warna rata bertepi keras (0 gradien, 0 bitmap, 0 animasi). Ilusi sumur dan kubah berasal dari bentuk yang
+// digeser searah cahaya kiri-atas. Resolusi `Switch` lewat package yang sama, jadi titik panggil tidak berubah.
+// Geometri luar: track 52x30dp, kenop 22dp, jarak 4dp. Neumorphism = persegi membulat; tema lain = pil.
 
 private val SwitchTrackWidth = 52.dp
 private val SwitchTrackHeight = 30.dp
@@ -215,11 +190,8 @@ fun Switch(
         neuSwitchPalette(skeu, isDark, scheme)
     }
 
-    val progress = animateFloatAsState(
-        targetValue = if (checked) 1f else 0f,
-        animationSpec = tween(durationMillis = 240),
-        label = "neuSwitchProgress"
-    )
+    // Posisi statis: kenop langsung berpindah, tanpa animasi per frame.
+    val progress = if (checked) 1f else 0f
 
     val interactionSource = remember { MutableInteractionSource() }
     val interactive = if (onCheckedChange != null) {
@@ -242,13 +214,13 @@ fun Switch(
             .alpha(if (enabled) 1f else 0.38f)
             // di luar clip: halo + bibir luar sumur boleh melebar keluar bidang track
             .drawBehind {
-                if (!klein) drawNeuSwitchHalo(pal, progress.value, if (skeu) 9.dp.toPx() else size.height / 2f)
+                if (!klein) drawNeuSwitchHalo(pal, progress, if (skeu) 9.dp.toPx() else size.height / 2f)
             }
             .clip(trackShape)
             .then(interactive)
             .then(
-                if (klein) Modifier.kleinSwitchBody(isDark) { progress.value }
-                else Modifier.drawBehind { drawNeuSwitchBody(pal, progress.value, skeu) }
+                if (klein) Modifier.kleinSwitchBody(isDark) { progress }
+                else Modifier.drawBehind { drawNeuSwitchBody(pal, progress, skeu) }
             )
     )
 }
@@ -291,41 +263,28 @@ private fun Modifier.kleinSwitchBody(isDark: Boolean, progress: () -> Float): Mo
     }
 }
 
-/** Pendar anggur 4 lapis (faux-blur murah) saat ON + bibir luar sumur. Digambar SEBELUM clip. */
+/** Cincin pendar saat ON + bibir luar sumur. Ilusi timbul-tenggelam dari dua garis rata yang digeser. Digambar SEBELUM clip. */
 private fun DrawScope.drawNeuSwitchHalo(pal: NeuSwitchPalette, p: Float, trackR: Float) {
     val d = 1.dp.toPx()
     val w = size.width
     val h = size.height
-    if (p > 0.02f) {
-        for (i in 1..4) {
-            val grow = i * 1.6f * d
-            drawRoundRect(
-                color = pal.halo.copy(alpha = 0.075f * p * (5 - i) / 4f),
-                topLeft = Offset(-grow, -grow),
-                size = Size(w + 2f * grow, h + 2f * grow),
-                cornerRadius = CornerRadius(trackR + grow)
-            )
-        }
+    if (p > 0f) {
+        val grow = 3f * d
+        drawRoundRect(
+            color = pal.halo.copy(alpha = 0.14f * p),
+            topLeft = Offset(-grow, -grow),
+            size = Size(w + 2f * grow, h + 2f * grow),
+            cornerRadius = CornerRadius(trackR + grow)
+        )
     }
-    // bibir luar: sisi kiri-atas membelakangi cahaya = gelap, sisi kanan-bawah menangkap cahaya = terang.
     val e = 0.75f * d
-    drawRoundRect(
-        brush = Brush.linearGradient(
-            0.00f to Color.Black.copy(alpha = 0.55f),
-            0.42f to Color.Black.copy(alpha = 0f),
-            0.58f to pal.lip.copy(alpha = 0f),
-            1.00f to pal.lip.copy(alpha = pal.lipAlpha),
-            start = Offset(0f, 0f),
-            end = Offset(w, h)
-        ),
-        topLeft = Offset(-e, -e),
-        size = Size(w + 2f * e, h + 2f * e),
-        cornerRadius = CornerRadius(trackR + e),
-        style = Stroke(width = 1.5f * d)
-    )
+    val line = Stroke(width = 1.5f * d)
+    val cr = CornerRadius(trackR)
+    drawRoundRect(Color.Black.copy(alpha = 0.55f), Offset(-e, -e), size, cr, style = line)
+    drawRoundRect(pal.lip.copy(alpha = pal.lipAlpha), Offset(e, e), size, cr, style = line)
 }
 
-/** Lantai + dinding + tanda pahat + kenop. Digambar DI DALAM clip bentuk track. */
+/** Lantai + dinding + tanda pahat + kenop, seluruhnya warna rata. Digambar DI DALAM clip bentuk track. */
 private fun DrawScope.drawNeuSwitchBody(pal: NeuSwitchPalette, p: Float, skeu: Boolean) {
     val d = 1.dp.toPx()
     val w = size.width
@@ -338,211 +297,48 @@ private fun DrawScope.drawNeuSwitchBody(pal: NeuSwitchPalette, p: Float, skeu: B
     val ty = (h - ts) / 2f
     val cr = CornerRadius(trackR)
 
-    // ---- LANTAI ----
-    drawRoundRect(
-        brush = Brush.verticalGradient(
-            listOf(lerp(pal.offTop, pal.onTop, p), lerp(pal.offBottom, pal.onBottom, p))
-        ),
-        cornerRadius = cr
-    )
-    if (p > 0.02f) {
-        // cahaya permata memantul di lantai: berpusat di kenop, ikut meluncur
-        drawRoundRect(
-            brush = Brush.radialGradient(
-                colors = listOf(pal.glow.copy(alpha = 0.50f * p), pal.glow.copy(alpha = 0f)),
-                center = Offset(tx + ts / 2f, h * 0.58f),
-                radius = h * 1.15f
-            ),
-            cornerRadius = cr
-        )
-    }
+    // ---- LANTAI + DINDING: separuh bawah lebih terang, pita gelap di atas = sumur yang masuk ke permukaan ----
+    drawRect(lerp(pal.offTop, pal.onTop, p))
+    drawRect(lerp(pal.offBottom, pal.onBottom, p), topLeft = Offset(0f, h * 0.55f), size = Size(w, h * 0.45f))
+    drawRect(Color.Black.copy(alpha = 0.40f), size = Size(w, 4f * d))
+    drawRect(pal.lip.copy(alpha = pal.lipAlpha * 0.55f), topLeft = Offset(0f, h - 2f * d), size = Size(w, 2f * d))
+    drawRoundRect(Color.Black.copy(alpha = 0.40f), cornerRadius = cr, style = Stroke(width = 2f * d))
 
-    // ---- DINDING ----
-    val topBand = 11f * d
-    drawRect(
-        brush = Brush.verticalGradient(
-            colors = listOf(Color.Black.copy(alpha = 0.70f), Color.Black.copy(alpha = 0.22f), Color.Black.copy(alpha = 0f)),
-            startY = 0f,
-            endY = topBand
-        ),
-        size = Size(w, topBand)
-    )
-    val leftBand = 9f * d
-    drawRect(
-        brush = Brush.horizontalGradient(
-            colors = listOf(Color.Black.copy(alpha = 0.45f), Color.Black.copy(alpha = 0f)),
-            startX = 0f,
-            endX = leftBand
-        ),
-        size = Size(leftBand, h)
-    )
-    val lipBand = 6f * d
-    drawRect(
-        brush = Brush.verticalGradient(
-            colors = listOf(pal.lip.copy(alpha = 0f), pal.lip.copy(alpha = pal.lipAlpha * 0.55f)),
-            startY = h - lipBand,
-            endY = h
-        ),
-        topLeft = Offset(0f, h - lipBand),
-        size = Size(w, lipBand)
-    )
-    drawRect(
-        brush = Brush.horizontalGradient(
-            colors = listOf(pal.lip.copy(alpha = 0f), pal.lip.copy(alpha = pal.lipAlpha * 0.40f)),
-            startX = w - lipBand,
-            endX = w
-        ),
-        topLeft = Offset(w - lipBand, 0f),
-        size = Size(lipBand, h)
-    )
-    drawRoundRect(
-        brush = Brush.linearGradient(
-            0.0f to Color.Black.copy(alpha = 0.65f),
-            1.0f to Color.Black.copy(alpha = 0.15f),
-            start = Offset(0f, 0f),
-            end = Offset(w, h)
-        ),
-        cornerRadius = cr,
-        style = Stroke(width = 2f * d)
-    )
-
-    // ---- TANDA PAHAT: "I" (ON, sisi kiri kosong) dan cincin "O" (OFF, sisi kanan kosong) ----
+    // ---- TANDA PAHAT: "I" (ON, sisi kiri kosong) atau cincin "O" (OFF, sisi kanan kosong) ----
     val cy = h / 2f
     val cxL = gap + ts / 2f
     val cxR = w - gap - ts / 2f
-    if (p > 0.02f) {
-        drawLine(
-            color = pal.markOn.copy(alpha = 0.22f * p),
-            start = Offset(cxL, cy - 5f * d),
-            end = Offset(cxL, cy + 5f * d),
-            strokeWidth = 4.2f * d,
-            cap = StrokeCap.Round
-        )
-        drawLine(
-            color = pal.markOn.copy(alpha = 0.92f * p),
-            start = Offset(cxL, cy - 4.2f * d),
-            end = Offset(cxL, cy + 4.2f * d),
-            strokeWidth = 1.7f * d,
-            cap = StrokeCap.Round
-        )
-    }
-    val q = 1f - p
-    if (q > 0.02f) {
-        drawCircle(
-            color = pal.lip.copy(alpha = 0.14f * q),
-            radius = 3.6f * d,
-            center = Offset(cxR + 0.8f * d, cy + 0.9f * d),
-            style = Stroke(width = 1.5f * d)
-        )
-        drawCircle(
-            color = pal.markOff.copy(alpha = pal.markOff.alpha * 0.9f * q),
-            radius = 3.6f * d,
-            center = Offset(cxR, cy),
-            style = Stroke(width = 1.5f * d)
-        )
+    if (p > 0.5f) {
+        drawLine(pal.markOn, Offset(cxL, cy - 4.2f * d), Offset(cxL, cy + 4.2f * d), strokeWidth = 1.7f * d, cap = StrokeCap.Round)
+    } else {
+        drawCircle(pal.markOff, radius = 3.6f * d, center = Offset(cxR, cy), style = Stroke(width = 1.5f * d))
     }
 
     // ---- KENOP ----
-    // bayangan jatuh ke lantai (cahaya kiri-atas -> bayangan kanan-bawah), 4 lapis faux-blur
-    for (i in 0..3) {
-        val grow = i * 0.9f * d
-        drawRoundRect(
-            color = Color.Black.copy(alpha = 0.30f * (4 - i) / 4f),
-            topLeft = Offset(tx + 1.0f * d - grow, ty + 2.0f * d - grow),
-            size = Size(ts + 2f * grow, ts + 2f * grow),
-            cornerRadius = CornerRadius(thumbR + grow)
-        )
-    }
     val hi = lerp(pal.thumbHiOff, pal.thumbHiOn, p)
     val mid = lerp(pal.thumbMidOff, pal.thumbMidOn, p)
     val lo = lerp(pal.thumbLoOff, pal.thumbLoOn, p)
-    val tl = Offset(tx, ty)
-    val sz = Size(ts, ts)
     val tcr = CornerRadius(thumbR)
-    drawRoundRect(
-        brush = Brush.linearGradient(
-            0.00f to hi,
-            0.50f to mid,
-            1.00f to lo,
-            start = Offset(tx, ty),
-            end = Offset(tx + ts, ty + ts)
-        ),
-        topLeft = tl,
-        size = sz,
-        cornerRadius = tcr
-    )
-    // piringan cekung: gelap kiri-atas, terang kanan-bawah (kebalikan badan luar)
-    val inset = 3.6f * d
-    drawRoundRect(
-        brush = Brush.linearGradient(
-            0.0f to Color.Black.copy(alpha = 0.26f),
-            1.0f to Color.White.copy(alpha = 0.22f),
-            start = Offset(tx + inset, ty + inset),
-            end = Offset(tx + ts - inset, ty + ts - inset)
-        ),
-        topLeft = Offset(tx + inset, ty + inset),
-        size = Size(ts - 2f * inset, ts - 2f * inset),
-        cornerRadius = CornerRadius((thumbR - inset).coerceAtLeast(1f))
-    )
-    // sorot spekular lembut kiri-atas
-    drawRoundRect(
-        brush = Brush.radialGradient(
-            colors = listOf(Color.White.copy(alpha = 0.55f), Color.White.copy(alpha = 0f)),
-            center = Offset(tx + 0.30f * ts, ty + 0.24f * ts),
-            radius = 0.62f * ts
-        ),
-        topLeft = tl,
-        size = sz,
-        cornerRadius = tcr
-    )
-    // bevel tepi
-    drawRoundRect(
-        brush = Brush.linearGradient(
-            0.00f to Color.White.copy(alpha = 0.70f),
-            0.40f to Color.White.copy(alpha = 0f),
-            0.60f to Color.Black.copy(alpha = 0f),
-            1.00f to Color.Black.copy(alpha = 0.50f),
-            start = Offset(tx, ty),
-            end = Offset(tx + ts, ty + ts)
-        ),
-        topLeft = Offset(tx + 0.5f * d, ty + 0.5f * d),
-        size = Size(ts - d, ts - d),
-        cornerRadius = CornerRadius((thumbR - 0.5f * d).coerceAtLeast(0f)),
-        style = Stroke(width = d)
-    )
+    drawRoundRect(Color.Black.copy(alpha = 0.32f), Offset(tx + 1.5f * d, ty + 2.5f * d), Size(ts, ts), tcr)
+    // Kubah: dasar gelap, muka terang digeser ke arah cahaya, lalu muka tengah -> tersisa dua sabit bertepi keras.
+    drawRoundRect(lo, Offset(tx, ty), Size(ts, ts), tcr)
+    drawRoundRect(hi, Offset(tx, ty), Size(ts - 1.5f * d, ts - 1.5f * d), tcr)
+    drawRoundRect(mid, Offset(tx + 1.5f * d, ty + 1.5f * d), Size(ts - 3f * d, ts - 3f * d), tcr)
+    // Piringan cekung: kebalikan arah cahaya badan luar.
+    val inset = 4f * d
+    val dishR = CornerRadius((thumbR - inset).coerceAtLeast(1f))
+    val dish = ts - 2f * inset
+    drawRoundRect(lo, Offset(tx + inset, ty + inset), Size(dish, dish), dishR)
+    drawRoundRect(mid, Offset(tx + inset + d, ty + inset + d), Size(dish - d, dish - d), dishR)
 
-    // pusat kenop: lubang pahatan (OFF) <-> permata ruby (ON)
+    // pusat kenop: lubang pahatan (OFF) atau permata ruby (ON)
     val c = Offset(tx + ts / 2f, ty + ts / 2f)
     val jr = 3.4f * d
-    drawCircle(
-        brush = Brush.linearGradient(
-            0.0f to Color.Black.copy(alpha = 0.55f),
-            1.0f to Color.White.copy(alpha = 0.40f),
-            start = Offset(c.x - jr, c.y - jr),
-            end = Offset(c.x + jr, c.y + jr)
-        ),
-        radius = jr + 1.1f * d,
-        center = c
-    )
-    if (q > 0.02f) {
-        drawCircle(color = pal.pit.copy(alpha = 0.80f * q), radius = jr, center = c)
-    }
-    if (p > 0.02f) {
-        drawCircle(color = pal.jewelHi.copy(alpha = 0.30f * p), radius = jr + 2.2f * d, center = c)
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(pal.jewelHi, pal.jewelLo),
-                center = Offset(c.x - 0.9f * d, c.y - 1.0f * d),
-                radius = jr * 1.5f
-            ),
-            radius = jr,
-            center = c,
-            alpha = p
-        )
-        drawCircle(
-            color = Color.White.copy(alpha = 0.75f * p),
-            radius = 0.75f * d,
-            center = Offset(c.x - 1.0f * d, c.y - 1.1f * d)
-        )
+    if (p > 0.5f) {
+        drawCircle(pal.jewelLo, radius = jr, center = c)
+        drawCircle(pal.jewelHi, radius = jr * 0.68f, center = Offset(c.x - 0.6f * d, c.y - 0.7f * d))
+        drawCircle(Color.White.copy(alpha = 0.75f), radius = 0.75f * d, center = Offset(c.x - 1.0f * d, c.y - 1.1f * d))
+    } else {
+        drawCircle(pal.pit, radius = jr, center = c)
     }
 }

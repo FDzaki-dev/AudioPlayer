@@ -37,7 +37,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
@@ -298,25 +297,14 @@ fun MiniPlayerBar(
                 )
             }
     ) {
-        // Batch 397 — `MiniPlayerBar`'s badan composable ini SENGAJA membaca `playbackProgress`
-        // langsung di scope yang sama (Batch 353's komentar di parameter atas: "tick posisi tiap
-        // detik cuma invalidasi MiniPlayerBar ini sendiri") — jadi SELURUH badan fungsi ini,
-        // termasuk Brush di bawah, tetap recompose tiap detik selama musik main (persis konteks
-        // yang baru dioptimasi Batch 396 di `frostedGlass()`, kali ini di dalam file yang sama
-        // persis, bukan fungsi utility terpisah). `animatedAccent` (`animateColorAsState`, tween
-        // 700ms) MEMANG legitimately berubah selama transisi warna aksen antar-lagu — remember di
-        // sini TIDAK menghilangkan rebuild SELAMA transisi itu (key-nya berubah tiap frame transisi
-        // spt seharusnya), tapi menghilangkan rebuild yang sebelumnya terjadi tiap detik DI LUAR
-        // masa transisi (mayoritas waktu playback, saat `animatedAccent` sudah settle & progress
-        // tick adalah satu-satunya alasan recompose). Zero behavior change — nilai Brush identik.
-        val rowAccentBrush = remember(animatedAccent) {
-            Brush.horizontalGradient(
-                listOf(animatedAccent.copy(alpha = 0.16f), Color.Transparent)
-            )
-        }
+        // Aksen lagu sebagai pita rata di tepi kiri (dua nada = ilusi punggung sampul), bukan wash selebar bar.
         Row(
             modifier = Modifier
-                .background(rowAccentBrush)
+                .drawBehind {
+                    val rail = 3.dp.toPx()
+                    drawRect(animatedAccent, size = Size(rail, size.height))
+                    drawRect(animatedAccent.copy(alpha = 0.35f), topLeft = Offset(rail, 0f), size = Size(rail, size.height))
+                }
                 .padding(if (compactHeight) 6.dp else 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -429,15 +417,9 @@ fun MiniPlayerBar(
                         drawRect(wineTone.copy(alpha = if (miniDark) 0.30f else 0.16f))
                         val fillW = size.width * progressFraction
                         if (fillW > 0.5f) {
-                            drawRect(
-                                brush = Brush.horizontalGradient(
-                                    0f to wineTone,
-                                    1f to rubyTone,
-                                    startX = 0f,
-                                    endX = fillW
-                                ),
-                                size = Size(fillW, size.height)
-                            )
+                            // Isi dua lajur rata: ruby di atas, anggur di bawah = ilusi batang bulat.
+                            drawRect(wineTone, size = Size(fillW, size.height))
+                            drawRect(rubyTone, size = Size(fillW, size.height / 2f))
                             drawCircle(
                                 color = giltTone,
                                 radius = size.height * 0.85f,

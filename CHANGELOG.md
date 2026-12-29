@@ -2,6 +2,12 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 857 — Tema Neumorphism statis tanpa gradien (tahap 1)
+- Latar root Tactile/Neumorphism jadi satu warna rata; wash gradien layar penuh dibuang.
+- Tile, hairline gilt, permata, kunci tab, fillet sampul, saklar, placeholder sampul, garis mini player: warna rata bertepi keras (ilusi cahaya kiri-atas), 0 gradien.
+- Tekan tile dan saklar langsung berganti keadaan, tanpa interpolasi.
+- NOT VERIFIED: kompilasi/tes CI, tampilan, dan penurunan gpu p90 di perangkat (hanya cek sintaks lokal).
+
 ## Batch 856 — Tile Neumorphism tanpa lapisan gradien
 - Wash anggur diam dilebur ke warna muka tile (dulu gradien transparan seluas tile tiap frame); aktif/ditekan tetap menyala.
 - Log `FrameStats` kini memuat tema: `layar=<tab>/<TEMA>`.
@@ -74,9 +80,3 @@
 - Timbul: dinding 3-4dp, sorot atas 2dp, garis tepi terang.
 - Cekung/terpilih: bayangan dalam 5dp, garis tepi diredupkan.
 - Klein Brutalist tidak diubah. NOT VERIFIED: kompilasi/CI v843, tampilan di perangkat.
-
-## Batch 842 — Adaptasi spesifikasi Relief Engine v2
-- Tangga dinding 3 tingkat + bibir pengunci; rim/dasar/rongga mengikuti kontras spesifikasi.
-- Pahatan, ekstrusi, dan geser tekan lurus vertikal (X = 0); garis tepi 1dp pada skema gelap.
-- Belum diadaptasi: alur pahat dan relief teks (belum ada pemakai); Klein Brutalist memakai mesinnya sendiri.
-- NOT VERIFIED: kompilasi/CI v842, tampilan di perangkat.

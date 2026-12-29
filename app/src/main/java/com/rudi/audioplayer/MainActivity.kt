@@ -118,7 +118,6 @@ import androidx.compose.ui.FrameRateCategory
 import androidx.compose.ui.Modifier
 // Batch 555 — impor `drawWithContent`/`drawBehind` DIHAPUS: pill tab-bar (Batch 446/448) dan garis catch-light
 // (Batch 40) tak lagi digambar di sini; depth bilah tab = `neuTrough()` + `neuSlidingKey()` (ui/theme/TactileDepth.kt).
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -168,19 +167,7 @@ import com.rudi.audioplayer.ui.bouncyPress
 import com.rudi.audioplayer.ui.theme.ThemeMode
 import com.rudi.audioplayer.ui.theme.AudioPlayerTheme
 import com.rudi.audioplayer.ui.theme.resolveIsDark
-import com.rudi.audioplayer.ui.theme.MidnightBlue
-import com.rudi.audioplayer.ui.theme.MidnightBlueAmbientAlpha
-import com.rudi.audioplayer.ui.theme.MidnightBlueLightAmbientAlpha
-import com.rudi.audioplayer.ui.theme.TactileLightSurfaceVariant
 import com.rudi.audioplayer.ui.theme.SkeuAccent
-import com.rudi.audioplayer.ui.theme.TitaniumDark
-import com.rudi.audioplayer.ui.theme.SilverHighlight
-import com.rudi.audioplayer.ui.theme.SkeuDarkSurfaceVariant
-import com.rudi.audioplayer.ui.theme.SkeuLightSurfaceVariant
-import com.rudi.audioplayer.ui.theme.SkeuAmbientAlphaDark
-import com.rudi.audioplayer.ui.theme.SkeuAmbientAlphaLight
-import com.rudi.audioplayer.ui.theme.SkeuEmerald
-import com.rudi.audioplayer.ui.theme.SkeuLightEmerald
 import com.rudi.audioplayer.ui.theme.calmGrain
 import com.rudi.audioplayer.ui.theme.neuSlidingKey
 import com.rudi.audioplayer.ui.theme.neuTrough
@@ -594,108 +581,13 @@ class MainActivity : FragmentActivity() {
                 // same shape as the non-Tactile branch (contentColor stays explicit either way,
                 // so this was never dependent on the Batch 48 Unspecified-content-color bug
                 // class regardless of which branch runs).
-                // Batch 53 — compose-amoled-hybrid-glass-final.md §6 "Correct use": Midnight Blue
-                // is only ever an atmospheric gradient ingredient, applied at the root ambient
-                // layer (spec §7's conceptual stack starts with "Ambient background -> subtle
-                // Midnight Blue gradient"), never as a flat surface color (§6 "Incorrect use").
-                // `color = colorScheme.background` alone (the pre-Batch-53 approach) is flat and
-                // AMOLED-only; layering a very-low-alpha diagonal Midnight Blue wash on top via a
-                // background Brush (Tactile only — every other theme keeps its plain flat color)
-                // is the minimum change needed to express this one spec rule without touching any
-                // other screen file, since this Surface is the single shared root every screen
-                // renders inside.
-                // Batch 62 — DIBATALKAN atas instruksi eksplisit user: "perkuat vibes tiap tema
-                // custom secara radikal, tanpa mengikuti batasan light/dark system". Ambient wash
-                // sekarang trait IDENTITAS (selalu tampil, di kedua mode, dgn alpha & stop warna
-                // masing-masing dituning per mode — lihat Color.kt) — bukan lagi trait mode.
-                // Batch 63 — Skeu tidak lagi berbagi resep 3-stop yang identik dgn Tactile (user:
-                // "wajib menampilkan visual secara otonom tanpa baseline yang identik"). Tactile
-                // tetap 3-stop even wash (kaca atmosferik, structure lama tidak berubah). Skeu naik
-                // jadi 4-stop dgn colorStops custom — TitaniumDark & SilverHighlight ditumpuk jadi
-                // 1 "kilau" sempit (bukan blend rata sepanjang gradient) meniru pantulan cahaya di
-                // logam disikat ("brushed metal streak"), lalu turun lagi ke SkeuSurfaceVariant.
-                // Warnanya pun sudah bukan lagi turunan SkeuAccent tembaga (dihapus total) — murni
-                // TitaniumDark/SilverHighlight, keluarga token baru khusus utk efek metalik ini.
-                // Batch 393 — HOTFIX Batch 392, laporan build gagal user (log_fail_378.zip,
-                // Gradle 8.14.3 / CI build #378): `compileDebugKotlin`/`compileReleaseKotlin`
-                // GAGAL, 3 error identik "@Composable invocations can only happen from the
-                // context of a @Composable function" persis di 3 baris `MaterialTheme
-                // .colorScheme.background` yang Batch 392 pindahkan ke dalam `remember { }` di
-                // bawah tanpa disadari. Root cause: parameter `calculation` milik `remember()`
-                // ditandai `@DisallowComposableCalls` oleh Compose runtime sendiri — memanggil
-                // property `@Composable` apa pun (termasuk `MaterialTheme.colorScheme`, getter-
-                // nya sendiri `@Composable @ReadOnlyComposable`) di dalam lambda itu ilegal,
-                // bukan sekadar gaya penulisan. Ini TIDAK kelihatan dari pembacaan kode statis
-                // biasa (compiler Kotlin+Compose plugin sungguhan yang menegakkannya) — persis
-                // kelas kesalahan yang PROJECT_STATE.md sendiri sudah wanti-wanti berulang kali:
-                // "belum ditest di device asli ATAU build/lint sungguhan" utk tiap batch sejak
-                // 385, sekarang benar-benar kejadian. Fix: `MaterialTheme.colorScheme.background`
-                // dibaca SEKALI di sini, di context composable biasa (bukan di dalam remember) —
-                // lalu `remember(...)` menutup atas NILAI plain `Color` ini (`rootBackgroundColor`,
-                // ditambahkan sbg key ke-3 supaya tetap benar kalau suatu saat nilainya berubah
-                // lepas dari appThemeIdentity/isDarkTheme), bukan memanggil ulang property
-                // composable-nya. **Zero behavior change** dari niat asli Batch 392 — nilai brush
-                // yang dihasilkan identik, cuma titik pembacaan warnanya yang dipindah ke luar
-                // lambda `remember`. Detail lengkap CHANGELOG.md Batch 393.
+                // Kanvas semua identitas = satu warna rata (wash gradien layar penuh Tactile/Neumorphism dibuang: digambar ulang
+                // tiap frame di atas kanvas opak). Kedalaman datang dari tile, bukan dari latar.
                 val rootBackgroundColor = MaterialTheme.colorScheme.background
-                val identityRootBrush = remember(appThemeIdentity, isDarkTheme, rootBackgroundColor) {
-                    when (appThemeIdentity) {
-                        ThemeIdentity.TACTILE -> Brush.linearGradient(
-                            colors = if (isDarkTheme)
-                                listOf(
-                                    rootBackgroundColor,
-                                    MidnightBlue.copy(alpha = MidnightBlueAmbientAlpha),
-                                    // Batch 767 — kanvas tak boleh jatuh di bawah tangga luminansi (bayangan lebur).
-                                    rootBackgroundColor
-                                )
-                            else
-                                listOf(
-                                    rootBackgroundColor,
-                                    MidnightBlue.copy(alpha = MidnightBlueLightAmbientAlpha),
-                                    TactileLightSurfaceVariant
-                                )
-                        )
-                        ThemeIdentity.SKEU_DARK_LITE -> {
-                            val streakAlpha = if (isDarkTheme) SkeuAmbientAlphaDark else SkeuAmbientAlphaLight
-                            val streakEnd = if (isDarkTheme) SkeuDarkSurfaceVariant else SkeuLightSurfaceVariant
-                            // Batch 80 — fix: Batch 79's emerald stop used `streakAlpha * 0.9f`, tapi
-                            // streakAlpha itself sudah sangat kecil (0.05f gelap / 0.12f terang) —
-                            // hasil akhirnya cuma alpha ~0.045/0.108, praktis tak kelihatan (user:
-                            // "yang kelihatan cuman Titanium dominan, mana zamrudnya??"). Beda dgn
-                            // SilverHighlight yg walau alpha kecil tetap kebaca krn warnanya nyaris
-                            // putih (kontras tinggi thd background gelap/terang), warna emerald yg
-                            // medium-saturation butuh alpha jauh lebih tinggi buat kebaca sama sekali.
-                            // Sekarang pakai alpha TETAP (tidak lagi diturunkan dari streakAlpha),
-                            // sengaja masih di bawah level accent-glow biasa (~0.42-0.45f di tempat
-                            // lain di app ini) supaya tetap terbaca "sentuhan", bukan aksen utama —
-                            // tapi genuinely visible, bukan cuma teknis-ada-di-kode.
-                            val emerald = if (isDarkTheme) SkeuEmerald else SkeuLightEmerald
-                            val emeraldStreakAlpha = if (isDarkTheme) 0.30f else 0.36f
-                            Brush.linearGradient(
-                                *arrayOf(
-                                    0.00f to rootBackgroundColor,
-                                    // Titik kilau sempit (0.60-0.68) ditumpuk tepat setelah TitaniumDark
-                                    // — rentang fraction yang sengaja disempitkan (bukan disebar rata
-                                    // seperti resep 3-stop Tactile) supaya terbaca sebagai satu garis
-                                    // pantulan cahaya di logam, bukan gradasi warna yang mulus.
-                                    0.55f to TitaniumDark.copy(alpha = streakAlpha),
-                                    0.62f to SilverHighlight.copy(alpha = streakAlpha * 1.8f),
-                                    0.68f to TitaniumDark.copy(alpha = streakAlpha),
-                                    0.76f to emerald.copy(alpha = emeraldStreakAlpha),
-                                    1.00f to streakEnd
-                                )
-                            )                        }
-                        else -> null
-                    }
-                }
 
                 Surface(
                     modifier = Modifier
                         .fillMaxSize()
-                        .then(
-                            // Batch 781 — kanvas opak dulu: Scaffold kini transparan di 5 tema ornamen, sedangkan gradien wash punya stop tembus pandang.
-                            if (identityRootBrush != null) Modifier.background(rootBackgroundColor).background(identityRootBrush) else Modifier
-                        )
                         // v3 upgrade (palet_warna_calm_retro_v3.md, Pilar D — Organic Grain
                         // Overlay) — "lapisi seluruh kanvas aplikasi" secara literal berarti
                         // titik root ini (satu-satunya Surface yang dibungkus semua layar),
@@ -721,7 +613,7 @@ class MainActivity : FragmentActivity() {
                         .then(
                             if (highRefreshOn) Modifier.preferredFrameRate(FrameRateCategory.High) else Modifier
                         ),
-                    color = if (identityRootBrush != null || appThemeIdentity == ThemeIdentity.AURORA) Color.Transparent else MaterialTheme.colorScheme.background,
+                    color = if (appThemeIdentity == ThemeIdentity.AURORA) Color.Transparent else rootBackgroundColor,
                     contentColor = MaterialTheme.colorScheme.onBackground
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
