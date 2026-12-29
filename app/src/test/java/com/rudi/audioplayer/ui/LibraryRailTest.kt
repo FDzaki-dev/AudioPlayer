@@ -117,4 +117,12 @@ class LibraryRailTest {
         assertFalse(isRowOnScreen(offset = -60, size = 60, viewportEnd = 600))
         assertFalse(isRowOnScreen(offset = 600, size = 60, viewportEnd = 600))
     }
+
+    @Test
+    fun `luncuran mulai di sisi asal dan hanya bila jauh`() {
+        assertEquals(92, glideStartItem(firstVisible = 0, target = 100, glide = 8))
+        assertEquals(108, glideStartItem(firstVisible = 170, target = 100, glide = 8))
+        assertNull(glideStartItem(firstVisible = 95, target = 100, glide = 8))
+        assertNull(glideStartItem(firstVisible = 108, target = 100, glide = 8))
+    }
 }

@@ -20,8 +20,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ExitTransition
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.animation.fadeIn
+import androidx.navigation.NavBackStackEntry
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
@@ -221,6 +224,16 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 // di AppNavHost bawah: Beranda, Perpustakaan, Pengaturan). Dipakai gesture swipe untuk hitung
 // tab tujuan (index±1) — SATU sumber kebenaran urutan, bukan didup di 2 tempat.
 private val TAB_ROUTES = listOf("home", "library", "settings")
+
+/** Batch 851 — arah geser antar tab menurut urutan bilah; null = bukan pindah tab (transisi lain tetap pudar). */
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.tabSlideDirection(): AnimatedContentTransitionScope.SlideDirection? {
+    val from = TAB_ROUTES.indexOf(initialState.destination.route)
+    val to = TAB_ROUTES.indexOf(targetState.destination.route)
+    if (from < 0 || to < 0 || from == to) return null
+    return if (to > from) AnimatedContentTransitionScope.SlideDirection.Start else AnimatedContentTransitionScope.SlideDirection.End
+}
+
+private fun tabSlideSpec() = tween<androidx.compose.ui.unit.IntOffset>(Motion.DURATION_EMPHASIZED, easing = Motion.IosEasing)
 
 // Batch 657 — gerak bilah tab diukur dari video acuan (frame-by-frame 60 fps, 3 rekaman geser/tap/lepas):
 // (1) KUNCI/pil = PEGAS (bukan tween): menempuh 1 tab ~220 ms dgn overshoot ~1,3% -> ζ ≈ 0,8, ω ≈ 21 rad/dtk
@@ -1867,7 +1880,7 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
         NavHost(
             navController = navController,
             startDestination = "home",
-            modifier = Modifier.graphicsLayer { this.alpha = if (tabRestoreSettled) 1f else 0f },
+            modifier = Modifier.clipToBounds().graphicsLayer { this.alpha = if (tabRestoreSettled) 1f else 0f },
             // Batch 330 — default crossfade app-wide (tab bawah home/library/settings +
             // push stats_dashboard). Sebelum ini 0 enter/exitTransition di level NavHost =
             // cut instan bawaan Compose Navigation, kontras dgn "now_playing" yang sudah
@@ -1881,16 +1894,31 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
             // `Motion.IosEasing` (S-curve iOS) sesuai instruksi eksplisit user batch ini
             // ("polish animasi/transisi biar mulus like iOS"). Non-breaking murni di
             // lapisan kurva, 0 formula/threshold gesture lain disentuh.
+            // Batch 851 — antar tab: dua halaman bergeser bersama (tanpa tumpang tindih pudar). Selain itu tetap pudar.
             enterTransition = {
-                if (tabRestoreSettled) fadeIn(animationSpec = tween(Motion.DURATION_STANDARD, easing = Motion.IosEasing))
-                else EnterTransition.None
+                val direction = tabSlideDirection()
+                when {
+                    !tabRestoreSettled -> EnterTransition.None
+                    direction != null -> slideIntoContainer(direction, tabSlideSpec())
+                    else -> fadeIn(animationSpec = tween(Motion.DURATION_STANDARD, easing = Motion.IosEasing))
+                }
             },
             exitTransition = {
-                if (tabRestoreSettled) fadeOut(animationSpec = tween(Motion.DURATION_QUICK, easing = Motion.IosEasing))
-                else ExitTransition.None
+                val direction = tabSlideDirection()
+                when {
+                    !tabRestoreSettled -> ExitTransition.None
+                    direction != null -> slideOutOfContainer(direction, tabSlideSpec())
+                    else -> fadeOut(animationSpec = tween(Motion.DURATION_QUICK, easing = Motion.IosEasing))
+                }
             },
-            popEnterTransition = { fadeIn(animationSpec = tween(Motion.DURATION_STANDARD, easing = Motion.IosEasing)) },
-            popExitTransition = { fadeOut(animationSpec = tween(Motion.DURATION_QUICK, easing = Motion.IosEasing)) }
+            popEnterTransition = {
+                tabSlideDirection()?.let { slideIntoContainer(it, tabSlideSpec()) }
+                    ?: fadeIn(animationSpec = tween(Motion.DURATION_STANDARD, easing = Motion.IosEasing))
+            },
+            popExitTransition = {
+                tabSlideDirection()?.let { slideOutOfContainer(it, tabSlideSpec()) }
+                    ?: fadeOut(animationSpec = tween(Motion.DURATION_QUICK, easing = Motion.IosEasing))
+            }
         ) {
             composable("home") {
                 var showHomeEqualizer by androidx.compose.runtime.saveable.rememberSaveable {

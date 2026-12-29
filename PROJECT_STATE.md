@@ -63,7 +63,9 @@ Arsip batch lama: `docs/archive/PROJECT_STATE_ARCHIVE.md` (Batch <=219 + Batch 4
 
 **Justifikasi file (Batch 845):** `ReliefEngine.kt` (semua ubin), `SettingsSections.kt` (keadaan pemilih tema).
 
-[RESUME POINT: FEAT gulir halus + muat cepat -> v850, NOT VERIFIED -> NEXT: cek CI v850; bandingkan waktu muat di perangkat. Kandidat berikut: CustomFolderScanner membuka MediaMetadataRetriever per berkas tiap pindai. Deprecation Gradle ditunda]
+[RESUME POINT: BUG swipe tab kasar + gulir patah -> v851, NOT VERIFIED -> NEXT: cek CI v851 + rasakan di perangkat. Bila usap masih terasa tak mengikuti jari: refactor 3 tab ke HorizontalPager (sentuh rute, pemulihan tab, pil). Deprecation Gradle ditunda]
+
+**Justifikasi file (Batch 851):** `MainActivity.kt` (transisi) + `LibraryRail.kt`/`LibraryLists.kt` (luncuran) + `LibraryRailTest.kt`.
 
 **Justifikasi file (Batch 850):** `LibraryLists.kt` (animasi) + `MusicRepository.kt` (query genre) + `PlayerViewModel.kt` (publikasi awal).
 

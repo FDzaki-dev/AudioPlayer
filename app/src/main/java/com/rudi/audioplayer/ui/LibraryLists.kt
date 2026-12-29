@@ -516,7 +516,15 @@ internal fun SongListView(
         }
         if (playingOffScreen && !selectionMode) {
             LibraryPlayingJumpButton(
-                onClick = { railScope.launch { listState.animateScrollToItem(railTargetItem(RailStop("", playingIndex), headerItems)) } },
+                onClick = {
+                    railScope.launch {
+                        // Batch 851 — menganimasikan ratusan baris = frame jatuh: lompat ke dekat tujuan, lalu luncurkan sisanya.
+                        val target = railTargetItem(RailStop("", playingIndex), headerItems)
+                        glideStartItem(listState.firstVisibleItemIndex, target, LibraryRailMetrics.GLIDE_ROWS)
+                            ?.let { listState.scrollToItem(it) }
+                        listState.animateScrollToItem(target, -listState.layoutInfo.viewportSize.height / 3)
+                    }
+                },
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp)
             )
         }

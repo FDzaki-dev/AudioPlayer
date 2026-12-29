@@ -2,6 +2,12 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 851 — Transisi tab geser + gulir ke lagu tanpa patah
+- Pindah tab (usap/ketuk): dua halaman bergeser searah, menggantikan pudar yang menumpuk.
+- "Ke lagu diputar": lompat ke 8 baris sebelum tujuan, lalu meluncur; lagu berhenti di sepertiga atas.
+- Belum ada: halaman mengikuti jari selama usap (perlu HorizontalPager).
+- NOT VERIFIED: kompilasi/tes CI v849-851, kehalusan di perangkat.
+
 ## Batch 850 — Gulir halus + muat perpustakaan lebih ringan
 - "Ke lagu diputar" kini menggulir beranimasi.
 - Genre dibaca dari kolom MediaStore dalam query utama (sebelumnya 1 query per genre tiap pindai).

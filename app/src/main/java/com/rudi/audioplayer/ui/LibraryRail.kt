@@ -59,6 +59,8 @@ internal object LibraryRailMetrics {
     const val LETTER_DP = 16
     const val LETTER_SP = 10
     const val RECENT_LIMIT = 12
+    /** Jumlah baris terakhir yang digulir beranimasi menuju lagu diputar; sisanya dilompati. */
+    const val GLIDE_ROWS = 8
     const val CHIP_WIDTH_DP = 148
 }
 
@@ -83,6 +85,13 @@ internal fun railTargetItem(stop: RailStop, headerItems: Int): Int =
 
 /** Baris dianggap terlihat bila sebagian tingginya ada di dalam area daftar (0..[viewportEnd], di luar padding bawah). */
 internal fun isRowOnScreen(offset: Int, size: Int, viewportEnd: Int): Boolean = offset + size > 0 && offset < viewportEnd
+
+/** Item awal luncuran: dekat [target] di sisi asal gulir; null = sudah cukup dekat, tak perlu lompat. */
+internal fun glideStartItem(firstVisible: Int, target: Int, glide: Int): Int? = when {
+    target - firstVisible > glide -> target - glide
+    firstVisible - target > glide -> target + glide
+    else -> null
+}
 
 /** Lagu strip "Terakhir diputar": urutan [recentIds] (terbaru dulu), hanya yang ada di [visible], maksimal [limit]. */
 internal fun recentStripSongs(recentIds: List<Long>, visible: List<Song>, limit: Int): List<Song> {
