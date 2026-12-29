@@ -1,5 +1,9 @@
 package com.rudi.audioplayer.ui
 
+import com.rudi.audioplayer.ui.theme.themedControlShape
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -481,5 +485,46 @@ private fun SkeuMedallion(icon: ImageVector) {
         contentAlignment = Alignment.Center
     ) {
         Icon(icon, contentDescription = null, tint = Color(0xFFF6E9CF), modifier = Modifier.size(20.dp))
+    }
+}
+
+/** Kartu kategori di hub utama: lapang, seluruh kartu dapat disentuh, deskripsi boleh membungkus (tanpa elipsis). */
+@Composable
+internal fun SettingsHubCard(icon: ImageVector, title: String, description: String, status: String, onClick: () -> Unit) {
+    val accent = MaterialTheme.colorScheme.primary
+    SettingsGroup {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .settingsPressable(onClick)
+                .heightIn(min = 128.dp)
+                .padding(horizontal = 20.dp, vertical = 24.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(60.dp)
+                    .clip(themedControlShape())
+                    .background(accent.copy(alpha = 0.16f))
+                    .border(1.dp, accent.copy(alpha = 0.40f), themedControlShape()),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(30.dp))
+            }
+            Spacer(modifier = Modifier.width(18.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.secondary)
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(status, style = MaterialTheme.typography.labelMedium, color = accent)
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.secondary
+            )
+        }
     }
 }

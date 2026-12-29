@@ -93,7 +93,12 @@ class SettingsPagesTest {
     @Test
     fun `panel engine kembali ke dashboard perizinan dan ringkasan izin benar`() {
         assertEquals(SettingsPage.PERMISSIONS, SettingsPage.ENGINE.parent)
-        assertEquals(SettingsPage.HUB, SettingsPage.PERMISSIONS.parent)
+        assertEquals(SettingsPage.PRIVACY, SettingsPage.PERMISSIONS.parent)
+        // Hub utama hanya punya tiga kategori; tiap halaman lain berujung ke salah satunya.
+        assertEquals(
+            listOf(SettingsPage.PERSONAL, SettingsPage.PRIVACY, SettingsPage.MORE),
+            SettingsPage.entries.filter { it != SettingsPage.HUB && it.parent == SettingsPage.HUB }
+        )
         val items = listOf(PermissionStatus("a.b.RECORD_AUDIO", true), PermissionStatus("a.b.DUMP", false))
         assertEquals("1 dari 2 izin aktif", permissionSummary(items))
         assertEquals("Record audio", permissionLabel(items.first().name))

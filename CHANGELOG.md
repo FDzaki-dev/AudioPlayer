@@ -2,6 +2,10 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 872 — Pengaturan 3 hub, ubin daftar 50/50
+- Halaman utama Pengaturan hanya tiga kartu: Personalisasi, Privasi & Data, Bantuan & Info.
+- Ubin daftar Library: warna permukaan 50% di semua tema.
+
 ## Batch 871 — Mode padat, cari di area jempol, bentuk per tema
 - Menu opsi pustaka: "Mode padat" (tersimpan). Pintu cari + kolom cari di bawah daftar, di atas keyboard.
 - Tombol, panel, sampul mengikuti bentuk tiap tema; tombol "Ke lagu diputar" berbingkai di semua tema; selubung Klein 0,55.

@@ -62,6 +62,9 @@ import com.rudi.audioplayer.util.RecentsGuard
 
 internal enum class SettingsPage(val title: String) {
     HUB("Pengaturan"),
+    PERSONAL("Personalisasi"),
+    PRIVACY("Privasi & Data"),
+    MORE("Bantuan & Info"),
     APPEARANCE("Tampilan & Tema"),
     PLAYBACK("Pemutaran"),
     SECURITY("Keamanan & Privasi"),
@@ -73,9 +76,15 @@ internal enum class SettingsPage(val title: String) {
     ENGINE("Instrumentasi Engine")
 }
 
-/** Tujuan tombol kembali: panel engine berada di bawah dashboard perizinan, lainnya di bawah hub. */
+/** Tujuan tombol kembali: halaman detail -> hub kategorinya -> hub utama. */
 internal val SettingsPage.parent: SettingsPage
-    get() = if (this == SettingsPage.ENGINE) SettingsPage.PERMISSIONS else SettingsPage.HUB
+    get() = when (this) {
+        SettingsPage.APPEARANCE, SettingsPage.PLAYBACK -> SettingsPage.PERSONAL
+        SettingsPage.SECURITY, SettingsPage.PERMISSIONS, SettingsPage.LIBRARY_DATA -> SettingsPage.PRIVACY
+        SettingsPage.ABOUT, SettingsPage.GUIDE, SettingsPage.DEVELOPER -> SettingsPage.MORE
+        SettingsPage.ENGINE -> SettingsPage.PERMISSIONS
+        SettingsPage.HUB, SettingsPage.PERSONAL, SettingsPage.PRIVACY, SettingsPage.MORE -> SettingsPage.HUB
+    }
 
 private const val PLAYBACK_TOGGLE_COUNT = 4
 private const val EYEBROW = "PENGATURAN"
@@ -117,17 +126,55 @@ internal fun securitySummary(lockEnabled: Boolean, biometricEnabled: Boolean, bi
     else -> "Kunci PIN aktif"
 }
 
+/** Hub utama: hanya tiga kategori. Rinciannya ada di halaman kategori masing-masing. */
 @Composable
 internal fun SettingsHub(
     listState: LazyListState,
     appearanceStatus: String,
-    playbackStatus: String,
     securityStatus: String,
     onOpen: (SettingsPage) -> Unit
 ) {
     SettingsPageScaffold(eyebrow = "SONIX", title = SettingsPage.HUB.title, onBack = null, state = listState) {
         item(key = "personal") {
-            SettingsGroup(title = "Personalisasi") {
+            SettingsHubCard(
+                icon = Icons.Default.Palette,
+                title = SettingsPage.PERSONAL.title,
+                description = "Tema, tampilan, dan pemutaran",
+                status = appearanceStatus,
+                onClick = { onOpen(SettingsPage.PERSONAL) }
+            )
+        }
+        item(key = "privacy") {
+            SettingsHubCard(
+                icon = Icons.Default.Lock,
+                title = SettingsPage.PRIVACY.title,
+                description = "Kunci, perizinan, dan perpustakaan",
+                status = securityStatus,
+                onClick = { onOpen(SettingsPage.PRIVACY) }
+            )
+        }
+        item(key = "more") {
+            SettingsHubCard(
+                icon = Icons.AutoMirrored.Filled.MenuBook,
+                title = SettingsPage.MORE.title,
+                description = "Pembaruan, panduan, dan developer",
+                status = "SONIX v${BuildConfig.VERSION_NAME}",
+                onClick = { onOpen(SettingsPage.MORE) }
+            )
+        }
+    }
+}
+
+@Composable
+internal fun PersonalCategoryPage(
+    appearanceStatus: String,
+    playbackStatus: String,
+    onOpen: (SettingsPage) -> Unit,
+    onBack: () -> Unit
+) {
+    SettingsPageScaffold(eyebrow = EYEBROW, title = SettingsPage.PERSONAL.title, onBack = onBack) {
+        item(key = "personal") {
+            SettingsGroup {
                 SettingsNavRow(
                     icon = Icons.Default.Palette,
                     title = SettingsPage.APPEARANCE.title,
@@ -145,8 +192,14 @@ internal fun SettingsHub(
                 )
             }
         }
+    }
+}
+
+@Composable
+internal fun PrivacyCategoryPage(securityStatus: String, onOpen: (SettingsPage) -> Unit, onBack: () -> Unit) {
+    SettingsPageScaffold(eyebrow = EYEBROW, title = SettingsPage.PRIVACY.title, onBack = onBack) {
         item(key = "privacy") {
-            SettingsGroup(title = "Privasi & Data") {
+            SettingsGroup {
                 SettingsNavRow(
                     icon = Icons.Default.Lock,
                     title = SettingsPage.SECURITY.title,
@@ -172,8 +225,14 @@ internal fun SettingsHub(
                 )
             }
         }
+    }
+}
+
+@Composable
+internal fun MoreCategoryPage(onOpen: (SettingsPage) -> Unit, onBack: () -> Unit) {
+    SettingsPageScaffold(eyebrow = EYEBROW, title = SettingsPage.MORE.title, onBack = onBack) {
         item(key = "more") {
-            SettingsGroup(title = "Lainnya") {
+            SettingsGroup {
                 SettingsNavRow(
                     icon = Icons.Default.SystemUpdate,
                     title = SettingsPage.ABOUT.title,

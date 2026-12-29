@@ -15,29 +15,17 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.rudi.audioplayer.ui.theme.LocalIsDarkTheme
-import com.rudi.audioplayer.ui.theme.isUltramarineTheme
 import com.rudi.audioplayer.ui.theme.neuInstantPress
 
-/** Baris daftar Library yang hampir tembus pandang. Angka opasitas dan warna teks dikunci di sini. */
+/** Baris daftar Library setengah tembus. Angka opasitas dan warna teks dikunci di sini. */
 internal object LibraryGlass {
-    /** Selubung warna kanvas: cukup meredam ornamen di balik teks, latar tetap terlihat. */
-    const val VEIL_DARK = 0.34f
-    const val VEIL_LIGHT = 0.45f
-
-    /** Latar Klein berupa blok kontras keras, perlu selubung lebih tebal. */
-    const val VEIL_HARD_BACKDROP = 0.55f
+    /** Ubin 50/50: warna permukaan setengah pekat, agar baris jadi pegangan fokus tanpa menutup latar sepenuhnya. */
+    const val TILE_ALPHA = 0.50f
     const val PRESSED_TINT = 0.16f
     const val EDGE_ALPHA = 0.40f
 
     /** Teks sekunder didekatkan ke warna teks utama karena tak ada lagi permukaan padat di belakangnya. */
     const val SECONDARY_BOOST = 0.88f
-
-    fun veilAlpha(dark: Boolean, hardBackdrop: Boolean): Float = when {
-        hardBackdrop -> VEIL_HARD_BACKDROP
-        dark -> VEIL_DARK
-        else -> VEIL_LIGHT
-    }
 
     fun secondaryText(muted: Color, main: Color): Color = lerp(muted, main, SECONDARY_BOOST)
 }
@@ -47,9 +35,7 @@ internal fun libraryGlassSecondary(): Color =
     LibraryGlass.secondaryText(MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.colorScheme.onSurface)
 
 @Composable
-internal fun libraryGlassVeil(): Color = MaterialTheme.colorScheme.background.copy(
-    alpha = LibraryGlass.veilAlpha(LocalIsDarkTheme.current, isUltramarineTheme())
-)
+internal fun libraryGlassVeil(): Color = MaterialTheme.colorScheme.surface.copy(alpha = LibraryGlass.TILE_ALPHA)
 
 /**
  * Pengganti ubin padat untuk baris Library: selubung tipis + garis tepi rambut. Saat disentuh atau [held] (terpilih)

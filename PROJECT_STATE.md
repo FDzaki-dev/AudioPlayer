@@ -3,6 +3,10 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 872
+FEAT Pengaturan 3 hub kategori + ubin Library 50% (`surface`, semua tema) -> CI BELUM dijalankan -> NEXT: CI, lalu HP: hub -> kategori -> detail -> Kembali.
+[BREADCRUMBS] KEY_FILE: `ui/SettingsPages.kt` (`parent` = hirarki kembali). Tertunda: UI statis tahap 4; Quiet Luxury terang/widget/lock screen.
+
 ## [RESUME POINT] Batch 871
 FIX 2 tes penjaga gagal CI run 842. FEAT daftar Batch 807 tuntas (mode padat, cari di area jempol; "ke lagu diputar" sudah 849). Bentuk tombol/panel/sampul kini per tema (`ThemeShapeRoles.kt`) -> CI BELUM dijalankan -> NEXT: CI, lalu HP: keyboard vs kolom cari bawah, mode padat, bentuk di 9 tema.
 Masih tertunda: UI statis tahap 4; Quiet Luxury mode terang/widget/lock screen.

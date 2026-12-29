@@ -114,10 +114,16 @@ fun SettingsScreen(
         },
         label = "settingsPage"
     ) { target ->
-        val backToHub = { page = SettingsPage.HUB }
+        val goBack = { page = target.parent }
         when (target) {
             SettingsPage.HUB -> SettingsHub(
                 listState = hubListState,
+                appearanceStatus = themeSummary(currentThemeIdentity, currentThemeMode),
+                securityStatus = securitySummary(lockEnabled, biometricEnabled, biometricAvailable),
+                onOpen = { page = it }
+            )
+
+            SettingsPage.PERSONAL -> PersonalCategoryPage(
                 appearanceStatus = themeSummary(currentThemeIdentity, currentThemeMode),
                 playbackStatus = playbackSummary(
                     listOf(
@@ -127,16 +133,24 @@ fun SettingsScreen(
                         silenceSkipEnabled
                     ).count { it }
                 ),
-                securityStatus = securitySummary(lockEnabled, biometricEnabled, biometricAvailable),
-                onOpen = { page = it }
+                onOpen = { page = it },
+                onBack = goBack
             )
+
+            SettingsPage.PRIVACY -> PrivacyCategoryPage(
+                securityStatus = securitySummary(lockEnabled, biometricEnabled, biometricAvailable),
+                onOpen = { page = it },
+                onBack = goBack
+            )
+
+            SettingsPage.MORE -> MoreCategoryPage(onOpen = { page = it }, onBack = goBack)
 
             SettingsPage.APPEARANCE -> AppearancePage(
                 currentThemeIdentity = currentThemeIdentity,
                 currentThemeMode = currentThemeMode,
                 onSelectThemeIdentity = onSelectThemeIdentity,
                 onSelectThemeMode = onSelectThemeMode,
-                onBack = backToHub
+                onBack = goBack
             )
 
             SettingsPage.PLAYBACK -> PlaybackPage(
@@ -148,7 +162,7 @@ fun SettingsScreen(
                 onToggleRadioAutoContinue = onToggleRadioAutoContinue,
                 silenceSkipEnabled = silenceSkipEnabled,
                 onToggleSilenceSkip = onToggleSilenceSkip,
-                onBack = backToHub
+                onBack = goBack
             )
 
             SettingsPage.SECURITY -> SecurityPage(
@@ -159,7 +173,7 @@ fun SettingsScreen(
                 onDisableLock = onDisableLock,
                 onToggleBiometric = onToggleBiometric,
                 onOpenVault = { showVault = true },
-                onBack = backToHub
+                onBack = goBack
             )
 
             SettingsPage.LIBRARY_DATA -> LibraryDataPage(
@@ -167,26 +181,26 @@ fun SettingsScreen(
                 onOpenDuplicateFinder = { showDuplicateFinder = true },
                 onOpenBackupRestore = { showBackupRestore = true },
                 onClearLyricsCache = { showClearLyricsCacheConfirm = true },
-                onBack = backToHub
+                onBack = goBack
             )
 
-            SettingsPage.GUIDE -> GuidePage(onBack = backToHub)
+            SettingsPage.GUIDE -> GuidePage(onBack = goBack)
             SettingsPage.ABOUT -> AboutPage(
                 onCheckUpdate = { showUpdateCheck = true },
-                onBack = backToHub
+                onBack = goBack
             )
 
             SettingsPage.PERMISSIONS -> PermissionDashboardPage(
                 onOpenEngine = { page = SettingsPage.ENGINE },
-                onBack = backToHub
+                onBack = goBack
             )
 
-            SettingsPage.ENGINE -> EnginePanelPage(onBack = { page = SettingsPage.PERMISSIONS })
+            SettingsPage.ENGINE -> EnginePanelPage(onBack = goBack)
 
             SettingsPage.DEVELOPER -> DeveloperPage(
                 onOpenSignatureMatcher = { showSignatureMatcher = true },
                 onOpenDiagnosticLog = { showDiagnosticLog = true },
-                onBack = backToHub
+                onBack = goBack
             )
         }
     }
