@@ -9,12 +9,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -74,6 +80,9 @@ internal fun railStopAt(fraction: Float, stops: List<RailStop>): RailStop? {
 /** Indeks item LazyColumn tujuan: lagu pertama = item 0 (kepala Putar Semua/strip ikut terlihat), selain itu lewati [headerItems]. */
 internal fun railTargetItem(stop: RailStop, headerItems: Int): Int =
     if (stop.songIndex == 0) 0 else headerItems + stop.songIndex
+
+/** Baris dianggap terlihat bila sebagian tingginya ada di dalam area daftar (0..[viewportEnd], di luar padding bawah). */
+internal fun isRowOnScreen(offset: Int, size: Int, viewportEnd: Int): Boolean = offset + size > 0 && offset < viewportEnd
 
 /** Lagu strip "Terakhir diputar": urutan [recentIds] (terbaru dulu), hanya yang ada di [visible], maksimal [limit]. */
 internal fun recentStripSongs(recentIds: List<Long>, visible: List<Song>, limit: Int): List<Song> {
@@ -146,6 +155,16 @@ internal fun LibraryAlphaRail(
                 )
             }
         }
+    }
+}
+
+/** Batch 849 — lompat ke baris lagu yang sedang diputar; pemanggil menampilkannya hanya saat baris itu di luar layar. */
+@Composable
+internal fun LibraryPlayingJumpButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Button(onClick = onClick, modifier = modifier.heightIn(min = 48.dp)) {
+        Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Text("Ke lagu diputar")
     }
 }
 

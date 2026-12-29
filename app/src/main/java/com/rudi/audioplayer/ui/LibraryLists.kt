@@ -274,6 +274,16 @@ internal fun SongListView(
     val railVisible = showsRail(songs.size, stopsForRail)
     val headerItems = (if (showPlayRow && songs.isNotEmpty()) 1 else 0) + (if (recentSongs.isNotEmpty()) 1 else 0)
     var railBubble by remember { mutableStateOf<String?>(null) }
+    // Batch 849 — derivedStateOf: gulir hanya memicu recomposition saat baris lagu diputar masuk/keluar layar.
+    val playingIndex = remember(songs, currentSongId) { songs.indexOfFirst { it.id == currentSongId } }
+    val playingOffScreen by remember(playingIndex, currentSongId) {
+        derivedStateOf {
+            val info = listState.layoutInfo
+            val viewportEnd = info.viewportEndOffset - info.afterContentPadding
+            playingIndex >= 0 && info.visibleItemsInfo.isNotEmpty() &&
+                info.visibleItemsInfo.none { it.key == currentSongId && isRowOnScreen(it.offset, it.size, viewportEnd) }
+        }
+    }
     // Batch 70 — root-coordinate bounds of every currently-composed row, refreshed as
     // LazyColumn recycles/composes items. Keyed by index (not song id) since that's what a
     // contiguous "from here to here" range is naturally expressed in.
@@ -503,6 +513,12 @@ internal fun SongListView(
                 modifier = Modifier.align(Alignment.CenterEnd)
             )
             railBubble?.let { LibraryRailBubble(it, Modifier.align(Alignment.Center)) }
+        }
+        if (playingOffScreen && !selectionMode) {
+            LibraryPlayingJumpButton(
+                onClick = { railScope.launch { listState.scrollToItem(railTargetItem(RailStop("", playingIndex), headerItems)) } },
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp)
+            )
         }
     }
 }

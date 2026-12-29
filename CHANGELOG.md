@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 849 — Tombol ke lagu yang diputar
+- Daftar Lagu/Favorit: tombol "Ke lagu diputar" muncul saat baris lagu aktif di luar layar; ketuk untuk melompat. Tersembunyi saat mode pilih.
+- Deprecation Gradle (AGP, detekt) ditunda atas pilihan user.
+- NOT VERIFIED: kompilasi/tes CI v849, tampilan di perangkat.
+
 ## Batch 848 — Lacak sumber deprecation
 - CI v847 (run #273): semua pemeriksaan lulus termasuk detektDebug; 3 baris deprecation Gradle.
 - assembleDebug memakai `org.gradle.deprecation.trace=true`; laporan memuat frame pemanggil. Kode aplikasi tidak berubah.

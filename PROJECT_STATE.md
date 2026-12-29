@@ -63,7 +63,9 @@ Arsip batch lama: `docs/archive/PROJECT_STATE_ARCHIVE.md` (Batch <=219 + Batch 4
 
 **Justifikasi file (Batch 845):** `ReliefEngine.kt` (semua ubin), `SettingsSections.kt` (keadaan pemilih tema).
 
-[RESUME POINT: deprecation Gradle -> v848 pasang trace, NOT VERIFIED -> NEXT: baca "Pemanggil API deprecated" di laporan CI v848. detektDebug lulus di v847. Tampilan ubin tema v845 di perangkat belum dinilai]
+[RESUME POINT: FEAT tombol "Ke lagu diputar" -> v849, NOT VERIFIED -> NEXT: cek CI v849 + coba di perangkat (Lagu & Favorit). Deprecation Gradle ditunda (run #274: AGP 8.13.0 + DetektPlugin 1.23.8). Tampilan ubin tema v845 belum dinilai]
+
+**Justifikasi file (Batch 849):** `LibraryRail.kt` (komposabel + logika) + `LibraryLists.kt` (integrasi) + `LibraryRailTest.kt`.
 
 **Justifikasi file (Batch 834):** `LibraryScreen.kt` + `LibrarySearch.kt` (dock); `PermissionEngineDashboard.kt` + `EngineInstrumentationPanel.kt` (isolasi detektDebug, SpotBugs).
 

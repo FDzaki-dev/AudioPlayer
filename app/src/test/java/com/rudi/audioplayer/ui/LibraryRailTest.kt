@@ -108,4 +108,13 @@ class LibraryRailTest {
         assertTrue(rail.contains("clearAndSetSemantics { }"))
         assertTrue(composables.contains("onClickLabel = \"Putar\", role = Role.Button"))
     }
+
+    @Test
+    fun `baris terlihat hanya bila menyentuh area daftar`() {
+        assertTrue(isRowOnScreen(offset = 0, size = 60, viewportEnd = 600))
+        assertTrue(isRowOnScreen(offset = -59, size = 60, viewportEnd = 600))
+        assertTrue(isRowOnScreen(offset = 599, size = 60, viewportEnd = 600))
+        assertFalse(isRowOnScreen(offset = -60, size = 60, viewportEnd = 600))
+        assertFalse(isRowOnScreen(offset = 600, size = 60, viewportEnd = 600))
+    }
 }
