@@ -3,9 +3,9 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
-## [RESUME POINT] Batch 853
-CI run #824 (tes penjaga BackHandler) -> diperbaiki + `build.yml` jadi matrix test/apk -> NEXT: baca hasil CI v853 (lama tiap kaki di `SNX_waktu`).
-[BREADCRUMBS] GOTCHA: artifact `lf-part-*` sengaja tidak dihapus saat gagal. KEY_FILE: `.github/workflows/build.yml`. Justifikasi 4 berkas: workflow + tes + 2 doc.
+## [RESUME POINT] Batch 854
+BUG patah pindah tab -> diperbaiki (belum diuji perangkat) -> NEXT: hasil CI v854 + log FrameStats saat pindah tab.
+[BREADCRUMBS] GOTCHA: `AppNavHost` dilarang membaca `tabPagerState` saat komposisi. KEY_FILE: `MainActivity.kt`. `lf-part-*` sengaja tak dihapus saat CI gagal.
 
 RAM instan sesi kerja — hanya rule AKTIF final. Tanpa histori revisi, kutipan user, atau
 kronologi batch. Histori lengkap tiap batch: `CHANGELOG.md`. Ringkasan fitur: `README.md`.

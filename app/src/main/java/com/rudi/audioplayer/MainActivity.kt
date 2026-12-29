@@ -217,6 +217,11 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -993,7 +998,20 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
     val tabPagerState = rememberPagerState(
         initialPage = TAB_ROUTES.indexOf(lastTabStore.getLastTab()).coerceAtLeast(0)
     ) { TAB_ROUTES.size }
-    val currentRoute = if (navRoute == null || navRoute == "home") TAB_ROUTES[tabPagerState.targetPage] else navRoute
+    // Batch 854 — akar patah: fungsi ini DILARANG membaca state pager (dulu seluruh layar tersusun ulang saat animasi).
+    // `currentRoute` = rute NavHost saja ("home" = salah satu tab); tab aktif dibaca bilah/rail lewat `tabRoute.value`.
+    val currentRoute = navRoute ?: "home"
+    val tabRoute = remember(tabPagerState) { derivedStateOf { TAB_ROUTES[tabPagerState.targetPage] } }
+    // Pemanasan bertahap: 1 halaman tetangga per frame sesudah frame pertama, lalu ketiga tab tetap tersusun
+    // (pindah tab = geser saja, 0 susun/buang). Frame pertama hanya memuat tab awal.
+    var pagerWarmPages by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        repeat(TAB_ROUTES.size - 1) {
+            withFrameNanos { }
+            withFrameNanos { }
+            pagerWarmPages++
+        }
+    }
     LaunchedEffect(tabPagerState) {
         snapshotFlow { tabPagerState.settledPage }.collect { lastTabStore.setLastTab(TAB_ROUTES[it]) }
     }
@@ -1002,7 +1020,7 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
     val tabSwipeScope = rememberCoroutineScope()
     val navPillIndexAnim = remember {
         Animatable(
-            (tabPagerState.currentPage + 0.5f)
+            Snapshot.withoutReadObservation { tabPagerState.currentPage + 0.5f }
         )
     }
 
@@ -1026,7 +1044,7 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
         tabSwipeScope.launch { navPillIndexAnim.animateTo(page + 0.5f, navKeyGlideSpec()) }
     }
     // Kembali sistem di tab lain -> Beranda (dulu perilaku popBackStack). Dipasang sebelum halaman: handler halaman menang.
-    BackHandler(enabled = navRoute == "home" && tabPagerState.targetPage != 0) { goToTab("home") }
+    TabHomeBackHandler(tabPagerState, onHomeRoute = navRoute == "home") { goToTab("home") }
 
     // Batch 101 — Adaptive (multi-device). widthClass dihitung dari LocalConfiguration, jadi
     // otomatis berubah live saat rotasi/lipat-buka foldable/resize split-screen — TIDAK perlu
@@ -1043,7 +1061,10 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
     val nowPlayingVisible = currentRoute == "now_playing" || showTwoPane
     val songPlaying = uiState.isPlaying
     SideEffect { AmbientMotion.update(nowPlayingVisible, songPlaying) }
-    SideEffect { FrameScreenLabel.set(currentRoute + if (showTwoPane) "+panel" else "") } // Batch 806
+    LaunchedEffect(currentRoute, showTwoPane) { // Batch 806
+        snapshotFlow { if (currentRoute == "home") TAB_ROUTES[tabPagerState.settledPage] else currentRoute }
+            .collect { FrameScreenLabel.set(it + if (showTwoPane) "+panel" else "") }
+    }
     DisposableEffect(Unit) { onDispose { AmbientMotion.reset() } }
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -1229,7 +1250,8 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                     // closure `pointerInput(Unit)`) — closure key-`Unit` cuma dibuat SEKALI, baca
                     // `currentRoute` polos di dalamnya akan BEKU ke nilai komposisi pertama
                     // (stale), tidak ikut update tiap kali tab berpindah selama drag berlangsung.
-                    val currentRouteState = rememberUpdatedState(currentRoute)
+                    val barRoute = if (currentRoute == "home") tabRoute.value else currentRoute
+                    val currentRouteState = rememberUpdatedState(barRoute)
                     // Batch 556 — label/ikon kini mengikuti posisi KUNCI (`navPillFocus`), jadi kunci WAJIB sama dgn route aktif
                     // begitu bilah muncul (mis. setelah navigasi lewat NavigationRail di layar lebar lalu kembali compact, atau
                     // balik dari Now Playing). Hanya saat masuk komposisi (bukan tiap pindah tab) -> 0 tabrakan dgn glide tap/drag.
@@ -1497,7 +1519,7 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                         // sini), `.selectable(indication = null, ...)` di `CustomNavBarTabItem`
                         // sudah cukup, 0 override composition-local diperlukan lagi.
                         CustomNavBarTabItem(
-                            selected = currentRoute == "home",
+                            selected = barRoute == "home",
                             onClick = {
                                 // Batch 301 — user melaporkan stuttering pas transisi antar tab
                                 // (beda dari stutter SCROLL Batch 300 yang sudah dijawab lewat
@@ -1527,7 +1549,7 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                             )
                         }
                         CustomNavBarTabItem(
-                            selected = currentRoute == "library",
+                            selected = barRoute == "library",
                             onClick = {
                                 // Batch 301 — sama seperti onClick "home" di atas.
                                 goToTab("library")
@@ -1545,7 +1567,7 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                             )
                         }
                         CustomNavBarTabItem(
-                            selected = currentRoute == "settings",
+                            selected = barRoute == "settings",
                             onClick = {
                                 // Batch 301 — sama seperti onClick "home" di atas.
                                 goToTab("settings")
@@ -1586,7 +1608,7 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                 // diberi napas 4dp kiri/kanan (nilai sama Batch 452) supaya label terpanjang tak rata tepi panel.
                 NavigationRail(windowInsets = WindowInsets(0, 0, 0, 0)) {
                     NavigationRailItem(
-                        selected = currentRoute == "home",
+                        selected = tabRoute.value == "home",
                         onClick = {
                             // Batch 301 — mirror NavigationBarItem "home" fix di atas (layar
                             // Medium/Expanded pakai Rail ini, bukan NavigationBar bawah).
@@ -1596,7 +1618,7 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                         label = { Text("Beranda", modifier = Modifier.padding(horizontal = 4.dp)) }
                     )
                     NavigationRailItem(
-                        selected = currentRoute == "library",
+                        selected = tabRoute.value == "library",
                         onClick = {
                             // Batch 301 — sama seperti onClick "home" Rail di atas.
                             goToTab("library")
@@ -1605,7 +1627,7 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                         label = { Text("Perpustakaan", modifier = Modifier.padding(horizontal = 4.dp)) }
                     )
                     NavigationRailItem(
-                        selected = currentRoute == "settings",
+                        selected = tabRoute.value == "settings",
                         onClick = {
                             // Batch 301 — sama seperti onClick "home" Rail di atas.
                             goToTab("settings")
@@ -1628,8 +1650,8 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                 HorizontalPager(
                     state = tabPagerState,
                     modifier = Modifier.fillMaxSize(),
-                    // Tetangga sudah tersusun sebelum diusap -> frame pertama geseran tak tersendat.
-                    beyondViewportPageCount = 1,
+                    // Semua tab tetap tersusun sesudah pemanasan (lihat `pagerWarmPages`).
+                    beyondViewportPageCount = pagerWarmPages,
                     verticalAlignment = Alignment.Top,
                     key = { TAB_ROUTES[it] },
                     flingBehavior = PagerDefaults.flingBehavior(
@@ -1637,7 +1659,6 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                         snapAnimationSpec = spring(stiffness = Spring.StiffnessMediumLow)
                     )
                 ) { page ->
-                    CompositionLocalProvider(LocalTabPageActive provides (page == tabPagerState.settledPage)) {
                         when (TAB_ROUTES[page]) {
                             "home" -> {
                                 var showHomeEqualizer by androidx.compose.runtime.saveable.rememberSaveable {
@@ -1732,6 +1753,9 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                             else -> {
                                 val settingsThemeIdentity by playerViewModel.themeIdentity.collectAsStateWithLifecycle()
                                 val settingsThemeMode by playerViewModel.themeMode.collectAsStateWithLifecycle()
+                                // Hanya halaman ini yang menyimak `settledPage`; Beranda/Perpustakaan tak ikut tersusun ulang.
+                                val settingsActive by remember(page) { derivedStateOf { page == tabPagerState.settledPage } }
+                                CompositionLocalProvider(LocalTabPageActive provides settingsActive) {
                                 SettingsScreen(
                                     currentThemeIdentity = settingsThemeIdentity,
                                     currentThemeMode = settingsThemeMode,
@@ -1756,9 +1780,9 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                                     songs = librarySongs,
                                     onDeleteSongs = { songs -> deleteSongsFromDevice(songs) }
                                 )
+                                }
                             }
                         }
-                    }
                 }
             }
             composable(
@@ -1858,4 +1882,11 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
         } // tutup Row adaptif (Batch 101)
     } // tutup Scaffold
     } // tutup CompositionLocalProvider(LocalHazeState) (Batch 295)
+}
+
+/** Kembali sistem di tab lain -> Beranda. Scope sendiri agar pembacaan pager tak menyusun ulang AppNavHost. */
+@Composable
+private fun TabHomeBackHandler(pager: PagerState, onHomeRoute: Boolean, onBack: () -> Unit) {
+    val away by remember(pager) { derivedStateOf { pager.targetPage != 0 } }
+    BackHandler(enabled = onHomeRoute && away, onBack = onBack)
 }

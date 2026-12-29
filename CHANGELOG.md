@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 854 — Pindah tab tanpa susun ulang
+- `AppNavHost` tak lagi membaca state pager saat komposisi (dulu seluruh layar tersusun ulang di tengah geseran).
+- Ketiga tab tetap tersusun; dipanaskan 1 halaman per 2 frame sesudah frame pertama. Hanya Pengaturan yang menyimak halaman menetap.
+- NOT VERIFIED: kompilasi/tes CI v854, kehalusan dan waktu buka di perangkat.
+
 ## Batch 853 — CI hijau lagi + build rilis matrix
 - Akar run #824: penjaga `SettingsPagesTest` masih memakai teks `BackHandler` pra-pager; disesuaikan. Kode aplikasi tidak berubah.
 - `build.yml`: kaki matrix `test` + `apk` paralel, job `rilis` menerbitkan hanya bila keduanya hijau; secret signing hanya di kaki `apk`.
@@ -76,8 +81,3 @@
 - Klein Brutalist (bayangan miring bawaan tema) tidak diubah.
 - Gerak mendatar di mini player tak lagi memicu swipe tab/bilah navigasi.
 - NOT VERIFIED: kompilasi/CI v840, tampilan dan gestur di perangkat.
-
-## Batch 839 — Jangkar mini player + pengaman dismiss
-- Mini player menempel ke jangkar bawah/tengah/atas, dengan pegangan geser.
-- Dismiss hanya untuk geser mendatar (|x| > 2|y|) sejauh 45% lebar bar.
-- NOT VERIFIED: kompilasi/CI v839, gestur di perangkat.
