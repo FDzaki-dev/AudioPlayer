@@ -3,6 +3,7 @@
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
 # Batch 841: + ui/GestureGuard.kt.
 # Batch 838: + ui/FloatingMiniPlayer.kt, ui/GuidePage.kt.
+# Batch 868: + app/src/main/java/com/rudi/audioplayer/ui/theme/ThemeScenes.kt.
 # Batch 867: + ui/ThemeBackgroundPreview.kt.
 # Batch 836: - ui/LibraryStage.kt.
 # Batch 827: + ui/StaticBottomSheet.kt, - util/ShizukuInstallOutputTest.kt. Total 368.
@@ -434,6 +435,7 @@ app/src/main/java/com/rudi/audioplayer/ui/theme/Spacing.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/TactileDepth.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/Theme.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/ThemeOrnaments.kt
+app/src/main/java/com/rudi/audioplayer/ui/theme/ThemeScenes.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/Type.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/UiScale.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/UltramarineWell.kt

@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 868 — Latar baru: Liquid Glass, Quiet Luxury, Tactile, Apple
+- File baru `ui/theme/ThemeScenes.kt`: empat adegan berlapis, statis, warna rata, terang + gelap (lensa pembias; ruang damask + panel; konsol studio; lipatan + cakram).
+- `ThemeOrnaments.kt`: penggambar lama keempat tema dibuang; ukuran nol tak membangun geometri; `ThemeOrnamentsTest` ikut menjaga berkas adegan.
+- Verifikasi lokal: kompilasi dengan stub Compose + render Java2D. NOT VERIFIED: CI, perangkat, keterbacaan di atas UI nyata, waktu GPU.
+
 ## Batch 867 — Letak bar musik, menu Pengaturan, pratinjau latar
 - Letak mini player melayang (bawah/tengah/atas) tersimpan permanen dan pulih setelah app dibuka lagi.
 - Hub Pengaturan: "Tentang & Update" kini di atas "Panduan SONIX" dengan ikon berbeda (SystemUpdate vs MenuBook).

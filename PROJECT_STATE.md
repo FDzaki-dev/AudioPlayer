@@ -3,7 +3,11 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
-## [RESUME POINT] Batch 867
+## [RESUME POINT] Batch 868
+FEAT latar tema 5/3/2/1 -> `ui/theme/ThemeScenes.kt` dibuat, hanya disimulasikan -> NEXT: CI + nilai di HP (Pratinjau Latar Penuh, lalu layar daftar: teks di atas motif; cek terang + gelap).
+**Justifikasi file (868):** `ThemeScenes.kt` (baru, agar penggambar lama tak membengkak), `ThemeOrnaments.kt`, `ThemeOrnamentsTest.kt`.
+
+## Batch 867
 FEAT letak mini player + tukar/ikon menu + pratinjau latar -> dikerjakan, belum diverifikasi -> NEXT: CI + uji di HP. Quiet Luxury mode terang/widget/lock screen masih tertunda.
 **Justifikasi file (867):** tiga fitur terpisah (FloatingMiniPlayer, SettingsPages, file baru ThemeBackgroundPreview).
 FEAT "UI statis, 0 gradien" -> tahap 1-3 selesai -> NEXT tahap 4: `OnboardingScreens`, `BottomNavBar`, animasi Aurora/Space/Phosphor, skin bubble/widget + drawable XML.

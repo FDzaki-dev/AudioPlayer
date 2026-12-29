@@ -72,6 +72,11 @@ class ThemeOrnamentsTest {
         listOf(".blur(", "RenderEffect", "BlurEffect(", "infiniteRepeatable(", "rememberInfiniteTransition(", "withFrameNanos", "animate").forEach {
             assertFalse("ThemeOrnaments.kt memakai $it (melanggar anggaran GPU Batch 740)", src.contains(it))
         }
+        // Batch 868 — adegan empat tema punya anggaran yang sama: statis, warna rata, tanpa gradien.
+        val scenes = code(File(dir, "ui/theme/ThemeScenes.kt"))
+        listOf("Brush.", "DecorBudget", ".blur(", "RenderEffect", "BlurEffect(", "Transition(", "withFrameNanos", "animate").forEach {
+            assertFalse("ThemeScenes.kt memakai $it", scenes.contains(it))
+        }
         val main = code(File(dir, "MainActivity.kt"))
         assertTrue(main.contains("ThemeOrnamentBackdrop(appThemeIdentity)"))
         assertTrue("Scaffold wajib transparan agar ornamen terlihat", main.contains("containerColor = Color.Transparent,\n        contentColor = MaterialTheme.colorScheme.onBackground"))
