@@ -22,10 +22,14 @@ private const val ROW = 62f
 private const val PLAY_OFFSET = 86f
 private const val KEY_GAP = 49f
 private const val GRID = 10f
+private const val GRID_TOP = 2f
+private const val GRID_LINE = 0.3f
 private const val TOP_BAND = 22f
 private const val EDGE_RATIO = 0.3f
 private const val EDGE = 1.3f
 private const val DROP = 2.6f
+private const val HATCH_LEAD = 0.31f
+private const val HATCH_STEP = 0.186f
 private const val GRAIN_SIDE = 64
 private const val GRAIN_TEXEL = 0.3f
 
@@ -50,7 +54,7 @@ private val grain: Bitmap by lazy {
         seed = seed * 1103515245 + 12345
         val v = (seed ushr 16) and 0xFF
         val tone = if (v > 127) 0xFFFFFF else 0x000000
-        ((v % 30) shl 24) or tone
+        ((v % 22) shl 24) or tone
     }
     Bitmap.createBitmap(pixels, GRAIN_SIDE, GRAIN_SIDE, Bitmap.Config.ARGB_8888)
 }
@@ -90,12 +94,12 @@ internal class KleinSkin(
         rect(BLUE, 0f, 0f, w, h)
         var x = GRID
         while (x < w) {
-            stroke(CREAM, 0.3f, x, 0f, x, h)
+            stroke(CREAM, GRID_LINE, x, 0f, x, h)
             x += GRID
         }
-        var y = GRID
+        var y = GRID_TOP
         while (y < h) {
-            stroke(CREAM, 0.3f, 0f, y, w, y)
+            stroke(CREAM, GRID_LINE, 0f, y, w, y)
             y += GRID
         }
         poly(DEEP, 0f, h * 0.57f, w * 0.21f, h * 0.57f, w * 0.37f, h, 0f, h)
@@ -129,22 +133,22 @@ internal class KleinSkin(
         val a = w * 84f / REF_W
         val b = w * 150f / REF_W
         val d = w * 160f / REF_W
-        val e = w * 186f / REF_W
+        val e = w * 184f / REF_W
         arrow(CREAM, 4f * s, a, 11f * s, b, 11f * s, d, 6f * s, e, 6f * s)
     }
 
     private fun topRight(s: Float) {
-        hatch(w - 62f * s, w - 15f * s, 22f * s, 22.5f * s)
-        cube(w - 78f * s, 9.5f * s, 9.5f * s, 9f * s, CREAM, BRIGHT, DEEP)
-        cube(w - 58.5f * s, 14f * s, 5f * s, 5f * s, ORANGE, BRIGHT, DEEP)
-        arrow(ORANGE, 3.4f * s, w - 29f * s, 18f * s, w - 15f * s, 8f * s)
+        hatch(w - 77.5f * s, w - 37f * s, 22f * s, 22f * s)
+        cube(w - 88f * s, 7.2f * s, 10f * s, 8f * s, CREAM, BRIGHT, DEEP, false)
+        cube(w - 68.5f * s, 13f * s, 5f * s, 4.5f * s, ORANGE, BRIGHT, DEEP, false)
+        arrow(ORANGE, 3.4f * s, w - 29f * s, 18f * s, w - 17.3f * s, 8.8f * s)
     }
 
     private fun leftPile(s: Float) {
         val y = { ref: Float -> h - (REF_H - ref) * s }
         arrow(ORANGE, 5f * s, 44f * s, y(116f), 44f * s, y(104f), 60f * s, y(90f))
-        cube(2f * s, y(137f), 14f * s, 18f * s, CREAM, BRIGHT, DEEP)
-        cube(15f * s, y(104f), 14f * s, 18f * s, CREAM, BRIGHT, DEEP)
+        cube(13f * s, y(128f), 14f * s, 18f * s, CREAM, BRIGHT, DEEP)
+        cube(15f * s, y(104f), 14f * s, 19f * s, CREAM, BRIGHT, DEEP)
     }
 
     /** Lintasan bawah: ujung menempel di sudut, ruas tengah memanjang dengan chevron. */
@@ -168,9 +172,9 @@ internal class KleinSkin(
         cross(CREAM, x(264f), y(103f), 25.5f * s, 10f * s)
         cross(CREAM, x(240f), y(96f), 7f * s, 2.6f * s)
         cross(ORANGE, x(291f), y(88.5f), 10f * s, 3.6f * s)
-        cube(x(281f), y(122f), 19f * s, 34f * s, CREAM, BRIGHT, DEEP)
-        cube(x(300f), y(111f), 17f * s, 48f * s, BRIGHT, CREAM, PALE)
-        cube(x(255f), y(137f), 11.5f * s, 14f * s, ORANGE, BRIGHT, DEEP)
+        cube(x(281f), y(126f), 19f * s, 34f * s, CREAM, BRIGHT, DEEP)
+        cube(x(301f), y(113.5f), 17f * s, 48f * s, BRIGHT, CREAM, PALE)
+        cube(x(255f), y(139f), 11.5f * s, 14f * s, ORANGE, BRIGHT, DEEP)
         // Anak balok di sudut kiri: tumpukan depan.
         cube(34f * s, y(135f), 14f * s, 18f * s, ORANGE, BRIGHT, DEEP)
     }
@@ -195,7 +199,7 @@ internal class KleinSkin(
         slab(ART_FACE, area.left, top, area.left + ROW, top + ROW)
         val from = area.left + ROW + 6f
         slab(KLEIN_PLATE, from, top, area.right, top + ROW)
-        rect(ORANGE, from + 0.7f, top + 0.7f, from + 4.5f, top + ROW - 0.7f)
+        rect(ORANGE, from, top + 0.7f, from + 4f, top + ROW - 0.7f)
         val x = area.centerX()
         val y = top + PLAY_OFFSET
         key(CREAM, x - KEY_GAP, y, 26f)
@@ -215,24 +219,27 @@ internal class KleinSkin(
         line.color = KLEIN_INK
         line.strokeWidth = EDGE
         c.drawRect(left, top, right, bottom, line)
-        stroke(WHITE, 1f, left + 2.2f, top + 2.4f, right - 2.2f, top + 2.4f)
+        stroke(WHITE, 1f, left + 2.2f, top + 2.55f, right - 2.2f, top + 2.55f)
     }
 
-    private fun cube(x: Float, y: Float, half: Float, depth: Float, top: Int, left: Int, right: Int) {
+    private fun cube(
+        x: Float, y: Float, half: Float, depth: Float, top: Int, left: Int, right: Int, detail: Boolean = true
+    ) {
         val r = half / 2f
         val hull = floatArrayOf(x, y - r, x + half, y, x + half, y + depth, x, y + r + depth, x - half, y + depth, x - half, y)
         poly(KLEIN_INK, *FloatArray(hull.size) { hull[it] + DROP })
         face(left, x - half, y, x, y + r, x, y + r + depth, x - half, y + depth)
         face(right, x + half, y, x, y + r, x, y + r + depth, x + half, y + depth)
         face(top, x, y - r, x + half, y, x, y + r, x - half, y)
-        stroke(KLEIN_INK, 0.6f, x - half * 0.5f, y - r * 0.5f, x + half * 0.5f, y + r * 0.5f)
+        if (!detail) return
+        stroke(KLEIN_INK, 0.6f, x - half * 0.5f, y - r * 0.33f, x + half * 0.5f, y + r * 0.33f)
         var k = 4f
         while (k < depth) {
             stroke(PALE, 0.4f, x + half * 0.12f, y + r * 0.88f + k, x + half * 0.88f, y + r * 0.12f + k)
             k += 3.5f
         }
-        dot(x - half * 0.68f, y + r * 0.32f + depth * 0.45f, half * 0.09f)
-        dot(x - half * 0.38f, y + r * 0.62f + depth * 0.45f, half * 0.09f)
+        dot(x - half * 0.72f, y + r * 0.5f + depth * 0.45f, half * 0.09f)
+        dot(x - half * 0.46f, y + r * 0.76f + depth * 0.45f, half * 0.09f)
     }
 
     private fun cross(color: Int, x: Float, y: Float, size: Float, thick: Float) {
@@ -258,9 +265,9 @@ internal class KleinSkin(
         val length = hypot(endX - xy[n - 4], endY - xy[n - 3]).coerceAtLeast(0.001f)
         val ux = (endX - xy[n - 4]) / length
         val uy = (endY - xy[n - 3]) / length
-        val wing = thick * 1.3f
+        val wing = thick * 1.4f
         val head = floatArrayOf(
-            endX + ux * thick * 1.6f, endY + uy * thick * 1.6f,
+            endX + ux * thick * 2f, endY + uy * thick * 2f,
             endX - uy * wing, endY + ux * wing,
             endX + uy * wing, endY - ux * wing
         )
@@ -276,10 +283,10 @@ internal class KleinSkin(
     private fun hatch(left: Float, right: Float, skew: Float, height: Float) {
         c.save()
         c.clipPath(shape(floatArrayOf(left + skew, 0f, right + skew, 0f, right, height, left, height)))
-        var x = left
+        var x = left - skew * HATCH_LEAD
         while (x < right + skew) {
-            stroke(CREAM, 1.1f, x, height, x + skew, height - skew)
-            x += 4.6f
+            stroke(CREAM, 0.9f, x, height, x + skew, height - skew)
+            x += skew * HATCH_STEP
         }
         c.restore()
     }

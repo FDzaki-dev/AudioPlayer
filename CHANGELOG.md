@@ -2,6 +2,10 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 893 — Klein disamakan dengan pratinjau
+- Posisi/ukuran balok, garis arsir, kisi, kepala panah, pelat judul diukur ulang dari pratinjau.
+- NOT VERIFIED: tes CI, perangkat.
+
 ## Batch 892 — Klein Brutalist berlapis
 - Widget + bubble: kisi biru, bidang miring, panah, silang, balok isometrik; digambar kode, mengikuti ukuran.
 - Tombol persegi krem/oranye berglif tinta; pelat judul navy bergaris oranye.
@@ -64,12 +68,5 @@
 ## Batch 879 — Skin penuh permukaan & transisi tab luwes
 - Skin widget/bubble: suasana per tema menutupi seluruh permukaan + bibir relief; tombol bubble timbul.
 - Tab: isi diganti seketika lalu meluncur + memudar masuk; usap mengikuti jari.
-- NOT VERIFIED: kompilasi/tes CI, perangkat, waktu GPU.
-
-## Batch 878 — Tab fade & wajah skin per tema
-- Tab: satu halaman tersusun; pindah = fade keluar lalu masuk (tanpa geser/tumpuk). Usap tetap berfungsi.
-- Skin widget & bubble: gradasi + motif khas 9 tema, dipanggang sekali.
-- Aurora: gradien latar dirasterkan ke lapisan cache.
-- ArchUnit: `SurfaceSkinHub` tak lagi memanggil `WidgetUpdater` (listener di Application).
 - NOT VERIFIED: kompilasi/tes CI, perangkat, waktu GPU.
 

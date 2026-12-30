@@ -3,6 +3,10 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 893
+FIX Klein disamakan dengan pratinjau (balok, arsir, kisi, kepala panah) -> CI BELUM dijalankan (890-892 juga) -> NEXT: CI; HP: Klein vs pratinjau; lalu pratinjau Synthwave (9/9).
+[BREADCRUMBS] KEY_FILE: `widget/KleinSkin.kt`. GOTCHA: font judul & ikon digambar widget, tidak bisa dijamin identik.
+
 ## [RESUME POINT] Batch 892
 FEAT Klein Brutalist (tahap 8/9) diterapkan (user kirim ulang pratinjau + ZIP = dianggap "kunci") -> CI BELUM dijalankan (890-891 juga) -> NEXT: CI; HP: Klein di widget penuh/ringkas/bubble; lalu pratinjau Synthwave (9/9).
 **Justifikasi >2 berkas kode (892):** skin baru + pemilih + tombol widget + tombol bubble (bentuk persegi).
