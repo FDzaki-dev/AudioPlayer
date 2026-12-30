@@ -56,3 +56,22 @@ internal class ThemeSkinDrawable(
     @Deprecated("Deprecated in Java")
     override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
 }
+
+/** Ornamen tema di atas muka tombol Play; digambar sekali per invalidasi, tanpa animasi. */
+internal class ThemeOrnamentDrawable(private val skin: SkinPalette, private val density: Float) : Drawable() {
+    override fun draw(canvas: Canvas) {
+        val size = min(bounds.width(), bounds.height()) / density
+        canvas.save()
+        canvas.translate(bounds.left.toFloat(), bounds.top.toFloat())
+        canvas.scale(density, density)
+        ThemeSkinPainter.ornament(canvas, size, skin)
+        canvas.restore()
+    }
+
+    override fun setAlpha(alpha: Int) = Unit
+
+    override fun setColorFilter(colorFilter: ColorFilter?) = Unit
+
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
+}

@@ -12,6 +12,7 @@ import android.graphics.Shader
 import android.graphics.SweepGradient
 import com.rudi.audioplayer.data.SkinPalette
 import com.rudi.audioplayer.ui.theme.ThemeIdentity
+import kotlin.math.abs
 import kotlin.math.min
 
 /**
@@ -54,6 +55,7 @@ internal object ThemeSkinPainter {
                 )
             )
         )
+        if (w >= h * 1.3f) emblem(frame)
         when (skin.identity) {
             ThemeIdentity.APPLE -> apple(frame)
             ThemeIdentity.TACTILE -> tactile(frame)
@@ -66,6 +68,140 @@ internal object ThemeSkinPainter {
             ThemeIdentity.SYNTHWAVE -> neon(frame)
         }
         canvas.restore()
+    }
+
+    /** Objek khas tema di dalam badan, sisi kanan. */
+    private fun emblem(f: Frame) {
+        val r = min(f.h * 0.34f, f.w * 0.18f)
+        val x = f.w - f.t - r * 1.6f
+        val y = f.h / 2f
+        when (f.skin.identity) {
+            ThemeIdentity.APPLE -> waveform(f, x, y, r)
+            ThemeIdentity.TACTILE -> knob(f, x, y, r)
+            ThemeIdentity.SKEU_DARK_LITE -> vinyl(f, x, y, r)
+            ThemeIdentity.CALM_RETRO -> scope(f, x, y, r)
+            ThemeIdentity.LIQUID_GLASS -> orbs(f, x, y, r)
+            ThemeIdentity.AURORA -> night(f, x, y, r)
+            ThemeIdentity.SPACE -> planet(f, x, y, r)
+            ThemeIdentity.ULTRAMARINE -> shapes(f, x, y, r)
+            ThemeIdentity.SYNTHWAVE -> sunset(f, x, y, r)
+        }
+    }
+
+    private fun waveform(f: Frame, x: Float, y: Float, r: Float) {
+        for (i in -4..4) {
+            val half = r * (1f - abs(i) * 0.17f) * (if (i % 2 == 0) 1f else 0.6f)
+            val cx = x + i * r * 0.3f
+            f.c.drawRoundRect(RectF(cx - r * 0.09f, y - half, cx + r * 0.09f, y + half), r, r, fill(alpha(f.skin.accent, 0.6f)))
+        }
+    }
+
+    private fun knob(f: Frame, x: Float, y: Float, r: Float) {
+        for (i in 0..10) {
+            f.c.save()
+            f.c.rotate(-135f + i * 27f, x, y)
+            f.c.drawLine(x, y - r * 1.2f, x, y - r, stroke(alpha(f.skin.accent, 0.9f), 1.4f))
+            f.c.restore()
+        }
+        f.c.drawCircle(x + 2f, y + 2f, r * 0.85f, fill(alpha(BLACK, 0.55f)))
+        f.c.drawCircle(x, y, r * 0.85f, shaded(RadialGradient(x - r * 0.35f, y - r * 0.35f, r * 1.5f, 0xFFB8BBC2.toInt(), 0xFF2A2C31.toInt(), Shader.TileMode.CLAMP)))
+        f.c.drawLine(x, y - r * 0.75f, x, y - r * 0.3f, stroke(f.skin.accent, 2.4f))
+    }
+
+    private fun vinyl(f: Frame, x: Float, y: Float, r: Float) {
+        f.c.drawCircle(x, y, r * 1.2f, fill(alpha(BLACK, 0.85f)))
+        for (i in 1..4) f.c.drawCircle(x, y, r * (0.5f + i * 0.15f), stroke(alpha(WHITE, 0.16f), 0.7f))
+        f.c.drawCircle(x, y, r * 0.45f, fill(f.skin.accent))
+        f.c.drawCircle(x, y, r * 0.08f, fill(BLACK))
+        f.c.drawLine(x + r * 1.45f, y - r, x + r * 0.6f, y + r * 0.2f, stroke(f.skin.accent, 2f))
+        f.c.drawCircle(x + r * 1.45f, y - r, r * 0.16f, fill(f.skin.accent))
+    }
+
+    private fun scope(f: Frame, x: Float, y: Float, r: Float) {
+        val screen = RectF(x - r * 1.4f, y - r, x + r * 1.4f, y + r)
+        f.c.drawRoundRect(screen, 6f, 6f, fill(alpha(BLACK, 0.7f)))
+        f.c.drawRoundRect(screen, 6f, 6f, stroke(alpha(f.skin.accent, 0.8f), 1f))
+        val trace = Path().apply {
+            moveTo(screen.left + 3f, y)
+            listOf(0f, 0f, -0.3f, 0.5f, -0.8f, 0.7f, -0.2f, 0f, 0f).forEachIndexed { i, v ->
+                lineTo(screen.left + 3f + (screen.width() - 6f) * (i + 1) / 9f, y + v * r)
+            }
+        }
+        f.c.drawPath(trace, stroke(alpha(f.skin.accent, 0.3f), 4f))
+        f.c.drawPath(trace, stroke(f.skin.accent, 1.3f))
+    }
+
+    private fun orbs(f: Frame, x: Float, y: Float, r: Float) {
+        drop(f, x, y, r)
+        drop(f, x - r * 1.35f, y + r * 0.45f, r * 0.5f)
+        drop(f, x + r * 0.95f, y - r * 0.6f, r * 0.35f)
+    }
+
+    private fun night(f: Frame, x: Float, y: Float, r: Float) {
+        f.c.drawCircle(x + r * 0.6f, y - r * 0.45f, r * 0.45f, fill(0xFFEAFBFF.toInt()))
+        f.c.drawCircle(x + r * 0.4f, y - r * 0.6f, r * 0.4f, fill(f.skin.casing))
+        val hills = Path().apply {
+            moveTo(x - r * 1.6f, y + r)
+            lineTo(x - r * 0.6f, y - r * 0.2f)
+            lineTo(x, y + r * 0.4f)
+            lineTo(x + r * 0.5f, y)
+            lineTo(x + r * 1.4f, y + r)
+            close()
+        }
+        f.c.drawPath(hills, fill(alpha(f.skin.accent, 0.55f)))
+        f.c.drawPath(hills, stroke(f.skin.accent, 1f))
+    }
+
+    private fun planet(f: Frame, x: Float, y: Float, r: Float) {
+        f.c.drawCircle(x, y, r * 0.8f, shaded(RadialGradient(x - r * 0.3f, y - r * 0.3f, r * 1.2f, 0xFFC7A6FF.toInt(), 0xFF2B1B66.toInt(), Shader.TileMode.CLAMP)))
+        f.c.save()
+        f.c.rotate(-18f, x, y)
+        f.c.drawOval(RectF(x - r * 1.45f, y - r * 0.35f, x + r * 1.45f, y + r * 0.35f), stroke(f.skin.accent, 2f))
+        f.c.restore()
+        f.c.drawCircle(x - r * 1.5f, y - r * 0.6f, r * 0.2f, fill(0xFFD9DCE8.toInt()))
+    }
+
+    private fun shapes(f: Frame, x: Float, y: Float, r: Float) {
+        f.c.drawCircle(x - r * 0.5f, y - r * 0.15f, r * 0.7f, fill(0xFFFFD400.toInt()))
+        f.c.drawRect(x, y - r * 0.2f, x + r, y + r * 0.8f, fill(0xFFE5362B.toInt()))
+        val tri = Path().apply {
+            moveTo(x + r * 0.55f, y - r)
+            lineTo(x + r * 1.35f, y + r * 0.2f)
+            lineTo(x - r * 0.15f, y + r * 0.2f)
+            close()
+        }
+        f.c.drawPath(tri, fill(WHITE))
+        f.c.drawPath(tri, stroke(BLACK, 2f))
+    }
+
+    private fun sunset(f: Frame, x: Float, y: Float, r: Float) {
+        f.c.drawCircle(x, y, r, shaded(LinearGradient(x, y - r, x, y + r, 0xFFFFD35C.toInt(), 0xFFFF3D9A.toInt(), Shader.TileMode.CLAMP)))
+        for (i in 0..3) f.c.drawRect(x - r, y + i * r * 0.26f, x + r, y + i * r * 0.26f + 1f + i * 0.6f, fill(f.skin.casing))
+        val palm = stroke(BLACK, 2.2f)
+        f.c.drawLine(x + r, y + r, x + r * 0.75f, y - r * 0.4f, palm)
+        for (dx in listOf(-0.6f, -0.3f, 0.3f, 0.6f)) {
+            f.c.drawLine(x + r * 0.75f, y - r * 0.4f, x + r * (0.75f + dx), y - r * (0.75f - abs(dx) * 0.5f), palm)
+        }
+    }
+
+    /** Ornamen tombol Play bubble; [size] diameter dalam dp. */
+    fun ornament(canvas: Canvas, size: Float, skin: SkinPalette) {
+        val c = size / 2f
+        val ink = stroke(alpha(skin.onAccent, 0.75f), 1.2f)
+        when (skin.identity) {
+            ThemeIdentity.APPLE, ThemeIdentity.LIQUID_GLASS -> canvas.drawArc(RectF(5f, 5f, size - 5f, size - 5f), 200f, 110f, false, stroke(alpha(WHITE, 0.85f), 2.4f))
+            ThemeIdentity.TACTILE, ThemeIdentity.SKEU_DARK_LITE -> {
+                canvas.drawCircle(c, c, c - 4f, ink)
+                canvas.drawCircle(c, c, c - 7f, ink)
+            }
+            ThemeIdentity.CALM_RETRO -> for (i in 1..8) canvas.drawLine(6f, i * size / 9f, size - 6f, i * size / 9f, stroke(alpha(BLACK, 0.2f), 1f))
+            ThemeIdentity.AURORA, ThemeIdentity.SPACE -> {
+                canvas.drawOval(RectF(1f, c - 6f, size - 1f, c + 6f), ink)
+                canvas.drawCircle(size - 5f, c - 4f, 2.6f, fill(WHITE))
+            }
+            ThemeIdentity.ULTRAMARINE -> canvas.drawRect(7f, 7f, size - 7f, size - 7f, stroke(BLACK, 2.4f))
+            ThemeIdentity.SYNTHWAVE -> for (i in 0..2) canvas.drawLine(8f, size - 11f + i * 3f, size - 8f, size - 11f + i * 3f, ink)
+        }
     }
 
     /** Rangka aluminium + kapsul kamera di bibir atas. */

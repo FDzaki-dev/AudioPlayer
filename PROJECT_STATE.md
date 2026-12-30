@@ -3,6 +3,10 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 881
+FEAT emblem tema + ornamen Play bubble -> CI BELUM dijalankan -> NEXT: CI; HP: apakah emblem tertutup judul/tombol di tiap ukuran, teks terbaca (screenshot dari user).
+[BREADCRUMBS] KEY_FILE: `widget/ThemeSkinPainter.kt` (`emblem`, `ornament`). CI 880 belum dilaporkan.
+
 ## [RESUME POINT] Batch 880
 FEAT bingkai gimmick 9 tema (widget + bubble) -> CI BELUM dijalankan -> NEXT: CI; HP: tiap tema di widget semua ukuran, bubble pill + minimized.
 [BREADCRUMBS] WHY: user ingin bingkai tema, BUKAN latar ramai. GOTCHA: gimmick hanya di pita tepi 5-7dp. CI 879 hijau (773 tes).

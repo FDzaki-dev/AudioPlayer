@@ -15,6 +15,7 @@ import android.graphics.drawable.LayerDrawable
 import com.rudi.audioplayer.data.SkinPalette
 import com.rudi.audioplayer.data.SkinSurface
 import com.rudi.audioplayer.data.SurfaceSkinStore
+import com.rudi.audioplayer.widget.ThemeOrnamentDrawable
 import com.rudi.audioplayer.widget.ThemeSkinDrawable
 import androidx.core.graphics.ColorUtils
 import android.content.pm.ServiceInfo
@@ -872,7 +873,9 @@ class FloatingBubbleService : Service() {
             imageTintList = ColorStateList.valueOf(glyph)
         }
         expanded.background = ThemeSkinDrawable(skin, density, FLAT_CORNER_DP)
-        button(R.id.bubble_play_pause, skin.accent, skin.onAccent)
+        button(R.id.bubble_play_pause, skin.accent, skin.onAccent).let { play ->
+            play.background = LayerDrawable(arrayOf(play.background, ThemeOrnamentDrawable(skin, density)))
+        }
         button(R.id.bubble_prev, skin.casing, skin.text)
         button(R.id.bubble_next, skin.casing, skin.text)
         expanded.findViewById<ImageButton>(R.id.bubble_minimize).imageTintList = ColorStateList.valueOf(skin.textDim)
