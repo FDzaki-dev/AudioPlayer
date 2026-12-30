@@ -1,6 +1,9 @@
 package com.rudi.audioplayer.ui
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
@@ -10,6 +13,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -23,9 +27,13 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
+import kotlinx.coroutines.launch
 
-private const val FADE_OUT_MS = 90
-private const val FADE_IN_MS = 160
+private const val ENTER_FADE_MS = 180
+private const val ENTER_ALPHA = 0.25f
+private const val FOLLOW_RATIO = 0.3f
+private const val EDGE_RATIO = 0.08f
+private val ENTER_SHIFT = 40.dp
 private val SWIPE_COMMIT = 56.dp
 
 /** Tab tujuan ([target]) terpisah dari tab yang sedang tersusun ([shown]): keduanya baru sama setelah fade keluar selesai. */
@@ -53,6 +61,14 @@ internal fun swipeStep(drag: Float, threshold: Float, rtl: Boolean): Int {
     return if (forward) 1 else -1
 }
 
+private fun settleSpring() = spring<Float>(Spring.DampingRatioNoBouncy, Spring.StiffnessMediumLow)
+
+private fun dragResistance(drag: Float, index: Int, count: Int, rtl: Boolean): Float {
+    val forward = (drag < 0f) != rtl
+    val atEdge = if (forward) index == count - 1 else index == 0
+    return if (atEdge) EDGE_RATIO else FOLLOW_RATIO
+}
+
 @Composable
 internal fun rememberTabSwitchState(initial: Int, count: Int): TabSwitchState {
     // Tab aktif bertahan lewat rotasi dan kunci layar.
@@ -63,8 +79,8 @@ internal fun rememberTabSwitchState(initial: Int, count: Int): TabSwitchState {
 }
 
 /**
- * Hanya SATU tab yang tersusun. Pindah tab: tab lama memudar habis -> ganti isi saat tak terlihat -> tab baru memudar masuk,
- * jadi dua halaman tidak pernah bertumpuk dan tidak bergeser. State tiap tab (posisi gulir, dsb.) disimpan.
+ * Hanya SATU tab yang tersusun, jadi dua halaman tidak pernah bertumpuk. Isi diganti seketika lalu meluncur + memudar
+ * masuk; saat diusap halaman mengikuti jari. State tiap tab (posisi gulir, dsb.) disimpan.
  */
 @Composable
 internal fun TabFadeHost(
@@ -74,32 +90,52 @@ internal fun TabFadeHost(
 ) {
     val holder = rememberSaveableStateHolder()
     val alpha = remember { Animatable(1f) }
-    val threshold = with(LocalDensity.current) { SWIPE_COMMIT.toPx() }
+    val offset = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    val threshold = with(density) { SWIPE_COMMIT.toPx() }
+    val enterShift = with(density) { ENTER_SHIFT.toPx() }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     LaunchedEffect(state.target) {
         if (state.shown != state.target) {
-            alpha.animateTo(0f, tween(FADE_OUT_MS))
+            // Ganti isi seketika (tanpa jeda halaman kosong); tab baru meluncur masuk dari arah tujuannya.
+            val forward = (state.target > state.shown) != rtl
+            offset.snapTo(if (forward) enterShift else -enterShift)
+            alpha.snapTo(ENTER_ALPHA)
             state.commit()
-            // Satu frame untuk menyusun tab baru selagi masih tak terlihat.
+            // Satu frame untuk menyusun tab baru sebelum jam animasi berjalan.
             withFrameMillis { }
         }
-        alpha.animateTo(1f, tween(FADE_IN_MS))
+        launch { alpha.animateTo(1f, tween(ENTER_FADE_MS, easing = LinearOutSlowInEasing)) }
+        offset.animateTo(0f, settleSpring())
     }
     GuardedTabSwipe { restoreSlop ->
         Box(
             modifier
                 .pointerInput(state, threshold, rtl) {
                     var drag = 0f
+                    fun settle() {
+                        scope.launch { offset.animateTo(0f, settleSpring()) }
+                    }
                     detectHorizontalDragGestures(
                         onDragStart = { drag = 0f },
-                        onDragEnd = { state.select(state.target + swipeStep(drag, threshold, rtl)) }
+                        onDragCancel = { settle() },
+                        onDragEnd = {
+                            val before = state.target
+                            state.select(before + swipeStep(drag, threshold, rtl))
+                            if (state.target == before) settle()
+                        }
                     ) { change, amount ->
                         change.consume()
                         drag += amount
+                        // Halaman mengikuti jari; di tab paling ujung tahanannya lebih berat.
+                        val x = drag * dragResistance(drag, state.target, state.count, rtl)
+                        scope.launch { offset.snapTo(x) }
                     }
                 }
                 .graphicsLayer {
                     this.alpha = alpha.value
+                    translationX = offset.value
                     compositingStrategy = CompositingStrategy.ModulateAlpha
                 }
         ) {

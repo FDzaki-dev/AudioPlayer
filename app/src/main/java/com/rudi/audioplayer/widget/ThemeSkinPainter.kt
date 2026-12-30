@@ -40,12 +40,14 @@ internal object ThemeSkinPainter {
             )
         )
         glow(canvas, w * 0.92f, 0f, max(w, h) * 0.6f, skin.accent, 0.3f)
+        environment(canvas, w, h, skin)
         motif(canvas, w, h, skin)
         // Kilau tepi atas: memberi kesan permukaan melengkung.
         canvas.drawRect(
             0f, 0f, w, h * 0.45f,
             shaded(LinearGradient(0f, 0f, 0f, h * 0.45f, alpha(WHITE, 0.11f), alpha(WHITE, 0f), Shader.TileMode.CLAMP))
         )
+        relief(canvas, body, radius)
         canvas.restore()
         canvas.drawRoundRect(
             body, radius, radius,
@@ -58,6 +60,83 @@ internal object ThemeSkinPainter {
                 )
             }
         )
+    }
+
+    /** Suasana yang menutupi SELURUH permukaan, supaya tetap terlihat di sela tombol dan sampul. */
+    private fun environment(c: Canvas, w: Float, h: Float, skin: SkinPalette) {
+        val a = skin.accent
+        when (skin.identity) {
+            ThemeIdentity.APPLE -> for (i in 1..9) c.drawCircle(w, 0f, i * w * 0.12f, stroke(alpha(a, 0.16f), 2f))
+            ThemeIdentity.TACTILE -> grid(w, h, 9f) { x, y ->
+                c.drawCircle(x + 0.9f, y + 0.9f, 1.8f, fill(alpha(BLACK, 0.5f)))
+                c.drawCircle(x, y, 1.5f, fill(alpha(WHITE, 0.17f)))
+            }
+            ThemeIdentity.SKEU_DARK_LITE -> {
+                var x = -h
+                while (x < w + h) {
+                    c.drawLine(x, 0f, x + h, h, stroke(alpha(a, 0.2f), 1f))
+                    c.drawLine(x + 1.5f, h, x + h + 1.5f, 0f, stroke(alpha(BLACK, 0.4f), 1.5f))
+                    x += 11f
+                }
+            }
+            ThemeIdentity.CALM_RETRO -> {
+                grid(w, h, 14f) { x, y -> c.drawRect(x - 7f, y - 7f, x + 7f, y + 7f, stroke(alpha(a, 0.13f), 0.7f)) }
+                wave(c, w, h * 0.5f, h * 0.2f, 1.4f, stroke(alpha(a, 0.35f), 1.6f))
+            }
+            ThemeIdentity.LIQUID_GLASS -> for (i in 0..7) {
+                bubble(c, w * (0.06f + i * 0.13f), h * (if (i % 2 == 0) 0.25f else 0.72f), h * (0.12f + (i % 3) * 0.08f), a)
+            }
+            ThemeIdentity.AURORA -> for (i in 0..11) {
+                val x = w * i / 11f
+                c.drawLine(x, h * 0.05f, x - h * 0.25f, h * 0.8f, stroke(alpha(if (i % 2 == 0) a else 0xFF8B7CFF.toInt(), 0.2f), 5f))
+            }
+            ThemeIdentity.SPACE -> {
+                glow(c, w * 0.3f, h * 0.2f, w * 0.35f, 0xFFD45CFF.toInt(), 0.3f)
+                glow(c, w * 0.65f, h * 0.85f, w * 0.35f, a, 0.3f)
+                stars(c, w, h, 60)
+            }
+            ThemeIdentity.ULTRAMARINE -> {
+                var x = -h
+                while (x < w) {
+                    c.drawLine(x, h, x + h, 0f, stroke(alpha(WHITE, 0.11f), 9f))
+                    x += 30f
+                }
+            }
+            ThemeIdentity.SYNTHWAVE -> {
+                stars(c, w, h * 0.6f, 30)
+                val ridge = Path().apply {
+                    moveTo(0f, h * 0.72f)
+                    for (i in 1..10) lineTo(w * i / 10f, h * (if (i % 2 == 0) 0.68f else 0.4f))
+                    lineTo(w, h * 0.72f)
+                }
+                c.drawPath(ridge, stroke(alpha(a, 0.45f), 1.4f))
+            }
+        }
+    }
+
+    private fun grid(w: Float, h: Float, step: Float, cell: (Float, Float) -> Unit) {
+        var x = step / 2f
+        while (x < w) {
+            var y = step / 2f
+            while (y < h) {
+                cell(x, y)
+                y += step
+            }
+            x += step
+        }
+    }
+
+    /** Bibir timbul: terang di kiri-atas, bayangan di kanan-bawah. */
+    private fun relief(c: Canvas, body: RectF, radius: Float) {
+        val paint = stroke(WHITE, 7f).apply {
+            shader = LinearGradient(
+                body.left, body.top, body.left + body.height(), body.bottom,
+                intArrayOf(alpha(WHITE, 0.32f), alpha(WHITE, 0f), alpha(BLACK, 0.6f)),
+                null,
+                Shader.TileMode.CLAMP
+            )
+        }
+        c.drawRoundRect(body, radius, radius, paint)
     }
 
     private fun motif(c: Canvas, w: Float, h: Float, skin: SkinPalette) {

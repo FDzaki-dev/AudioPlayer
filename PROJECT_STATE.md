@@ -3,6 +3,11 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 879
+FIX skin kosong (motif tertutup konten) + tab kaku (jeda kosong) -> CI BELUM dijalankan -> NEXT: CI; HP: skin 9 tema di widget + bubble (teks terbaca?), tap/usap 3 tab, gpu p90.
+**Justifikasi 3 berkas kode (879):** dua bug terpisah (host tab; painter + tombol bubble).
+[BREADCRUMBS] GOTCHA: pojok widget/bubble tertutup tombol; dekor harus menyebar ke seluruh permukaan. CI 878 hijau (773 tes).
+
 ## [RESUME POINT] Batch 878
 FEAT tab fade satu halaman + skin widget/bubble bermotif -> CI BELUM dijalankan -> NEXT: CI; HP: usap/tap 3 tab (posisi gulir pulih, Beranda tak berkedip), skin 9 tema di widget semua ukuran + bubble, gpu p90 `settings/SPACE` & `settings/AURORA` (sebelum: hingga 29 ms).
 **Justifikasi >5 file (878):** kontrak `SkinPalette` + penggantian pager + perbaikan ArchUnit.

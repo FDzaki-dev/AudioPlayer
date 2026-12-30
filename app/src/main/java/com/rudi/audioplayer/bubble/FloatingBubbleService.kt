@@ -11,6 +11,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.SharedPreferences
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import com.rudi.audioplayer.data.SkinPalette
 import com.rudi.audioplayer.data.SkinSurface
 import com.rudi.audioplayer.data.SurfaceSkinStore
@@ -860,7 +861,14 @@ class FloatingBubbleService : Service() {
             setStroke(density.toInt().coerceAtLeast(1), stroke)
         }
         fun button(id: Int, fill: Int, glyph: Int) = expanded.findViewById<ImageButton>(id).apply {
-            background = shape(fill, skin.accent)
+            // Tombol timbul: alas gelap mengintip di bawah muka tombol.
+            val drop = (BUTTON_RELIEF_DP * density).toInt()
+            background = LayerDrawable(
+                arrayOf(shape(ColorUtils.blendARGB(fill, 0xFF000000.toInt(), 0.65f), 0), shape(fill, skin.accent))
+            ).apply {
+                setLayerInset(0, 0, drop, 0, 0)
+                setLayerInset(1, 0, 0, 0, drop)
+            }
             imageTintList = ColorStateList.valueOf(glyph)
         }
         expanded.background = ThemeSkinDrawable(skin, density, FLAT_CORNER_DP)
@@ -1669,6 +1677,7 @@ class FloatingBubbleService : Service() {
         // pelan). Alpha target 0,45 TIDAK diubah (tak dikeluhkan).
         private const val IDLE_FADE_DELAY_MS = 7000L
         private const val FLAT_CORNER_DP = 100f
+        private const val BUTTON_RELIEF_DP = 2f
         private const val IDLE_FADE_ALPHA = 0.45f
         private const val IDLE_FADE_ANIM_MS = 1200L // Batch 662: 900 -> 1200ms + kurva lembut (fadeOutInterpolator)
         private const val IDLE_RESTORE_ANIM_MS = 260L // Batch 662: pemulihan ke opaque penuh saat disentuh (dulu seketika)
