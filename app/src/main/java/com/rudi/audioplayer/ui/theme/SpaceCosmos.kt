@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.rudi.audioplayer.util.DecorBudget
+import kotlin.math.max
 import kotlin.random.Random
 
 // SPACE, latar kosmos statis: void rata -> nebula cakram bertingkat -> planet -> bintang. 0 gradien, 0 animasi.

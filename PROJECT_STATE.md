@@ -3,6 +3,10 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 874
+FIX kompilasi CI run 845 (`SpaceCosmos.kt`: import `max`) -> CI BELUM dijalankan -> NEXT: CI (tes v873 belum pernah jalan), lalu daftar uji HP Batch 873.
+[BREADCRUMBS] GOTCHA: pembersihan import harus dicek terhadap pemakaian yang tersisa.
+
 ## [RESUME POINT] Batch 873
 FEAT hub Pengaturan ramping, ubin Library 67%, UI statis tahap 4 -> CI BELUM dijalankan -> NEXT: CI; HP: widget, bubble, latar Space/Aurora/Phosphor, geser bilah tab.
 **Justifikasi >5 file (873):** tahap 4 menyentuh semua hiasan bergradien/beranimasi.

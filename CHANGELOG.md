@@ -2,6 +2,9 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 874 — Perbaikan kompilasi
+- `SpaceCosmos.kt`: kembalikan `import kotlin.math.max` (CI run 845).
+
 ## Batch 873 — Hub ramping, ubin 67%, UI statis tahap 4
 - Kartu hub Pengaturan seukuran baris biasa. Ubin daftar Library 67%.
 - Space, Aurora, Phosphor, onboarding, skin bubble, widget, drawable: warna rata, 0 gradien, 0 animasi hias. Bilah tab berpindah seketika.
