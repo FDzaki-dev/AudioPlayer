@@ -72,7 +72,8 @@ object WidgetUpdater {
     // dikoreksi 70dp di Batch 202). User laporan screenshot: widget full layout 1-baris
     // (dipaksa pendek) bikin judul+artis kepotong vertikal — persis kasus yang height-check
     // ini tangani. Batch 605: 70 -> 124 (layout penuh = 2 baris, isi 126dp; di bawah itu compact 1 baris).
-    private val SCULPTED_THEMES = setOf(ThemeIdentity.LIQUID_GLASS, ThemeIdentity.AURORA, ThemeIdentity.SPACE)
+    private val SCULPTED_THEMES =
+        setOf(ThemeIdentity.LIQUID_GLASS, ThemeIdentity.AURORA, ThemeIdentity.SPACE, ThemeIdentity.ULTRAMARINE)
     private const val COMPACT_HEIGHT_THRESHOLD_DP = 124
     // Batch 606: tinggi < 54dp -> layout slim (log: user menarik widget ke 46dp; compact butuh 58dp -> terpotong).
     private const val SLIM_HEIGHT_THRESHOLD_DP = 54
@@ -473,11 +474,13 @@ object WidgetUpdater {
         val playRes = if (isPlaying) R.drawable.ic_widget_pause else R.drawable.ic_widget_play
         val playGlyph = tintedGlyph(context, playRes, playGlyphColor(skin))
         val frameSeed = title?.hashCode() ?: 0
-        // Liquid Glass/Aurora/Space layout penuh: tombol pahatan sudah ada di bingkai, jadi latar tombol bening & glif putih.
+        // Liquid Glass/Aurora/Space/Klein layout penuh: tombol sudah ada di bingkai, jadi latar tombol bening; glif putih (Klein: tinta).
         val sculpted = skin != null && skin.identity in SCULPTED_THEMES
-        val sculptedPrev = if (sculpted) tintedGlyph(context, R.drawable.ic_widget_previous, CrtWidgetPainter.BRIGHT) else null
-        val sculptedNext = if (sculpted) tintedGlyph(context, R.drawable.ic_widget_next, CrtWidgetPainter.BRIGHT) else null
-        val sculptedPlay = if (sculpted) tintedGlyph(context, playRes, CrtWidgetPainter.BRIGHT) else null
+        val klein = skin?.identity == ThemeIdentity.ULTRAMARINE
+        val sculptedInk = if (klein) KLEIN_INK else CrtWidgetPainter.BRIGHT
+        val sculptedPrev = if (sculpted) tintedGlyph(context, R.drawable.ic_widget_previous, sculptedInk) else null
+        val sculptedNext = if (sculpted) tintedGlyph(context, R.drawable.ic_widget_next, sculptedInk) else null
+        val sculptedPlay = if (sculpted) tintedGlyph(context, playRes, sculptedInk) else null
 
         val marqueeLanes = ArrayList<WidgetMarqueeDriver.Lane>()
         // Batch 646 — RemoteViews tiap widget ditahan sampai SEMUA lajur diketahui: keputusan "lanjutkan geseran tanpa reset" bersifat satu untuk semua
@@ -534,6 +537,7 @@ object WidgetUpdater {
                     when (it.identity) {
                         ThemeIdentity.AURORA -> AURORA_PLATE
                         ThemeIdentity.SPACE -> SPACE_PLATE
+                        ThemeIdentity.ULTRAMARINE -> KLEIN_PLATE
                         else -> it.casing
                     }
                 )
@@ -551,7 +555,8 @@ object WidgetUpdater {
                     else -> skinTint
                 })
             }
-            views.setColorStateList(R.id.widget_well, "setBackgroundTintList", wellTint)
+            // Klein penuh: pelat bergaris oranye sudah digambar bingkai, pelat layout dibuat bening agar tak menutupinya.
+            views.setColorStateList(R.id.widget_well, "setBackgroundTintList", if (onSculpted && klein) clear else wellTint)
             (if (onSculpted) sculptedPrev else prevGlyph)?.let { views.setImageViewBitmap(R.id.widget_prev, it) }
             (if (onSculpted) sculptedNext else nextGlyph)?.let { views.setImageViewBitmap(R.id.widget_next, it) }
 

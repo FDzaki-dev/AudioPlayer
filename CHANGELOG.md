@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 892 — Klein Brutalist berlapis
+- Widget + bubble: kisi biru, bidang miring, panah, silang, balok isometrik; digambar kode, mengikuti ukuran.
+- Tombol persegi krem/oranye berglif tinta; pelat judul navy bergaris oranye.
+- NOT VERIFIED: tes CI, perangkat (hanya `KleinSkin.kt` yang dikompilasi terhadap tiruan `android.graphics`).
+
 ## Batch 891 — Space "lepas landas" (dikunci) berlapis
 - Widget + bubble: nebula, komet, bulan-roket, planet bercincin, lintasan (`sp_*`); tombol jendela berpaku.
 - Aurora: bubble ikut berlapis (`au_mini` dihapus).
@@ -68,6 +73,3 @@
 - ArchUnit: `SurfaceSkinHub` tak lagi memanggil `WidgetUpdater` (listener di Application).
 - NOT VERIFIED: kompilasi/tes CI, perangkat, waktu GPU.
 
-## Batch 877 — Gradasi statis
-- Space, Aurora, Phosphor: gradasi dipertahankan, seluruh animasi latar dihapus.
-- NOT VERIFIED: kompilasi/tes CI, perangkat, waktu GPU.

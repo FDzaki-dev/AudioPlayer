@@ -61,6 +61,7 @@ internal object ThemeSkinPainter {
             ThemeIdentity.LIQUID_GLASS -> LiquidGlassSkin(canvas, w, h, radius, res, stage).card()
             ThemeIdentity.AURORA -> AuroraSkin(canvas, w, h, radius, res, stage).card()
             ThemeIdentity.SPACE -> SpaceSceneSkin(canvas, w, h, radius, res, stage).card()
+            ThemeIdentity.ULTRAMARINE -> KleinSkin(canvas, w, h, radius, stage).card()
             else -> Engraver(canvas, w, h, radius, skin).card()
         }
     }
@@ -75,6 +76,7 @@ internal object ThemeSkinPainter {
             ThemeIdentity.LIQUID_GLASS -> LiquidGlassSkin(canvas, size, size, size / 2f, res).ornament()
             ThemeIdentity.AURORA -> AuroraSkin(canvas, size, size, size / 2f, res).ornament()
             ThemeIdentity.SPACE -> SpaceSceneSkin(canvas, size, size, size / 2f, res).ornament()
+            ThemeIdentity.ULTRAMARINE -> KleinSkin(canvas, size, size, 0f).ornament()
             else -> Engraver(canvas, size, size, size / 2f, skin).bezel()
         }
     }

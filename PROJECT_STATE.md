@@ -3,6 +3,11 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 892
+FEAT Klein Brutalist (tahap 8/9) diterapkan (user kirim ulang pratinjau + ZIP = dianggap "kunci") -> CI BELUM dijalankan (890-891 juga) -> NEXT: CI; HP: Klein di widget penuh/ringkas/bubble; lalu pratinjau Synthwave (9/9).
+**Justifikasi >2 berkas kode (892):** skin baru + pemilih + tombol widget + tombol bubble (bentuk persegi).
+[BREADCRUMBS] KEY_FILE: `widget/KleinSkin.kt` (digambar kode, tanpa PNG; acuan 310x150 dan tinggi 62). GOTCHA: widget penuh pelat `widget_well` dibuat bening, pelat digambar skin.
+
 ## [RESUME POINT] Batch 891
 FEAT Space (tahap 7/9) dikunci user -> CI BELUM dijalankan (890 juga) -> NEXT: CI; HP: Space & Aurora di beberapa ukuran + bubble; lalu pratinjau Klein Brutalist, Synthwave.
 **Justifikasi >2 berkas kode (891):** skin baru + helper sprite bersama + tombol widget/bubble.

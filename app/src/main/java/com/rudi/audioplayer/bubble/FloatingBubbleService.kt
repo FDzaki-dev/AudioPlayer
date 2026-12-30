@@ -18,6 +18,9 @@ import com.rudi.audioplayer.data.SkinSurface
 import com.rudi.audioplayer.data.SurfaceSkinStore
 import com.rudi.audioplayer.ui.theme.ThemeIdentity
 import com.rudi.audioplayer.widget.AURORA_PLATE
+import com.rudi.audioplayer.widget.KLEIN_CREAM
+import com.rudi.audioplayer.widget.KLEIN_INK
+import com.rudi.audioplayer.widget.KLEIN_ORANGE
 import com.rudi.audioplayer.widget.ThemeOrnamentDrawable
 import com.rudi.audioplayer.widget.ThemeSkinDrawable
 import androidx.core.graphics.ColorUtils
@@ -853,8 +856,10 @@ class FloatingBubbleService : Service() {
 
     private fun applyFlatSkin(expanded: View, minimized: View, skin: SkinPalette) {
         val density = resources.displayMetrics.density
+        // Klein: tombol persegi bertepi tinta dengan warna rata, sesuai pratinjau.
+        val klein = skin.identity == ThemeIdentity.ULTRAMARINE
         fun shape(fill: Int, stroke: Int) = GradientDrawable().apply {
-            cornerRadius = FLAT_CORNER_DP * density // dijepit otomatis jadi kapsul/lingkaran
+            cornerRadius = (if (klein) KLEIN_CORNER_DP else FLAT_CORNER_DP) * density // dijepit otomatis jadi kapsul/lingkaran
             // Gradien statis: sisi atas diterangi, bawah diredupkan.
             orientation = GradientDrawable.Orientation.TL_BR
             colors = intArrayOf(
@@ -862,13 +867,14 @@ class FloatingBubbleService : Service() {
                 fill,
                 ColorUtils.blendARGB(fill, 0xFF000000.toInt(), 0.28f)
             )
+            if (klein) setColor(fill)
             setStroke(density.toInt().coerceAtLeast(1), stroke)
         }
         fun button(id: Int, fill: Int, glyph: Int) = expanded.findViewById<ImageButton>(id).apply {
             // Tombol timbul: alas gelap mengintip di bawah muka tombol.
             val drop = (BUTTON_RELIEF_DP * density).toInt()
             background = LayerDrawable(
-                arrayOf(shape(ColorUtils.blendARGB(fill, 0xFF000000.toInt(), 0.65f), 0), shape(fill, skin.accent))
+                arrayOf(shape(ColorUtils.blendARGB(fill, 0xFF000000.toInt(), 0.65f), 0), shape(fill, if (klein) KLEIN_INK else skin.accent))
             ).apply {
                 setLayerInset(0, 0, drop, 0, 0)
                 setLayerInset(1, 0, 0, 0, drop)
@@ -882,20 +888,27 @@ class FloatingBubbleService : Service() {
         // Aurora & Space: muka tombol sesuai pratinjau, glif Play putih, ketiga tombol berbingkai.
         val aurora = skin.identity == ThemeIdentity.AURORA
         val space = skin.identity == ThemeIdentity.SPACE
-        val framed = aurora || space
+        val framed = aurora || space || klein
         val playFace = when {
             aurora -> AURORA_PLAY_FACE
             space -> SPACE_PLAY_FACE
+            klein -> KLEIN_ORANGE
             else -> skin.accent
         }
-        adorn(button(R.id.bubble_play_pause, playFace, if (framed) Color.WHITE else skin.onAccent))
+        adorn(button(R.id.bubble_play_pause, playFace, when {
+            klein -> KLEIN_INK
+            framed -> Color.WHITE
+            else -> skin.onAccent
+        }))
         val sideFace = when {
             aurora -> AURORA_PLATE
             space -> SPACE_SIDE_FACE
+            klein -> KLEIN_CREAM
             else -> skin.casing
         }
-        val prev = button(R.id.bubble_prev, sideFace, skin.text)
-        val next = button(R.id.bubble_next, sideFace, skin.text)
+        val sideGlyph = if (klein) KLEIN_INK else skin.text
+        val prev = button(R.id.bubble_prev, sideFace, sideGlyph)
+        val next = button(R.id.bubble_next, sideFace, sideGlyph)
         if (framed) {
             adorn(prev)
             adorn(next)
@@ -1706,6 +1719,7 @@ class FloatingBubbleService : Service() {
         private const val SPACE_PLAY_FACE = 0xFF5438A0.toInt()
         private const val SPACE_SIDE_FACE = 0xFF261C54.toInt()
         private const val BUTTON_RELIEF_DP = 2f
+        private const val KLEIN_CORNER_DP = 3f
         private const val IDLE_FADE_ALPHA = 0.45f
         private const val IDLE_FADE_ANIM_MS = 1200L // Batch 662: 900 -> 1200ms + kurva lembut (fadeOutInterpolator)
         private const val IDLE_RESTORE_ANIM_MS = 260L // Batch 662: pemulihan ke opaque penuh saat disentuh (dulu seketika)

@@ -2,6 +2,7 @@
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
 # Batch 886: + app/src/main/java/com/rudi/audioplayer/widget/QuietLuxurySkin.kt.
+# Batch 892: + app/src/main/java/com/rudi/audioplayer/widget/KleinSkin.kt.
 # Batch 887: + app/src/main/java/com/rudi/audioplayer/widget/PhosphorSkin.kt.
 # Batch 888: + widget/LiquidGlassSkin.kt, res/drawable-nodpi/lg_*.png.
 # Batch 875: + app/src/main/java/com/rudi/audioplayer/data/SurfaceSkinStore.kt, app/src/main/java/com/rudi/audioplayer/ui/SurfaceSkinHub.kt.
@@ -652,6 +653,7 @@ app/src/main/java/com/rudi/audioplayer/ui/TabFadeHost.kt
 app/src/main/java/com/rudi/audioplayer/widget/ThemeSkinPainter.kt
 app/src/main/java/com/rudi/audioplayer/widget/ThemeSkinDrawable.kt
 app/src/test/java/com/rudi/audioplayer/ui/TabSwitchStateTest.kt
+app/src/main/java/com/rudi/audioplayer/widget/KleinSkin.kt
 app/src/main/java/com/rudi/audioplayer/widget/LiquidGlassSkin.kt
 app/src/main/res/drawable-nodpi/lg_bg.png
 app/src/main/res/drawable-nodpi/lg_bubbles.png
