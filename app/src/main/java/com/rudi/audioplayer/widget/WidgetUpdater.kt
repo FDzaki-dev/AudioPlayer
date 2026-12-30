@@ -113,6 +113,14 @@ object WidgetUpdater {
     // margin palung 6 + padding palung 12+4 + (26+2) + (36+2) + (26+2) = 174.
     // Harus sama dgn `widget_player.xml` / `widget_player_compact.xml` (hanya memengaruhi baris log).
     private const val FULL_FIXED_WIDTH_DP = 114f
+    private const val WELL_START_DP = 14
+    private const val WELL_END_DP = 12
+    private const val WELL_BOTTOM_DP = 4
+    private const val EMBLEM_END_DP = 52
+    private const val SIDE_KEY_DP = 34
+    private const val PLAY_KEY_DP = 40
+    private const val SIDE_PAD_DP = 7
+    private const val PLAY_PAD_DP = 10
     private const val COMPACT_FIXED_WIDTH_DP = 174f
     private const val SLIM_FIXED_WIDTH_DP = 149f // Batch 606: widget_player_slim.xml (lihat komentar di layout)
     private const val TALL_FIXED_WIDTH_DP = 46f // Batch 607: widget_player_tall.xml
@@ -477,9 +485,21 @@ object WidgetUpdater {
         val sculpted = skin == null || skin.identity in SCULPTED_THEMES
         val klein = skin?.identity == ThemeIdentity.ULTRAMARINE
         val sculptedInk = if (klein) KLEIN_INK else CrtWidgetPainter.BRIGHT
-        val sculptedPrev = if (sculpted) tintedGlyph(context, R.drawable.ic_widget_previous, sculptedInk) else null
-        val sculptedNext = if (sculpted) tintedGlyph(context, R.drawable.ic_widget_next, sculptedInk) else null
-        val sculptedPlay = if (sculpted) tintedGlyph(context, playRes, sculptedInk) else null
+        val sculptedPrev = when {
+            skin == null -> KotaNadaSkin.keyFace(context, SIDE_KEY_DP, false, R.drawable.ic_widget_previous)
+            sculpted -> tintedGlyph(context, R.drawable.ic_widget_previous, sculptedInk)
+            else -> null
+        }
+        val sculptedNext = when {
+            skin == null -> KotaNadaSkin.keyFace(context, SIDE_KEY_DP, false, R.drawable.ic_widget_next)
+            sculpted -> tintedGlyph(context, R.drawable.ic_widget_next, sculptedInk)
+            else -> null
+        }
+        val sculptedPlay = when {
+            skin == null -> KotaNadaSkin.keyFace(context, PLAY_KEY_DP, true, playRes)
+            sculpted -> tintedGlyph(context, playRes, sculptedInk)
+            else -> null
+        }
 
         val marqueeLanes = ArrayList<WidgetMarqueeDriver.Lane>()
         // Batch 646 — RemoteViews tiap widget ditahan sampai SEMUA lajur diketahui: keputusan "lanjutkan geseran tanpa reset" bersifat satu untuk semua
@@ -556,6 +576,17 @@ object WidgetUpdater {
             }
             // Klein penuh: pelat bergaris oranye sudah digambar bingkai, pelat layout dibuat bening agar tak menutupinya.
             views.setColorStateList(R.id.widget_well, "setBackgroundTintList", if (onSculpted && (klein || skin == null)) clear else wellTint)
+            if (mode == CrtFrameGeometry.Mode.FULL) {
+                // Muka Kota Nada sudah berukuran penuh tombol; skin lain memakai padding layout.
+                val dp = context.resources.displayMetrics.density
+                fun pad(id: Int, padDp: Int) {
+                    val px = if (skin == null) 0 else (padDp * dp).toInt()
+                    views.setViewPadding(id, px, px, px, px)
+                }
+                pad(R.id.widget_prev, SIDE_PAD_DP)
+                pad(R.id.widget_next, SIDE_PAD_DP)
+                pad(R.id.widget_play_pause, PLAY_PAD_DP)
+            }
             (if (onSculpted) sculptedPrev else prevGlyph)?.let { views.setImageViewBitmap(R.id.widget_prev, it) }
             (if (onSculpted) sculptedNext else nextGlyph)?.let { views.setImageViewBitmap(R.id.widget_next, it) }
 
@@ -586,7 +617,14 @@ object WidgetUpdater {
                     isTall -> TALL_FIXED_WIDTH_DP
                     else -> FULL_FIXED_WIDTH_DP
                 }
-                val columnDp = minWidthDp - fixedDp - 2f * extraPadDp
+                // Kota Nada penuh: sisi kanan pelat dipakai emblem, judul dan artis berhenti sebelum itu.
+                val emblemRoom = skin == null && mode == CrtFrameGeometry.Mode.FULL
+                if (mode == CrtFrameGeometry.Mode.FULL) {
+                    val dp = context.resources.displayMetrics.density
+                    val end = if (emblemRoom) EMBLEM_END_DP else WELL_END_DP
+                    views.setViewPadding(R.id.widget_well, (WELL_START_DP * dp).toInt(), 0, (end * dp).toInt(), (WELL_BOTTOM_DP * dp).toInt())
+                }
+                val columnDp = minWidthDp - fixedDp - 2f * extraPadDp - if (emblemRoom) EMBLEM_END_DP - WELL_END_DP else 0
                 val titlePlan = planTitle(context, shownTitle, titleSp, columnDp)
                 val scrolling = titlePlan.segments > 0
                 // Dua tampilan di viewport: statis (muat; ellipsize end) ATAU ViewFlipper (geser). Warna/teks diisi keduanya (yang tersembunyi tak basi).

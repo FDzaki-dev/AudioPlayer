@@ -2,6 +2,14 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 908 — Kota Nada: tombol pas ukuran
+- Tombol widget penuh jadi 34/40dp, muka + ikon satu bitmap (tak menabrak judul, tak bergeser).
+- NOT VERIFIED: kompilasi, tes, perangkat.
+
+## Batch 907 — Kota Nada: judul vs emblem, bingkai sampul
+- Judul/artis berhenti sebelum emblem; pelat sampul ganda dibuang.
+- NOT VERIFIED: kompilasi, tes, perangkat.
+
 ## Batch 906 — skin bawaan "Kota Nada"
 - Widget & bubble bawaan: kota equalizer, pelat bergradien, tombol timbul, emblem menara siaran + rasi asimetris.
 - Skin bubble Space animasi lama dan tesnya dihapus (tak terpakai).
@@ -62,13 +70,4 @@
 - Aplikasi: sudut nyaris persegi, latar baru bermotif widget, tombol putar oranye (mini player + Now Playing).
 - Tes nilai token/sudut disesuaikan.
 - NOT VERIFIED: kompilasi aplikasi/tes CI, perangkat.
-
-## Batch 893 — Klein disamakan dengan pratinjau
-- Posisi/ukuran balok, garis arsir, kisi, kepala panah, pelat judul diukur ulang dari pratinjau.
-- NOT VERIFIED: tes CI, perangkat.
-
-## Batch 892 — Klein Brutalist berlapis
-- Widget + bubble: kisi biru, bidang miring, panah, silang, balok isometrik; digambar kode, mengikuti ukuran.
-- Tombol persegi krem/oranye berglif tinta; pelat judul navy bergaris oranye.
-- NOT VERIFIED: tes CI, perangkat (hanya `KleinSkin.kt` yang dikompilasi terhadap tiruan `android.graphics`).
 

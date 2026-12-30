@@ -3,6 +3,14 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 908
+FIX tombol jumbo/offset -> NEXT: CI; HP: widget bawaan penuh; lalu pratinjau Apple.
+[BREADCRUMBS] GOTCHA: tombol jangan dilukis di bingkai (ukuran launcher beda); pakai `keyFace`.
+
+## [RESUME POINT] Batch 907
+FIX tangkapan HP v906 (judul menabrak emblem, sampul bingkai dobel) -> NEXT: CI; HP: judul panjang; lalu pratinjau Apple.
+[BREADCRUMBS] GOTCHA: padding kanan `widget_well` menyisakan ruang emblem; `EMBLEM_END_DP` di WidgetUpdater.
+
 ## [RESUME POINT] Batch 906
 FEAT skin bawaan Kota Nada (ACC B) -> kompilasi/tes/perangkat BELUM -> NEXT: CI; HP: widget + bubble bawaan; lalu pratinjau Apple.
 **Justifikasi >2 berkas kode (906):** skin baru + sambungan widget & bubble + buang kode mati.

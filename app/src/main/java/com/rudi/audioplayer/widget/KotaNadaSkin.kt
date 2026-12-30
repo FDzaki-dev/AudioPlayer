@@ -1,7 +1,9 @@
 package com.rudi.audioplayer.widget
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.ColorFilter
 import android.graphics.LinearGradient
 import android.graphics.Paint
@@ -11,6 +13,7 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.drawable.Drawable
+import androidx.annotation.DrawableRes
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.min
@@ -24,8 +27,8 @@ private const val TEAL = 0xFF2BC9C9.toInt()
 private const val AMBER = 0xFFFFC978.toInt()
 private const val ROWS_HALF = 53f
 private const val ROW = 62f
-private const val PLAY_OFFSET = 86f
-private const val KEY_GAP = 49f
+private const val MAIN_GLYPH_DP = 20f
+private const val SIDE_GLYPH_DP = 18f
 private const val REF_H = 150f
 
 private class Tower(val offset: Float, val color: Int, val height: Float, val width: Float)
@@ -110,19 +113,13 @@ internal class KotaNadaSkin(private val c: Canvas, private val w: Float, private
     private fun furnish(area: RectF) {
         val top = area.centerY() - ROWS_HALF
         val title = RectF(area.left + ROW + 6f, top, area.right, top + ROW)
-        plate(RectF(area.left, top, area.left + ROW, top + ROW), 0xFF160F38.toInt())
-        plate(title, alpha(0xFF0E0926.toInt(), 0.92f))
+        plate(title)
         emblem(title.right, title.top)
         constellation(area.left + 22f, top - 15f)
-        val x = area.centerX()
-        val y = top + PLAY_OFFSET
-        key(x - KEY_GAP, y, 27f, false)
-        key(x + KEY_GAP, y, 27f, false)
-        key(x, y, 34f, true)
     }
 
-    private fun plate(box: RectF, color: Int) {
-        c.drawRoundRect(box, 14f, 14f, fill(color))
+    private fun plate(box: RectF) {
+        c.drawRoundRect(box, 14f, 14f, fill(alpha(0xFF0E0926.toInt(), 0.92f)))
         val rim = stroke(VIOLET, 1.2f)
         rim.shader = LinearGradient(box.left, 0f, box.right, 0f, VIOLET, PINK, Shader.TileMode.CLAMP)
         c.drawRoundRect(box, 14f, 14f, rim)
@@ -203,6 +200,30 @@ internal class KotaNadaSkin(private val c: Canvas, private val w: Float, private
     }
 
     companion object {
+        /**
+         * Muka tombol + glif dalam satu bitmap seukuran tombol layout ([sizeDp]), sehingga keduanya selalu konsentris
+         * dan tidak bergantung pada ukuran widget yang dilaporkan launcher.
+         */
+        fun keyFace(context: Context, sizeDp: Int, main: Boolean, @DrawableRes glyph: Int): Bitmap {
+            val density = context.resources.displayMetrics.density
+            val side = (sizeDp * density).toInt().coerceAtLeast(1)
+            val bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            canvas.scale(density, density)
+            val half = sizeDp / 2f
+            KotaNadaSkin(canvas, sizeDp.toFloat(), sizeDp.toFloat(), half).key(half, half - 1f, half - 2f, main)
+            context.getDrawable(glyph)?.mutate()?.let {
+                canvas.scale(1f / density, 1f / density)
+                val box = ((if (main) MAIN_GLYPH_DP else SIDE_GLYPH_DP) * density).toInt()
+                val left = (side - box) / 2
+                val top = (side - box) / 2 - density.toInt()
+                it.setTint(Color.WHITE)
+                it.setBounds(left, top, left + box, top + box)
+                it.draw(canvas)
+            }
+            return bitmap
+        }
+
         /** Bingkai widget seukuran [widthDp] x [heightDp]. */
         fun frame(widthDp: Int, heightDp: Int, density: Float, stage: RectF?): Bitmap {
             val scale = CrtFrameGeometry.renderScale(widthDp, heightDp, density)
