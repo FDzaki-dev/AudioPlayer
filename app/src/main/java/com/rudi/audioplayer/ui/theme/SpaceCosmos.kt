@@ -6,17 +6,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.rudi.audioplayer.util.DecorBudget
 import kotlin.math.max
 import kotlin.random.Random
 
-// SPACE, latar kosmos statis: void rata -> nebula cakram bertingkat -> planet -> bintang. 0 gradien, 0 animasi.
+// SPACE, latar kosmos statis: void rata -> nebula cakram bertingkat -> planet -> bintang. nebula + planet bergradien, 0 animasi.
 private const val SPACE_STAR_COUNT = 150
 private const val SPACE_STAR_SEED = 656
 private const val STAR_TINT_WHITE = 0
@@ -59,18 +59,28 @@ fun SpaceCosmosBackdrop() {
                 compositingStrategy = CompositingStrategy.Offscreen
             }
     ) {
-        drawRect(SpaceBackground)
+        drawRect(brush = Brush.verticalGradient(listOf(SpaceVoidTop, SpaceBackground, SpaceVoidBottom)))
         drawNebula()
         drawPlanet()
         drawStars(stars, level != DecorBudget.MINIMAL)
     }
 }
 
-/** Awan = tiga cakram rata sepusat bertepi keras. */
 private fun DrawScope.drawCloud(center: Offset, radius: Float, color: Color, alpha: Float) {
-    for (step in 0..2) {
-        drawCircle(color = color.copy(alpha = alpha * 0.22f), radius = radius * (0.75f - 0.22f * step), center = center)
-    }
+    // Ujung memudar ke warna SAMA ber-alpha 0 (bukan Color.Transparent hitam) supaya tidak ada pinggiran abu-abu.
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(
+                color.copy(alpha = alpha),
+                color.copy(alpha = alpha * 0.35f),
+                color.copy(alpha = 0f)
+            ),
+            center = center,
+            radius = radius
+        ),
+        radius = radius,
+        center = center
+    )
 }
 
 private fun DrawScope.drawNebula() {
@@ -106,10 +116,32 @@ private fun DrawScope.drawNebula() {
 }
 
 private fun DrawScope.drawPlanet() {
-    val r = size.width * 0.55f
-    val center = Offset(size.width * 0.98f, size.height * 0.02f)
-    drawCircle(color = SpaceSurfaceVariant.copy(alpha = 0.80f), radius = r, center = center)
-    drawCircle(color = SpaceAccent.copy(alpha = 0.30f), radius = r, center = center, style = Stroke(width = 2.dp.toPx()))
+    val w = size.width
+    val r = w * 0.55f
+    val center = Offset(w * 0.98f, size.height * 0.02f)
+    // Badan planet: gelap, sisi menghadap cahaya nebula (kiri-bawah) sedikit lebih terang.
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(SpaceSurfaceVariant.copy(alpha = 0.80f), SpaceBackground.copy(alpha = 0.92f)),
+            center = center + Offset(-r * 0.45f, r * 0.45f),
+            radius = r * 1.5f
+        ),
+        radius = r,
+        center = center
+    )
+    // Atmosfer: cincin cyan tipis tepat di tepi badan (stop 0.925 = r / (r * 1.08)), memudar ke luar & ke dalam.
+    val glow = r * 1.08f
+    drawCircle(
+        brush = Brush.radialGradient(
+            0.80f to SpaceAccent.copy(alpha = 0f),
+            0.925f to SpaceAccent.copy(alpha = 0.30f),
+            1.00f to SpaceAccent.copy(alpha = 0f),
+            center = center,
+            radius = glow
+        ),
+        radius = glow,
+        center = center
+    )
 }
 
 private fun DrawScope.drawStars(stars: SpaceStarField, halos: Boolean) {

@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -15,8 +17,8 @@ import kotlin.math.floor
 import kotlin.math.sin
 
 /**
- * Hiasan tema Phosphor CRT di Now Playing, statis: satu pita pindai rata + satu jejak osiloskop beku (t = 0).
- * Tanpa jam, tanpa gradien; Path dibangun sekali per ukuran.
+ * Hiasan tema Phosphor CRT di Now Playing, statis: satu pita pindai bergradien + satu jejak osiloskop beku (t = 0).
+ * Tanpa jam; brush dan Path dibangun sekali per ukuran.
  */
 @Composable
 fun PhosphorCrtMotion(modifier: Modifier = Modifier) {
@@ -33,8 +35,14 @@ fun PhosphorCrtMotion(modifier: Modifier = Modifier) {
             val glow = Stroke(width = PhosphorMotion.GLOW_STROKE_DP * density, cap = StrokeCap.Round, join = StrokeJoin.Round)
             val line = Stroke(width = PhosphorMotion.LINE_STROKE_DP * density, cap = StrokeCap.Round, join = StrokeJoin.Round)
             val bandSize = Size(size.width, size.height * PhosphorMotion.BAND_FRACTION)
+            val bandTop = size.height * 0.28f
+            val band = Brush.verticalGradient(
+                colors = listOf(Color.Transparent, PhosphorCore.copy(alpha = PhosphorMotion.BAND_ALPHA), Color.Transparent),
+                startY = bandTop,
+                endY = bandTop + bandSize.height
+            )
             onDrawBehind {
-                drawRect(PhosphorCore.copy(alpha = PhosphorMotion.BAND_ALPHA * 0.5f), Offset(0f, size.height * 0.28f), bandSize)
+                drawRect(band, Offset(0f, bandTop), bandSize)
                 drawPath(trace, PhosphorCore.copy(alpha = PhosphorGlowAlpha * 0.35f), style = glow)
                 drawPath(trace, PhosphorCore.copy(alpha = PhosphorMotion.TRACE_ALPHA), style = line)
             }

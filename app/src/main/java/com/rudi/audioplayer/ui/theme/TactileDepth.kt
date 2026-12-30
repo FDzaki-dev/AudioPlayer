@@ -23,6 +23,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
@@ -484,24 +485,21 @@ fun Modifier.calmGrain(): Modifier {
 //
 // BELUM dipasang ke root Surface (MainActivity.kt, protected/parsial) — itu fase berikutnya,
 // sesudah ThemeIdentity.AURORA + AuroraColors terdaftar (fase 2).
-/** Latar Aurora statis: tiga pita miring berwarna rata, bertepi keras. */
+/** Latar Aurora: gradien statis, brush dibangun sekali per ukuran. */
 fun Modifier.auroraGlow(): Modifier = drawWithCache {
-    fun band(top: Float, height: Float): Path = Path().apply {
-        moveTo(0f, size.height * (top + 0.18f))
-        lineTo(size.width, size.height * top)
-        lineTo(size.width, size.height * (top + height))
-        lineTo(0f, size.height * (top + height + 0.18f))
-        close()
-    }
-    val green = band(0.04f, 0.16f)
-    val violet = band(0.30f, 0.14f)
-    val magenta = band(0.56f, 0.10f)
-    onDrawBehind {
-        drawPath(green, AuroraTeal.copy(alpha = AuroraGlowAlpha * 0.6f))
-        drawPath(violet, AuroraViolet.copy(alpha = AuroraGlowAlpha * 0.5f))
-        drawPath(magenta, AuroraMagenta.copy(alpha = AuroraGlowAlpha * 0.35f))
-    }
+    val brush = auroraGlowBrush(0f)
+    onDrawBehind { drawRect(brush = brush) }
 }
+
+private fun auroraGlowBrush(phase: Float): Brush = Brush.linearGradient(
+    colorStops = arrayOf(
+        0.00f to Color.Transparent,
+        0.22f to lerp(AuroraGreen, AuroraTeal, phase).copy(alpha = AuroraGlowAlpha),
+        0.48f to lerp(AuroraTeal, AuroraViolet, phase).copy(alpha = AuroraGlowAlpha * 0.85f),
+        0.74f to lerp(AuroraViolet, AuroraMagenta, phase).copy(alpha = AuroraGlowAlpha * 0.6f),
+        1.00f to Color.Transparent
+    )
+)
 
 // ============================================================================
 // Batch 767 — PINTU MESIN KEDALAMAN BERSAMA (semua identitas). Gambar relief ada di `ReliefEngine.kt`

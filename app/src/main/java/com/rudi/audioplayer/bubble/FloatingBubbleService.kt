@@ -9,6 +9,11 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.ComponentName
 import android.content.Intent
+import android.content.SharedPreferences
+import android.graphics.drawable.GradientDrawable
+import com.rudi.audioplayer.data.SkinPalette
+import com.rudi.audioplayer.data.SkinSurface
+import com.rudi.audioplayer.data.SurfaceSkinStore
 import android.content.pm.ServiceInfo
 import android.content.res.ColorStateList
 import android.content.res.Configuration
@@ -462,6 +467,16 @@ class FloatingBubbleService : Service() {
     private var panelSkin: SpaceSkinDrawable? = null
     private var badgeSkin: SpaceSkinDrawable? = null
     private var playOrb: SpaceOrbDrawable? = null
+    private lateinit var skinStore: SurfaceSkinStore
+    // Referensi kuat (SharedPreferences menyimpannya lemah); callback datang di Main thread.
+    private val skinListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        val expanded = expandedView
+        val minimized = minimizedView
+        if (key == SkinSurface.BUBBLE.prefKey && expanded != null && minimized != null) {
+            applySkin(expanded, minimized)
+            controller?.let { refreshBubbleContent(it) }
+        }
+    }
     private var isMinimized = false
     // Posisi X terakhir SEBELUM diminimize, dipulihkan saat expand() lagi — murni in-memory
     // (tidak perlu persist terpisah dari FloatingBubbleStore.savePosition biasa: kalau Service
@@ -541,7 +556,9 @@ class FloatingBubbleService : Service() {
         // KDoc field). Sesudah ini SATU-SATUNYA writer adalah onConfigurationChanged.
         screenBounds.set(windowManager.currentWindowMetrics.bounds)
         startForegroundWithNotification()
+        skinStore = SurfaceSkinStore(this)
         addBubbleView()
+        skinStore.register(skinListener)
         connectController()
     }
 
@@ -673,6 +690,7 @@ class FloatingBubbleService : Service() {
         stopForeground(STOP_FOREGROUND_REMOVE)
         controller?.removeListener(playerListener)
         controllerFuture?.let { MediaController.releaseFuture(it) }
+        skinStore.unregister(skinListener)
         bubbleScope.cancel() // batalkan bubbleArtJob yang mungkin masih in-flight sekalian
         stopBubbleAnimators() // Batch 663 — animasi minimize/expand tak boleh menyentuh window yang sudah dilepas
         panelSkin?.stop() // Batch 660 — hentikan animasi skin Space sebelum view dilepas
@@ -749,7 +767,11 @@ class FloatingBubbleService : Service() {
 
         applyPlanetClip(expanded.findViewById(R.id.bubble_album_art))
         applyPlanetClip(minimized.findViewById(R.id.bubble_minimized_art))
-        applySpaceSkin(expanded, minimized)
+        applySkin(expanded, minimized)
+        // Satu listener saja: pusat "planet" mengikuti sampul selama skin Space aktif.
+        expanded.findViewById<ImageView>(R.id.bubble_album_art).addOnLayoutChangeListener { _, left, top, right, bottom, _, _, _, _ ->
+            panelSkin?.setPlanet((left + right) / 2f, (top + bottom) / 2f, (right - left) / 2f)
+        }
         expanded.findViewById<ImageView>(R.id.bubble_album_art).setImageResource(R.mipmap.ic_launcher)
         minimized.findViewById<ImageView>(R.id.bubble_minimized_art).setImageResource(R.mipmap.ic_launcher)
 
@@ -811,6 +833,36 @@ class FloatingBubbleService : Service() {
         }
     }
 
+    private fun applySkin(expanded: View, minimized: View) {
+        panelSkin?.stop()
+        badgeSkin?.stop()
+        playOrb?.stop()
+        panelSkin = null
+        badgeSkin = null
+        playOrb = null
+        val palette = skinStore.palette(SkinSurface.BUBBLE)
+        if (palette == null) applySpaceSkin(expanded, minimized) else applyFlatSkin(expanded, minimized, palette)
+    }
+
+    private fun applyFlatSkin(expanded: View, minimized: View, skin: SkinPalette) {
+        val density = resources.displayMetrics.density
+        fun shape(fill: Int, stroke: Int) = GradientDrawable().apply {
+            cornerRadius = FLAT_CORNER_DP * density // dijepit otomatis jadi kapsul/lingkaran
+            setColor(fill)
+            setStroke(density.toInt().coerceAtLeast(1), stroke)
+        }
+        fun button(id: Int, fill: Int, glyph: Int) = expanded.findViewById<ImageButton>(id).apply {
+            background = shape(fill, skin.accent)
+            imageTintList = ColorStateList.valueOf(glyph)
+        }
+        expanded.background = shape(skin.casing, skin.accent)
+        button(R.id.bubble_play_pause, skin.accent, skin.onAccent)
+        button(R.id.bubble_prev, skin.casing, skin.text)
+        button(R.id.bubble_next, skin.casing, skin.text)
+        expanded.findViewById<ImageButton>(R.id.bubble_minimize).imageTintList = ColorStateList.valueOf(skin.textDim)
+        minimized.findViewById<View>(R.id.bubble_minimized_visual).background = shape(skin.casing, skin.accent)
+    }
+
     /** Batch 660 — pasang skin Space 🌌 (SpaceBubbleSkin.kt) ke panel, lencana, orb Play, & kenop Prev/Next, plus tint
      * glyph (di kode, bukan XML: tak ada AppCompat, dan tint ImageButton tetap menempel meski `setImageResource` dipanggil
      * ulang tiap refresh). Pusat planet panel diambil dari posisi NYATA ImageView sampul lewat listener layout, jadi
@@ -822,9 +874,9 @@ class FloatingBubbleService : Service() {
 
         val panel = SpaceSkinDrawable(density, badge = false)
         expanded.background = panel
-        expanded.findViewById<ImageView>(R.id.bubble_album_art).addOnLayoutChangeListener { _, left, top, right, bottom, _, _, _, _ ->
-            panel.setPlanet((left + right) / 2f, (top + bottom) / 2f, (right - left) / 2f)
-        }
+        // Saat skin ditukar, layout tak berubah: pasang posisi sampul yang sudah ada.
+        val art = expanded.findViewById<ImageView>(R.id.bubble_album_art)
+        if (art.width > 0) panel.setPlanet((art.left + art.right) / 2f, (art.top + art.bottom) / 2f, art.width / 2f)
         panelSkin = panel
 
         val orb = SpaceOrbDrawable(density)
@@ -1608,6 +1660,7 @@ class FloatingBubbleService : Service() {
         // terakhir & transisinya hanya 250ms = nyaris loncat). Jeda 2500 -> 7000ms, durasi transisi 250 -> 900ms (meredup
         // pelan). Alpha target 0,45 TIDAK diubah (tak dikeluhkan).
         private const val IDLE_FADE_DELAY_MS = 7000L
+        private const val FLAT_CORNER_DP = 100f
         private const val IDLE_FADE_ALPHA = 0.45f
         private const val IDLE_FADE_ANIM_MS = 1200L // Batch 662: 900 -> 1200ms + kurva lembut (fadeOutInterpolator)
         private const val IDLE_RESTORE_ANIM_MS = 260L // Batch 662: pemulihan ke opaque penuh saat disentuh (dulu seketika)

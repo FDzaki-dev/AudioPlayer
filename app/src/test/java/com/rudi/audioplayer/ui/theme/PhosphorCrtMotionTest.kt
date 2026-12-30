@@ -71,7 +71,7 @@ class PhosphorCrtMotionTest {
         val dir = sourceDir()
         assumeTrue("Dilewati: direktori sumber tak ditemukan (cwd=" + File("").absolutePath + ")", dir != null)
         val motion = code(File(dir, "ui/theme/PhosphorCrtMotion.kt"))
-        listOf("LaunchedEffect", "withFrameNanos", "graphicsLayer", "Brush.", ".blur(", "RenderEffect").forEach {
+        listOf("LaunchedEffect", "withFrameNanos", "graphicsLayer", ".blur(", "RenderEffect").forEach {
             assertFalse("PhosphorCrtMotion.kt memakai $it", motion.contains(it))
         }
         val now = code(File(dir, "ui/NowPlayingScreen.kt"))

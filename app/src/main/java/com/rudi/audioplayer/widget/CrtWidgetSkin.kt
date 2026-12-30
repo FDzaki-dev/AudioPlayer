@@ -9,6 +9,7 @@ import android.graphics.PorterDuffXfermode
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
+import com.rudi.audioplayer.data.SkinPalette
 import kotlin.math.PI
 import kotlin.math.max
 import kotlin.math.min
@@ -265,7 +266,7 @@ internal object CrtWidgetPainter {
     }
 
     /** Sampul warna asli, sudut lembut, cincin aurora. [source] tidak diubah/di-recycle. */
-    fun art(source: Bitmap): Bitmap {
+    fun art(source: Bitmap, ringColor: Int = CORE): Bitmap {
         val side = min(source.width, source.height).coerceAtLeast(1)
         val out = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(out)
@@ -279,7 +280,36 @@ internal object CrtWidgetPainter {
         val x = (source.width - side) / 2
         val y = (source.height - side) / 2
         canvas.drawBitmap(source, Rect(x, y, x + side, y + side), box, paint)
-        ring(canvas, s, radius)
+        ring(canvas, s, radius, ringColor)
+        return out
+    }
+
+    /** Bingkai rata untuk skin tema pilihan. */
+    fun flatFrame(widthDp: Int, heightDp: Int, skin: SkinPalette, density: Float): Bitmap {
+        val scale = CrtFrameGeometry.renderScale(widthDp, heightDp, density)
+        val bitmap = Bitmap.createBitmap(
+            (widthDp * scale).toInt().coerceAtLeast(1),
+            (heightDp * scale).toInt().coerceAtLeast(1),
+            Bitmap.Config.ARGB_8888
+        )
+        val canvas = Canvas(bitmap)
+        canvas.scale(scale, scale)
+        val radius = (min(widthDp, heightDp) * 0.24f).coerceIn(14f, 26f)
+        val body = RectF(1f, 1f, widthDp - 1f, heightDp - 1f)
+        canvas.drawRoundRect(body, radius, radius, fill(skin.casing))
+        canvas.drawRoundRect(body, radius, radius, line(alpha(skin.accent, 0.6f), 1.5f))
+        return bitmap
+    }
+
+    /** Sampul pengganti rata untuk skin tema pilihan. */
+    fun flatNoArt(side: Int, skin: SkinPalette): Bitmap {
+        val out = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(out)
+        val s = side.toFloat()
+        val radius = s * 0.22f
+        canvas.drawRoundRect(RectF(0f, 0f, s, s), radius, radius, fill(skin.casing))
+        canvas.drawCircle(s / 2f, s / 2f, s * 0.2f, fill(skin.accent))
+        ring(canvas, s, radius, skin.accent)
         return out
     }
 
@@ -298,10 +328,10 @@ internal object CrtWidgetPainter {
         return out
     }
 
-    private fun ring(canvas: Canvas, s: Float, radius: Float) {
+    private fun ring(canvas: Canvas, s: Float, radius: Float, color: Int = CORE) {
         val width = s * 0.022f
         val rect = RectF(width / 2f, width / 2f, s - width / 2f, s - width / 2f)
-        val paint = line(CORE, width)
+        val paint = line(color, width)
         canvas.drawRoundRect(rect, radius, radius, paint)
     }
 }

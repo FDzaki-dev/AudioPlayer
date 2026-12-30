@@ -5,6 +5,10 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
+import com.rudi.audioplayer.data.SkinPalette
+import com.rudi.audioplayer.data.SkinSurface
+import com.rudi.audioplayer.data.SurfaceSkinStore
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -290,13 +294,15 @@ object WidgetUpdater {
         size: Pair<Int, Int>,
         spec: CrtFrameGeometry.Spec,
         playing: Boolean,
-        seed: Int
+        seed: Int,
+        skin: SkinPalette?
     ) {
         val density = context.resources.displayMetrics.density
         val px = ceil(spec.padX * density).toInt()
         views.setViewPadding(R.id.widget_root, px, ceil(spec.padTop * density).toInt(), px, ceil(spec.padBottom * density).toInt())
         val frame = try {
-            CrtWidgetPainter.frame(size.first, size.second, spec, playing, seed, density)
+            if (skin == null) CrtWidgetPainter.frame(size.first, size.second, spec, playing, seed, density)
+            else CrtWidgetPainter.flatFrame(size.first, size.second, skin, density)
         } catch (e: Exception) {
             AppLogger.e("WidgetUpdater", "Gagal menggambar bingkai widget", e)
             null
@@ -441,11 +447,16 @@ object WidgetUpdater {
         val diagTitleChanged = diagLastTitle.getAndSet(title) != title
 
         // Batch 583/786 — bahan visual bersama dibuat SEKALI di luar loop: sampul duotone CRT + glif tombol fosfor.
-        val artPlate = albumArt?.let { CrtWidgetPainter.art(it) } ?: CrtWidgetPainter.noSignalArt(ART_THUMB_PX)
-        val prevGlyph = tintedGlyph(context, R.drawable.ic_widget_previous, CrtWidgetPainter.CORE)
-        val nextGlyph = tintedGlyph(context, R.drawable.ic_widget_next, CrtWidgetPainter.CORE)
+        // null = skin bawaan.
+        val skin = SurfaceSkinStore(context).palette(SkinSurface.WIDGET)
+        val skinTint = skin?.let { ColorStateList.valueOf(it.accent) }
+        val artPlate = albumArt?.let { CrtWidgetPainter.art(it, skin?.accent ?: CrtWidgetPainter.CORE) }
+            ?: skin?.let { CrtWidgetPainter.flatNoArt(ART_THUMB_PX, it) }
+            ?: CrtWidgetPainter.noSignalArt(ART_THUMB_PX)
+        val prevGlyph = tintedGlyph(context, R.drawable.ic_widget_previous, skin?.accent ?: CrtWidgetPainter.CORE)
+        val nextGlyph = tintedGlyph(context, R.drawable.ic_widget_next, skin?.accent ?: CrtWidgetPainter.CORE)
         val playRes = if (isPlaying) R.drawable.ic_widget_pause else R.drawable.ic_widget_play
-        val playGlyph = tintedGlyph(context, playRes, CrtWidgetPainter.BRIGHT)
+        val playGlyph = tintedGlyph(context, playRes, skin?.onAccent ?: CrtWidgetPainter.BRIGHT)
         val frameSeed = title?.hashCode() ?: 0
 
         val marqueeLanes = ArrayList<WidgetMarqueeDriver.Lane>()
@@ -494,11 +505,15 @@ object WidgetUpdater {
                 stripTitleDp.toFloat()
             )
             val extraPadDp = spec.padX - mode.basePadX
-            applyFrame(context, views, frameSize, spec, isPlaying, frameSeed)
+            applyFrame(context, views, frameSize, spec, isPlaying, frameSeed, skin)
 
             views.setInt(R.id.widget_well, "setBackgroundResource", R.drawable.widget_well)
             views.setInt(R.id.widget_prev, "setBackgroundResource", R.drawable.widget_key_bg)
             views.setInt(R.id.widget_next, "setBackgroundResource", R.drawable.widget_key_bg)
+            // Tint null mengembalikan drawable bawaan saat skin ditukar balik.
+            for (viewId in intArrayOf(R.id.widget_well, R.id.widget_prev, R.id.widget_next, R.id.widget_play_pause)) {
+                views.setColorStateList(viewId, "setBackgroundTintList", skinTint)
+            }
             if (prevGlyph != null) views.setImageViewBitmap(R.id.widget_prev, prevGlyph)
             if (nextGlyph != null) views.setImageViewBitmap(R.id.widget_next, nextGlyph)
 
@@ -516,6 +531,7 @@ object WidgetUpdater {
                 if (showStripTitle) {
                     views.setViewVisibility(R.id.widget_title_viewport, View.VISIBLE)
                     views.setInt(R.id.widget_title_viewport, "setBackgroundResource", R.drawable.widget_well)
+                    views.setColorStateList(R.id.widget_title_viewport, "setBackgroundTintList", skinTint)
                 }
             }
             if (hasTitle) {
@@ -532,7 +548,7 @@ object WidgetUpdater {
                 val titlePlan = planTitle(context, shownTitle, titleSp, columnDp)
                 val scrolling = titlePlan.segments > 0
                 // Dua tampilan di viewport: statis (muat; ellipsize end) ATAU ViewFlipper (geser). Warna/teks diisi keduanya (yang tersembunyi tak basi).
-                val titleColor = CrtWidgetPainter.BRIGHT
+                val titleColor = skin?.text ?: CrtWidgetPainter.BRIGHT
                 views.setTextViewText(R.id.widget_title_static, shownTitle)
                 views.setTextColor(R.id.widget_title_static, titleColor)
                 views.setTextViewText(R.id.widget_title, titlePlan.display)
@@ -551,7 +567,7 @@ object WidgetUpdater {
             views.setOnClickPendingIntent(R.id.widget_prev, servicePendingIntent(context, ACTION_PREVIOUS, 3))
             if (!isCompact) {
                 views.setTextViewText(R.id.widget_artist, artist ?: "Buka SONIX")
-                views.setTextColor(R.id.widget_artist, CrtWidgetPainter.SECONDARY)
+                views.setTextColor(R.id.widget_artist, skin?.textDim ?: CrtWidgetPainter.SECONDARY)
             }
 
             if (playGlyph != null) {

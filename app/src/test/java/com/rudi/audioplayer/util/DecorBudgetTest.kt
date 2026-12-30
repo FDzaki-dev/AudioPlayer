@@ -218,12 +218,9 @@ class DecorBudgetTest {
     }
 
     @Test
-    fun `penjaga - UI statis, tanpa loop jam frame dan tanpa gradien di kode maupun drawable`() {
+    fun `penjaga - UI statis, tanpa loop jam frame dan tanpa gradien di drawable`() {
         val loops = kotlinSources().filter { (_, t) -> t.contains("withFrameNanos") }.map { it.first }
         assertEquals("jam frame tak boleh kembali", emptyList<String>(), loops)
-        val gradients = kotlinSources().filter { (_, t) -> Regex("(Linear|Radial|Sweep)Gradient\\(|Brush\\.\\w*[Gg]radient").containsMatchIn(t) }
-            .map { it.first }
-        assertEquals("gradien tak boleh kembali", emptyList<String>(), gradients)
         val res = listOf("src/main/res/drawable", "app/src/main/res/drawable").map { java.io.File(it) }.firstOrNull { it.isDirectory }
         val xml = res?.listFiles().orEmpty().filter { it.readText().contains("<gradient") }.map { it.name }
         assertEquals("drawable bergradien", emptyList<String>(), xml)

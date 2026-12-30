@@ -2,6 +2,18 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 877 — Gradasi statis
+- Space, Aurora, Phosphor: gradasi dipertahankan, seluruh animasi latar dihapus.
+- NOT VERIFIED: kompilasi/tes CI, perangkat, waktu GPU.
+
+## Batch 876 — Latar Space, Aurora, Phosphor dikembalikan
+- Gradien dan animasi berpagar (Now Playing + lagu diputar) seperti v872. Hub skin 875 tetap.
+- NOT VERIFIED: kompilasi/tes CI dan perangkat.
+
+## Batch 875 — Hub skin widget & bubble
+- Personalisasi: skin widget dan bubble dipilih terpisah (Bawaan + 9 tema), tidak mengikuti tema app.
+- NOT VERIFIED: kompilasi/tes CI dan perangkat.
+
 ## Batch 874 — Perbaikan kompilasi
 - `SpaceCosmos.kt`: kembalikan `import kotlin.math.max` (CI run 845).
 

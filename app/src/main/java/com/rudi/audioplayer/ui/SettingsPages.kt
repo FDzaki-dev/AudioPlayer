@@ -193,6 +193,7 @@ internal fun PersonalCategoryPage(
                 )
             }
         }
+        item(key = "surface_skin") { SurfaceSkinHub() }
     }
 }
 

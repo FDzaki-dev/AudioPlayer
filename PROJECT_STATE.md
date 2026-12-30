@@ -3,6 +3,21 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 877
+FEAT latar Space/Aurora/Phosphor bergradien + statis -> CI BELUM dijalankan -> NEXT: CI, lalu HP: tampilan 3 latar + gpu p90 saat gulir.
+**Justifikasi >5 file (877):** tiga latar, dua pemasang Aurora, dua tes penjaga.
+[BREADCRUMBS] WHY: user ingin gradasi tanpa gerak. GOTCHA: gradien kini boleh di kode, tetap dilarang di drawable.
+
+## [RESUME POINT] Batch 876
+REVERT latar Space/Aurora/Phosphor ke v872 -> CI BELUM dijalankan -> NEXT: CI, lalu HP: tiga latar + hub skin 875.
+**Justifikasi >5 file (876):** salin balik berkas latar berikut tes penjaganya.
+[BREADCRUMBS] GOTCHA: onboarding, bilah tab, skin bubble/widget, drawable versi 873 TIDAK di-revert.
+
+## [RESUME POINT] Batch 875
+FEAT hub skin widget/bubble -> CI BELUM dijalankan -> NEXT: CI, lalu HP: tukar skin saat bubble aktif; widget semua ukuran; balik ke Bawaan. Revert latar TERTUNDA: sumber pra-perubahan tak ada di ZIP, tunggu user (v872 = Space/Aurora/Phosphor, v867 = adegan Batch 868).
+**Justifikasi >5 file (875):** kontrak baru dipakai widget, bubble, dan Pengaturan.
+[BREADCRUMBS] KEY_FILE: `data/SurfaceSkinStore.kt`. GOTCHA: tint widget wajib di-null-kan untuk Bawaan.
+
 ## [RESUME POINT] Batch 874
 FIX kompilasi CI run 845 (`SpaceCosmos.kt`: import `max`) -> CI BELUM dijalankan -> NEXT: CI (tes v873 belum pernah jalan), lalu daftar uji HP Batch 873.
 [BREADCRUMBS] GOTCHA: pembersihan import harus dicek terhadap pemakaian yang tersisa.

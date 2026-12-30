@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 875: + app/src/main/java/com/rudi/audioplayer/data/SurfaceSkinStore.kt, app/src/main/java/com/rudi/audioplayer/ui/SurfaceSkinHub.kt.
 # Batch 871: + ui/LibraryDensity.kt, ui/theme/ThemeShapeRoles.kt, test LibraryDensityTest.kt.
 # Batch 870: + ui/TabSwipeGuard.kt, ui/LibraryGlassRow.kt, test LibraryGlassTest.kt.
 # Batch 869: + ui/theme/SynthwaveTheme.kt, SynthwaveScene.kt, test SynthwaveThemeTest.kt.
@@ -640,3 +641,5 @@ scripts/cek_penjaga.py
 scripts/ci_run_summary.py
 scripts/ci_timing_summary.py
 settings.gradle.kts
+app/src/main/java/com/rudi/audioplayer/data/SurfaceSkinStore.kt
+app/src/main/java/com/rudi/audioplayer/ui/SurfaceSkinHub.kt
