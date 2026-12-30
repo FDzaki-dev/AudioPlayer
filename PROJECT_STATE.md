@@ -3,6 +3,11 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 885
+FEAT Tactile opsi A (tahap 2/9) + pelat judul pekat -> CI BELUM dijalankan -> NEXT: CI, HP: judul berjalan di 9 skin; lalu pratinjau 3 opsi Quiet Luxury.
+**Justifikasi >2 berkas kode (885):** berkas skin baru + pemilihnya + pelat judul (permintaan user berlaku semua skin).
+[BREADCRUMBS] WHY: user: keterbacaan judul utama. GOTCHA: tint SRC_IN mempertahankan alfa drawable, jadi perlu `widget_well_skin`.
+
 ## [RESUME POINT] Batch 884
 FEAT Apple opsi B dikunci user -> CI BELUM dijalankan -> NEXT: CI + screenshot HP; lalu tema 2/9 Tactile (bentuk sendiri, tak simetris, pratinjau dulu).
 [BREADCRUMBS] WHY: user pilih B; A/C terasa uncanny (hindari tiruan benda realistis: lensa, roda gigi). GOTCHA: judul widget penuh sampai tepi kanan; tombol ringkas di kanan.

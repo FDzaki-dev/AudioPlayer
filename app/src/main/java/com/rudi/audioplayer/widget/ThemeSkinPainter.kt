@@ -44,19 +44,19 @@ private fun metalOf(identity: ThemeIdentity): Metal = when (identity) {
 internal object ThemeSkinPainter {
     /** [w]/[h]/[radius] dalam satuan gambar kanvas (dp). */
     fun paint(canvas: Canvas, w: Float, h: Float, radius: Float, skin: SkinPalette) {
-        if (skin.identity == ThemeIdentity.APPLE) {
-            AppleSkin(canvas, w, h, radius).card()
-        } else {
-            Engraver(canvas, w, h, radius, skin).card()
+        when (skin.identity) {
+            ThemeIdentity.APPLE -> AppleSkin(canvas, w, h, radius).card()
+            ThemeIdentity.TACTILE -> TactileSkin(canvas, w, h, radius).card()
+            else -> Engraver(canvas, w, h, radius, skin).card()
         }
     }
 
-    /** Cincin bergerigi di tombol Play bubble; [size] diameter dalam dp. */
+    /** Ornamen tombol Play bubble; [size] diameter dalam dp. */
     fun ornament(canvas: Canvas, size: Float, skin: SkinPalette) {
-        if (skin.identity == ThemeIdentity.APPLE) {
-            AppleSkin(canvas, size, size, size / 2f).ornament()
-        } else {
-            Engraver(canvas, size, size, size / 2f, skin).bezel()
+        when (skin.identity) {
+            ThemeIdentity.APPLE -> AppleSkin(canvas, size, size, size / 2f).ornament()
+            ThemeIdentity.TACTILE -> TactileSkin(canvas, size, size, size / 2f).ornament()
+            else -> Engraver(canvas, size, size, size / 2f, skin).bezel()
         }
     }
 }

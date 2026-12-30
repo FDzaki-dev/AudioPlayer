@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 885 — Tactile "teras timbul" & judul terbaca
+- Tactile: teras bertingkat tak simetris + manik (opsi A, dikunci).
+- Semua skin tema: pelat judul widget pekat 90% warna casing.
+- NOT VERIFIED: kompilasi/tes CI, perangkat.
+
 ## Batch 884 — Skin Apple "titanium cair" (dikunci)
 - Pita logam tak simetris, garis ukir, tetesan, garis biru; menipis di ukuran pendek/bubble.
 - NOT VERIFIED: kompilasi/tes CI, perangkat.
@@ -61,9 +66,3 @@
 - Menu opsi pustaka: "Mode padat" (tersimpan). Pintu cari + kolom cari di bawah daftar, di atas keyboard.
 - Tombol, panel, sampul mengikuti bentuk tiap tema; tombol "Ke lagu diputar" berbingkai di semua tema; selubung Klein 0,55.
 - Perbaiki penjaga `LibraryModelsTest` dan `BrutalTileTest` (CI run 842).
-
-## Batch 870 — Salah usap, Library tembus pandang, sisa UI Synthwave
-- Pindah tab butuh usapan yang jelas mendatar (slop pager 3x; isi halaman tetap normal).
-- Baris lagu/grup dan strip terakhir diputar: selubung tipis + garis tepi, teks sekunder diterangkan.
-- Synthwave: tombol Material, tombol "Ke lagu diputar", rel, pencarian, sampul, dock bersudut 2dp.
-- NOT VERIFIED: kompilasi/tes CI, rasa usap dan keterbacaan di perangkat.

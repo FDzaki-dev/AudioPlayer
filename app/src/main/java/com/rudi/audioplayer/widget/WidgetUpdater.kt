@@ -507,13 +507,17 @@ object WidgetUpdater {
             val extraPadDp = spec.padX - mode.basePadX
             applyFrame(context, views, frameSize, spec, isPlaying, frameSeed, skin)
 
-            views.setInt(R.id.widget_well, "setBackgroundResource", R.drawable.widget_well)
+            // Skin tema: pelat judul pekat berwarna casing (keterbacaan); bawaan tetap seperti semula.
+            val wellRes = if (skin == null) R.drawable.widget_well else R.drawable.widget_well_skin
+            val wellTint = skin?.let { ColorStateList.valueOf(it.casing) }
+            views.setInt(R.id.widget_well, "setBackgroundResource", wellRes)
             views.setInt(R.id.widget_prev, "setBackgroundResource", R.drawable.widget_key_bg)
             views.setInt(R.id.widget_next, "setBackgroundResource", R.drawable.widget_key_bg)
             // Tint null mengembalikan drawable bawaan saat skin ditukar balik.
-            for (viewId in intArrayOf(R.id.widget_well, R.id.widget_prev, R.id.widget_next, R.id.widget_play_pause)) {
+            for (viewId in intArrayOf(R.id.widget_prev, R.id.widget_next, R.id.widget_play_pause)) {
                 views.setColorStateList(viewId, "setBackgroundTintList", skinTint)
             }
+            views.setColorStateList(R.id.widget_well, "setBackgroundTintList", wellTint)
             if (prevGlyph != null) views.setImageViewBitmap(R.id.widget_prev, prevGlyph)
             if (nextGlyph != null) views.setImageViewBitmap(R.id.widget_next, nextGlyph)
 
@@ -530,8 +534,8 @@ object WidgetUpdater {
                 )
                 if (showStripTitle) {
                     views.setViewVisibility(R.id.widget_title_viewport, View.VISIBLE)
-                    views.setInt(R.id.widget_title_viewport, "setBackgroundResource", R.drawable.widget_well)
-                    views.setColorStateList(R.id.widget_title_viewport, "setBackgroundTintList", skinTint)
+                    views.setInt(R.id.widget_title_viewport, "setBackgroundResource", wellRes)
+                    views.setColorStateList(R.id.widget_title_viewport, "setBackgroundTintList", wellTint)
                 }
             }
             if (hasTitle) {
