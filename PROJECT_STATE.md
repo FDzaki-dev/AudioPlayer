@@ -3,6 +3,10 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 887
+FEAT Phosphor CRT (tahap 4/9) dikunci user -> CI BELUM dijalankan (886 juga) -> NEXT: CI; HP: widget penuh/ringkas/bubble; lalu pratinjau Liquid Glass.
+[BREADCRUMBS] WHY: simbol tiap tema TIDAK boleh sama dan komposisi asimetris. KEY_FILE: `widget/PhosphorSkin.kt`. Jatah: Liquid Glass=tetesan/gelembung/prisma; Aurora=gunung/cemara/kristal; Space=planet/komet/roket; Klein=balok/silang/panah; Synthwave=matahari/palem/kisi.
+
 ## [RESUME POINT] Batch 886
 FEAT Quiet Luxury (tahap 3/9) dikunci user -> CI BELUM dijalankan -> NEXT: CI; HP: pas/tidaknya pigura & medali di widget penuh, ukuran lain, bubble; lalu pratinjau Phosphor CRT.
 **Justifikasi >2 berkas kode (886):** skin baru + pemilih + penerusan area isi widget + warna Play.

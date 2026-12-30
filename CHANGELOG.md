@@ -2,6 +2,10 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 887 — Phosphor CRT asimetris (dikunci)
+- Bingkai berat kiri-bawah, radar, simbol khas CRT (kaset, disket, joystick, antena, sinyal, osiloskop).
+- NOT VERIFIED: kompilasi/tes CI, perangkat.
+
 ## Batch 886 — Quiet Luxury "emas guilloche" (dikunci)
 - Bingkai emas, guilloche, mahkota, bintang; widget penuh: kunci G, not, piringan hitam, medali Play, pigura.
 - Widget: tombol Play burgundy untuk Quiet Luxury.

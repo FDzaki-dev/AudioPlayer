@@ -48,6 +48,7 @@ internal object ThemeSkinPainter {
             ThemeIdentity.APPLE -> AppleSkin(canvas, w, h, radius).card()
             ThemeIdentity.TACTILE -> TactileSkin(canvas, w, h, radius).card()
             ThemeIdentity.SKEU_DARK_LITE -> QuietLuxurySkin(canvas, w, h, radius, stage).card()
+            ThemeIdentity.CALM_RETRO -> PhosphorSkin(canvas, w, h, radius, stage).card()
             else -> Engraver(canvas, w, h, radius, skin).card()
         }
     }
@@ -58,6 +59,7 @@ internal object ThemeSkinPainter {
             ThemeIdentity.APPLE -> AppleSkin(canvas, size, size, size / 2f).ornament()
             ThemeIdentity.TACTILE -> TactileSkin(canvas, size, size, size / 2f).ornament()
             ThemeIdentity.SKEU_DARK_LITE -> QuietLuxurySkin(canvas, size, size, size / 2f).ornament()
+            ThemeIdentity.CALM_RETRO -> PhosphorSkin(canvas, size, size, size / 2f).ornament()
             else -> Engraver(canvas, size, size, size / 2f, skin).bezel()
         }
     }
