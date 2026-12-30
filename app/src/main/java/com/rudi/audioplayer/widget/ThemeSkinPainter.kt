@@ -2,302 +2,227 @@ package com.rudi.audioplayer.widget
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.DashPathEffect
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
+import android.graphics.SweepGradient
 import com.rudi.audioplayer.data.SkinPalette
 import com.rudi.audioplayer.ui.theme.ThemeIdentity
-import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.sin
 
 /**
- * Wajah skin tema untuk widget dan bubble: gradasi + motif khas tiap identitas, digambar SEKALI ke Bitmap (tanpa animasi,
- * tanpa blur). Motif ditaruh di tepi dengan alfa rendah agar teks tetap terbaca.
+ * Wajah skin tema untuk widget dan bubble: latar tenang + BINGKAI khas tiap identitas, digambar SEKALI ke Bitmap.
+ * Seluruh gimmick hidup di pita tepi selebar [Frame.t] agar tidak tertutup atau menutupi tombol, sampul, dan teks.
  */
 internal object ThemeSkinPainter {
     private const val WHITE = 0xFFFFFFFF.toInt()
     private const val BLACK = 0xFF000000.toInt()
+    private const val CORNER_45 = 0.293f
+
+    private class Frame(val c: Canvas, val w: Float, val h: Float, val radius: Float, val skin: SkinPalette) {
+        val body = RectF(0f, 0f, w, h)
+        val t = (min(w, h) * 0.12f).coerceIn(5f, 7f)
+        val mid = t / 2f
+
+        /** Titik tengah pita pada tiap sudut (mengikuti lengkung, termasuk bentuk kapsul). */
+        val corners: List<Pair<Float, Float>> = (mid + (radius - mid).coerceAtLeast(0f) * CORNER_45).let { d ->
+            listOf(d to d, w - d to d, d to h - d, w - d to h - d)
+        }
+
+        /** Posisi x pada sisi lurus atas/bawah; [at] 0..1. */
+        fun along(at: Float) = radius + (w - 2f * radius).coerceAtLeast(0f) * at
+    }
 
     /** [w]/[h]/[radius] dalam satuan gambar kanvas (dp). */
     fun paint(canvas: Canvas, w: Float, h: Float, radius: Float, skin: SkinPalette) {
-        val body = RectF(1f, 1f, w - 1f, h - 1f)
-        val clip = Path().apply { addRoundRect(body, radius, radius, Path.Direction.CW) }
+        val frame = Frame(canvas, w, h, radius, skin)
+        val clip = Path().apply { addRoundRect(frame.body, radius, radius, Path.Direction.CW) }
         canvas.save()
         canvas.clipPath(clip)
         canvas.drawRect(
-            body,
+            frame.body,
             shaded(
                 LinearGradient(
                     0f, 0f, w, h,
-                    intArrayOf(mix(skin.casing, skin.accent, 0.24f), skin.casing, mix(skin.casing, BLACK, 0.4f)),
+                    intArrayOf(mix(skin.casing, skin.accent, 0.14f), skin.casing, mix(skin.casing, BLACK, 0.35f)),
                     floatArrayOf(0f, 0.55f, 1f),
                     Shader.TileMode.CLAMP
                 )
             )
         )
-        glow(canvas, w * 0.92f, 0f, max(w, h) * 0.6f, skin.accent, 0.3f)
-        environment(canvas, w, h, skin)
-        motif(canvas, w, h, skin)
-        // Kilau tepi atas: memberi kesan permukaan melengkung.
-        canvas.drawRect(
-            0f, 0f, w, h * 0.45f,
-            shaded(LinearGradient(0f, 0f, 0f, h * 0.45f, alpha(WHITE, 0.11f), alpha(WHITE, 0f), Shader.TileMode.CLAMP))
-        )
-        relief(canvas, body, radius)
+        when (skin.identity) {
+            ThemeIdentity.APPLE -> apple(frame)
+            ThemeIdentity.TACTILE -> tactile(frame)
+            ThemeIdentity.SKEU_DARK_LITE -> luxury(frame)
+            ThemeIdentity.CALM_RETRO -> crt(frame)
+            ThemeIdentity.LIQUID_GLASS -> glass(frame)
+            ThemeIdentity.AURORA -> aurora(frame)
+            ThemeIdentity.SPACE -> space(frame)
+            ThemeIdentity.ULTRAMARINE -> brutalist(frame)
+            ThemeIdentity.SYNTHWAVE -> neon(frame)
+        }
         canvas.restore()
-        canvas.drawRoundRect(
-            body, radius, radius,
-            stroke(WHITE, 1.4f).apply {
-                shader = LinearGradient(
-                    0f, 0f, w, h,
-                    intArrayOf(alpha(skin.accent, 0.95f), alpha(skin.accent, 0.25f), alpha(skin.accent, 0.7f)),
-                    null,
-                    Shader.TileMode.CLAMP
-                )
-            }
-        )
     }
 
-    /** Suasana yang menutupi SELURUH permukaan, supaya tetap terlihat di sela tombol dan sampul. */
-    private fun environment(c: Canvas, w: Float, h: Float, skin: SkinPalette) {
-        val a = skin.accent
-        when (skin.identity) {
-            ThemeIdentity.APPLE -> for (i in 1..9) c.drawCircle(w, 0f, i * w * 0.12f, stroke(alpha(a, 0.16f), 2f))
-            ThemeIdentity.TACTILE -> grid(w, h, 9f) { x, y ->
-                c.drawCircle(x + 0.9f, y + 0.9f, 1.8f, fill(alpha(BLACK, 0.5f)))
-                c.drawCircle(x, y, 1.5f, fill(alpha(WHITE, 0.17f)))
-            }
-            ThemeIdentity.SKEU_DARK_LITE -> {
-                var x = -h
-                while (x < w + h) {
-                    c.drawLine(x, 0f, x + h, h, stroke(alpha(a, 0.2f), 1f))
-                    c.drawLine(x + 1.5f, h, x + h + 1.5f, 0f, stroke(alpha(BLACK, 0.4f), 1.5f))
-                    x += 11f
-                }
-            }
-            ThemeIdentity.CALM_RETRO -> {
-                grid(w, h, 14f) { x, y -> c.drawRect(x - 7f, y - 7f, x + 7f, y + 7f, stroke(alpha(a, 0.13f), 0.7f)) }
-                wave(c, w, h * 0.5f, h * 0.2f, 1.4f, stroke(alpha(a, 0.35f), 1.6f))
-            }
-            ThemeIdentity.LIQUID_GLASS -> for (i in 0..7) {
-                bubble(c, w * (0.06f + i * 0.13f), h * (if (i % 2 == 0) 0.25f else 0.72f), h * (0.12f + (i % 3) * 0.08f), a)
-            }
-            ThemeIdentity.AURORA -> for (i in 0..11) {
-                val x = w * i / 11f
-                c.drawLine(x, h * 0.05f, x - h * 0.25f, h * 0.8f, stroke(alpha(if (i % 2 == 0) a else 0xFF8B7CFF.toInt(), 0.2f), 5f))
-            }
-            ThemeIdentity.SPACE -> {
-                glow(c, w * 0.3f, h * 0.2f, w * 0.35f, 0xFFD45CFF.toInt(), 0.3f)
-                glow(c, w * 0.65f, h * 0.85f, w * 0.35f, a, 0.3f)
-                stars(c, w, h, 60)
-            }
-            ThemeIdentity.ULTRAMARINE -> {
-                var x = -h
-                while (x < w) {
-                    c.drawLine(x, h, x + h, 0f, stroke(alpha(WHITE, 0.11f), 9f))
-                    x += 30f
-                }
-            }
-            ThemeIdentity.SYNTHWAVE -> {
-                stars(c, w, h * 0.6f, 30)
-                val ridge = Path().apply {
-                    moveTo(0f, h * 0.72f)
-                    for (i in 1..10) lineTo(w * i / 10f, h * (if (i % 2 == 0) 0.68f else 0.4f))
-                    lineTo(w, h * 0.72f)
-                }
-                c.drawPath(ridge, stroke(alpha(a, 0.45f), 1.4f))
-            }
+    /** Rangka aluminium + kapsul kamera di bibir atas. */
+    private fun apple(f: Frame) {
+        metal(f, 0xFFF2F2F7.toInt(), 0xFF6E6E73.toInt())
+        ring(f, f.t, alpha(BLACK, 0.7f), 1f)
+        val cx = f.w / 2f
+        f.c.drawRoundRect(RectF(cx - 15f, 0.8f, cx + 15f, f.t - 0.4f), f.mid, f.mid, fill(BLACK))
+        f.c.drawCircle(cx + 9f, f.mid, 1.4f, fill(0xFF2C4A7A.toInt()))
+    }
+
+    /** Sasis perangkat keras: empat sekrup dan alur pegangan. */
+    private fun tactile(f: Frame) {
+        metal(f, 0xFF8A8D93.toInt(), 0xFF26282C.toInt())
+        ring(f, f.t, alpha(BLACK, 0.8f), 1.4f)
+        for (i in -4..4) {
+            val x = f.w / 2f + i * 4f
+            f.c.drawLine(x, f.h - f.t + 1f, x, f.h - 1f, stroke(alpha(BLACK, 0.7f), 1.6f))
+        }
+        f.corners.forEach { (x, y) -> screw(f, x, y) }
+    }
+
+    /** Bingkai emas ganda, jahitan, dan permata di keempat sisi. */
+    private fun luxury(f: Frame) {
+        ring(f, 0f, mix(f.skin.casing, BLACK, 0.5f), f.t * 2f)
+        ring(f, 1f, f.skin.accent, 1.4f)
+        ring(f, f.t, alpha(f.skin.accent, 0.8f), 0.8f)
+        ring(f, f.mid + 0.4f, alpha(f.skin.accent, 0.6f), 0.9f, DashPathEffect(floatArrayOf(4f, 3f), 0f))
+        listOf(f.w / 2f to f.mid, f.w / 2f to f.h - f.mid, f.mid to f.h / 2f, f.w - f.mid to f.h / 2f)
+            .forEach { (x, y) -> diamond(f, x, y, f.mid + 1f) }
+    }
+
+    /** Bezel tabung CRT: lampu daya, celah ventilasi, dan tepi layar menyala. */
+    private fun crt(f: Frame) {
+        metal(f, 0xFF4A463C.toInt(), 0xFF15130F.toInt())
+        ring(f, f.t, alpha(f.skin.accent, 0.75f), 1.2f)
+        for (i in 0..6) {
+            val x = f.along(0.12f) + i * 3.5f
+            f.c.drawLine(x, 1.4f, x, f.t - 1.6f, stroke(BLACK, 1.5f))
+        }
+        lamp(f, f.along(0.86f), f.h - f.mid, f.skin.accent)
+    }
+
+    /** Tabung kaca tebal dengan kilau dan tetesan yang menempel di bibir. */
+    private fun glass(f: Frame) {
+        ring(f, 0f, alpha(WHITE, 0.2f), f.t * 2f)
+        ring(f, 0.8f, alpha(WHITE, 0.75f), 1f)
+        ring(f, f.t, alpha(f.skin.accent, 0.6f), 1f)
+        f.c.drawLine(f.along(0.08f), 2.4f, f.along(0.42f), 2.4f, stroke(alpha(WHITE, 0.85f), 1.8f))
+        listOf(0.68f to f.mid + 0.5f, 0.76f to f.mid - 0.8f, 0.22f to f.h - f.mid).forEachIndexed { i, (at, y) ->
+            drop(f, f.along(at), y, f.mid + 0.8f - i * 0.7f)
         }
     }
 
-    private fun grid(w: Float, h: Float, step: Float, cell: (Float, Float) -> Unit) {
-        var x = step / 2f
-        while (x < w) {
-            var y = step / 2f
-            while (y < h) {
-                cell(x, y)
-                y += step
-            }
-            x += step
+    /** Lingkar cahaya kutub berputar warna dengan manik-manik terang. */
+    private fun aurora(f: Frame) {
+        val colors = intArrayOf(0xFF3DFFB0.toInt(), 0xFF3FD6E8.toInt(), 0xFF8B7CFF.toInt(), 0xFFFF6FD8.toInt(), 0xFF3DFFB0.toInt())
+        sweep(f, colors, f.t * 2f, 0.4f)
+        sweep(f, colors, 3f, 1f)
+        for (i in 1..5) {
+            lamp(f, f.along(i / 6f), f.mid, colors[i % 4])
+            lamp(f, f.along(i / 6f), f.h - f.mid, colors[(i + 2) % 4])
         }
     }
 
-    /** Bibir timbul: terang di kiri-atas, bayangan di kanan-bawah. */
-    private fun relief(c: Canvas, body: RectF, radius: Float) {
-        val paint = stroke(WHITE, 7f).apply {
-            shader = LinearGradient(
-                body.left, body.top, body.left + body.height(), body.bottom,
-                intArrayOf(alpha(WHITE, 0.32f), alpha(WHITE, 0f), alpha(BLACK, 0.6f)),
-                null,
-                Shader.TileMode.CLAMP
-            )
-        }
-        c.drawRoundRect(body, radius, radius, paint)
+    /** Lintasan orbit sebagai bingkai; planet bercincin dan bulan menumpang di garisnya. */
+    private fun space(f: Frame) {
+        ring(f, 0f, 0xFF090B22.toInt(), f.t * 2f)
+        ring(f, f.mid, alpha(f.skin.accent, 0.85f), 1f)
+        ring(f, f.t, alpha(WHITE, 0.2f), 0.7f)
+        for (i in 0..11) f.c.drawCircle(f.along(i / 11f), if (i % 2 == 0) 1.6f else f.h - 2f, 0.8f, fill(alpha(WHITE, 0.85f)))
+        val px = f.along(0.8f)
+        lamp(f, px, f.mid, 0xFFB08CFF.toInt())
+        f.c.drawOval(RectF(px - f.t * 1.4f, f.mid - 1.8f, px + f.t * 1.4f, f.mid + 1.8f), stroke(WHITE, 0.9f))
+        f.c.drawCircle(f.along(0.18f), f.h - f.mid, f.mid - 0.4f, fill(0xFFD9DCE8.toInt()))
     }
 
-    private fun motif(c: Canvas, w: Float, h: Float, skin: SkinPalette) {
-        val a = skin.accent
-        when (skin.identity) {
-            ThemeIdentity.APPLE -> {
-                // Lengkung lensa halus.
-                c.drawCircle(w * 0.5f, -w * 0.62f, w * 0.82f, fill(alpha(WHITE, 0.055f)))
-                c.drawCircle(w * 0.9f, h * 1.05f, h * 0.55f, stroke(alpha(a, 0.3f), 1f))
-                c.drawCircle(w * 0.9f, h * 1.05f, h * 0.38f, stroke(alpha(a, 0.18f), 1f))
-            }
-            ThemeIdentity.TACTILE -> {
-                // Kisi titik timbul (speaker grille).
-                var x = w - 44f
-                while (x < w - 6f) {
-                    var y = h - 30f
-                    while (y < h - 6f) {
-                        c.drawCircle(x + 0.6f, y + 0.6f, 1.3f, fill(alpha(BLACK, 0.55f)))
-                        c.drawCircle(x, y, 1.1f, fill(alpha(a, 0.55f)))
-                        y += 6f
-                    }
-                    x += 6f
-                }
-                inset(c, w, h, 4f, alpha(WHITE, 0.12f))
-                inset(c, w, h, 5f, alpha(BLACK, 0.45f))
-            }
-            ThemeIdentity.SKEU_DARK_LITE -> {
-                // Garis serat diagonal + bingkai emas ganda.
-                var x = -h
-                while (x < w) {
-                    c.drawLine(x, h, x + h, 0f, stroke(alpha(a, 0.07f), 0.8f))
-                    x += 7f
-                }
-                inset(c, w, h, 4f, alpha(a, 0.55f))
-                inset(c, w, h, 6.5f, alpha(a, 0.22f))
-            }
-            ThemeIdentity.CALM_RETRO -> {
-                // Kisi osiloskop + garis pindai fosfor + satu jejak sinyal.
-                var x = 0f
-                while (x < w) {
-                    c.drawLine(x, 0f, x, h, stroke(alpha(a, 0.07f), 0.6f))
-                    x += 16f
-                }
-                var y = 0f
-                while (y < h) {
-                    c.drawLine(0f, y, w, y, stroke(alpha(BLACK, 0.28f), 1f))
-                    y += 3f
-                }
-                wave(c, w, h * 0.86f, h * 0.07f, 0f, stroke(alpha(a, 0.5f), 1.2f))
-            }
-            ThemeIdentity.LIQUID_GLASS -> {
-                bubble(c, w * 0.1f, h * 0.95f, h * 0.5f, a)
-                bubble(c, w * 0.82f, h * 0.2f, h * 0.34f, mix(a, WHITE, 0.4f))
-                bubble(c, w * 0.66f, h * 0.9f, h * 0.18f, a)
-            }
-            ThemeIdentity.AURORA -> {
-                curtain(c, w, h, 0.28f, 0f, a)
-                curtain(c, w, h, 0.5f, 2.1f, 0xFF8B7CFF.toInt())
-                curtain(c, w, h, 0.7f, 4.2f, 0xFF3FD6E8.toInt())
-                stars(c, w, h * 0.45f, 18)
-            }
-            ThemeIdentity.SPACE -> {
-                glow(c, 0f, h, max(w, h) * 0.55f, 0xFF7A5CFF.toInt(), 0.35f)
-                stars(c, w, h, 34)
-                val px = w * 0.9f
-                val py = h * 0.82f
-                val r = min(w, h) * 0.2f
-                c.drawCircle(
-                    px, py, r,
-                    shaded(RadialGradient(px - r * 0.4f, py - r * 0.4f, r * 1.5f, mix(a, BLACK, 0.2f), mix(skin.casing, BLACK, 0.3f), Shader.TileMode.CLAMP))
-                )
-                c.save()
-                c.rotate(-18f, px, py)
-                c.drawOval(RectF(px - r * 1.9f, py - r * 0.45f, px + r * 1.9f, py + r * 0.45f), stroke(alpha(a, 0.6f), 1f))
-                c.restore()
-            }
-            ThemeIdentity.ULTRAMARINE -> {
-                // Blok keras brutalis dengan bayangan padat.
-                block(c, w - 34f, h - 22f, 24f, 14f, alpha(WHITE, 0.55f))
-                block(c, w - 56f, h - 16f, 14f, 8f, alpha(a, 0.3f))
-                c.drawRect(0f, h - 4f, w, h, fill(alpha(WHITE, 0.7f)))
-                inset(c, w, h, 4f, alpha(WHITE, 0.28f))
-            }
-            ThemeIdentity.SYNTHWAVE -> {
-                val horizon = h * 0.72f
-                val sunX = w * 0.84f
-                val r = h * 0.3f
-                c.drawCircle(
-                    sunX, horizon - r * 0.4f, r,
-                    shaded(LinearGradient(0f, horizon - r * 1.4f, 0f, horizon, alpha(0xFFFFB35C.toInt(), 0.6f), alpha(a, 0.6f), Shader.TileMode.CLAMP))
-                )
-                var y = horizon - r * 0.7f
-                while (y < horizon) {
-                    c.drawRect(sunX - r, y, sunX + r, y + 1.6f, fill(skin.casing))
-                    y += 5f
-                }
-                c.drawRect(0f, horizon, w, h, fill(alpha(BLACK, 0.35f)))
-                val grid = stroke(alpha(a, 0.4f), 0.8f)
-                for (i in -6..6) c.drawLine(w / 2f + i * w * 0.05f, horizon, w / 2f + i * w * 0.16f, h, grid)
-                var gy = horizon
-                var step = 2f
-                while (gy < h) {
-                    c.drawLine(0f, gy, w, gy, grid)
-                    gy += step
-                    step *= 1.6f
-                }
-            }
+    /** Bingkai putih tebal bersudut keras, pita peringatan, dan baut kotak. */
+    private fun brutalist(f: Frame) {
+        ring(f, 0f, WHITE, f.t * 2f)
+        ring(f, f.t, BLACK, 2.4f)
+        f.c.save()
+        f.c.clipRect(f.along(0.58f), 0f, f.along(0.9f), f.t)
+        var x = f.along(0.58f) - f.t
+        while (x < f.along(0.9f)) {
+            f.c.drawLine(x, f.t, x + f.t, 0f, stroke(BLACK, 3f))
+            x += 7f
+        }
+        f.c.restore()
+        f.corners.forEach { (cx, cy) -> f.c.drawRect(cx - 2.4f, cy - 2.4f, cx + 2.4f, cy + 2.4f, fill(BLACK)) }
+    }
+
+    /** Dua tabung neon (merah muda dan sian) dengan sambungan di tengah. */
+    private fun neon(f: Frame) {
+        val cyan = 0xFF4DF3FF.toInt()
+        ring(f, 0f, 0xFF12061F.toInt(), f.t * 2f)
+        ring(f, 2f, alpha(f.skin.accent, 0.35f), 4f)
+        ring(f, 2f, f.skin.accent, 1.4f)
+        ring(f, f.t, alpha(cyan, 0.3f), 3f)
+        ring(f, f.t, cyan, 0.9f)
+        listOf(f.mid + 0.5f, f.h - f.mid - 0.5f).forEach { y ->
+            f.c.drawRect(f.w / 2f - 7f, y - f.mid - 0.5f, f.w / 2f + 7f, y + f.mid + 0.5f, fill(0xFF12061F.toInt()))
+            lamp(f, f.w / 2f - 7f, y, f.skin.accent)
+            lamp(f, f.w / 2f + 7f, y, cyan)
         }
     }
 
-    private fun inset(c: Canvas, w: Float, h: Float, by: Float, color: Int) {
-        val r = (min(w, h) * 0.22f - by).coerceAtLeast(2f)
-        c.drawRoundRect(RectF(by, by, w - by, h - by), r, r, stroke(color, 1f))
+    private fun ring(f: Frame, inset: Float, color: Int, width: Float, dash: DashPathEffect? = null) {
+        val r = (f.radius - inset).coerceAtLeast(2f)
+        val paint = stroke(color, width).apply { pathEffect = dash }
+        f.c.drawRoundRect(RectF(inset, inset, f.w - inset, f.h - inset), r, r, paint)
     }
 
-    private fun block(c: Canvas, x: Float, y: Float, bw: Float, bh: Float, color: Int) {
-        c.drawRect(x + 4f, y + 4f, x + bw + 4f, y + bh + 4f, fill(alpha(BLACK, 0.6f)))
-        c.drawRect(x, y, x + bw, y + bh, fill(color))
+    private fun metal(f: Frame, light: Int, dark: Int) {
+        val paint = stroke(WHITE, f.t * 2f).apply {
+            shader = LinearGradient(0f, 0f, f.w, f.h, intArrayOf(light, dark, light, dark), null, Shader.TileMode.CLAMP)
+        }
+        f.c.drawRoundRect(f.body, f.radius, f.radius, paint)
     }
 
-    private fun bubble(c: Canvas, x: Float, y: Float, r: Float, color: Int) {
-        c.drawCircle(x, y, r, shaded(RadialGradient(x - r * 0.35f, y - r * 0.35f, r * 1.4f, alpha(color, 0.34f), alpha(color, 0.03f), Shader.TileMode.CLAMP)))
-        c.drawCircle(x, y, r, stroke(alpha(WHITE, 0.2f), 0.9f))
-        c.drawCircle(x - r * 0.4f, y - r * 0.42f, r * 0.12f, fill(alpha(WHITE, 0.5f)))
+    private fun sweep(f: Frame, colors: IntArray, width: Float, strength: Float) {
+        val paint = stroke(WHITE, width).apply {
+            shader = SweepGradient(f.w / 2f, f.h / 2f, colors, null)
+            alpha = (strength * 255f).toInt()
+        }
+        val inset = if (strength < 1f) 0f else 2f
+        val r = (f.radius - inset).coerceAtLeast(2f)
+        f.c.drawRoundRect(RectF(inset, inset, f.w - inset, f.h - inset), r, r, paint)
     }
 
-    private fun curtain(c: Canvas, w: Float, h: Float, top: Float, phase: Float, color: Int) {
-        val path = wavePath(w, h * top, h * 0.14f, phase).apply {
-            lineTo(w, h)
-            lineTo(0f, h)
+    private fun screw(f: Frame, x: Float, y: Float) {
+        val r = f.mid + 0.6f
+        f.c.drawCircle(x, y, r, shaded(RadialGradient(x - 1f, y - 1f, r * 1.6f, WHITE, 0xFF4A4D52.toInt(), Shader.TileMode.CLAMP)))
+        f.c.drawLine(x - r * 0.65f, y + r * 0.65f, x + r * 0.65f, y - r * 0.65f, stroke(BLACK, 1f))
+    }
+
+    private fun diamond(f: Frame, x: Float, y: Float, r: Float) {
+        val path = Path().apply {
+            moveTo(x, y - r)
+            lineTo(x + r * 1.5f, y)
+            lineTo(x, y + r)
+            lineTo(x - r * 1.5f, y)
             close()
         }
-        c.drawPath(path, shaded(LinearGradient(0f, h * (top - 0.14f), 0f, h * (top + 0.42f), alpha(color, 0.34f), alpha(color, 0f), Shader.TileMode.CLAMP)))
+        f.c.drawPath(path, fill(f.skin.accent))
+        f.c.drawCircle(x, y, 1f, fill(WHITE))
     }
 
-    private fun wave(c: Canvas, w: Float, y: Float, amp: Float, phase: Float, paint: Paint) =
-        c.drawPath(wavePath(w, y, amp, phase), paint)
-
-    private fun wavePath(w: Float, y: Float, amp: Float, phase: Float) = Path().apply {
-        for (i in 0..32) {
-            val t = i / 32f
-            val py = y + amp * sin(t * 6.283f + phase)
-            if (i == 0) moveTo(0f, py) else lineTo(w * t, py)
-        }
+    private fun lamp(f: Frame, x: Float, y: Float, color: Int) {
+        val r = f.t
+        f.c.drawCircle(x, y, r, shaded(RadialGradient(x, y, r, alpha(color, 0.8f), alpha(color, 0f), Shader.TileMode.CLAMP)))
+        f.c.drawCircle(x, y, f.mid * 0.6f, fill(color))
     }
 
-    /** Sebaran tetap (benih konstan) agar hasil panggang selalu sama. */
-    private fun stars(c: Canvas, w: Float, h: Float, count: Int) {
-        var bits = 877
-        fun next(): Float {
-            bits = bits * 1103515245 + 12345
-            return ((bits ushr 16) and 0xFFFF) / 65535f
-        }
-        repeat(count) {
-            c.drawCircle(next() * w, next() * h, 0.4f + next() * 0.8f, fill(alpha(WHITE, 0.2f + next() * 0.5f)))
-        }
-    }
-
-    private fun glow(c: Canvas, x: Float, y: Float, r: Float, color: Int, strength: Float) {
-        if (r <= 0f) return
-        c.drawCircle(x, y, r, shaded(RadialGradient(x, y, r, alpha(color, strength), alpha(color, 0f), Shader.TileMode.CLAMP)))
+    private fun drop(f: Frame, x: Float, y: Float, r: Float) {
+        f.c.drawCircle(x, y, r, shaded(RadialGradient(x - r * 0.3f, y - r * 0.3f, r * 1.3f, alpha(WHITE, 0.7f), alpha(f.skin.accent, 0.45f), Shader.TileMode.CLAMP)))
+        f.c.drawCircle(x - r * 0.35f, y - r * 0.35f, r * 0.25f, fill(WHITE))
     }
 
     private fun shaded(shader: Shader) = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG).apply { this.shader = shader }

@@ -2,6 +2,10 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 880 — Bingkai gimmick per tema
+- Skin widget/bubble: latar ramai dihapus; tiap tema mendapat bingkai khasnya sendiri di pita tepi.
+- NOT VERIFIED: kompilasi/tes CI, perangkat.
+
 ## Batch 879 — Skin penuh permukaan & transisi tab luwes
 - Skin widget/bubble: suasana per tema menutupi seluruh permukaan + bibir relief; tombol bubble timbul.
 - Tab: isi diganti seketika lalu meluncur + memudar masuk; usap mengikuti jari.
@@ -69,8 +73,3 @@
 - Mode gelap: palet, bentuk, tipografi serif, garis tepi ubin emas, berlian emas di latar. Nama tema jadi "Quiet Luxury" (kunci simpan tetap).
 - Gradien, kilau radial, dan bayangan dari spesifikasi sengaja tidak dipakai (statis + anggaran GPU).
 - NOT VERIFIED: kompilasi/tes CI, tampilan, dan gpu p90.
-
-## Batch 865 — Latar Neumorphism dilukis
-- Kipas art-deco + panel dinding berbingkai ganda, garis tipis statis tanpa gradien dan tanpa lapisan offscreen.
-- Log build 723 (tile rata bergaris): gpu p90 umumnya 4-8 ms, sesekali 10-18 ms di Pengaturan.
-- NOT VERIFIED: kompilasi/tes CI, tampilan, dan gpu p90 dengan latar baru.

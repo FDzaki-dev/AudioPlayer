@@ -3,6 +3,10 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 880
+FEAT bingkai gimmick 9 tema (widget + bubble) -> CI BELUM dijalankan -> NEXT: CI; HP: tiap tema di widget semua ukuran, bubble pill + minimized.
+[BREADCRUMBS] WHY: user ingin bingkai tema, BUKAN latar ramai. GOTCHA: gimmick hanya di pita tepi 5-7dp. CI 879 hijau (773 tes).
+
 ## [RESUME POINT] Batch 879
 FIX skin kosong (motif tertutup konten) + tab kaku (jeda kosong) -> CI BELUM dijalankan -> NEXT: CI; HP: skin 9 tema di widget + bubble (teks terbaca?), tap/usap 3 tab, gpu p90.
 **Justifikasi 3 berkas kode (879):** dua bug terpisah (host tab; painter + tombol bubble).
