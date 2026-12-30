@@ -3,6 +3,18 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 884
+FEAT Apple opsi B dikunci user -> CI BELUM dijalankan -> NEXT: CI + screenshot HP; lalu tema 2/9 Tactile (bentuk sendiri, tak simetris, pratinjau dulu).
+[BREADCRUMBS] WHY: user pilih B; A/C terasa uncanny (hindari tiruan benda realistis: lensa, roda gigi). GOTCHA: judul widget penuh sampai tepi kanan; tombol ringkas di kanan.
+
+## [RESUME POINT] Batch 883
+FEAT skin unik per tema, tahap 1/9 Apple -> CI BELUM dijalankan -> NEXT: nilai user, lalu 884 Tactile, Quiet Luxury, Phosphor CRT, Liquid Glass, Aurora, Space, Klein Brutalist, Synthwave (satu berkas per tema).
+[BREADCRUMBS] KEY_FILE: `widget/AppleSkin.kt`; dipilih di `ThemeSkinPainter`. Tema lain masih `Engraver`.
+
+## [RESUME POINT] Batch 882
+FEAT skin ukir serius (ganti gambar kartun 880/881) -> CI BELUM dijalankan -> NEXT: CI; HP: medali vs judul/tombol, tiap ukuran widget, bubble.
+[BREADCRUMBS] WHY: user menolak gaya kekanakan. KEY_FILE: `widget/ThemeSkinPainter.kt` (`Engraver`).
+
 ## [RESUME POINT] Batch 881
 FEAT emblem tema + ornamen Play bubble -> CI BELUM dijalankan -> NEXT: CI; HP: apakah emblem tertutup judul/tombol di tiap ukuran, teks terbaca (screenshot dari user).
 [BREADCRUMBS] KEY_FILE: `widget/ThemeSkinPainter.kt` (`emblem`, `ornament`). CI 880 belum dilaporkan.

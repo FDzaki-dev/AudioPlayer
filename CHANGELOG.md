@@ -2,6 +2,18 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 884 — Skin Apple "titanium cair" (dikunci)
+- Pita logam tak simetris, garis ukir, tetesan, garis biru; menipis di ukuran pendek/bubble.
+- NOT VERIFIED: kompilasi/tes CI, perangkat.
+
+## Batch 883 — Skin Apple (tahap 1/9)
+- Rangka titanium, kapsul kamera, ukiran garis Jenewa + skala bezel, ornamen sudut, emblem lensa.
+- NOT VERIFIED: kompilasi/tes CI, perangkat.
+
+## Batch 882 — Bingkai ukir & medali
+- Skin widget/bubble digambar ulang: bingkai cetak berlapis, manik dan guilloche, ornamen sudut, mahkota, medali berfaset.
+- NOT VERIFIED: kompilasi/tes CI, perangkat.
+
 ## Batch 881 — Isian dekorasi per tema
 - Skin widget/bubble: objek khas tema di dalam badan + ornamen tombol Play bubble.
 - NOT VERIFIED: kompilasi/tes CI, perangkat.
@@ -55,20 +67,3 @@
 - Baris lagu/grup dan strip terakhir diputar: selubung tipis + garis tepi, teks sekunder diterangkan.
 - Synthwave: tombol Material, tombol "Ke lagu diputar", rel, pencarian, sampul, dock bersudut 2dp.
 - NOT VERIFIED: kompilasi/tes CI, rasa usap dan keterbacaan di perangkat.
-
-## Batch 869 — Tema baru: Synthwave Noir
-- Identitas ke-9 dari spesifikasi 04: palet Midnight Asphalt, sudut 2dp, judul berjarak lebar + label monospace, relief +Z/-Z (rim terang, 3 lapis ekstrusi).
-- Latar statis: kisi terpahat, sumur cekung, cakram matahari terbelah, horizon grid perspektif; sampul default dan swatch ikut.
-- SpotBugs `FL_FLOATS_AS_LOOP_COUNTERS` (2) di `ThemeScenes.kt` diperbaiki.
-- NOT VERIFIED: kompilasi/tes CI, perangkat, waktu GPU. JetBrains Mono/Inter tidak dibundel (font sistem).
-
-## Batch 868 — Latar baru: Liquid Glass, Quiet Luxury, Tactile, Apple
-- File baru `ui/theme/ThemeScenes.kt`: empat adegan berlapis, statis, warna rata, terang + gelap (lensa pembias; ruang damask + panel; konsol studio; lipatan + cakram).
-- `ThemeOrnaments.kt`: penggambar lama keempat tema dibuang; ukuran nol tak membangun geometri; `ThemeOrnamentsTest` ikut menjaga berkas adegan.
-- Verifikasi lokal: kompilasi dengan stub Compose + render Java2D. NOT VERIFIED: CI, perangkat, keterbacaan di atas UI nyata, waktu GPU.
-
-## Batch 867 — Letak bar musik, menu Pengaturan, pratinjau latar
-- Letak mini player melayang (bawah/tengah/atas) tersimpan permanen dan pulih setelah app dibuka lagi.
-- Hub Pengaturan: "Tentang & Update" kini di atas "Panduan SONIX" dengan ikon berbeda (SystemUpdate vs MenuBook).
-- Tampilan & Tema: "Pratinjau Latar Penuh" untuk semua tema (geser, gelap/terang).
-- NOT VERIFIED: kompilasi/tes CI dan perilaku di perangkat.
