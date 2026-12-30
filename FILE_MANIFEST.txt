@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 898: + app/src/main/java/com/rudi/audioplayer/widget/SynthwaveSkin.kt.
 # Batch 886: + app/src/main/java/com/rudi/audioplayer/widget/QuietLuxurySkin.kt.
 # Batch 892: + app/src/main/java/com/rudi/audioplayer/widget/KleinSkin.kt.
 # Batch 887: + app/src/main/java/com/rudi/audioplayer/widget/PhosphorSkin.kt.
@@ -337,6 +338,7 @@ app/src/main/java/com/rudi/audioplayer/data/SmartPlaylist.kt
 app/src/main/java/com/rudi/audioplayer/data/SmartPlaylistEngine.kt
 app/src/main/java/com/rudi/audioplayer/data/SmartPlaylistStore.kt
 app/src/main/java/com/rudi/audioplayer/data/Song.kt
+app/src/main/java/com/rudi/audioplayer/data/SurfaceSkinStore.kt
 app/src/main/java/com/rudi/audioplayer/data/TagEditor.kt
 app/src/main/java/com/rudi/audioplayer/data/ThemeStore.kt
 app/src/main/java/com/rudi/audioplayer/data/VaultCrypto.kt
@@ -422,6 +424,8 @@ app/src/main/java/com/rudi/audioplayer/ui/SongInfoSheet.kt
 app/src/main/java/com/rudi/audioplayer/ui/SongPickerSheet.kt
 app/src/main/java/com/rudi/audioplayer/ui/StaticBottomSheet.kt
 app/src/main/java/com/rudi/audioplayer/ui/StatsDashboardScreen.kt
+app/src/main/java/com/rudi/audioplayer/ui/SurfaceSkinHub.kt
+app/src/main/java/com/rudi/audioplayer/ui/TabFadeHost.kt
 app/src/main/java/com/rudi/audioplayer/ui/TabSwipeGuard.kt
 app/src/main/java/com/rudi/audioplayer/ui/ThemeBackgroundPreview.kt
 app/src/main/java/com/rudi/audioplayer/ui/UpdateCheckSheet.kt
@@ -479,17 +483,51 @@ app/src/main/java/com/rudi/audioplayer/util/ShizukuBridge.kt
 app/src/main/java/com/rudi/audioplayer/util/StartupKind.kt
 app/src/main/java/com/rudi/audioplayer/util/StartupTrace.kt
 app/src/main/java/com/rudi/audioplayer/util/ThumbnailMemo.kt
+app/src/main/java/com/rudi/audioplayer/widget/AuroraSkin.kt
 app/src/main/java/com/rudi/audioplayer/widget/CrtWidgetSkin.kt
-app/src/main/java/com/rudi/audioplayer/widget/PillNudgeActivity.kt
+app/src/main/java/com/rudi/audioplayer/widget/KleinSkin.kt
+app/src/main/java/com/rudi/audioplayer/widget/LiquidGlassSkin.kt
 app/src/main/java/com/rudi/audioplayer/widget/PhosphorSkin.kt
+app/src/main/java/com/rudi/audioplayer/widget/PillNudgeActivity.kt
 app/src/main/java/com/rudi/audioplayer/widget/PlayerWidgetProvider.kt
 app/src/main/java/com/rudi/audioplayer/widget/QuietLuxurySkin.kt
+app/src/main/java/com/rudi/audioplayer/widget/SkinSprites.kt
+app/src/main/java/com/rudi/audioplayer/widget/SpaceSceneSkin.kt
+app/src/main/java/com/rudi/audioplayer/widget/SynthwaveSkin.kt
+app/src/main/java/com/rudi/audioplayer/widget/ThemeSkinDrawable.kt
+app/src/main/java/com/rudi/audioplayer/widget/ThemeSkinPainter.kt
 app/src/main/java/com/rudi/audioplayer/widget/WidgetMarquee.kt
 app/src/main/java/com/rudi/audioplayer/widget/WidgetStripSizing.kt
 app/src/main/java/com/rudi/audioplayer/widget/WidgetUpdater.kt
 app/src/main/res/anim/widget_title_segment.xml
+app/src/main/res/drawable-nodpi/au_key.png
+app/src/main/res/drawable-nodpi/au_land.png
+app/src/main/res/drawable-nodpi/au_left.png
+app/src/main/res/drawable-nodpi/au_play.png
+app/src/main/res/drawable-nodpi/au_right.png
+app/src/main/res/drawable-nodpi/au_sky.png
+app/src/main/res/drawable-nodpi/au_snow.png
 app/src/main/res/drawable-nodpi/bg_klein_brutalist.webp
 app/src/main/res/drawable-nodpi/bg_klein_brutalist_dark.webp
+app/src/main/res/drawable-nodpi/lg_bg.png
+app/src/main/res/drawable-nodpi/lg_bubbles.png
+app/src/main/res/drawable-nodpi/lg_dome.png
+app/src/main/res/drawable-nodpi/lg_drip.png
+app/src/main/res/drawable-nodpi/lg_key.png
+app/src/main/res/drawable-nodpi/lg_play.png
+app/src/main/res/drawable-nodpi/lg_prism.png
+app/src/main/res/drawable-nodpi/lg_ripple.png
+app/src/main/res/drawable-nodpi/lg_shard.png
+app/src/main/res/drawable-nodpi/lg_spectrum.png
+app/src/main/res/drawable-nodpi/sp_comet.png
+app/src/main/res/drawable-nodpi/sp_launch.png
+app/src/main/res/drawable-nodpi/sp_moon.png
+app/src/main/res/drawable-nodpi/sp_planet.png
+app/src/main/res/drawable-nodpi/sp_port.png
+app/src/main/res/drawable-nodpi/sp_port_play.png
+app/src/main/res/drawable-nodpi/sp_rim.png
+app/src/main/res/drawable-nodpi/sp_sky.png
+app/src/main/res/drawable-nodpi/sp_trail.png
 app/src/main/res/drawable/ic_bubble_minimize.xml
 app/src/main/res/drawable/ic_bubble_tile.xml
 app/src/main/res/drawable/ic_favorite_border.xml
@@ -590,6 +628,7 @@ app/src/test/java/com/rudi/audioplayer/ui/RecompositionGuardTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/SettingsPagesTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/SheetA11yTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/SongInfoFormatTest.kt
+app/src/test/java/com/rudi/audioplayer/ui/TabSwitchStateTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/UtilsTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/theme/BrutalReliefTest.kt
 app/src/test/java/com/rudi/audioplayer/ui/theme/BrutalTileTest.kt
@@ -647,40 +686,3 @@ scripts/cek_penjaga.py
 scripts/ci_run_summary.py
 scripts/ci_timing_summary.py
 settings.gradle.kts
-app/src/main/java/com/rudi/audioplayer/data/SurfaceSkinStore.kt
-app/src/main/java/com/rudi/audioplayer/ui/SurfaceSkinHub.kt
-app/src/main/java/com/rudi/audioplayer/ui/TabFadeHost.kt
-app/src/main/java/com/rudi/audioplayer/widget/ThemeSkinPainter.kt
-app/src/main/java/com/rudi/audioplayer/widget/ThemeSkinDrawable.kt
-app/src/test/java/com/rudi/audioplayer/ui/TabSwitchStateTest.kt
-app/src/main/java/com/rudi/audioplayer/widget/KleinSkin.kt
-app/src/main/java/com/rudi/audioplayer/widget/LiquidGlassSkin.kt
-app/src/main/res/drawable-nodpi/lg_bg.png
-app/src/main/res/drawable-nodpi/lg_bubbles.png
-app/src/main/res/drawable-nodpi/lg_drip.png
-app/src/main/res/drawable-nodpi/lg_key.png
-app/src/main/res/drawable-nodpi/lg_play.png
-app/src/main/res/drawable-nodpi/lg_prism.png
-app/src/main/res/drawable-nodpi/lg_ripple.png
-app/src/main/res/drawable-nodpi/lg_shard.png
-app/src/main/res/drawable-nodpi/lg_spectrum.png
-app/src/main/java/com/rudi/audioplayer/widget/AuroraSkin.kt
-app/src/main/java/com/rudi/audioplayer/widget/SkinSprites.kt
-app/src/main/res/drawable-nodpi/au_key.png
-app/src/main/res/drawable-nodpi/au_play.png
-app/src/main/res/drawable-nodpi/lg_dome.png
-app/src/main/res/drawable-nodpi/au_sky.png
-app/src/main/res/drawable-nodpi/au_land.png
-app/src/main/res/drawable-nodpi/au_left.png
-app/src/main/res/drawable-nodpi/au_right.png
-app/src/main/res/drawable-nodpi/au_snow.png
-app/src/main/java/com/rudi/audioplayer/widget/SpaceSceneSkin.kt
-app/src/main/res/drawable-nodpi/sp_sky.png
-app/src/main/res/drawable-nodpi/sp_comet.png
-app/src/main/res/drawable-nodpi/sp_moon.png
-app/src/main/res/drawable-nodpi/sp_launch.png
-app/src/main/res/drawable-nodpi/sp_planet.png
-app/src/main/res/drawable-nodpi/sp_trail.png
-app/src/main/res/drawable-nodpi/sp_port.png
-app/src/main/res/drawable-nodpi/sp_port_play.png
-app/src/main/res/drawable-nodpi/sp_rim.png

@@ -3,6 +3,27 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 901
+FIX Synthwave kode != pratinjau -> CI BELUM dijalankan (897-900 juga) -> NEXT: CI; HP: widget beberapa ukuran + bubble, bandingkan screenshot.
+[BREADCRUMBS] KEY_FILE: `widget/SynthwaveSkin.kt`. GOTCHA: ambang sela kanan harus lolos di 310dp.
+
+## [RESUME POINT] Batch 900
+FEAT detail asimetris Synthwave -> CI BELUM dijalankan (897-899 juga) -> NEXT: CI; HP: widget penuh Synthwave, pastikan detail tak tertutup tombol/judul.
+[BREADCRUMBS] KEY_FILE: `widget/SynthwaveSkin.kt` (`clouds`, `SPARK`).
+
+## [RESUME POINT] Batch 899
+FIX Synthwave: palem uncanny + grafiti ditolak -> lukisan/emblem asimetris -> CI BELUM dijalankan (897-898 juga) -> NEXT: CI; HP: widget & bubble Synthwave.
+[BREADCRUMBS] WHY: user: "lukisan/emblem", BUKAN grafiti/coretan. KEY_FILE: `widget/SynthwaveSkin.kt` (`CROWN`, `TRUNK`).
+
+## [RESUME POINT] Batch 898
+FEAT Synthwave opsi B dikunci user + grafiti (9/9 tema selesai) -> CI BELUM dijalankan (897 juga) -> NEXT: CI; HP: widget penuh/ringkas/bubble/lencana Synthwave.
+**Justifikasi >2 berkas kode (898):** skin baru + pemilih.
+[BREADCRUMBS] KEY_FILE: `widget/SynthwaveSkin.kt`. GOTCHA: `when` identitas kini lengkap, jangan tambah `else`.
+
+## [RESUME POINT] Batch 897
+FIX SpotBugs terakhir (CI #317: 773 tes, sisanya lulus) -> CI BELUM dijalankan -> NEXT: user pilih pratinjau Synthwave A/B/C, lalu `widget/SynthwaveSkin.kt` (tahap 9/9); uji HP sentuhan bubble 896.
+[BREADCRUMBS] GOTCHA: hasil `zipWithNext`/`map` yang dibuang = UC_USELESS_OBJECT.
+
 ## [RESUME POINT] Batch 896
 FIX salah sentuh bubble (open app hanya lingkaran sampul) + dugaan 2 temuan SpotBugs -> CI BELUM dijalankan (890-895 juga) -> NEXT: CI; kirim `laporan-untuk-claude.txt`; HP: tap sampul/celah/tepi pill, geser dari badan pill, tap ganda lencana.
 **Justifikasi >2 berkas kode (896):** dua permintaan terpisah (bubble; 2 berkas SpotBugs).

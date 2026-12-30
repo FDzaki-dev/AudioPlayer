@@ -2,6 +2,27 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 901 — Synthwave: samakan dengan pratinjau
+- Matahari bercelah sama dengan pratinjau; perahu jauh + bintang kanan kini tampil di 310dp (sebelumnya tersembunyi).
+- NOT VERIFIED: kompilasi, tes, perangkat.
+
+## Batch 900 — Synthwave: detail tambahan
+- Awan bergaris, bintang empat sudut, perahu jauh (widget penuh).
+- NOT VERIFIED: kompilasi, tes, perangkat.
+
+## Batch 899 — Synthwave: palem & lukisan
+- Palem digambar ulang (batang meruncing, pelepah bersirip); grafiti diganti lukisan senja berperahu, camar, emblem delta, kisi.
+- NOT VERIFIED: kompilasi, tes, perangkat.
+
+## Batch 898 — skin Synthwave (9/9): Senja Palem + grafiti
+- `widget/SynthwaveSkin.kt` baru; pemilih skin memakainya, `Engraver` lama (tak terpakai) dihapus.
+- NOT VERIFIED: kompilasi, tes, perangkat.
+
+## Batch 897 — SpotBugs sisa + pratinjau Synthwave
+- `ThemeSkinPainter.beads`: `zipWithNext` (list dibuang) diganti loop indeks (UC_USELESS_OBJECT).
+- Pratinjau Synthwave 3 opsi (belum diterapkan).
+- NOT VERIFIED: CI, perangkat.
+
 ## Batch 896 — anti salah sentuh bubble + SpotBugs
 - Hanya lingkaran sampul yang membuka app; badan pill cuma bisa digeser; tahan lama diabaikan; jeda 500 ms setelah expand.
 - PhosphorSkin & ThemeSkinPainter: loop float dan cek ganjil dirapikan (dugaan temuan run #309; SARIF tidak tersedia).
@@ -49,26 +70,4 @@
 
 ## Batch 887 — Phosphor CRT asimetris (dikunci)
 - Bingkai berat kiri-bawah, radar, simbol khas CRT (kaset, disket, joystick, antena, sinyal, osiloskop).
-- NOT VERIFIED: kompilasi/tes CI, perangkat.
-
-## Batch 886 — Quiet Luxury "emas guilloche" (dikunci)
-- Bingkai emas, guilloche, mahkota, bintang; widget penuh: kunci G, not, piringan hitam, medali Play, pigura.
-- Widget: tombol Play burgundy untuk Quiet Luxury.
-- NOT VERIFIED: kompilasi/tes CI, perangkat.
-
-## Batch 885 — Tactile "teras timbul" & judul terbaca
-- Tactile: teras bertingkat tak simetris + manik (opsi A, dikunci).
-- Semua skin tema: pelat judul widget pekat 90% warna casing.
-- NOT VERIFIED: kompilasi/tes CI, perangkat.
-
-## Batch 884 — Skin Apple "titanium cair" (dikunci)
-- Pita logam tak simetris, garis ukir, tetesan, garis biru; menipis di ukuran pendek/bubble.
-- NOT VERIFIED: kompilasi/tes CI, perangkat.
-
-## Batch 883 — Skin Apple (tahap 1/9)
-- Rangka titanium, kapsul kamera, ukiran garis Jenewa + skala bezel, ornamen sudut, emblem lensa.
-- NOT VERIFIED: kompilasi/tes CI, perangkat.
-
-## Batch 882 — Bingkai ukir & medali
-- Skin widget/bubble digambar ulang: bingkai cetak berlapis, manik dan guilloche, ornamen sudut, mahkota, medali berfaset.
 - NOT VERIFIED: kompilasi/tes CI, perangkat.
