@@ -643,3 +643,7 @@ scripts/ci_timing_summary.py
 settings.gradle.kts
 app/src/main/java/com/rudi/audioplayer/data/SurfaceSkinStore.kt
 app/src/main/java/com/rudi/audioplayer/ui/SurfaceSkinHub.kt
+app/src/main/java/com/rudi/audioplayer/ui/TabFadeHost.kt
+app/src/main/java/com/rudi/audioplayer/widget/ThemeSkinPainter.kt
+app/src/main/java/com/rudi/audioplayer/widget/ThemeSkinDrawable.kt
+app/src/test/java/com/rudi/audioplayer/ui/TabSwitchStateTest.kt

@@ -2,6 +2,13 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 878 — Tab fade & wajah skin per tema
+- Tab: satu halaman tersusun; pindah = fade keluar lalu masuk (tanpa geser/tumpuk). Usap tetap berfungsi.
+- Skin widget & bubble: gradasi + motif khas 9 tema, dipanggang sekali.
+- Aurora: gradien latar dirasterkan ke lapisan cache.
+- ArchUnit: `SurfaceSkinHub` tak lagi memanggil `WidgetUpdater` (listener di Application).
+- NOT VERIFIED: kompilasi/tes CI, perangkat, waktu GPU.
+
 ## Batch 877 — Gradasi statis
 - Space, Aurora, Phosphor: gradasi dipertahankan, seluruh animasi latar dihapus.
 - NOT VERIFIED: kompilasi/tes CI, perangkat, waktu GPU.

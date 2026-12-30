@@ -295,9 +295,7 @@ internal object CrtWidgetPainter {
         val canvas = Canvas(bitmap)
         canvas.scale(scale, scale)
         val radius = (min(widthDp, heightDp) * 0.24f).coerceIn(14f, 26f)
-        val body = RectF(1f, 1f, widthDp - 1f, heightDp - 1f)
-        canvas.drawRoundRect(body, radius, radius, fill(skin.casing))
-        canvas.drawRoundRect(body, radius, radius, line(alpha(skin.accent, 0.6f), 1.5f))
+        ThemeSkinPainter.paint(canvas, widthDp.toFloat(), heightDp.toFloat(), radius, skin)
         return bitmap
     }
 

@@ -17,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -25,9 +24,6 @@ import androidx.compose.ui.unit.dp
 import com.rudi.audioplayer.data.SkinSurface
 import com.rudi.audioplayer.data.SurfaceSkinStore
 import com.rudi.audioplayer.ui.theme.ThemeIdentity
-import com.rudi.audioplayer.widget.WidgetUpdater
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 
 /** Hub tukar skin: widget dan bubble masing-masing bebas memakai skin tema mana pun. */
 @Composable
@@ -45,7 +41,6 @@ internal fun SurfaceSkinHub() {
 private fun SkinPicker(surface: SkinSurface) {
     val context = LocalContext.current.applicationContext
     val store = remember(context) { SurfaceSkinStore(context) }
-    val scope = rememberCoroutineScope()
     var selected by remember { mutableStateOf(store.get(surface)) }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Text(surface.title, style = MaterialTheme.typography.titleSmall)
@@ -57,8 +52,7 @@ private fun SkinPicker(surface: SkinSurface) {
                     onClick = {
                         selected = option
                         store.set(surface, option)
-                        // Bubble mendengar prefs sendiri; widget perlu digambar ulang.
-                        if (surface == SkinSurface.WIDGET) scope.launch(Dispatchers.IO) { WidgetUpdater.updateAll(context) }
+                        // Widget (lewat Application) dan bubble mendengar prefs ini sendiri.
                     },
                     label = { Text(option?.displayName ?: "Bawaan") },
                     leadingIcon = if (active) {

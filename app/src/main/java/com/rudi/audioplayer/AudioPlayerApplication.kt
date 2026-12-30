@@ -1,12 +1,15 @@
 package com.rudi.audioplayer
 
 import android.app.Application
+import android.content.SharedPreferences
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.request.crossfade
 import com.rudi.audioplayer.data.CrossfadeStore
 import com.rudi.audioplayer.data.PowerSavingStore
 import com.rudi.audioplayer.data.SilenceSkipStore
+import com.rudi.audioplayer.data.SkinSurface
+import com.rudi.audioplayer.data.SurfaceSkinStore
 import com.rudi.audioplayer.playback.EqualizerController
 import com.rudi.audioplayer.playback.PlaybackAudioSession
 import com.rudi.audioplayer.playback.UpdateResumeCoordinator
@@ -17,6 +20,7 @@ import com.rudi.audioplayer.util.AudioArtFetcher
 import com.rudi.audioplayer.util.PowerProbe
 import com.rudi.audioplayer.util.RecentsGuard
 import com.rudi.audioplayer.util.StartupTrace
+import com.rudi.audioplayer.widget.WidgetUpdater
 
 /** Every AsyncImage in the app (Library grid/list rows, Home, MiniPlayerBar, Now Playing)
  * uses Coil's default singleton ImageLoader unless it builds its own request — so configuring
@@ -40,8 +44,19 @@ import com.rudi.audioplayer.util.StartupTrace
  * declared type (`Fetcher.Factory<coil3.Uri>`, see that class), same pattern as every working
  * example in Coil's own docs (`add(CustomFetcher.Factory())`, no explicit type argument). */
 class AudioPlayerApplication : Application(), SingletonImageLoader.Factory {
+    // Dipegang kuat: SharedPreferences hanya menyimpan listener secara lemah.
+    private val widgetSkinListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == SkinSurface.WIDGET.prefKey) {
+            Thread({
+                runCatching { WidgetUpdater.updateAll(this) }
+                    .onFailure { AppLogger.e("WidgetSkin", "Gagal menggambar ulang widget", it) }
+            }, "WidgetSkin").start()
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
+        SurfaceSkinStore(this).register(widgetSkinListener)
         StartupTrace.mark("app_mulai") // Batch 677 — jejak cold start (lihat StartupTrace)
         AppLogger.init(this)
         // Batch 770 — saklar Pengaturan "Sembunyikan dari Recents saat memutar" (default aktif): util dilarang bergantung ke data

@@ -3,6 +3,11 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 878
+FEAT tab fade satu halaman + skin widget/bubble bermotif -> CI BELUM dijalankan -> NEXT: CI; HP: usap/tap 3 tab (posisi gulir pulih, Beranda tak berkedip), skin 9 tema di widget semua ukuran + bubble, gpu p90 `settings/SPACE` & `settings/AURORA` (sebelum: hingga 29 ms).
+**Justifikasi >5 file (878):** kontrak `SkinPalette` + penggantian pager + perbaikan ArchUnit.
+[BREADCRUMBS] KEY_FILE: `ui/TabFadeHost.kt`, `widget/ThemeSkinPainter.kt`. GOTCHA: hanya satu tab tersusun; state tab lewat `SaveableStateHolder`.
+
 ## [RESUME POINT] Batch 877
 FEAT latar Space/Aurora/Phosphor bergradien + statis -> CI BELUM dijalankan -> NEXT: CI, lalu HP: tampilan 3 latar + gpu p90 saat gulir.
 **Justifikasi >5 file (877):** tiga latar, dua pemasang Aurora, dua tes penjaga.

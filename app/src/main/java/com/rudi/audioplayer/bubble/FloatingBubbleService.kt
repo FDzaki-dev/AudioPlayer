@@ -14,6 +14,8 @@ import android.graphics.drawable.GradientDrawable
 import com.rudi.audioplayer.data.SkinPalette
 import com.rudi.audioplayer.data.SkinSurface
 import com.rudi.audioplayer.data.SurfaceSkinStore
+import com.rudi.audioplayer.widget.ThemeSkinDrawable
+import androidx.core.graphics.ColorUtils
 import android.content.pm.ServiceInfo
 import android.content.res.ColorStateList
 import android.content.res.Configuration
@@ -848,19 +850,25 @@ class FloatingBubbleService : Service() {
         val density = resources.displayMetrics.density
         fun shape(fill: Int, stroke: Int) = GradientDrawable().apply {
             cornerRadius = FLAT_CORNER_DP * density // dijepit otomatis jadi kapsul/lingkaran
-            setColor(fill)
+            // Gradien statis: sisi atas diterangi, bawah diredupkan.
+            orientation = GradientDrawable.Orientation.TL_BR
+            colors = intArrayOf(
+                ColorUtils.blendARGB(fill, 0xFFFFFFFF.toInt(), 0.22f),
+                fill,
+                ColorUtils.blendARGB(fill, 0xFF000000.toInt(), 0.28f)
+            )
             setStroke(density.toInt().coerceAtLeast(1), stroke)
         }
         fun button(id: Int, fill: Int, glyph: Int) = expanded.findViewById<ImageButton>(id).apply {
             background = shape(fill, skin.accent)
             imageTintList = ColorStateList.valueOf(glyph)
         }
-        expanded.background = shape(skin.casing, skin.accent)
+        expanded.background = ThemeSkinDrawable(skin, density, FLAT_CORNER_DP)
         button(R.id.bubble_play_pause, skin.accent, skin.onAccent)
         button(R.id.bubble_prev, skin.casing, skin.text)
         button(R.id.bubble_next, skin.casing, skin.text)
         expanded.findViewById<ImageButton>(R.id.bubble_minimize).imageTintList = ColorStateList.valueOf(skin.textDim)
-        minimized.findViewById<View>(R.id.bubble_minimized_visual).background = shape(skin.casing, skin.accent)
+        minimized.findViewById<View>(R.id.bubble_minimized_visual).background = ThemeSkinDrawable(skin, density, FLAT_CORNER_DP)
     }
 
     /** Batch 660 — pasang skin Space 🌌 (SpaceBubbleSkin.kt) ke panel, lencana, orb Play, & kenop Prev/Next, plus tint

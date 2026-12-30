@@ -1,17 +1,15 @@
 package com.rudi.audioplayer
 
 import androidx.compose.foundation.layout.consumeWindowInsets
-import com.rudi.audioplayer.ui.GuardedTabSwipe
 import android.Manifest
 import android.content.Intent
 import android.content.SharedPreferences
-import com.rudi.audioplayer.ui.LocalTabPageActive
-import kotlinx.coroutines.Job
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.pager.PagerDefaults
-import androidx.compose.foundation.pager.HorizontalPager
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.graphics.CompositingStrategy
+import com.rudi.audioplayer.ui.TabFadeHost
+import com.rudi.audioplayer.ui.TabSwitchState
+import com.rudi.audioplayer.ui.rememberTabSwitchState
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -184,8 +182,6 @@ import dev.chrisbanes.haze.rememberHazeState
 // disalin persis dari path yang SUDAH terbukti compile di ui/NowPlayingScreen.kt
 // (AlbumArtHero, Batch 434) — bukan tebakan path baru.
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.graphicsLayer
@@ -205,7 +201,6 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.snapshots.Snapshot
-import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -590,13 +585,6 @@ class MainActivity : FragmentActivity() {
                         // cakupan seluruh app, aktif hanya saat identitas ini yang dipilih). Mulai
                         // batch ini animasi gradien mengalirnya baru benar-benar terlihat di layar
                         // — sebelumnya (Batch 306-307) fungsinya ada tapi tampilan tetap flat.
-                        .then(
-                            // Batch 781 — Surface root kini transparan utk Aurora (di bawah): tanpa ini warna opak Surface menutup pendar ini.
-                            // Batch 784 — aliran warna hanya berjalan saat Now Playing tampil + lagu diputar (`AmbientMotion`); selain itu beku.
-                            if (appThemeIdentity == ThemeIdentity.AURORA) {
-                                Modifier.background(rootBackgroundColor).auroraGlow()
-                            } else Modifier
-                        )
                         // Batch 736 — refresh rate tinggi untuk SEMUA layer root (gulir + transisi), bukan hanya saat jari menyentuh.
                         .then(
                             if (highRefreshOn) Modifier.preferredFrameRate(FrameRateCategory.High) else Modifier
@@ -610,6 +598,16 @@ class MainActivity : FragmentActivity() {
                         // Batch 656 — latar kosmos tema Space: anak PERTAMA Box = tergambar di belakang semua layar
                         // (Scaffold dibuat transparan khusus Space di AppNavHost). Tema lain: 0 perubahan.
                         if (appThemeIdentity == ThemeIdentity.SPACE) SpaceCosmosBackdrop()
+                        // Aurora: warna dasar + gradien dirasterkan sekali ke satu lapisan cache, bukan digambar ulang di Surface.
+                        if (appThemeIdentity == ThemeIdentity.AURORA) {
+                            Box(
+                                Modifier
+                                    .fillMaxSize()
+                                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                                    .background(rootBackgroundColor)
+                                    .auroraGlow()
+                            )
+                        }
                         // Batch 759 — latar Neo-Brutalist Klein (statis, anak pertama Box = di belakang semua layar);
                         // Batch 760 — gambar terang/gelap dipilih di dalam `UltramarineWellBackdrop()` lewat `LocalIsDarkTheme`.
                         if (appThemeIdentity == ThemeIdentity.ULTRAMARINE) UltramarineWellBackdrop()
@@ -873,46 +871,43 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
     // (LastTabStore) menjadi halaman awal, jadi tak perlu navigate()/masker pemulihan.
     val tabStoreContext = LocalContext.current.applicationContext
     val lastTabStore = remember { LastTabStore(tabStoreContext) }
-    val tabPagerState = rememberPagerState(
-        initialPage = TAB_ROUTES.indexOf(lastTabStore.getLastTab()).coerceAtLeast(0)
-    ) { TAB_ROUTES.size }
+    val tabState = rememberTabSwitchState(
+        initial = TAB_ROUTES.indexOf(lastTabStore.getLastTab()).coerceAtLeast(0),
+        count = TAB_ROUTES.size
+    )
     // Batch 854 — akar patah: fungsi ini DILARANG membaca state pager (dulu seluruh layar tersusun ulang saat animasi).
     // `currentRoute` = rute NavHost saja ("home" = salah satu tab); tab aktif dibaca bilah/rail lewat `tabRoute.value`.
     val currentRoute = navRoute ?: "home"
-    val tabRoute = remember(tabPagerState) { derivedStateOf { TAB_ROUTES[tabPagerState.targetPage] } }
-    LaunchedEffect(tabPagerState) {
-        snapshotFlow { tabPagerState.settledPage }.collect { lastTabStore.setLastTab(TAB_ROUTES[it]) }
+    val tabRoute = remember(tabState) { derivedStateOf { TAB_ROUTES[tabState.target] } }
+    LaunchedEffect(tabState) {
+        snapshotFlow { tabState.shown }.collect { lastTabStore.setLastTab(TAB_ROUTES[it]) }
     }
 
     val tabSwipeHaptic = LocalHapticFeedback.current
     val tabSwipeScope = rememberCoroutineScope()
     val navPillIndexAnim = remember {
         Animatable(
-            Snapshot.withoutReadObservation { tabPagerState.currentPage + 0.5f }
+            Snapshot.withoutReadObservation { tabState.target + 0.5f }
         )
     }
 
     val tabBarPressed = remember { mutableStateOf(false) }
-    val tabScrollJob = remember { mutableStateOf<Job?>(null) }
-    // Posisi PUSAT pil (satuan tab), dibaca di fase gambar. Usap konten: mengikuti pager; tap/geser bilah: beranimasi sendiri.
+    // Posisi PUSAT pil (satuan tab), dibaca di fase gambar.
     fun navPillPosition(): Float = navPillIndexAnim.value
-    LaunchedEffect(tabPagerState) {
-        snapshotFlow { tabPagerState.currentPage + tabPagerState.currentPageOffsetFraction }.collect { position ->
-            if (tabScrollJob.value?.isActive != true && !tabBarPressed.value) navPillIndexAnim.snapTo(position + 0.5f)
+    LaunchedEffect(tabState) {
+        snapshotFlow { tabState.target }.collect { page ->
+            // `launch`: snapTo dari bilah tab membatalkan animasi ini tanpa mematikan penyimak.
+            if (!tabBarPressed.value) launch { navPillIndexAnim.animateTo(page + 0.5f, tween(Motion.DURATION_QUICK, easing = Motion.IosEasing)) }
         }
     }
     fun goToTab(route: String) {
         val page = TAB_ROUTES.indexOf(route)
         if (page < 0) return
         if (navController.currentDestination?.route != "home") navController.popBackStack("home", inclusive = false)
-        tabScrollJob.value?.cancel()
-        tabScrollJob.value = tabSwipeScope.launch {
-            tabPagerState.animateScrollToPage(page, animationSpec = tween(Motion.DURATION_SCREEN, easing = Motion.IosEasing))
-        }
-        tabSwipeScope.launch { navPillIndexAnim.snapTo(page + 0.5f) }
+        tabState.select(page)
     }
     // Kembali sistem di tab lain -> Beranda (dulu perilaku popBackStack). Dipasang sebelum halaman: handler halaman menang.
-    TabHomeBackHandler(tabPagerState, onHomeRoute = navRoute == "home") { goToTab("home") }
+    TabHomeBackHandler(tabState, onHomeRoute = navRoute == "home") { goToTab("home") }
 
     // Batch 101 — Adaptive (multi-device). widthClass dihitung dari LocalConfiguration, jadi
     // otomatis berubah live saat rotasi/lipat-buka foldable/resize split-screen — TIDAK perlu
@@ -930,7 +925,7 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
     val songPlaying = uiState.isPlaying
     SideEffect { AmbientMotion.update(nowPlayingVisible, songPlaying) }
     LaunchedEffect(currentRoute, showTwoPane, appThemeIdentity) { // Batch 806
-        snapshotFlow { if (currentRoute == "home") TAB_ROUTES[tabPagerState.settledPage] else currentRoute }
+        snapshotFlow { if (currentRoute == "home") TAB_ROUTES[tabState.shown] else currentRoute }
             // Batch 856 — nama tema ikut di `layar=` agar log bisa dibandingkan antar tema.
             .collect { FrameScreenLabel.set(it + (if (showTwoPane) "+panel" else "") + "/" + appThemeIdentity.name) }
     }
@@ -1509,20 +1504,7 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
             popExitTransition = { fadeOut(animationSpec = tween(Motion.DURATION_QUICK, easing = Motion.IosEasing)) }
         ) {
             composable("home") {
-                GuardedTabSwipe { restoreSlop ->
-                HorizontalPager(
-                    state = tabPagerState,
-                    modifier = Modifier.fillMaxSize(),
-                    // Tetangga sudah tersusun sebelum diusap -> frame pertama geseran tak tersendat.
-                    beyondViewportPageCount = 1,
-                    verticalAlignment = Alignment.Top,
-                    key = { TAB_ROUTES[it] },
-                    flingBehavior = PagerDefaults.flingBehavior(
-                        state = tabPagerState,
-                        snapAnimationSpec = spring(stiffness = Spring.StiffnessMediumLow)
-                    )
-                ) { page ->
-                    restoreSlop {
+                TabFadeHost(state = tabState, modifier = Modifier.fillMaxSize()) { page ->
                         when (TAB_ROUTES[page]) {
                             "home" -> {
                                 var showHomeEqualizer by androidx.compose.runtime.saveable.rememberSaveable {
@@ -1617,9 +1599,6 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                             else -> {
                                 val settingsThemeIdentity by playerViewModel.themeIdentity.collectAsStateWithLifecycle()
                                 val settingsThemeMode by playerViewModel.themeMode.collectAsStateWithLifecycle()
-                                // Hanya halaman ini yang menyimak `settledPage`; Beranda/Perpustakaan tak ikut tersusun ulang.
-                                val settingsActive by remember(page) { derivedStateOf { page == tabPagerState.settledPage } }
-                                CompositionLocalProvider(LocalTabPageActive provides settingsActive) {
                                 SettingsScreen(
                                     currentThemeIdentity = settingsThemeIdentity,
                                     currentThemeMode = settingsThemeMode,
@@ -1644,11 +1623,8 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                                     songs = librarySongs,
                                     onDeleteSongs = { songs -> deleteSongsFromDevice(songs) }
                                 )
-                                }
                             }
                         }
-                    }
-                }
                 }
             }
             composable(
@@ -1752,7 +1728,7 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
 
 /** Kembali sistem di tab lain -> Beranda. Scope sendiri agar pembacaan pager tak menyusun ulang AppNavHost. */
 @Composable
-private fun TabHomeBackHandler(pager: PagerState, onHomeRoute: Boolean, onBack: () -> Unit) {
-    val away by remember(pager) { derivedStateOf { pager.targetPage != 0 } }
+private fun TabHomeBackHandler(tabs: TabSwitchState, onHomeRoute: Boolean, onBack: () -> Unit) {
+    val away by remember(tabs) { derivedStateOf { tabs.target != 0 } }
     BackHandler(enabled = onHomeRoute && away, onBack = onBack)
 }
