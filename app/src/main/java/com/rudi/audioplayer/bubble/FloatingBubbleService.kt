@@ -17,6 +17,7 @@ import com.rudi.audioplayer.data.SkinPalette
 import com.rudi.audioplayer.data.SkinSurface
 import com.rudi.audioplayer.data.SurfaceSkinStore
 import com.rudi.audioplayer.ui.theme.ThemeIdentity
+import com.rudi.audioplayer.widget.AURORA_PLATE
 import com.rudi.audioplayer.widget.ThemeOrnamentDrawable
 import com.rudi.audioplayer.widget.ThemeSkinDrawable
 import androidx.core.graphics.ColorUtils
@@ -878,13 +879,24 @@ class FloatingBubbleService : Service() {
         fun adorn(view: View) {
             view.background = LayerDrawable(arrayOf(view.background, ThemeOrnamentDrawable(skin, density, resources)))
         }
-        // Aurora: muka Play ungu pekat berglif putih, dan ketiga tombol berbibir gradien (sesuai pratinjau).
+        // Aurora & Space: muka tombol sesuai pratinjau, glif Play putih, ketiga tombol berbingkai.
         val aurora = skin.identity == ThemeIdentity.AURORA
-        val playFace = if (aurora) AURORA_PLAY_FACE else skin.accent
-        adorn(button(R.id.bubble_play_pause, playFace, if (aurora) Color.WHITE else skin.onAccent))
-        val prev = button(R.id.bubble_prev, skin.casing, skin.text)
-        val next = button(R.id.bubble_next, skin.casing, skin.text)
-        if (aurora) {
+        val space = skin.identity == ThemeIdentity.SPACE
+        val framed = aurora || space
+        val playFace = when {
+            aurora -> AURORA_PLAY_FACE
+            space -> SPACE_PLAY_FACE
+            else -> skin.accent
+        }
+        adorn(button(R.id.bubble_play_pause, playFace, if (framed) Color.WHITE else skin.onAccent))
+        val sideFace = when {
+            aurora -> AURORA_PLATE
+            space -> SPACE_SIDE_FACE
+            else -> skin.casing
+        }
+        val prev = button(R.id.bubble_prev, sideFace, skin.text)
+        val next = button(R.id.bubble_next, sideFace, skin.text)
+        if (framed) {
             adorn(prev)
             adorn(next)
         }
@@ -1691,6 +1703,8 @@ class FloatingBubbleService : Service() {
         private const val IDLE_FADE_DELAY_MS = 7000L
         private const val FLAT_CORNER_DP = 100f
         private const val AURORA_PLAY_FACE = 0xFF463CA0.toInt()
+        private const val SPACE_PLAY_FACE = 0xFF5438A0.toInt()
+        private const val SPACE_SIDE_FACE = 0xFF261C54.toInt()
         private const val BUTTON_RELIEF_DP = 2f
         private const val IDLE_FADE_ALPHA = 0.45f
         private const val IDLE_FADE_ANIM_MS = 1200L // Batch 662: 900 -> 1200ms + kurva lembut (fadeOutInterpolator)

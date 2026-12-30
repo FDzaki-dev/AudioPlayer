@@ -3,6 +3,15 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 891
+FEAT Space (tahap 7/9) dikunci user -> CI BELUM dijalankan (890 juga) -> NEXT: CI; HP: Space & Aurora di beberapa ukuran + bubble; lalu pratinjau Klein Brutalist, Synthwave.
+**Justifikasi >2 berkas kode (891):** skin baru + helper sprite bersama + tombol widget/bubble.
+[BREADCRUMBS] WHY: user: SETIAP tema wajib mengikuti ukuran (berlapis/posisional), dilarang satu gambar utuh diregang/dipotong. KEY_FILE: `widget/SpaceSceneSkin.kt`, `widget/SkinSprites.kt`.
+
+## [RESUME POINT] Batch 890
+FEAT Aurora berlapis -> CI BELUM dijalankan -> NEXT: CI; HP: Aurora beberapa ukuran widget; nilai user atas pratinjau Space (tahap 7/9), lalu terapkan bila "kunci".
+[BREADCRUMBS] KEY_FILE: `widget/AuroraSkin.kt` (`landscape`). GOTCHA: ukuran acuan 310x150; konstanta LAND/LEFT/RIGHT harus sama dengan kotak panggang sprite (dp x3).
+
 ## [RESUME POINT] Batch 889
 FEAT Aurora (tahap 6/9) dikunci user + FIX LG -> CI BELUM dijalankan (888 hijau run #310, 773 tes) -> NEXT: CI; HP: widget ~310x150 & bubble vs pratinjau, Play bubble tanpa kotak; lalu pratinjau Space.
 **Justifikasi >2 berkas kode (889):** skin baru + loader sprite bersama + tombol widget/bubble + 2 bug LG.

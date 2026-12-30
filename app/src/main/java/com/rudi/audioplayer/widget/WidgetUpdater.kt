@@ -72,6 +72,7 @@ object WidgetUpdater {
     // dikoreksi 70dp di Batch 202). User laporan screenshot: widget full layout 1-baris
     // (dipaksa pendek) bikin judul+artis kepotong vertikal — persis kasus yang height-check
     // ini tangani. Batch 605: 70 -> 124 (layout penuh = 2 baris, isi 126dp; di bawah itu compact 1 baris).
+    private val SCULPTED_THEMES = setOf(ThemeIdentity.LIQUID_GLASS, ThemeIdentity.AURORA, ThemeIdentity.SPACE)
     private const val COMPACT_HEIGHT_THRESHOLD_DP = 124
     // Batch 606: tinggi < 54dp -> layout slim (log: user menarik widget ke 46dp; compact butuh 58dp -> terpotong).
     private const val SLIM_HEIGHT_THRESHOLD_DP = 54
@@ -472,8 +473,8 @@ object WidgetUpdater {
         val playRes = if (isPlaying) R.drawable.ic_widget_pause else R.drawable.ic_widget_play
         val playGlyph = tintedGlyph(context, playRes, playGlyphColor(skin))
         val frameSeed = title?.hashCode() ?: 0
-        // Liquid Glass/Aurora layout penuh: tombol pahatan sudah ada di bingkai, jadi latar tombol bening & glif putih.
-        val sculpted = skin?.identity == ThemeIdentity.LIQUID_GLASS || skin?.identity == ThemeIdentity.AURORA
+        // Liquid Glass/Aurora/Space layout penuh: tombol pahatan sudah ada di bingkai, jadi latar tombol bening & glif putih.
+        val sculpted = skin != null && skin.identity in SCULPTED_THEMES
         val sculptedPrev = if (sculpted) tintedGlyph(context, R.drawable.ic_widget_previous, CrtWidgetPainter.BRIGHT) else null
         val sculptedNext = if (sculpted) tintedGlyph(context, R.drawable.ic_widget_next, CrtWidgetPainter.BRIGHT) else null
         val sculptedPlay = if (sculpted) tintedGlyph(context, playRes, CrtWidgetPainter.BRIGHT) else null
@@ -528,7 +529,15 @@ object WidgetUpdater {
 
             // Skin tema: pelat judul pekat berwarna casing (keterbacaan); bawaan tetap seperti semula.
             val wellRes = if (skin == null) R.drawable.widget_well else R.drawable.widget_well_skin
-            val wellTint = skin?.let { ColorStateList.valueOf(it.casing) }
+            val wellTint = skin?.let {
+                ColorStateList.valueOf(
+                    when (it.identity) {
+                        ThemeIdentity.AURORA -> AURORA_PLATE
+                        ThemeIdentity.SPACE -> SPACE_PLATE
+                        else -> it.casing
+                    }
+                )
+            }
             views.setInt(R.id.widget_well, "setBackgroundResource", wellRes)
             views.setInt(R.id.widget_prev, "setBackgroundResource", R.drawable.widget_key_bg)
             views.setInt(R.id.widget_next, "setBackgroundResource", R.drawable.widget_key_bg)

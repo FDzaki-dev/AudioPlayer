@@ -2,6 +2,16 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 891 — Space "lepas landas" (dikunci) berlapis
+- Widget + bubble: nebula, komet, bulan-roket, planet bercincin, lintasan (`sp_*`); tombol jendela berpaku.
+- Aurora: bubble ikut berlapis (`au_mini` dihapus).
+- NOT VERIFIED: kompilasi/tes CI, perangkat.
+
+## Batch 890 — Aurora berlapis (mengikuti ukuran widget)
+- Adegan dipecah: langit, gunung+danau, cemara/kristal kiri & kanan, salju; `au_scene` dihapus.
+- Pelat judul & tombol samping bubble Aurora: navy seperti pratinjau.
+- NOT VERIFIED: kompilasi/tes CI, perangkat.
+
 ## Batch 889 — Aurora "lanskap malam" (dikunci) + 2 perbaikan Liquid Glass
 - Aurora: adegan PNG dari pratinjau (`au_*`), tombol permata segi enam, bibir gradien sampul/judul/bubble.
 - Fix: bayangan kotak Play bubble; gelembung besar terpotong pelat judul.
@@ -61,11 +71,3 @@
 ## Batch 877 — Gradasi statis
 - Space, Aurora, Phosphor: gradasi dipertahankan, seluruh animasi latar dihapus.
 - NOT VERIFIED: kompilasi/tes CI, perangkat, waktu GPU.
-
-## Batch 876 — Latar Space, Aurora, Phosphor dikembalikan
-- Gradien dan animasi berpagar (Now Playing + lagu diputar) seperti v872. Hub skin 875 tetap.
-- NOT VERIFIED: kompilasi/tes CI dan perangkat.
-
-## Batch 875 — Hub skin widget & bubble
-- Personalisasi: skin widget dan bubble dipilih terpisah (Bawaan + 9 tema), tidak mengikuti tema app.
-- NOT VERIFIED: kompilasi/tes CI dan perangkat.
