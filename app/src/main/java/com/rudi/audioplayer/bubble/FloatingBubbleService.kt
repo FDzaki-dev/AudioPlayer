@@ -21,6 +21,7 @@ import com.rudi.audioplayer.widget.AURORA_PLATE
 import com.rudi.audioplayer.widget.KLEIN_CREAM
 import com.rudi.audioplayer.widget.KLEIN_INK
 import com.rudi.audioplayer.widget.KLEIN_ORANGE
+import com.rudi.audioplayer.widget.KotaNadaDrawable
 import com.rudi.audioplayer.widget.ThemeOrnamentDrawable
 import com.rudi.audioplayer.widget.ThemeSkinDrawable
 import androidx.core.graphics.ColorUtils
@@ -474,11 +475,6 @@ class FloatingBubbleService : Service() {
     private var expandedView: View? = null
     private var expandedAtMs = 0L
     private var minimizedView: View? = null
-    // Batch 660 — skin Space (SpaceBubbleSkin.kt). Disimpan supaya animasinya bisa dihentikan eksplisit di
-    // onDestroy() dan orb Play bisa diberi tahu status putar di refreshBubbleContent().
-    private var panelSkin: SpaceSkinDrawable? = null
-    private var badgeSkin: SpaceSkinDrawable? = null
-    private var playOrb: SpaceOrbDrawable? = null
     private lateinit var skinStore: SurfaceSkinStore
     // Referensi kuat (SharedPreferences menyimpannya lemah); callback datang di Main thread.
     private val skinListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
@@ -706,12 +702,6 @@ class FloatingBubbleService : Service() {
         skinStore.unregister(skinListener)
         bubbleScope.cancel() // batalkan bubbleArtJob yang mungkin masih in-flight sekalian
         stopBubbleAnimators() // Batch 663 — animasi minimize/expand tak boleh menyentuh window yang sudah dilepas
-        panelSkin?.stop() // Batch 660 — hentikan animasi skin Space sebelum view dilepas
-        badgeSkin?.stop()
-        playOrb?.stop()
-        panelSkin = null
-        badgeSkin = null
-        playOrb = null
         bubbleView?.let { view -> runCatching { windowManager.removeView(view) } }
         bubbleView = null
     }
@@ -781,10 +771,6 @@ class FloatingBubbleService : Service() {
         applyPlanetClip(expanded.findViewById(R.id.bubble_album_art))
         applyPlanetClip(minimized.findViewById(R.id.bubble_minimized_art))
         applySkin(expanded, minimized)
-        // Satu listener saja: pusat "planet" mengikuti sampul selama skin Space aktif.
-        expanded.findViewById<ImageView>(R.id.bubble_album_art).addOnLayoutChangeListener { _, left, top, right, bottom, _, _, _, _ ->
-            panelSkin?.setPlanet((left + right) / 2f, (top + bottom) / 2f, (right - left) / 2f)
-        }
         expanded.findViewById<ImageView>(R.id.bubble_album_art).setImageResource(R.mipmap.ic_launcher)
         minimized.findViewById<ImageView>(R.id.bubble_minimized_art).setImageResource(R.mipmap.ic_launcher)
 
@@ -835,8 +821,7 @@ class FloatingBubbleService : Service() {
     /** Batch 660 — sampul pill & lencana minimized di-clip BULAT = "planet" (menggantikan clip daun diagonal Batch 584
      * yang dipakai gaya Neumorphism). Outline oval persegi min(lebar, tinggi); `getOutline` dipanggil ulang otomatis
      * saat ukuran view berubah. Hanya MEMBENTUK clip — logika sentuh/drag/TouchDelegate tak disentuh (memakai
-     * `getHitRect()` persegi, tak terpengaruh bentuk). Halo, cincin gradien, orbit & bulan digambar SpaceSkinDrawable
-     * di belakang sampul, konsentris dengan lingkaran ini. */
+     * `getHitRect()` persegi, tak terpengaruh bentuk). Latar digambar KotaNadaDrawable atau skin pilihan. */
     private fun applyPlanetClip(imageView: ImageView) {
         imageView.clipToOutline = true
         imageView.outlineProvider = object : ViewOutlineProvider() {
@@ -848,12 +833,6 @@ class FloatingBubbleService : Service() {
     }
 
     private fun applySkin(expanded: View, minimized: View) {
-        panelSkin?.stop()
-        badgeSkin?.stop()
-        playOrb?.stop()
-        panelSkin = null
-        badgeSkin = null
-        playOrb = null
         // Alas chevron milik skin Klein dilepas dulu agar tak tertinggal saat skin ditukar.
         expanded.findViewById<ImageButton>(R.id.bubble_minimize).apply {
             setBackgroundColor(Color.TRANSPARENT)
@@ -861,7 +840,7 @@ class FloatingBubbleService : Service() {
         }
         val palette = skinStore.palette(SkinSurface.BUBBLE)
         idleFadeAlpha = if (palette?.identity == ThemeIdentity.ULTRAMARINE) KLEIN_IDLE_ALPHA else IDLE_FADE_ALPHA
-        if (palette == null) applySpaceSkin(expanded, minimized) else applyFlatSkin(expanded, minimized, palette)
+        if (palette == null) applyKotaNadaSkin(expanded, minimized) else applyFlatSkin(expanded, minimized, palette)
     }
 
     private fun applyFlatSkin(expanded: View, minimized: View, skin: SkinPalette) {
@@ -958,43 +937,20 @@ class FloatingBubbleService : Service() {
         return rings
     }
 
-    /** Batch 660 — pasang skin Space 🌌 (SpaceBubbleSkin.kt) ke panel, lencana, orb Play, & kenop Prev/Next, plus tint
-     * glyph (di kode, bukan XML: tak ada AppCompat, dan tint ImageButton tetap menempel meski `setImageResource` dipanggil
-     * ulang tiap refresh). Pusat planet panel diambil dari posisi NYATA ImageView sampul lewat listener layout, jadi
-     * halo/cincin selalu konsentris dgn sampul walau ukuran XML diubah. Animasi start/stop otomatis lewat
-     * `Drawable.setVisible` (View GONE / layar mati = berhenti); `onDestroy` menghentikan eksplisit. */
-    private fun applySpaceSkin(expanded: View, minimized: View) {
+    /** Skin bawaan "Kota Nada": panel, lencana, dan ketiga tombol; semuanya statis. */
+    private fun applyKotaNadaSkin(expanded: View, minimized: View) {
         val density = resources.displayMetrics.density
-        val glyph = ColorStateList.valueOf(0xFFEAF0FF.toInt())
-
-        val panel = SpaceSkinDrawable(density, badge = false)
-        expanded.background = panel
-        // Saat skin ditukar, layout tak berubah: pasang posisi sampul yang sudah ada.
-        val art = expanded.findViewById<ImageView>(R.id.bubble_album_art)
-        if (art.width > 0) panel.setPlanet((art.left + art.right) / 2f, (art.top + art.bottom) / 2f, art.width / 2f)
-        panelSkin = panel
-
-        val orb = SpaceOrbDrawable(density)
-        expanded.findViewById<ImageButton>(R.id.bubble_play_pause).apply {
-            background = orb
-            imageTintList = ColorStateList.valueOf(0xFF06112E.toInt()) // navy tua di atas orb cyan terang
-        }
-        playOrb = orb
-
-        expanded.findViewById<ImageButton>(R.id.bubble_prev).apply {
-            background = SpaceKeyDrawable(density)
+        val glyph = ColorStateList.valueOf(Color.WHITE)
+        expanded.background = KotaNadaDrawable(density)
+        fun button(id: Int, main: Boolean) = expanded.findViewById<ImageButton>(id).apply {
+            background = KotaNadaDrawable(density, main)
             imageTintList = glyph
         }
-        expanded.findViewById<ImageButton>(R.id.bubble_next).apply {
-            background = SpaceKeyDrawable(density)
-            imageTintList = glyph
-        }
-        expanded.findViewById<ImageButton>(R.id.bubble_minimize).imageTintList =
-            ColorStateList.valueOf(0xFF8B94BD.toInt())
-
-        val badge = SpaceSkinDrawable(density, badge = true)
-        minimized.findViewById<View>(R.id.bubble_minimized_visual).background = badge
-        badgeSkin = badge
+        button(R.id.bubble_play_pause, true)
+        button(R.id.bubble_prev, false)
+        button(R.id.bubble_next, false)
+        expanded.findViewById<ImageButton>(R.id.bubble_minimize).imageTintList = glyph
+        minimized.findViewById<View>(R.id.bubble_minimized_visual).background = KotaNadaDrawable(density)
     }
 
     /** Batch 453 — reset bubble ke opaque penuh SEKETIKA (batalkan fade yang mungkin lagi
@@ -1651,7 +1607,6 @@ class FloatingBubbleService : Service() {
         val prev = view.findViewById<ImageButton>(R.id.bubble_prev)
         val next = view.findViewById<ImageButton>(R.id.bubble_next)
         playPause.setImageResource(if (player.isPlaying) R.drawable.ic_widget_pause else R.drawable.ic_widget_play)
-        playOrb?.setPlaying(player.isPlaying) // Batch 660 — aura berdenyut + riak hanya saat memutar
         // Batch 98 — indikasi visual antrean kosong: tombol tetap kelihatan (bukan disembunyikan
         // total, biar bentuk pill tidak "loncat" ukuran) tapi setengah transparan. **Batch 470**:
         // ini SEKARANG murni sinyal visual — tap tombol TIDAK lagi otomatis buka app saat alpha

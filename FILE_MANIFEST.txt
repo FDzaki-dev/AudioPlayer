@@ -38,6 +38,7 @@
 # Batch 804: tanpa berkas baru (playback/PlaybackService.kt, test playback/MediaSessionRegistrationTest.kt diubah). Total 344 -> 344.
 # Batch 803: tanpa berkas baru (util/DecorBudget.kt, util/FrameMonitor.kt, test util/DecorBudgetTest.kt diubah). Total 344 -> 344.
 # Batch 802: tanpa berkas baru (util/FrameMonitor.kt diubah). Total 344 -> 344.
+# Batch 906: + widget/KotaNadaSkin.kt; - bubble/SpaceBubbleSkin.kt, test SpaceBubbleMathTest.kt.
 # Batch 801: tanpa berkas baru (widget/CrtWidgetSkin.kt diubah). Total 344 -> 344.
 # Batch 798: + app/src/main/java/com/rudi/audioplayer/widget/PillNudgeActivity.kt. Total 343 -> 344.
 # Batch 796: + app/src/test/java/com/rudi/audioplayer/playback/MediaSessionRegistrationTest.kt + docs/archive/PROJECT_STATE_ARCHIVE_b784-795.md; PlaybackService.kt diubah. Total 341 -> 343.
@@ -294,7 +295,6 @@ app/src/main/java/com/rudi/audioplayer/OnboardingScreens.kt
 app/src/main/java/com/rudi/audioplayer/bubble/BubbleBootReceiver.kt
 app/src/main/java/com/rudi/audioplayer/bubble/BubbleTileService.kt
 app/src/main/java/com/rudi/audioplayer/bubble/FloatingBubbleService.kt
-app/src/main/java/com/rudi/audioplayer/bubble/SpaceBubbleSkin.kt
 app/src/main/java/com/rudi/audioplayer/data/AppLockStore.kt
 app/src/main/java/com/rudi/audioplayer/data/AudiobookModeStore.kt
 app/src/main/java/com/rudi/audioplayer/data/BackupManager.kt
@@ -485,6 +485,7 @@ app/src/main/java/com/rudi/audioplayer/util/StartupTrace.kt
 app/src/main/java/com/rudi/audioplayer/util/ThumbnailMemo.kt
 app/src/main/java/com/rudi/audioplayer/widget/AuroraSkin.kt
 app/src/main/java/com/rudi/audioplayer/widget/CrtWidgetSkin.kt
+app/src/main/java/com/rudi/audioplayer/widget/KotaNadaSkin.kt
 app/src/main/java/com/rudi/audioplayer/widget/KleinSkin.kt
 app/src/main/java/com/rudi/audioplayer/widget/LiquidGlassSkin.kt
 app/src/main/java/com/rudi/audioplayer/widget/PhosphorSkin.kt
@@ -579,7 +580,6 @@ app/src/main/res/xml/shortcuts.xml
 app/src/main/res/xml/widget_player_info.xml
 app/src/test/java/com/rudi/audioplayer/ArchitectureTest.kt
 app/src/test/java/com/rudi/audioplayer/TabPillMathTest.kt
-app/src/test/java/com/rudi/audioplayer/bubble/SpaceBubbleMathTest.kt
 app/src/test/java/com/rudi/audioplayer/data/CustomFolderScannerStableIdTest.kt
 app/src/test/java/com/rudi/audioplayer/data/DuplicateDetectorTest.kt
 app/src/test/java/com/rudi/audioplayer/data/Id3TagWriterTest.kt

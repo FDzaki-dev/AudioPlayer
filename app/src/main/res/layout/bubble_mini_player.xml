@@ -5,7 +5,7 @@
      APAPUN, jadi satu identitas gelap-kosmos yang konsisten). Latar & kenop TIDAK lagi memakai drawable widget
      (widget_background/widget_key_bg/widget_play_button_bg — itu tetap milik widget home-screen, tak diubah);
      semuanya di-set dari FloatingBubbleService.applySpaceSkin() karena berupa Drawable animasi buatan kode
-     (SpaceBubbleSkin.kt): panel = kapsul kosmos (nebula, bintang berkelip, meteor, kilatan kaca, rim sweep
+     (KotaNadaSkin.kt): panel = kapsul kosmos (nebula, bintang berkelip, meteor, kilatan kaca, rim sweep
      cyan-violet-rose), sampul = "planet" bulat berhalo + cincin + bulan mengorbit, Play = orb berpendar,
      Prev/Next = kenop kristal. Tinggi panel 62dp = 9 + orb 44 + 9 -> ujung kiri kapsul (jari-jari 31dp) KONSENTRIS
      dgn sampul (padding kiri 11 + 20 = 31dp). Hierarki ImageView/ID TIDAK berubah (TouchDelegate album art

@@ -306,8 +306,6 @@ object WidgetUpdater {
         views: RemoteViews,
         size: Pair<Int, Int>,
         spec: CrtFrameGeometry.Spec,
-        playing: Boolean,
-        seed: Int,
         skin: SkinPalette?,
         fullLayout: Boolean
     ) {
@@ -315,12 +313,11 @@ object WidgetUpdater {
         val px = ceil(spec.padX * density).toInt()
         views.setViewPadding(R.id.widget_root, px, ceil(spec.padTop * density).toInt(), px, ceil(spec.padBottom * density).toInt())
         val frame = try {
-            if (skin == null) CrtWidgetPainter.frame(size.first, size.second, spec, playing, seed, density)
-            else CrtWidgetPainter.flatFrame(
-                size.first, size.second, skin, density, context.resources,
-                // Hanya layout penuh yang posisi sampul/tombolnya tetap: ornamen posisional dipasang di sana.
+            // Hanya layout penuh yang posisi sampul/tombolnya tetap: ornamen posisional dipasang di sana.
+            val stage =
                 if (fullLayout) RectF(spec.padX, spec.padTop, size.first - spec.padX, size.second - spec.padBottom) else null
-            )
+            if (skin == null) KotaNadaSkin.frame(size.first, size.second, density, stage)
+            else CrtWidgetPainter.flatFrame(size.first, size.second, skin, density, context.resources, stage)
         } catch (e: Exception) {
             AppLogger.e("WidgetUpdater", "Gagal menggambar bingkai widget", e)
             null
@@ -476,9 +473,8 @@ object WidgetUpdater {
         val nextGlyph = tintedGlyph(context, R.drawable.ic_widget_next, skin?.accent ?: CrtWidgetPainter.CORE)
         val playRes = if (isPlaying) R.drawable.ic_widget_pause else R.drawable.ic_widget_play
         val playGlyph = tintedGlyph(context, playRes, playGlyphColor(skin))
-        val frameSeed = title?.hashCode() ?: 0
         // Liquid Glass/Aurora/Space/Klein layout penuh: tombol sudah ada di bingkai, jadi latar tombol bening; glif putih (Klein: tinta).
-        val sculpted = skin != null && skin.identity in SCULPTED_THEMES
+        val sculpted = skin == null || skin.identity in SCULPTED_THEMES
         val klein = skin?.identity == ThemeIdentity.ULTRAMARINE
         val sculptedInk = if (klein) KLEIN_INK else CrtWidgetPainter.BRIGHT
         val sculptedPrev = if (sculpted) tintedGlyph(context, R.drawable.ic_widget_previous, sculptedInk) else null
@@ -531,7 +527,7 @@ object WidgetUpdater {
                 stripTitleDp.toFloat()
             )
             val extraPadDp = spec.padX - mode.basePadX
-            applyFrame(context, views, frameSize, spec, isPlaying, frameSeed, skin, mode == CrtFrameGeometry.Mode.FULL)
+            applyFrame(context, views, frameSize, spec, skin, mode == CrtFrameGeometry.Mode.FULL)
 
             // Skin tema: pelat judul pekat berwarna casing (keterbacaan); bawaan tetap seperti semula.
             val wellRes = if (skin == null) R.drawable.widget_well else R.drawable.widget_well_skin
@@ -559,7 +555,7 @@ object WidgetUpdater {
                 })
             }
             // Klein penuh: pelat bergaris oranye sudah digambar bingkai, pelat layout dibuat bening agar tak menutupinya.
-            views.setColorStateList(R.id.widget_well, "setBackgroundTintList", if (onSculpted && klein) clear else wellTint)
+            views.setColorStateList(R.id.widget_well, "setBackgroundTintList", if (onSculpted && (klein || skin == null)) clear else wellTint)
             (if (onSculpted) sculptedPrev else prevGlyph)?.let { views.setImageViewBitmap(R.id.widget_prev, it) }
             (if (onSculpted) sculptedNext else nextGlyph)?.let { views.setImageViewBitmap(R.id.widget_next, it) }
 

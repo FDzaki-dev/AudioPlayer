@@ -3,6 +3,11 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 906
+FEAT skin bawaan Kota Nada (ACC B) -> kompilasi/tes/perangkat BELUM -> NEXT: CI; HP: widget + bubble bawaan; lalu pratinjau Apple.
+**Justifikasi >2 berkas kode (906):** skin baru + sambungan widget & bubble + buang kode mati.
+[BREADCRUMBS] KEY_FILE: `widget/KotaNadaSkin.kt`. GOTCHA: urutan tema Apple -> Tactile -> Quiet Luxury -> Phosphor CRT menunggu ACC per tema.
+
 ## [RESUME POINT] Batch 905
 REFACTOR pemilih skin + hub -> CI BELUM dijalankan di sandbox -> NEXT: CI; HP: pilih skin widget & bubble, font besar, 9 tema.
 **Justifikasi >2 berkas kode (905):** param `accent` di SettingsNavRow (kontrak).

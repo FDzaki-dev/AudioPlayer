@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 906 — skin bawaan "Kota Nada"
+- Widget & bubble bawaan: kota equalizer, pelat bergradien, tombol timbul, emblem menara siaran + rasi asimetris.
+- Skin bubble Space animasi lama dan tesnya dihapus (tak terpakai).
+- NOT VERIFIED: kompilasi, tes, perangkat.
+
 ## Batch 905 — pemilih skin & hierarki hub
 - Skin: satu baris per permukaan (skin aktif tertulis) -> lembar ubin berwarna.
 - Hub: judul fungsi, warna ikon berbeda, Dukungan diringankan.
@@ -67,7 +72,3 @@
 - Tombol persegi krem/oranye berglif tinta; pelat judul navy bergaris oranye.
 - NOT VERIFIED: tes CI, perangkat (hanya `KleinSkin.kt` yang dikompilasi terhadap tiruan `android.graphics`).
 
-## Batch 891 — Space "lepas landas" (dikunci) berlapis
-- Widget + bubble: nebula, komet, bulan-roket, planet bercincin, lintasan (`sp_*`); tombol jendela berpaku.
-- Aurora: bubble ikut berlapis (`au_mini` dihapus).
-- NOT VERIFIED: kompilasi/tes CI, perangkat.
