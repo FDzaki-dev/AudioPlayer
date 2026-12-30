@@ -3,6 +3,10 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 903
+FIX pembatas pelat judul Synthwave -> CI BELUM dijalankan di sandbox -> NEXT: CI; HP: bingkai judul widget penuh.
+[BREADCRUMBS] WHY: "pembatas marquee" = bingkai pelat judul (bukan hanya `|` antar putaran). KEY_FILE: `widget/SynthwaveSkin.kt` (`titleFrame`).
+
 ## [RESUME POINT] Batch 902
 FIX kotak bayangan bubble + bayangan/pemisah marquee + kilauan -> CI BELUM dijalankan (897-901 juga) -> NEXT: CI; HP: tepi bubble, judul berjalan (garis pemisah), 9 tema.
 **Justifikasi >2 berkas kode (902):** tiga laporan screenshot terpisah.

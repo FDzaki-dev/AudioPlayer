@@ -15,6 +15,10 @@ private const val MINI_H = 62f
 private const val BADGE_W = 90f
 private const val ROWS_HALF = 53f
 private const val HEADER = 22f
+private const val ROW = 62f
+private const val WELL_GAP = 6f
+private const val FRAME_OUT = 1.4f
+private const val FRAME_CORNER = 14.5f
 private const val MIN_SCALE = 0.45f
 private const val MAX_SCALE = 1.5f
 private const val SLIT_START = 0.18f
@@ -121,6 +125,7 @@ internal class SynthwaveSkin(
         shapes(TRUNK, w - 17f * s, horizon + 5f * s, s, ROSE)
         shapes(CROWN, w - 17f * s, horizon + 5f * s, s, ROSE)
         val top = area.centerY() - ROWS_HALF
+        titleFrame(area, top)
         if (top >= HEADER * MIN_SCALE) {
             val q = min(s, top / HEADER)
             shapes(GULL, 24f * q, 11f * q, q, CREAM)
@@ -196,6 +201,14 @@ internal class SynthwaveSkin(
         line.color = CREAM
         c.drawLine(x + 32f * s, y + 2f * s, x + 46f * s, y + 2f * s, line)
         c.drawLine(x + 32f * s, y + 6f * s, x + 40f * s, y + 6f * s, line)
+    }
+
+    /** Pembatas pelat judul; digambar sedikit di LUAR view pelat agar tidak tertutup olehnya. */
+    private fun titleFrame(area: RectF, top: Float) {
+        val box = RectF(area.left + ROW + WELL_GAP, top, area.right, top + ROW).apply { inset(-FRAME_OUT, -FRAME_OUT) }
+        line.color = PINK
+        line.strokeWidth = FRAME_OUT
+        c.drawRoundRect(box, FRAME_CORNER, FRAME_CORNER, line)
     }
 
     /** Awan bergaris tiga lapis, panjang tak sama. */
