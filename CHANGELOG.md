@@ -2,6 +2,10 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 910 — Apple "Sutra Biru"
+- Widget & bubble Apple: tiga gelombang biru, tombol pas ukuran, emblem equalizer + pesawat kertas + garis gelombang.
+- NOT VERIFIED: kompilasi, tes, perangkat.
+
 ## Batch 909 — Kota Nada: chevron bubble terbaca
 - Chevron kecilkan bubble diberi alas gelap bertepi ungu, ikon putih penuh.
 - NOT VERIFIED: kompilasi, tes, perangkat.
@@ -63,9 +67,4 @@
 - Hanya lingkaran sampul yang membuka app; badan pill cuma bisa digeser; tahan lama diabaikan; jeda 500 ms setelah expand.
 - PhosphorSkin & ThemeSkinPainter: loop float dan cek ganjil dirapikan (dugaan temuan run #309; SARIF tidak tersedia).
 - NOT VERIFIED: kompilasi, tes, SpotBugs, perangkat.
-
-## Batch 895 — Klein: warna pekat & handle jelas
-- Palet disetel ulang: navy pekat, krem hangat, oranye jenuh (aplikasi, widget, bubble, latar).
-- Bubble Klein: lencana tepi oranye bercincin krem, chevron beralas, redup idle 45% -> 85%.
-- NOT VERIFIED: kompilasi aplikasi/tes CI, perangkat.
 

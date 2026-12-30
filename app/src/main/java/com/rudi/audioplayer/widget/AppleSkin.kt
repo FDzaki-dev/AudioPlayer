@@ -6,134 +6,150 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
-import kotlin.math.max
 import kotlin.math.min
 
 private const val BLUE = 0xFF0A84FF.toInt()
 private const val WHITE = 0xFFFFFFFF.toInt()
 private const val BLACK = 0xFF000000.toInt()
-private const val STEPS = 60
-
-private data class Point(val x: Float, val y: Float)
+private const val GRAPHITE = 0xFF1C1C1E.toInt()
+private const val INK = 0xFFF2F2F7.toInt()
+private const val ROWS_HALF = 53f
+private const val ROW = 62f
+private const val PLANE_MIN_STAGE = 270f
+private const val BADGE_MAX = 56f
 
 /**
- * Skin Apple "titanium cair": pita logam tak simetris yang tebal di pojok kanan bawah dan meruncing ke atas, garis ukir
- * yang mengikutinya, tetesan logam, serta satu garis biru. Pada ukuran pendek/kapsul pita menipis ke tepi bawah agar
- * judul dan tombol tetap bersih. Digambar sekali ke Bitmap.
+ * Skin Apple "Sutra Biru": tiga gelombang biru dari kanan bawah di atas grafit, bingkai logam, dan emblem asimetris
+ * (equalizer + not, pesawat kertas, garis gelombang). Semua koordinat dp; digambar sekali ke Bitmap.
  */
 internal class AppleSkin(private val c: Canvas, private val w: Float, private val h: Float, private val radius: Float) {
-    private val low = radius > h * 0.4f || h < 90f
-    private val band = if (low) min(w * 0.4f, max(h * 1.8f, 60f)) else min(w * 0.36f, h * 1.2f)
-    private val start = w - band
 
-    fun card() {
+    fun card(stage: RectF? = null) {
         val body = RectF(0f, 0f, w, h)
         c.save()
         c.clipPath(Path().apply { addRoundRect(body, radius, radius, Path.Direction.CW) })
-        c.drawRect(body, gradient(intArrayOf(0xFF26262B.toInt(), 0xFF1C1C1E.toInt(), 0xFF0B0B0D.toInt())))
-        ribbon()
-        if (!low) drops()
-        accent()
-        border(0.8f, metal(), 1.6f)
-        border(2.1f, solid(WHITE, 0.16f), 0.5f)
+        c.drawRect(body, gradient(0f, 0f, w, h, intArrayOf(GRAPHITE, 0xFF16161A.toInt(), 0xFF0B0B0D.toInt())))
+        wave(0.98f, 0.52f, 0xFF12325C.toInt(), 0xFF0A1A33.toInt())
+        wave(1.06f, 0.66f, 0xFF0B5CC0.toInt(), 0xFF0A2A55.toInt())
+        wave(1.14f, 0.82f, 0xFF3E9BFF.toInt(), 0xFF0A5FC4.toInt())
+        stage?.let { furnish(it) }
         c.restore()
+        val rim = gradient(0f, 0f, w, h, METAL).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 1.4f
+        }
+        c.drawRoundRect(RectF(0.7f, 0.7f, w - 0.7f, h - 0.7f), radius, radius, rim)
+        if (w <= BADGE_MAX) c.drawCircle(w / 2f, h / 2f, min(w, h) / 2f - 1f, stroke(BLUE, 2f))
     }
 
     /** Dua sabit logam tak sama panjang untuk tombol Play bubble. */
     fun ornament() {
         val outer = RectF(1.5f, 1.5f, w - 1.5f, h - 1.5f)
-        c.drawArc(outer, -30f, 145f, false, stroke(metal(), 2.4f))
-        c.drawArc(outer, 170f, 70f, false, stroke(solid(WHITE, 0.85f), 1.2f))
+        c.drawArc(outer, -30f, 145f, false, stroke(0xFFC9CBD1.toInt(), 2.4f))
+        c.drawArc(outer, 170f, 70f, false, stroke(alpha(WHITE, 0.85f), 1.2f))
     }
 
-    private fun ribbon() {
-        val top = curve(
-            Point(start, h + 1f), Point(start + band * 0.62f, h * 0.86f),
-            Point(w - band * 0.2f, h * 0.36f), Point(w + 1f, h * 0.1f)
-        )
-        val bottom = curve(
-            Point(w - band * 0.34f, h + 1f), Point(w - band * 0.14f, h * 0.88f),
-            Point(w - band * 0.1f, h * 0.7f), Point(w + 1f, h * 0.52f)
-        )
-        val rise = if (low) 0.8f else 2f
-        for (k in 1..7) {
-            val line = top.map { Point(it.x - k * 4.5f, it.y - k * rise) }
-            c.drawPath(path(line), stroke(solid(WHITE, 0.17f * (1f - k / 8f)), 0.55f))
+    /** Muka tombol; glif digambar terpisah. */
+    fun key(x: Float, y: Float, r: Float, main: Boolean) {
+        c.drawCircle(x, y + 1.5f, r, fill(alpha(BLACK, 0.5f)))
+        val colors = if (main) intArrayOf(0xFF5EB0FF.toInt(), BLUE, 0xFF0556B8.toInt())
+        else intArrayOf(0xFF4A4B53.toInt(), GRAPHITE)
+        c.drawCircle(x, y, r, gradient(x, y - r, x, y + r, colors))
+        val rim = gradient(x - r, y - r, x + r, y + r, METAL).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 1.2f
         }
-        val shadow = top.map { Point(it.x - 1.6f, it.y - 2.2f) } + bottom.reversed()
-        c.drawPath(path(shadow).apply { close() }, solid(BLACK, 0.6f))
-        c.drawPath(path(top + bottom.reversed()).apply { close() }, metal())
-        fun between(t: Float) = path(top.zip(bottom) { a, b -> Point(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t) })
-        c.drawPath(between(0f), stroke(solid(WHITE), 0.9f))
-        c.drawPath(between(0.14f), stroke(solid(0xFF3A3B42.toInt(), 0.75f), 1.4f))
-        c.drawPath(between(0.24f), stroke(solid(WHITE, 0.85f), 0.8f))
-        c.drawPath(between(0.72f), stroke(solid(0xFF55565E.toInt(), 0.6f), 0.7f))
-        c.drawPath(between(1f), stroke(solid(WHITE, 0.5f), 0.5f))
+        c.drawCircle(x, y, r - 0.6f, rim)
     }
 
-    private fun drops() {
-        drop(w - band * 0.44f, h * 0.56f, h * 0.046f)
-        drop(w - band * 0.63f, h * 0.69f, h * 0.03f)
-        drop(w - band * 0.76f, h * 0.62f, h * 0.018f)
+    private fun wave(left: Float, right: Float, top: Int, bottom: Int) {
+        val path = Path().apply {
+            moveTo(0f, h * left)
+            cubicTo(w * 0.3f, h * left, w * 0.55f, h * right, w, h * right)
+            lineTo(w, h)
+            lineTo(0f, h)
+            close()
+        }
+        c.drawPath(path, gradient(0f, h * right, 0f, h, intArrayOf(top, bottom)))
     }
 
-    private fun drop(x: Float, y: Float, r: Float) {
-        c.drawCircle(x + 1f, y + 1.6f, r, solid(BLACK, 0.6f))
-        c.drawCircle(x, y, r, solid(0xFF6E6F78.toInt()))
-        c.drawCircle(x - r * 0.1f, y - r * 0.12f, r * 0.82f, solid(0xFFB9BAC1.toInt()))
-        c.drawCircle(x - r * 0.22f, y - r * 0.26f, r * 0.52f, solid(0xFFD9DAE0.toInt()))
-        c.drawCircle(x - r * 0.34f, y - r * 0.4f, r * 0.2f, solid(WHITE))
+    private fun furnish(area: RectF) {
+        val top = area.centerY() - ROWS_HALF
+        val title = RectF(area.left + ROW + 6f, top, area.right, top + ROW)
+        c.drawRoundRect(title, 14f, 14f, fill(alpha(0xFF141418.toInt(), 0.92f)))
+        c.drawRoundRect(title, 14f, 14f, stroke(alpha(WHITE, 0.3f), 1f))
+        equalizer(title.right, title.top)
+        soundLine(area.left + 24f, top - 11f)
+        if (area.width() >= PLANE_MIN_STAGE) paperPlane(area.left, top + ROW)
     }
 
-    private fun accent() {
-        val y = h - if (low) 4f else 6f
-        val end = start - 2f
-        val line = bezier(Point(radius * 0.8f, y), Point(end * 0.35f, y + 3f), Point(end * 0.68f, y - 4f), Point(end, y))
-        c.drawPath(path(line), stroke(solid(BLUE), 1.3f))
-        c.drawCircle(end, y, 2.4f, solid(BLUE))
+    private fun equalizer(right: Float, top: Float) {
+        floatArrayOf(7f, 13f, 22f, 11f, 17f).forEachIndexed { i, height ->
+            val x = right - 46f + i * 6f
+            val color = if (i == 2) BLUE else alpha(INK, 0.55f)
+            c.drawLine(x, top + 50f - height, x, top + 50f, stroke(color, 2.6f))
+        }
+        note(right - 13f, top + 20f, BLUE)
     }
 
-    /** Pita memakai tinggi yang dipampatkan pada ukuran pendek. */
-    private fun curve(a: Point, b: Point, d: Point, e: Point): List<Point> {
-        fun fit(p: Point) = if (low) Point(p.x, h - (h - p.y) * 0.28f) else p
-        return bezier(fit(a), fit(b), fit(d), fit(e))
+    private fun note(x: Float, y: Float, color: Int) {
+        c.drawCircle(x, y, 3.2f, fill(color))
+        val stem = Path().apply {
+            moveTo(x + 2.6f, y)
+            lineTo(x + 2.6f, y - 11f)
+            lineTo(x + 8f, y - 8f)
+        }
+        c.drawPath(stem, stroke(color, 1.6f))
     }
 
-    private fun bezier(a: Point, b: Point, d: Point, e: Point) = (0..STEPS).map { i ->
-        val s = i / STEPS.toFloat()
-        val r = 1f - s
-        Point(
-            r * r * r * a.x + 3 * r * r * s * b.x + 3 * r * s * s * d.x + s * s * s * e.x,
-            r * r * r * a.y + 3 * r * r * s * b.y + 3 * r * s * s * d.y + s * s * s * e.y
-        )
+    /** Garis gelombang tak beraturan di tepi atas. */
+    private fun soundLine(x: Float, y: Float) {
+        val heights = floatArrayOf(1f, 3f, 7f, 4f, 2f, 5f, 9f, 3f, 1f, 2f, 4f, 1f)
+        heights.forEachIndexed { i, half ->
+            val px = x + i * 4f
+            c.drawLine(px, y - half * 0.8f, px, y + half * 0.8f, stroke(alpha(if (i == 6) BLUE else INK, 0.7f), 1.4f))
+        }
     }
 
-    private fun path(points: List<Point>) = Path().apply {
-        points.forEachIndexed { i, p -> if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) }
+    /** Pesawat kertas berjejak putus-putus membawa not, di sela kiri bawah. */
+    private fun paperPlane(left: Float, rowBottom: Float) {
+        val dots = listOf(6f to 38f, 13f to 39f, 20f to 36f, 25f to 31f, 28f to 26f, 33f to 23f)
+        dots.forEach { (x, y) -> c.drawCircle(left + x, rowBottom + y, 1f, fill(alpha(INK, 0.6f))) }
+        val x = left + 38f
+        val y = rowBottom + 20f
+        fun face(color: Int, vararg p: Float) {
+            val path = Path().apply {
+                moveTo(x + p[0], y + p[1])
+                lineTo(x + p[2], y + p[3])
+                lineTo(x + p[4], y + p[5])
+                close()
+            }
+            c.drawPath(path, fill(color))
+        }
+        face(INK, 0f, 0f, 30f, -12f, 10f, 6f)
+        face(0xFFB9BAC1.toInt(), 10f, 6f, 30f, -12f, 19f, 14f)
+        face(BLUE, 10f, 6f, 11f, 15f, 15f, 10f)
+        note(x + 33f, y + 8f, BLUE)
     }
 
-    private fun border(inset: Float, paint: Paint, width: Float) {
-        val r = max(radius - inset, 1f)
-        c.drawRoundRect(RectF(inset, inset, w - inset, h - inset), r, r, stroke(paint, width))
-    }
+    private fun alpha(color: Int, a: Float) = (color and 0x00FFFFFF) or ((a * 255f).toInt() shl 24)
 
-    private fun solid(color: Int, alpha: Float = 1f) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        this.color = color
-        this.alpha = (alpha * 255f).toInt()
-    }
+    private fun fill(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
 
-    private fun gradient(colors: IntArray) = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG).apply {
-        shader = LinearGradient(0f, 0f, w, h, colors, null, Shader.TileMode.CLAMP)
-    }
-
-    private fun metal(): Paint = gradient(
-        longArrayOf(0xFFF7F7F9, 0xFFB9BAC1, 0xFF55565E, 0xFFD9DAE0, 0xFF6E6F78, 0xFFC9CAD1, 0xFF3A3B42)
-            .map { it.toInt() }.toIntArray()
-    )
-
-    private fun stroke(paint: Paint, width: Float) = paint.apply {
+    private fun stroke(color: Int, width: Float) = fill(color).apply {
         style = Paint.Style.STROKE
         strokeWidth = width
+        strokeCap = Paint.Cap.ROUND
         strokeJoin = Paint.Join.ROUND
+    }
+
+    private fun gradient(x0: Float, y0: Float, x1: Float, y1: Float, colors: IntArray) =
+        Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG).apply {
+            shader = LinearGradient(x0, y0, x1, y1, colors, null, Shader.TileMode.CLAMP)
+        }
+
+    private companion object {
+        val METAL = longArrayOf(0xFFF4F5F7, 0xFF8B8E96, 0xFFE9EAEE, 0xFF55565E, 0xFFC9CBD1)
+            .map { it.toInt() }.toIntArray()
     }
 }

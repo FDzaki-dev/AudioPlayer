@@ -8,7 +8,7 @@
      FloatingBubbleService.snapMinimizedToNearestEdge()); sisi mana yang "ke luar layar" ditentukan Kotlin lewat
      perhitungan X, bukan lewat gravity/margin XML.
 
-     Batch 660 — lencana Space 🌌: background [bubble_minimized_visual] = KotaNadaDrawable yang di-set
+     Batch 660 — lencana Space 🌌: background [bubble_minimized_visual] = BakedSkinDrawable yang di-set
      dari FloatingBubbleService.applySpaceSkin() (cakram malam, bintang berkelip, rim sweep berputar, halo + cincin
      planet + bulan mengorbit). Sampul dikecilkan 36dp -> 34dp agar cincin planet + orbit muat di dalam lencana 48dp.
      Ukuran 48dp & ID TIDAK berubah (snapMinimizedToNearestEdge membaca lebar visual ini). -->

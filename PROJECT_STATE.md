@@ -3,6 +3,11 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 910
+FEAT Apple Sutra Biru (ACC C) -> NEXT: CI; HP: widget+bubble Apple; lalu pratinjau Tactile.
+**Justifikasi >2 berkas kode (910):** skin baru menyambung widget & bubble.
+[BREADCRUMBS] KEY_FILE: `widget/AppleSkin.kt`, `BakedSkinDrawable` di `widget/KotaNadaSkin.kt`.
+
 ## [RESUME POINT] Batch 909
 FIX chevron bubble samar (908 diterima user di HP) -> NEXT: CI; HP: chevron; lalu pratinjau Apple.
 [BREADCRUMBS] KEY_FILE: `bubble/FloatingBubbleService.kt` (`applyKotaNadaSkin`).

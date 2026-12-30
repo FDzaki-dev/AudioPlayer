@@ -22,7 +22,7 @@ import com.rudi.audioplayer.widget.KLEIN_CREAM
 import com.rudi.audioplayer.widget.KLEIN_INK
 import com.rudi.audioplayer.widget.KLEIN_ORANGE
 import com.rudi.audioplayer.widget.CrtWidgetPainter
-import com.rudi.audioplayer.widget.KotaNadaDrawable
+import com.rudi.audioplayer.widget.BakedSkinDrawable
 import com.rudi.audioplayer.widget.ThemeOrnamentDrawable
 import com.rudi.audioplayer.widget.ThemeSkinDrawable
 import androidx.core.graphics.ColorUtils
@@ -822,7 +822,7 @@ class FloatingBubbleService : Service() {
     /** Batch 660 — sampul pill & lencana minimized di-clip BULAT = "planet" (menggantikan clip daun diagonal Batch 584
      * yang dipakai gaya Neumorphism). Outline oval persegi min(lebar, tinggi); `getOutline` dipanggil ulang otomatis
      * saat ukuran view berubah. Hanya MEMBENTUK clip — logika sentuh/drag/TouchDelegate tak disentuh (memakai
-     * `getHitRect()` persegi, tak terpengaruh bentuk). Latar digambar KotaNadaDrawable atau skin pilihan. */
+     * `getHitRect()` persegi, tak terpengaruh bentuk). Latar digambar BakedSkinDrawable atau skin pilihan. */
     private fun applyPlanetClip(imageView: ImageView) {
         imageView.clipToOutline = true
         imageView.outlineProvider = object : ViewOutlineProvider() {
@@ -841,7 +841,8 @@ class FloatingBubbleService : Service() {
         }
         val palette = skinStore.palette(SkinSurface.BUBBLE)
         idleFadeAlpha = if (palette?.identity == ThemeIdentity.ULTRAMARINE) KLEIN_IDLE_ALPHA else IDLE_FADE_ALPHA
-        if (palette == null) applyKotaNadaSkin(expanded, minimized) else applyFlatSkin(expanded, minimized, palette)
+        val apple = palette?.identity == ThemeIdentity.APPLE
+        if (palette == null || apple) applyBakedSkin(expanded, minimized, apple) else applyFlatSkin(expanded, minimized, palette)
     }
 
     private fun applyFlatSkin(expanded: View, minimized: View, skin: SkinPalette) {
@@ -938,13 +939,13 @@ class FloatingBubbleService : Service() {
         return rings
     }
 
-    /** Skin bawaan "Kota Nada": panel, lencana, dan ketiga tombol; semuanya statis. */
-    private fun applyKotaNadaSkin(expanded: View, minimized: View) {
+    /** Skin bawaan "Kota Nada" dan Apple "Sutra Biru": panel, lencana, dan ketiga tombol; semuanya statis. */
+    private fun applyBakedSkin(expanded: View, minimized: View, apple: Boolean) {
         val density = resources.displayMetrics.density
         val glyph = ColorStateList.valueOf(Color.WHITE)
-        expanded.background = KotaNadaDrawable(density)
+        expanded.background = BakedSkinDrawable(density, apple)
         fun button(id: Int, main: Boolean) = expanded.findViewById<ImageButton>(id).apply {
-            background = KotaNadaDrawable(density, main)
+            background = BakedSkinDrawable(density, apple, main)
             imageTintList = glyph
         }
         button(R.id.bubble_play_pause, true)
@@ -954,13 +955,13 @@ class FloatingBubbleService : Service() {
         expanded.findViewById<ImageButton>(R.id.bubble_minimize).apply {
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(CrtWidgetPainter.CASING)
-                setStroke((HANDLE_RING_DP * density).toInt(), CrtWidgetPainter.CORE)
+                setColor(if (apple) APPLE_CHEVRON_FACE else CrtWidgetPainter.CASING)
+                setStroke((HANDLE_RING_DP * density).toInt(), if (apple) APPLE_CHEVRON_RING else CrtWidgetPainter.CORE)
             }
             imageTintList = glyph
             alpha = 1f
         }
-        minimized.findViewById<View>(R.id.bubble_minimized_visual).background = KotaNadaDrawable(density)
+        minimized.findViewById<View>(R.id.bubble_minimized_visual).background = BakedSkinDrawable(density, apple)
     }
 
     /** Batch 453 — reset bubble ke opaque penuh SEKETIKA (batalkan fade yang mungkin lagi
@@ -1672,6 +1673,8 @@ class FloatingBubbleService : Service() {
         private const val TOUCH_SLOP = 12f
         private const val OPEN_APP_GUARD_MS = 500L
         private const val HANDLE_RING_DP = 2f
+        private const val APPLE_CHEVRON_FACE = 0xFF1C1C1E.toInt()
+        private const val APPLE_CHEVRON_RING = 0xFF0A84FF.toInt()
         private const val NOTIFICATION_CHANNEL_ID = "floating_bubble"
         private const val NOTIFICATION_ID = 7002 // beda dari COLD_START_NOTIFICATION_ID (7001)
 

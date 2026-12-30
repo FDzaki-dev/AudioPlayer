@@ -21,7 +21,7 @@ internal object ThemeSkinPainter {
         stage: RectF? = null
     ) {
         when (skin.identity) {
-            ThemeIdentity.APPLE -> AppleSkin(canvas, w, h, radius).card()
+            ThemeIdentity.APPLE -> AppleSkin(canvas, w, h, radius).card(stage)
             ThemeIdentity.TACTILE -> TactileSkin(canvas, w, h, radius).card()
             ThemeIdentity.SKEU_DARK_LITE -> QuietLuxurySkin(canvas, w, h, radius, stage).card()
             ThemeIdentity.CALM_RETRO -> PhosphorSkin(canvas, w, h, radius, stage).card()

@@ -482,21 +482,24 @@ object WidgetUpdater {
         val playRes = if (isPlaying) R.drawable.ic_widget_pause else R.drawable.ic_widget_play
         val playGlyph = tintedGlyph(context, playRes, playGlyphColor(skin))
         // Liquid Glass/Aurora/Space/Klein layout penuh: tombol sudah ada di bingkai, jadi latar tombol bening; glif putih (Klein: tinta).
-        val sculpted = skin == null || skin.identity in SCULPTED_THEMES
+        // Bawaan & Apple: muka tombol + glif dipanggang per tombol, pelat judul dan emblem ada di bingkai.
+        val apple = skin?.identity == ThemeIdentity.APPLE
+        val ownFace = skin == null || apple
+        val sculpted = ownFace || skin?.identity in SCULPTED_THEMES
         val klein = skin?.identity == ThemeIdentity.ULTRAMARINE
         val sculptedInk = if (klein) KLEIN_INK else CrtWidgetPainter.BRIGHT
         val sculptedPrev = when {
-            skin == null -> KotaNadaSkin.keyFace(context, SIDE_KEY_DP, false, R.drawable.ic_widget_previous)
+            ownFace -> KotaNadaSkin.keyFace(context, SIDE_KEY_DP, false, R.drawable.ic_widget_previous, apple)
             sculpted -> tintedGlyph(context, R.drawable.ic_widget_previous, sculptedInk)
             else -> null
         }
         val sculptedNext = when {
-            skin == null -> KotaNadaSkin.keyFace(context, SIDE_KEY_DP, false, R.drawable.ic_widget_next)
+            ownFace -> KotaNadaSkin.keyFace(context, SIDE_KEY_DP, false, R.drawable.ic_widget_next, apple)
             sculpted -> tintedGlyph(context, R.drawable.ic_widget_next, sculptedInk)
             else -> null
         }
         val sculptedPlay = when {
-            skin == null -> KotaNadaSkin.keyFace(context, PLAY_KEY_DP, true, playRes)
+            ownFace -> KotaNadaSkin.keyFace(context, PLAY_KEY_DP, true, playRes, apple)
             sculpted -> tintedGlyph(context, playRes, sculptedInk)
             else -> null
         }
@@ -575,12 +578,12 @@ object WidgetUpdater {
                 })
             }
             // Klein penuh: pelat bergaris oranye sudah digambar bingkai, pelat layout dibuat bening agar tak menutupinya.
-            views.setColorStateList(R.id.widget_well, "setBackgroundTintList", if (onSculpted && (klein || skin == null)) clear else wellTint)
+            views.setColorStateList(R.id.widget_well, "setBackgroundTintList", if (onSculpted && (klein || ownFace)) clear else wellTint)
             if (mode == CrtFrameGeometry.Mode.FULL) {
                 // Muka Kota Nada sudah berukuran penuh tombol; skin lain memakai padding layout.
                 val dp = context.resources.displayMetrics.density
                 fun pad(id: Int, padDp: Int) {
-                    val px = if (skin == null) 0 else (padDp * dp).toInt()
+                    val px = if (ownFace) 0 else (padDp * dp).toInt()
                     views.setViewPadding(id, px, px, px, px)
                 }
                 pad(R.id.widget_prev, SIDE_PAD_DP)
@@ -617,8 +620,8 @@ object WidgetUpdater {
                     isTall -> TALL_FIXED_WIDTH_DP
                     else -> FULL_FIXED_WIDTH_DP
                 }
-                // Kota Nada penuh: sisi kanan pelat dipakai emblem, judul dan artis berhenti sebelum itu.
-                val emblemRoom = skin == null && mode == CrtFrameGeometry.Mode.FULL
+                // Bawaan/Apple penuh: sisi kanan pelat dipakai emblem, judul dan artis berhenti sebelum itu.
+                val emblemRoom = ownFace && mode == CrtFrameGeometry.Mode.FULL
                 if (mode == CrtFrameGeometry.Mode.FULL) {
                     val dp = context.resources.displayMetrics.density
                     val end = if (emblemRoom) EMBLEM_END_DP else WELL_END_DP
