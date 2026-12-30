@@ -3,6 +3,11 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 905
+REFACTOR pemilih skin + hub -> CI BELUM dijalankan di sandbox -> NEXT: CI; HP: pilih skin widget & bubble, font besar, 9 tema.
+**Justifikasi >2 berkas kode (905):** param `accent` di SettingsNavRow (kontrak).
+[BREADCRUMBS] WHY: tombol sasaran yang mirip tombol skin = ambigu. KEY_FILE: `ui/SurfaceSkinHub.kt`.
+
 ## [RESUME POINT] Batch 904
 REFACTOR hierarki/simetri UI Personalisasi + mini player + handle bubble -> CI BELUM dijalankan di sandbox -> NEXT: CI; HP: kisi skin (font besar), tepi mini player, handle di tepi layar.
 **Justifikasi >2 berkas kode (904):** tiga kejanggalan visual di layar berbeda.

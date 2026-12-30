@@ -126,40 +126,43 @@ internal fun securitySummary(lockEnabled: Boolean, biometricEnabled: Boolean, bi
     else -> "Kunci PIN aktif"
 }
 
-/** Hub utama: hanya tiga kategori, berukuran sama dengan baris Pengaturan lain. */
+/** Hub utama: tiga kategori, masing-masing berjudul fungsi dan berwarna sendiri; Dukungan paling ringan. */
 @Composable
 internal fun SettingsHub(listState: LazyListState, onOpen: (SettingsPage) -> Unit) {
     SettingsPageScaffold(eyebrow = "SONIX", title = SettingsPage.HUB.title, onBack = null, state = listState) {
         item(key = "personal") {
-            SettingsGroup {
+            SettingsGroup(title = "Tampilan & suara") {
                 SettingsNavRow(
                     icon = Icons.Default.Palette,
                     title = SettingsPage.PERSONAL.title,
-                    subtitle = "Tema dan pemutaran",
+                    subtitle = "Tema, skin widget & bubble, pemutaran",
                     onClick = { onOpen(SettingsPage.PERSONAL) },
-                    emphasis = true
+                    emphasis = true,
+                    accent = MaterialTheme.colorScheme.primary
                 )
             }
         }
         item(key = "privacy") {
-            SettingsGroup {
+            SettingsGroup(title = "Keamanan & data") {
                 SettingsNavRow(
                     icon = Icons.Default.Lock,
                     title = SettingsPage.PRIVACY.title,
-                    subtitle = "Kunci, izin, dan pustaka",
+                    subtitle = "Kunci aplikasi, izin, dan pustaka lagu",
                     onClick = { onOpen(SettingsPage.PRIVACY) },
-                    emphasis = true
+                    emphasis = true,
+                    accent = MaterialTheme.colorScheme.tertiary
                 )
             }
         }
         item(key = "more") {
-            SettingsGroup {
+            SettingsGroup(title = "Dukungan") {
                 SettingsNavRow(
                     icon = Icons.AutoMirrored.Filled.MenuBook,
                     title = SettingsPage.MORE.title,
-                    subtitle = "Pembaruan dan panduan",
+                    subtitle = "Pembaruan aplikasi dan panduan",
                     onClick = { onOpen(SettingsPage.MORE) },
-                    emphasis = true
+                    emphasis = false,
+                    accent = MaterialTheme.colorScheme.secondary
                 )
             }
         }

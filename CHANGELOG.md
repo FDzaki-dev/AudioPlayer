@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 905 — pemilih skin & hierarki hub
+- Skin: satu baris per permukaan (skin aktif tertulis) -> lembar ubin berwarna.
+- Hub: judul fungsi, warna ikon berbeda, Dukungan diringankan.
+- NOT VERIFIED: kompilasi, tes, perangkat.
+
 ## Batch 904 — hierarki & simetri UI
 - Skin: pilih sasaran lalu kisi 2 kolom; Personalisasi diberi judul Aplikasi; mini player sejajar kartu dan bilah tab (16dp).
 - Handle bubble Synthwave di tepi jadi cakram polos.
@@ -65,9 +70,4 @@
 ## Batch 891 — Space "lepas landas" (dikunci) berlapis
 - Widget + bubble: nebula, komet, bulan-roket, planet bercincin, lintasan (`sp_*`); tombol jendela berpaku.
 - Aurora: bubble ikut berlapis (`au_mini` dihapus).
-- NOT VERIFIED: kompilasi/tes CI, perangkat.
-
-## Batch 890 — Aurora berlapis (mengikuti ukuran widget)
-- Adegan dipecah: langit, gunung+danau, cemara/kristal kiri & kanan, salju; `au_scene` dihapus.
-- Pelat judul & tombol samping bubble Aurora: navy seperti pratinjau.
 - NOT VERIFIED: kompilasi/tes CI, perangkat.

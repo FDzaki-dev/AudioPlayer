@@ -291,7 +291,8 @@ internal fun SettingsNavRow(
     subtitle: String? = null,
     emphasis: Boolean = false,
     destructive: Boolean = false,
-    showChevron: Boolean = true
+    showChevron: Boolean = true,
+    accent: Color? = null
 ) {
     val error = MaterialTheme.colorScheme.error
     val chevronTint = MaterialTheme.colorScheme.secondary.copy(alpha = 0.75f)
@@ -301,7 +302,7 @@ internal fun SettingsNavRow(
         title = title,
         subtitle = subtitle,
         titleColor = if (destructive) error else Color.Unspecified,
-        iconTint = if (destructive) error else null,
+        iconTint = if (destructive) error else accent,
         emphasis = emphasis
     ) {
         if (showChevron) {
