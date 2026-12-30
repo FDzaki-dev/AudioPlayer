@@ -1,5 +1,6 @@
 package com.rudi.audioplayer.widget
 
+import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.ColorFilter
@@ -15,7 +16,8 @@ import kotlin.math.min
 internal class ThemeSkinDrawable(
     private val skin: SkinPalette,
     private val density: Float,
-    private val cornerDp: Float
+    private val cornerDp: Float,
+    private val res: Resources
 ) : Drawable() {
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
     private var baked: Bitmap? = null
@@ -30,7 +32,7 @@ internal class ThemeSkinDrawable(
         canvas.scale(density, density)
         val w = bounds.width() / density
         val h = bounds.height() / density
-        ThemeSkinPainter.paint(canvas, w, h, radiusDp(w, h), skin)
+        ThemeSkinPainter.paint(canvas, w, h, radiusDp(w, h), skin, res)
         baked = bitmap
     }
 
@@ -58,13 +60,17 @@ internal class ThemeSkinDrawable(
 }
 
 /** Ornamen tema di atas muka tombol Play; digambar sekali per invalidasi, tanpa animasi. */
-internal class ThemeOrnamentDrawable(private val skin: SkinPalette, private val density: Float) : Drawable() {
+internal class ThemeOrnamentDrawable(
+    private val skin: SkinPalette,
+    private val density: Float,
+    private val res: Resources
+) : Drawable() {
     override fun draw(canvas: Canvas) {
         val size = min(bounds.width(), bounds.height()) / density
         canvas.save()
         canvas.translate(bounds.left.toFloat(), bounds.top.toFloat())
         canvas.scale(density, density)
-        ThemeSkinPainter.ornament(canvas, size, skin)
+        ThemeSkinPainter.ornament(canvas, size, skin, res)
         canvas.restore()
     }
 

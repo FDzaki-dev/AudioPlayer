@@ -3,6 +3,11 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 888
+FEAT Liquid Glass (tahap 5/9) dikunci user -> CI BELUM dijalankan -> NEXT: CI (cek R8/resource shrink `lg_*`); HP: widget penuh/ringkas/bubble vs pratinjau; lalu pratinjau Aurora.
+**Justifikasi >2 berkas kode (888):** skin baru + painter butuh `Resources` untuk sprite (3 pemanggil) + tombol widget bening.
+[BREADCRUMBS] KEY_FILE: `widget/LiquidGlassSkin.kt`. GOTCHA: sprite = dp x3 pada kanvas 340x176; ubah kotak RectF = panggang ulang. SpotBugs run #309: 2 temuan (ThemeSkinPainter, PhosphorSkin) belum dibereskan.
+
 ## [RESUME POINT] Batch 887
 FEAT Phosphor CRT (tahap 4/9) dikunci user -> CI BELUM dijalankan (886 juga) -> NEXT: CI; HP: widget penuh/ringkas/bubble; lalu pratinjau Liquid Glass.
 [BREADCRUMBS] WHY: simbol tiap tema TIDAK boleh sama dan komposisi asimetris. KEY_FILE: `widget/PhosphorSkin.kt`. Jatah: Liquid Glass=tetesan/gelembung/prisma; Aurora=gunung/cemara/kristal; Space=planet/komet/roket; Klein=balok/silang/panah; Synthwave=matahari/palem/kisi.

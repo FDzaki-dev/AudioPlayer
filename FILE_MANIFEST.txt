@@ -3,6 +3,7 @@
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
 # Batch 886: + app/src/main/java/com/rudi/audioplayer/widget/QuietLuxurySkin.kt.
 # Batch 887: + app/src/main/java/com/rudi/audioplayer/widget/PhosphorSkin.kt.
+# Batch 888: + widget/LiquidGlassSkin.kt, res/drawable-nodpi/lg_*.png.
 # Batch 875: + app/src/main/java/com/rudi/audioplayer/data/SurfaceSkinStore.kt, app/src/main/java/com/rudi/audioplayer/ui/SurfaceSkinHub.kt.
 # Batch 871: + ui/LibraryDensity.kt, ui/theme/ThemeShapeRoles.kt, test LibraryDensityTest.kt.
 # Batch 870: + ui/TabSwipeGuard.kt, ui/LibraryGlassRow.kt, test LibraryGlassTest.kt.
@@ -651,3 +652,13 @@ app/src/main/java/com/rudi/audioplayer/ui/TabFadeHost.kt
 app/src/main/java/com/rudi/audioplayer/widget/ThemeSkinPainter.kt
 app/src/main/java/com/rudi/audioplayer/widget/ThemeSkinDrawable.kt
 app/src/test/java/com/rudi/audioplayer/ui/TabSwitchStateTest.kt
+app/src/main/java/com/rudi/audioplayer/widget/LiquidGlassSkin.kt
+app/src/main/res/drawable-nodpi/lg_bg.png
+app/src/main/res/drawable-nodpi/lg_bubbles.png
+app/src/main/res/drawable-nodpi/lg_drip.png
+app/src/main/res/drawable-nodpi/lg_key.png
+app/src/main/res/drawable-nodpi/lg_play.png
+app/src/main/res/drawable-nodpi/lg_prism.png
+app/src/main/res/drawable-nodpi/lg_ripple.png
+app/src/main/res/drawable-nodpi/lg_shard.png
+app/src/main/res/drawable-nodpi/lg_spectrum.png

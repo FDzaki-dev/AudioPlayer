@@ -1,5 +1,6 @@
 package com.rudi.audioplayer.widget
 
+import android.content.res.Resources
 import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Paint
@@ -43,23 +44,33 @@ private fun metalOf(identity: ThemeIdentity): Metal = when (identity) {
  */
 internal object ThemeSkinPainter {
     /** [w]/[h]/[radius] dalam satuan gambar kanvas (dp). */
-    fun paint(canvas: Canvas, w: Float, h: Float, radius: Float, skin: SkinPalette, stage: RectF? = null) {
+    fun paint(
+        canvas: Canvas,
+        w: Float,
+        h: Float,
+        radius: Float,
+        skin: SkinPalette,
+        res: Resources,
+        stage: RectF? = null
+    ) {
         when (skin.identity) {
             ThemeIdentity.APPLE -> AppleSkin(canvas, w, h, radius).card()
             ThemeIdentity.TACTILE -> TactileSkin(canvas, w, h, radius).card()
             ThemeIdentity.SKEU_DARK_LITE -> QuietLuxurySkin(canvas, w, h, radius, stage).card()
             ThemeIdentity.CALM_RETRO -> PhosphorSkin(canvas, w, h, radius, stage).card()
+            ThemeIdentity.LIQUID_GLASS -> LiquidGlassSkin(canvas, w, h, radius, res, stage).card()
             else -> Engraver(canvas, w, h, radius, skin).card()
         }
     }
 
     /** Ornamen tombol Play bubble; [size] diameter dalam dp. */
-    fun ornament(canvas: Canvas, size: Float, skin: SkinPalette) {
+    fun ornament(canvas: Canvas, size: Float, skin: SkinPalette, res: Resources) {
         when (skin.identity) {
             ThemeIdentity.APPLE -> AppleSkin(canvas, size, size, size / 2f).ornament()
             ThemeIdentity.TACTILE -> TactileSkin(canvas, size, size, size / 2f).ornament()
             ThemeIdentity.SKEU_DARK_LITE -> QuietLuxurySkin(canvas, size, size, size / 2f).ornament()
             ThemeIdentity.CALM_RETRO -> PhosphorSkin(canvas, size, size, size / 2f).ornament()
+            ThemeIdentity.LIQUID_GLASS -> LiquidGlassSkin(canvas, size, size, size / 2f, res).ornament()
             else -> Engraver(canvas, size, size, size / 2f, skin).bezel()
         }
     }

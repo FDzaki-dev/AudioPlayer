@@ -872,14 +872,14 @@ class FloatingBubbleService : Service() {
             }
             imageTintList = ColorStateList.valueOf(glyph)
         }
-        expanded.background = ThemeSkinDrawable(skin, density, FLAT_CORNER_DP)
+        expanded.background = ThemeSkinDrawable(skin, density, FLAT_CORNER_DP, resources)
         button(R.id.bubble_play_pause, skin.accent, skin.onAccent).let { play ->
-            play.background = LayerDrawable(arrayOf(play.background, ThemeOrnamentDrawable(skin, density)))
+            play.background = LayerDrawable(arrayOf(play.background, ThemeOrnamentDrawable(skin, density, resources)))
         }
         button(R.id.bubble_prev, skin.casing, skin.text)
         button(R.id.bubble_next, skin.casing, skin.text)
         expanded.findViewById<ImageButton>(R.id.bubble_minimize).imageTintList = ColorStateList.valueOf(skin.textDim)
-        minimized.findViewById<View>(R.id.bubble_minimized_visual).background = ThemeSkinDrawable(skin, density, FLAT_CORNER_DP)
+        minimized.findViewById<View>(R.id.bubble_minimized_visual).background = ThemeSkinDrawable(skin, density, FLAT_CORNER_DP, resources)
     }
 
     /** Batch 660 — pasang skin Space 🌌 (SpaceBubbleSkin.kt) ke panel, lencana, orb Play, & kenop Prev/Next, plus tint

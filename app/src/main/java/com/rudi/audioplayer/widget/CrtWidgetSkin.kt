@@ -1,5 +1,6 @@
 package com.rudi.audioplayer.widget
 
+import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -285,7 +286,14 @@ internal object CrtWidgetPainter {
     }
 
     /** Bingkai rata untuk skin tema pilihan. */
-    fun flatFrame(widthDp: Int, heightDp: Int, skin: SkinPalette, density: Float, stage: RectF? = null): Bitmap {
+    fun flatFrame(
+        widthDp: Int,
+        heightDp: Int,
+        skin: SkinPalette,
+        density: Float,
+        res: Resources,
+        stage: RectF? = null
+    ): Bitmap {
         val scale = CrtFrameGeometry.renderScale(widthDp, heightDp, density)
         val bitmap = Bitmap.createBitmap(
             (widthDp * scale).toInt().coerceAtLeast(1),
@@ -295,7 +303,7 @@ internal object CrtWidgetPainter {
         val canvas = Canvas(bitmap)
         canvas.scale(scale, scale)
         val radius = (min(widthDp, heightDp) * 0.24f).coerceIn(14f, 26f)
-        ThemeSkinPainter.paint(canvas, widthDp.toFloat(), heightDp.toFloat(), radius, skin, stage)
+        ThemeSkinPainter.paint(canvas, widthDp.toFloat(), heightDp.toFloat(), radius, skin, res, stage)
         return bitmap
     }
 

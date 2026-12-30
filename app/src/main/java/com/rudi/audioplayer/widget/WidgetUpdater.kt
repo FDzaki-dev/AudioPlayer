@@ -312,7 +312,7 @@ object WidgetUpdater {
         val frame = try {
             if (skin == null) CrtWidgetPainter.frame(size.first, size.second, spec, playing, seed, density)
             else CrtWidgetPainter.flatFrame(
-                size.first, size.second, skin, density,
+                size.first, size.second, skin, density, context.resources,
                 // Hanya layout penuh yang posisi sampul/tombolnya tetap: ornamen posisional dipasang di sana.
                 if (fullLayout) RectF(spec.padX, spec.padTop, size.first - spec.padX, size.second - spec.padBottom) else null
             )
@@ -472,6 +472,11 @@ object WidgetUpdater {
         val playRes = if (isPlaying) R.drawable.ic_widget_pause else R.drawable.ic_widget_play
         val playGlyph = tintedGlyph(context, playRes, playGlyphColor(skin))
         val frameSeed = title?.hashCode() ?: 0
+        // Liquid Glass layout penuh: tombol kaca sudah ada di bingkai, jadi latar tombol bening & glif putih.
+        val liquid = skin?.identity == ThemeIdentity.LIQUID_GLASS
+        val glassPrev = if (liquid) tintedGlyph(context, R.drawable.ic_widget_previous, CrtWidgetPainter.BRIGHT) else null
+        val glassNext = if (liquid) tintedGlyph(context, R.drawable.ic_widget_next, CrtWidgetPainter.BRIGHT) else null
+        val glassPlay = if (liquid) tintedGlyph(context, playRes, CrtWidgetPainter.BRIGHT) else null
 
         val marqueeLanes = ArrayList<WidgetMarqueeDriver.Lane>()
         // Batch 646 — RemoteViews tiap widget ditahan sampai SEMUA lajur diketahui: keputusan "lanjutkan geseran tanpa reset" bersifat satu untuk semua
@@ -527,13 +532,19 @@ object WidgetUpdater {
             views.setInt(R.id.widget_well, "setBackgroundResource", wellRes)
             views.setInt(R.id.widget_prev, "setBackgroundResource", R.drawable.widget_key_bg)
             views.setInt(R.id.widget_next, "setBackgroundResource", R.drawable.widget_key_bg)
+            val onGlass = liquid && mode == CrtFrameGeometry.Mode.FULL
+            val clear = ColorStateList.valueOf(0)
             // Tint null mengembalikan drawable bawaan saat skin ditukar balik.
             for (viewId in intArrayOf(R.id.widget_prev, R.id.widget_next, R.id.widget_play_pause)) {
-                views.setColorStateList(viewId, "setBackgroundTintList", if (viewId == R.id.widget_play_pause) playTint else skinTint)
+                views.setColorStateList(viewId, "setBackgroundTintList", when {
+                    onGlass -> clear
+                    viewId == R.id.widget_play_pause -> playTint
+                    else -> skinTint
+                })
             }
             views.setColorStateList(R.id.widget_well, "setBackgroundTintList", wellTint)
-            if (prevGlyph != null) views.setImageViewBitmap(R.id.widget_prev, prevGlyph)
-            if (nextGlyph != null) views.setImageViewBitmap(R.id.widget_next, nextGlyph)
+            (if (onGlass) glassPrev else prevGlyph)?.let { views.setImageViewBitmap(R.id.widget_prev, it) }
+            (if (onGlass) glassNext else nextGlyph)?.let { views.setImageViewBitmap(R.id.widget_next, it) }
 
             // Batch 641 — strip kini punya baris judul bila cukup lebar & tinggi; layout lain selalu punya judul.
             val showStripTitle = isStrip && minWidthDp >= STRIP_TITLE_MIN_WIDTH_DP && minHeightDp >= STRIP_TITLE_MIN_HEIGHT_DP
@@ -588,8 +599,9 @@ object WidgetUpdater {
                 views.setTextColor(R.id.widget_artist, skin?.textDim ?: CrtWidgetPainter.SECONDARY)
             }
 
-            if (playGlyph != null) {
-                views.setImageViewBitmap(R.id.widget_play_pause, playGlyph)
+            val face = if (onGlass) glassPlay else playGlyph
+            if (face != null) {
+                views.setImageViewBitmap(R.id.widget_play_pause, face)
             } else {
                 views.setImageViewResource(R.id.widget_play_pause, playRes)
             }
