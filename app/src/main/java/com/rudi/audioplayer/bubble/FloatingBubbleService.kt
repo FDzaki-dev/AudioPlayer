@@ -38,8 +38,9 @@ import android.util.Size
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.MotionEvent
-import android.view.TouchDelegate
 import android.view.View
+import android.view.ViewConfiguration
+import android.os.SystemClock
 import android.view.ViewOutlineProvider
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
@@ -471,6 +472,7 @@ class FloatingBubbleService : Service() {
     // Batch 100 — child dari bubbleView (FrameLayout), disimpan terpisah supaya minimize()/
     // expand() tidak perlu findViewById ulang tiap toggle.
     private var expandedView: View? = null
+    private var expandedAtMs = 0L
     private var minimizedView: View? = null
     // Batch 660 — skin Space (SpaceBubbleSkin.kt). Disimpan supaya animasinya bisa dihentikan eksplisit di
     // onDestroy() dan orb Play bisa diberi tahu status putar di refreshBubbleContent().
@@ -809,17 +811,18 @@ class FloatingBubbleService : Service() {
         minimized.visibility = if (isMinimized) View.VISIBLE else View.GONE
         if (!isMinimized) lastExpandedX = params.x
 
-        // Batch 470 — 2 titik drag terpisah, windowView SELALU `container` di keduanya (lihat
-        // KDoc [setupDrag] "Batch 470" & KDoc kelas "Batch 470"): minimized (chat-head) tetap
-        // 0 berubah (touch source = seluruh tab, sudah luas by design sejak Batch 460); expanded
-        // SEKARANG discoped ke `bubble_album_art` saja (bukan lagi seluruh `container`), diperluas
-        // lewat TouchDelegate di [applyAlbumArtTouchDelegate] biar tetap gampang disentuh.
-        setupDrag(minimized, container, params)
-        setupDrag(expanded.findViewById<ImageView>(R.id.bubble_album_art), container, params)
+        // Titik drag: lencana minimized, badan pill, dan sampul; `windowView` selalu `container`.
+        setupDrag(minimized, container, params) { expand() }
+        // Batch 896 — hanya lingkaran sampul yang membuka app; badan pill cuma untuk digeser.
+        setupDrag(expanded, container, params) {}
+        val cover = expanded.findViewById<ImageView>(R.id.bubble_album_art)
+        cover.setOnClickListener { openApp() } // jalur TalkBack & tap tervalidasi
+        setupDrag(cover, container, params, circleOnly = true) {
+            if (SystemClock.elapsedRealtime() - expandedAtMs >= OPEN_APP_GUARD_MS) cover.performClick()
+        }
         setupControls(expanded, container, params) // Batch 474 — drag diutamakan di 4 tombol kontrol, lihat KDoc setupControls
 
         runCatching { windowManager.addView(container, params) }
-            .onSuccess { container.post { applyAlbumArtTouchDelegate() } }
             .onFailure { AppLogger.e("FloatingBubbleService", "Gagal memasang overlay bubble", it) }
 
         // Sesi sebelumnya diakhiri dalam keadaan minimized — posisi tersimpan mungkin bukan
@@ -1059,8 +1062,10 @@ class FloatingBubbleService : Service() {
         touchSource: View,
         windowView: View,
         params: WindowManager.LayoutParams,
-        onTap: () -> Unit = { if (isMinimized) expand() else openApp() }
+        circleOnly: Boolean = false,
+        onTap: () -> Unit
     ) {
+        var downInside = false
         var initialX = 0
         var initialY = 0
         var initialTouchX = 0f
@@ -1077,6 +1082,7 @@ class FloatingBubbleService : Service() {
                     initialTouchX = event.rawX
                     initialTouchY = event.rawY
                     totalMovement = 0f
+                    downInside = !circleOnly || isInCircle(touchSource, event)
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
@@ -1134,7 +1140,9 @@ class FloatingBubbleService : Service() {
                         // sini, sekarang dipindah jadi default param [onTap] (lihat KDoc fungsi)
                         // supaya pemanggil lain (tombol kontrol) bisa override aksi tap-nya
                         // sendiri tanpa duplikasi logic drag di atas.
-                        onTap()
+                        // Ditahan lama / di sudut luar lingkaran = salah sentuh, diabaikan.
+                        val quick = event.eventTime - event.downTime < ViewConfiguration.getLongPressTimeout()
+                        if (quick && downInside && (!circleOnly || isInCircle(touchSource, event))) onTap()
                     }
                     true
                 }
@@ -1143,56 +1151,12 @@ class FloatingBubbleService : Service() {
         }
     }
 
-    /** Batch 470 — perluas area TAP/DRAG `bubble_album_art` pakai [TouchDelegate] (hit-test
-     * SAJA, 0 perubahan layout/ukuran view nyata, 0 dp baru di XML) supaya tetap gampang
-     * disentuh biarpun sentuhan sekarang discoped ke album art (lihat KDoc kelas "Batch 470" &
-     * [setupDrag]). Sentuhan di padding kosong DI SEKITAR album art (dalam radius delegate) tetap
-     * kena listener [setupDrag] yang terpasang di `bubble_album_art`; sentuhan di LUAR delegate
-     * (termasuk seluruh area ke-4 tombol kontrol) 0 terpengaruh — anak/tombol SELALU menang
-     * duluan untuk hit PERSIS di bounds-nya sendiri (dispatch Android baku), [TouchDelegate] cuma
-     * fallback untuk dead-space yang sebelumnya tidak diklaim siapa pun. Dipanggil setelah layout
-     * pass (album art harus sudah ter-measure) — lihat pemanggil di [addBubbleView] & [expand].
-     *
-     * **Koreksi Batch 471 [drag terasa "sulit/terbatas" pasca-scoping Batch 470]**: sisi kanan
-     * (arah tombol [bubble_prev]) sebelumnya cuma dapat +3dp dari gap asli 6dp (lihat
-     * `bubble_mini_player.xml`), dipilih "konservatif" waktu itu TAPI klaim sendiri di paragraf
-     * atas ("anak/tombol SELALU menang duluan di bounds-nya sendiri, TouchDelegate cuma fallback
-     * dead-space") sudah membuktikan margin ekstra itu tidak perlu — overlap rect delegate ke
-     * bounds tombol TIDAK PERNAH bisa mencuri sentuhan dari tombol (dispatch Android baku
-     * memprioritaskan child match PERSIS duluan, lepas dari apa pun isi rect TouchDelegate induk).
-     * Sisi kiri/atas/bawah TETAP di [ALBUM_ART_TOUCH_PAD_DP] lama — nilai itu SUDAH melebihi
-     * padding riil `bubble_root` (8dp, lihat XML), jadi sudah maksimal secara fisik untuk
-     * arsitektur "0 dp baru di XML" saat ini; menaikkannya lebih lanjut 0 efek (window WRAP_CONTENT
-     * pas di tepi child yang visible, tidak ada ruang sentuh lagi di luar itu — sentuhan di sana
-     * sudah tembus ke app di bawah, bukan lagi milik window ini). 0 formula
-     * clamp/posisi/[screenBounds] disentuh (di luar cakupan guard Batch 469).
-     *
-     * **Koreksi Batch 472 [masih "sempit" pasca-471]**: sisi kanan Batch 471 (fixed +6dp, cuma
-     * sampai gap `bubble_album_art`→`bubble_prev`) TERNYATA belum cukup — user eksplisit minta
-     * area sentuh mentok sampai ke ujung kanan `bubble_root` (melewati SELURUH badan 4 tombol
-     * kontrol, bukan cuma gap sebelum tombol pertama). Aman krn 2 alasan yang SAMA dibuktikan
-     * sendiri Batch 471 di atas: (1) child match PERSIS bounds-nya sendiri SELALU menang duluan
-     * di dispatch Android baku, lepas dari seberapa jauh rect [TouchDelegate] induk meng-overlap
-     * bounds ke-4 tombol itu — tap tombol play/pause/prev/next/minimize 0 terganggu; (2) window
-     * ini sendiri `WRAP_CONTENT` pas di tepi `bubble_root`, jadi `rect.right` tidak bisa melewati
-     * `expanded.width` (window ini SATU-SATUNYA yang bisa nangkap sentuhan, di luar itu sudah
-     * milik app lain di bawah) — `rect.right = expanded.width` sudah maksimal fisik yang mungkin,
-     * bukan angka dp ditebak lagi. [ALBUM_ART_TOUCH_PAD_RIGHT_DP] (Batch 470/471) jadi tidak
-     * terpakai lagi, dicabut. */
-    private fun applyAlbumArtTouchDelegate() {
-        val expanded = expandedView ?: return
-        val albumArt = expanded.findViewById<ImageView>(R.id.bubble_album_art) ?: return
-        if (albumArt.width <= 0 || albumArt.height <= 0) return // belum ter-measure; pemanggil lain akan re-apply
-        if (expanded.width <= 0) return // container induk belum ter-measure; pemanggil lain akan re-apply
-        val density = resources.displayMetrics.density
-        val padSidePx = (ALBUM_ART_TOUCH_PAD_DP * density).toInt()
-        val rect = Rect()
-        albumArt.getHitRect(rect)
-        rect.left -= padSidePx
-        rect.top -= padSidePx
-        rect.bottom += padSidePx
-        rect.right = expanded.width // Batch 472 — mentok penuh ke tepi kanan container (bukan lagi pad tetap)
-        expanded.touchDelegate = TouchDelegate(rect, albumArt)
+    /** Sentuhan di dalam lingkaran sampul (sama dengan clip [applyPlanetClip]), bukan kotak view. */
+    private fun isInCircle(view: View, event: MotionEvent): Boolean {
+        val r = minOf(view.width, view.height) / 2f
+        val dx = event.x - view.width / 2f
+        val dy = event.y - view.height / 2f
+        return dx * dx + dy * dy <= r * r
     }
 
     /** **Batch 474 [drag diutamakan di atas tap di ke-4 tombol kontrol]**: sebelumnya tombol
@@ -1284,6 +1248,7 @@ class FloatingBubbleService : Service() {
         val container = bubbleView as? FrameLayout ?: return
         val params = layoutParams ?: return
         isMinimized = false
+        expandedAtMs = SystemClock.elapsedRealtime() // tap ganda pada lencana tak boleh tembus ke app
         bubbleStore.setMinimized(false)
         startTransition(toMinimized = false)
         // Batch 461 — screenBounds ter-cache, lihat KDoc field (ganti currentWindowMetrics).
@@ -1373,10 +1338,6 @@ class FloatingBubbleService : Service() {
         applyTransition(transitionT)
         expandedView?.visibility = if (minimizedState) View.GONE else View.VISIBLE
         minimizedView?.visibility = if (minimizedState) View.VISIBLE else View.GONE
-        if (!minimizedState) {
-            // Batch 470 — re-apply TouchDelegate setelah pill ter-layout & skala 1 lagi (lihat KDoc [expand]).
-            bubbleView?.post { applyAlbumArtTouchDelegate() }
-        }
     }
 
     /** Batch 663 — luncurkan jendela overlay ke ([toX], [toY]) dengan [BUBBLE_TRANSITION_MS]. `params.x/y` diperbarui
@@ -1737,6 +1698,7 @@ class FloatingBubbleService : Service() {
 
     companion object {
         private const val TOUCH_SLOP = 12f
+        private const val OPEN_APP_GUARD_MS = 500L
         private const val NOTIFICATION_CHANNEL_ID = "floating_bubble"
         private const val NOTIFICATION_ID = 7002 // beda dari COLD_START_NOTIFICATION_ID (7001)
 
@@ -1791,10 +1753,5 @@ class FloatingBubbleService : Service() {
         // sistem (bervariasi antar OEM/API level) — jaga-jaga ada override posisi window dari
         // sistem SETELAH snap pertama (immediate) tapi SEBELUM animasi rotasi selesai settle.
         private val ROTATION_RESNAP_DELAYS_MS = longArrayOf(150L, 400L)
-        // Batch 470 — padding TouchDelegate `bubble_album_art` (hit-test saja, lihat KDoc
-        // [applyAlbumArtTouchDelegate]). Cuma sisi kiri/atas/bawah lagi sejak Batch 472 — sisi
-        // kanan sekarang dihitung dinamis mentok ke `expanded.width` (lihat KDoc "Koreksi Batch
-        // 472"), bukan lagi konstanta dp tetap.
-        private const val ALBUM_ART_TOUCH_PAD_DP = 10f
     }
 }

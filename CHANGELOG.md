@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 896 — anti salah sentuh bubble + SpotBugs
+- Hanya lingkaran sampul yang membuka app; badan pill cuma bisa digeser; tahan lama diabaikan; jeda 500 ms setelah expand.
+- PhosphorSkin & ThemeSkinPainter: loop float dan cek ganjil dirapikan (dugaan temuan run #309; SARIF tidak tersedia).
+- NOT VERIFIED: kompilasi, tes, SpotBugs, perangkat.
+
 ## Batch 895 — Klein: warna pekat & handle jelas
 - Palet disetel ulang: navy pekat, krem hangat, oranye jenuh (aplikasi, widget, bubble, latar).
 - Bubble Klein: lencana tepi oranye bercincin krem, chevron beralas, redup idle 45% -> 85%.
@@ -67,8 +72,3 @@
 ## Batch 882 — Bingkai ukir & medali
 - Skin widget/bubble digambar ulang: bingkai cetak berlapis, manik dan guilloche, ornamen sudut, mahkota, medali berfaset.
 - NOT VERIFIED: kompilasi/tes CI, perangkat.
-
-## Batch 881 — Isian dekorasi per tema
-- Skin widget/bubble: objek khas tema di dalam badan + ornamen tombol Play bubble.
-- NOT VERIFIED: kompilasi/tes CI, perangkat.
-

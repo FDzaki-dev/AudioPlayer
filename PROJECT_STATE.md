@@ -3,6 +3,11 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 896
+FIX salah sentuh bubble (open app hanya lingkaran sampul) + dugaan 2 temuan SpotBugs -> CI BELUM dijalankan (890-895 juga) -> NEXT: CI; kirim `laporan-untuk-claude.txt`; HP: tap sampul/celah/tepi pill, geser dari badan pill, tap ganda lencana.
+**Justifikasi >2 berkas kode (896):** dua permintaan terpisah (bubble; 2 berkas SpotBugs).
+[BREADCRUMBS] WHY: user: hanya bagian dalam sampul yang boleh membuka app (membatalkan area lebar Batch 472). KEY_FILE: `bubble/FloatingBubbleService.kt` (`isInCircle`).
+
 ## [RESUME POINT] Batch 895
 FIX handle bubble Klein tersamar + warna pucat -> CI BELUM dijalankan (890-894 juga) -> NEXT: CI; HP: lencana di tepi kiri/kanan (diam & redup), chevron pill, warna app/widget; lalu pratinjau Synthwave.
 **Justifikasi >5 berkas (895):** token warna lintas lapisan + handle bubble + tes pengunci nilai.

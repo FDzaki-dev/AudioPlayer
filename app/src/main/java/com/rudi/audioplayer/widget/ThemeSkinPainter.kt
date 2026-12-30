@@ -10,6 +10,7 @@ import android.graphics.Shader
 import com.rudi.audioplayer.data.SkinPalette
 import com.rudi.audioplayer.ui.theme.ThemeIdentity
 import kotlin.math.PI
+import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
@@ -142,15 +143,16 @@ private class Engraver(
         var travelled = 0f
         (points + points.first()).zipWithNext { a, b ->
             val segment = hypot(b.x - a.x, b.y - a.y)
-            while (travelled < segment) {
-                val u = travelled / segment
+            val step = t * 0.62f
+            val count = ceil((segment - travelled) / step).toInt().coerceAtLeast(0)
+            for (i in 0 until count) {
+                val u = (travelled + i * step) / segment
                 val x = a.x + (b.x - a.x) * u
                 val y = a.y + (b.y - a.y) * u
                 c.drawCircle(x + 0.25f, y + 0.25f, t * 0.11f, solid(metal.dark))
                 c.drawCircle(x, y, t * 0.09f, solid(metal.light))
-                travelled += t * 0.62f
             }
-            travelled -= segment
+            travelled += count * step - segment
         }
     }
 

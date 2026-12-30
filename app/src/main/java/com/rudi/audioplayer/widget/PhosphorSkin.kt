@@ -8,7 +8,9 @@ import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
 import kotlin.math.PI
+import kotlin.math.ceil
 import kotlin.math.exp
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.sin
 
@@ -59,10 +61,9 @@ internal class PhosphorSkin(
         )
         c.drawRect(0f, 0f, w, h, base)
         val scan = paint(0x4D000000)
-        var y = 0f
-        while (y < h) {
+        for (i in 0 until ceil(h / 3f).toInt()) {
+            val y = i * 3f
             c.drawRect(0f, y, w, y + 1f, scan)
-            y += 3f
         }
     }
 
@@ -73,8 +74,8 @@ internal class PhosphorSkin(
         for (ring in 1..16) {
             val r = 22f + ring * 15f
             val box = RectF(x - r, y - r, x + r, y + r)
-            val step = if (ring % 2 == 1) 12 else 30
-            val sweep = if (ring % 2 == 1) 7f else 24f
+            val step = if (ring % 2 != 0) 12 else 30
+            val sweep = if (ring % 2 != 0) 7f else 24f
             line.alpha = max(30, 170 - ring * 9)
             for (a in 0 until 360 step step) c.drawArc(box, a.toFloat(), sweep, false, line)
         }
@@ -196,12 +197,11 @@ internal class PhosphorSkin(
     /** Gelombang meledak di kiri lalu mereda ke kanan. */
     private fun wave() {
         val path = Path()
-        var x = 20f
-        while (x <= w - 80f) {
+        for (i in 0..floor(w - 100f).toInt()) {
+            val x = 20f + i
             val swing = if (x > 78f) 6.5f * exp(-((x - 104f) / 34f) * ((x - 104f) / 34f)) else 0f
             val y = h - 18f + swing * sin(x * 0.55f)
-            if (x == 20f) path.moveTo(x, y) else path.lineTo(x, y)
-            x += 1f
+            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
         }
         glow(path, 1f)
     }
