@@ -21,6 +21,7 @@ import com.rudi.audioplayer.widget.AURORA_PLATE
 import com.rudi.audioplayer.widget.KLEIN_CREAM
 import com.rudi.audioplayer.widget.KLEIN_INK
 import com.rudi.audioplayer.widget.KLEIN_ORANGE
+import com.rudi.audioplayer.widget.CrtWidgetPainter
 import com.rudi.audioplayer.widget.KotaNadaDrawable
 import com.rudi.audioplayer.widget.ThemeOrnamentDrawable
 import com.rudi.audioplayer.widget.ThemeSkinDrawable
@@ -949,7 +950,16 @@ class FloatingBubbleService : Service() {
         button(R.id.bubble_play_pause, true)
         button(R.id.bubble_prev, false)
         button(R.id.bubble_next, false)
-        expanded.findViewById<ImageButton>(R.id.bubble_minimize).imageTintList = glyph
+        // Alas gelap bertepi: chevron tak lagi tenggelam di lanskap kota.
+        expanded.findViewById<ImageButton>(R.id.bubble_minimize).apply {
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(CrtWidgetPainter.CASING)
+                setStroke((HANDLE_RING_DP * density).toInt(), CrtWidgetPainter.CORE)
+            }
+            imageTintList = glyph
+            alpha = 1f
+        }
         minimized.findViewById<View>(R.id.bubble_minimized_visual).background = KotaNadaDrawable(density)
     }
 

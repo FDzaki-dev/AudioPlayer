@@ -3,6 +3,10 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 909
+FIX chevron bubble samar (908 diterima user di HP) -> NEXT: CI; HP: chevron; lalu pratinjau Apple.
+[BREADCRUMBS] KEY_FILE: `bubble/FloatingBubbleService.kt` (`applyKotaNadaSkin`).
+
 ## [RESUME POINT] Batch 908
 FIX tombol jumbo/offset -> NEXT: CI; HP: widget bawaan penuh; lalu pratinjau Apple.
 [BREADCRUMBS] GOTCHA: tombol jangan dilukis di bingkai (ukuran launcher beda); pakai `keyFace`.

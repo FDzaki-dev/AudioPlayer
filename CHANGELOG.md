@@ -2,6 +2,10 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 909 — Kota Nada: chevron bubble terbaca
+- Chevron kecilkan bubble diberi alas gelap bertepi ungu, ikon putih penuh.
+- NOT VERIFIED: kompilasi, tes, perangkat.
+
 ## Batch 908 — Kota Nada: tombol pas ukuran
 - Tombol widget penuh jadi 34/40dp, muka + ikon satu bitmap (tak menabrak judul, tak bergeser).
 - NOT VERIFIED: kompilasi, tes, perangkat.
@@ -63,11 +67,5 @@
 ## Batch 895 — Klein: warna pekat & handle jelas
 - Palet disetel ulang: navy pekat, krem hangat, oranye jenuh (aplikasi, widget, bubble, latar).
 - Bubble Klein: lencana tepi oranye bercincin krem, chevron beralas, redup idle 45% -> 85%.
-- NOT VERIFIED: kompilasi aplikasi/tes CI, perangkat.
-
-## Batch 894 — Klein kalem & seragam
-- Palet navy-krem-oranye berkontras lebih lembut: aplikasi (terang + gelap), widget, bubble.
-- Aplikasi: sudut nyaris persegi, latar baru bermotif widget, tombol putar oranye (mini player + Now Playing).
-- Tes nilai token/sudut disesuaikan.
 - NOT VERIFIED: kompilasi aplikasi/tes CI, perangkat.
 
