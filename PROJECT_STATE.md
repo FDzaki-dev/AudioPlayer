@@ -3,6 +3,11 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 889
+FEAT Aurora (tahap 6/9) dikunci user + FIX LG -> CI BELUM dijalankan (888 hijau run #310, 773 tes) -> NEXT: CI; HP: widget ~310x150 & bubble vs pratinjau, Play bubble tanpa kotak; lalu pratinjau Space.
+**Justifikasi >2 berkas kode (889):** skin baru + loader sprite bersama + tombol widget/bubble + 2 bug LG.
+[BREADCRUMBS] KEY_FILE: `widget/AuroraSkin.kt`, `widget/SkinSprites.kt`. GOTCHA: pratinjau wajib pakai ukuran HP (~310x150); ornamen tak boleh melewati batas tombol.
+
 ## [RESUME POINT] Batch 888
 FEAT Liquid Glass (tahap 5/9) dikunci user -> CI BELUM dijalankan -> NEXT: CI (cek R8/resource shrink `lg_*`); HP: widget penuh/ringkas/bubble vs pratinjau; lalu pratinjau Aurora.
 **Justifikasi >2 berkas kode (888):** skin baru + painter butuh `Resources` untuk sprite (3 pemanggil) + tombol widget bening.

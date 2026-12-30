@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 889 — Aurora "lanskap malam" (dikunci) + 2 perbaikan Liquid Glass
+- Aurora: adegan PNG dari pratinjau (`au_*`), tombol permata segi enam, bibir gradien sampul/judul/bubble.
+- Fix: bayangan kotak Play bubble; gelembung besar terpotong pelat judul.
+- NOT VERIFIED: kompilasi/tes CI, perangkat.
+
 ## Batch 888 — Liquid Glass "kaca cair" (dikunci)
 - Skin widget + bubble: lelehan kaca, tetesan beriak, prisma, spektrum, gelembung, embun; sprite PNG `lg_*` (drawable-nodpi) dari konsep pratinjau.
 - Widget penuh: tombol jadi kubah kaca dengan glif putih.
@@ -64,6 +69,3 @@
 ## Batch 875 — Hub skin widget & bubble
 - Personalisasi: skin widget dan bubble dipilih terpisah (Bawaan + 9 tema), tidak mengikuti tema app.
 - NOT VERIFIED: kompilasi/tes CI dan perangkat.
-
-## Batch 874 — Perbaikan kompilasi
-- `SpaceCosmos.kt`: kembalikan `import kotlin.math.max` (CI run 845).

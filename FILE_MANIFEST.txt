@@ -662,3 +662,10 @@ app/src/main/res/drawable-nodpi/lg_prism.png
 app/src/main/res/drawable-nodpi/lg_ripple.png
 app/src/main/res/drawable-nodpi/lg_shard.png
 app/src/main/res/drawable-nodpi/lg_spectrum.png
+app/src/main/java/com/rudi/audioplayer/widget/AuroraSkin.kt
+app/src/main/java/com/rudi/audioplayer/widget/SkinSprites.kt
+app/src/main/res/drawable-nodpi/au_scene.png
+app/src/main/res/drawable-nodpi/au_mini.png
+app/src/main/res/drawable-nodpi/au_key.png
+app/src/main/res/drawable-nodpi/au_play.png
+app/src/main/res/drawable-nodpi/lg_dome.png

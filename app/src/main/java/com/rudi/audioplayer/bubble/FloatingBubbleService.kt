@@ -10,11 +10,13 @@ import android.app.Service
 import android.content.ComponentName
 import android.content.Intent
 import android.content.SharedPreferences
+import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import com.rudi.audioplayer.data.SkinPalette
 import com.rudi.audioplayer.data.SkinSurface
 import com.rudi.audioplayer.data.SurfaceSkinStore
+import com.rudi.audioplayer.ui.theme.ThemeIdentity
 import com.rudi.audioplayer.widget.ThemeOrnamentDrawable
 import com.rudi.audioplayer.widget.ThemeSkinDrawable
 import androidx.core.graphics.ColorUtils
@@ -873,11 +875,19 @@ class FloatingBubbleService : Service() {
             imageTintList = ColorStateList.valueOf(glyph)
         }
         expanded.background = ThemeSkinDrawable(skin, density, FLAT_CORNER_DP, resources)
-        button(R.id.bubble_play_pause, skin.accent, skin.onAccent).let { play ->
-            play.background = LayerDrawable(arrayOf(play.background, ThemeOrnamentDrawable(skin, density, resources)))
+        fun adorn(view: View) {
+            view.background = LayerDrawable(arrayOf(view.background, ThemeOrnamentDrawable(skin, density, resources)))
         }
-        button(R.id.bubble_prev, skin.casing, skin.text)
-        button(R.id.bubble_next, skin.casing, skin.text)
+        // Aurora: muka Play ungu pekat berglif putih, dan ketiga tombol berbibir gradien (sesuai pratinjau).
+        val aurora = skin.identity == ThemeIdentity.AURORA
+        val playFace = if (aurora) AURORA_PLAY_FACE else skin.accent
+        adorn(button(R.id.bubble_play_pause, playFace, if (aurora) Color.WHITE else skin.onAccent))
+        val prev = button(R.id.bubble_prev, skin.casing, skin.text)
+        val next = button(R.id.bubble_next, skin.casing, skin.text)
+        if (aurora) {
+            adorn(prev)
+            adorn(next)
+        }
         expanded.findViewById<ImageButton>(R.id.bubble_minimize).imageTintList = ColorStateList.valueOf(skin.textDim)
         minimized.findViewById<View>(R.id.bubble_minimized_visual).background = ThemeSkinDrawable(skin, density, FLAT_CORNER_DP, resources)
     }
@@ -1680,6 +1690,7 @@ class FloatingBubbleService : Service() {
         // pelan). Alpha target 0,45 TIDAK diubah (tak dikeluhkan).
         private const val IDLE_FADE_DELAY_MS = 7000L
         private const val FLAT_CORNER_DP = 100f
+        private const val AURORA_PLAY_FACE = 0xFF463CA0.toInt()
         private const val BUTTON_RELIEF_DP = 2f
         private const val IDLE_FADE_ALPHA = 0.45f
         private const val IDLE_FADE_ANIM_MS = 1200L // Batch 662: 900 -> 1200ms + kurva lembut (fadeOutInterpolator)

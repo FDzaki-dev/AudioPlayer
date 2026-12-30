@@ -1,8 +1,6 @@
 package com.rudi.audioplayer.widget
 
 import android.content.res.Resources
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Paint
@@ -11,7 +9,6 @@ import android.graphics.RectF
 import android.graphics.Shader
 import androidx.annotation.DrawableRes
 import com.rudi.audioplayer.R
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.min
 
 private const val REF_W = 340f
@@ -22,6 +19,7 @@ private const val ROW = 62f
 private const val PLAY_OFFSET = 86f
 private const val KEY_GAP = 49f
 private const val SPRITE_MIN = 0.35f
+private const val BUBBLE_RISE = 77f
 
 /** Kotak sprite pada kanvas rancangan 340x176 dp (sama dengan pratinjau yang dikunci). */
 private val DRIP = RectF(0f, 0f, 172f, 92f)
@@ -57,16 +55,15 @@ internal class LiquidGlassSkin(
 
     /** Kubah kaca di atas muka tombol Play bubble; [size] diameter dp. */
     fun ornament() {
-        // Sprite 64 dp berisi cakram berdiameter 40 dp.
-        val side = w * 64f / 40f
-        val pad = (w - side) / 2f
-        sprite(R.drawable.lg_play, RectF(pad, pad, pad + side, pad + side))
+        sprite(R.drawable.lg_dome, RectF(0f, 0f, w, w))
     }
 
     private fun full(area: RectF) {
         val top = area.centerY() - ROWS_HALF
         val upper = min(top / REF_TOP, w / REF_W).coerceIn(0.6f, 1f)
-        val lower = ((w / 2f - 62f) / 108f).coerceIn(SPRITE_MIN, 1f)
+        // Puncak gelembung tak boleh masuk ke bawah pelat judul (terpotong rata).
+        val room = (h - top - ROW) / BUBBLE_RISE
+        val lower = min((w / 2f - 62f) / 108f, room).coerceIn(SPRITE_MIN, 1f)
         val from = 52f * lower
         sprite(R.drawable.lg_spectrum, RectF(from - 4f * lower, h - SPECTRUM.height() * lower, w, h))
         topDecor(upper)
@@ -123,15 +120,7 @@ internal class LiquidGlassSkin(
     }
 
     private fun sprite(@DrawableRes id: Int, into: RectF) {
-        val bitmap = cached(id) ?: return
+        val bitmap = SkinSprites.get(res, id) ?: return
         c.drawBitmap(bitmap, null, into, paint)
-    }
-
-    private fun cached(@DrawableRes id: Int): Bitmap? =
-        cache[id] ?: BitmapFactory.decodeResource(res, id)?.also { cache[id] = it }
-
-    private companion object {
-        /** Sembilan sprite kecil, didekode sekali per proses. */
-        val cache = ConcurrentHashMap<Int, Bitmap>()
     }
 }
