@@ -46,11 +46,11 @@ import kotlin.math.min
 // #67B7DC, dasar cekung #0B0E14); komposisi gambar sama, WebP lossless 1080x2436.
 
 /** Ukuran sudut potong (dp) tiap tingkat `Shapes` — sumber tunggal bagi `UltramarineShapes` (Theme.kt). */
-internal val UltramarineCutXs = 3.dp
-internal val UltramarineCutSm = 6.dp
-internal val UltramarineCutMd = 10.dp
-internal val UltramarineCutLg = 16.dp
-internal val UltramarineCutXl = 22.dp
+internal val UltramarineCutXs = 1.dp
+internal val UltramarineCutSm = 2.dp
+internal val UltramarineCutMd = 3.dp
+internal val UltramarineCutLg = 4.dp
+internal val UltramarineCutXl = 5.dp
 
 internal val BrutalBorderWidth = 2.dp
 internal val BrutalShadowOffset = 4.dp

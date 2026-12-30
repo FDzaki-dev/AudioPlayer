@@ -3,6 +3,11 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 894
+FEAT Klein kalem + tema in-app diseragamkan dengan widget/bubble -> CI BELUM dijalankan (890-893 juga) -> NEXT: CI; HP: Klein terang & gelap (latar, tile, mini player, Now Playing), widget, bubble; lalu pratinjau Synthwave.
+**Justifikasi >5 berkas (894):** perubahan identitas lintas lapisan (token, sudut, latar, tombol putar, skin) + tes pengunci nilai.
+[BREADCRUMBS] WHY: user: kontras kalem & seragam widget. KEY_FILE: `ui/theme/Color.kt`, `widget/KleinSkin.kt`. GOTCHA: komentar hex lama di Color.kt = riwayat.
+
 ## [RESUME POINT] Batch 893
 FIX Klein disamakan dengan pratinjau (balok, arsir, kisi, kepala panah) -> CI BELUM dijalankan (890-892 juga) -> NEXT: CI; HP: Klein vs pratinjau; lalu pratinjau Synthwave (9/9).
 [BREADCRUMBS] KEY_FILE: `widget/KleinSkin.kt`. GOTCHA: font judul & ikon digambar widget, tidak bisa dijamin identik.

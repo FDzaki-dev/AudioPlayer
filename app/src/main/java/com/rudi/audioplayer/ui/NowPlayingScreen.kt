@@ -99,6 +99,9 @@ import com.rudi.audioplayer.playback.EqualizerController
 import com.rudi.audioplayer.playback.EqualizerUiState
 import com.rudi.audioplayer.playback.PlaybackProgress
 import com.rudi.audioplayer.playback.PlaybackUiState
+import com.rudi.audioplayer.ui.theme.isUltramarineTheme
+import com.rudi.audioplayer.ui.theme.UltramarineOrange
+import com.rudi.audioplayer.ui.theme.UltramarineInk
 import com.rudi.audioplayer.ui.theme.frostedGlass
 import com.rudi.audioplayer.ui.theme.neuAccentKey
 import com.rudi.audioplayer.ui.theme.neuInstantPress
@@ -1032,7 +1035,9 @@ fun NowPlayingScreen(
             // menyentuh (`neuInstantPress`, tanpa jeda). Bentuk (persegi membulat Tactile/Neumorphism,
             // lingkaran lainnya), ukuran 68dp, haptic, `bouncyPress` 0.85f, `calmAberration`, warna ikon,
             // dan morph `AnimatedContent` TIDAK berubah.
-            val playPauseShape = if (isTactile || isSkeu) MaterialTheme.shapes.medium else CircleShape
+            // Klein: blok persegi oranye berikon tinta, sama dengan widget/bubble.
+            val isKlein = isUltramarineTheme()
+            val playPauseShape = if (isTactile || isSkeu || isKlein) MaterialTheme.shapes.medium else CircleShape
             val playPauseTouching = remember { mutableStateOf(false) }
             Box(
                 contentAlignment = Alignment.Center,
@@ -1042,7 +1047,7 @@ fun NowPlayingScreen(
                     .then(if (isCalmRetro) Modifier.calmAberration() else Modifier)
                     .neuAccentKey(
                         shape = playPauseShape,
-                        accent = animatedAccent,
+                        accent = if (isKlein) UltramarineOrange else animatedAccent,
                         elevation = 10.dp,
                         pressed = playPauseTouching.value,
                         // Batch 565 — Neumorphism: bingkai gilt "medali" di permukaan aksen (warna aksen per-lagu TIDAK diganti).
@@ -1065,7 +1070,11 @@ fun NowPlayingScreen(
                 // luminance yang sama dgn MiniPlayerBar.kt (accentContentColor) — kontras terhadap
                 // animatedAccent itu sendiri. Batch 561: nilai sama, kini lewat `LocalContentColor`.
                 CompositionLocalProvider(
-                    LocalContentColor provides if (animatedAccent.luminance() > 0.55f) Color.Black else Color.White
+                    LocalContentColor provides when {
+                        isKlein -> UltramarineInk
+                        animatedAccent.luminance() > 0.55f -> Color.Black
+                        else -> Color.White
+                    }
                 ) {
                     AnimatedContent(
                         targetState = uiState.isPlaying,

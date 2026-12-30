@@ -101,10 +101,10 @@ internal val BrutalKeyShadowOffset = 2.dp
 
 /** Logika murni (tanpa Compose) — dasar `BrutalTileTest`. Semua ukuran dalam dp kecuali dinyatakan lain. */
 internal object BrutalTileMath {
-    /** Potongan sudut = 16% sisi pendek, dijepit 6..16dp (16 = `UltramarineCutLg` panel) dan tak pernah > setengah sisi pendek. */
-    const val CUT_RATIO = 0.16f
-    const val CUT_MIN_DP = 6f
-    const val CUT_MAX_DP = 16f
+    /** Potongan sudut = 5% sisi pendek (nyaris persegi, seragam widget), dijepit 2..4dp (4 = `UltramarineCutLg` panel) dan tak pernah > setengah sisi pendek. */
+    const val CUT_RATIO = 0.05f
+    const val CUT_MIN_DP = 2f
+    const val CUT_MAX_DP = 4f
 
     /** Tile dengan sisi pendek >= ini dianggap besar (kartu): bayangan setara panel (4dp terang / 5dp gelap). */
     const val LARGE_MIN_SIDE_DP = 72f

@@ -67,6 +67,8 @@ import com.rudi.audioplayer.ui.theme.tactileEmboss
 import com.rudi.audioplayer.ui.theme.skeuEmboss
 import com.rudi.audioplayer.ui.theme.isTactileTheme
 import com.rudi.audioplayer.ui.theme.isSkeuTheme
+import com.rudi.audioplayer.ui.theme.UltramarineInk
+import com.rudi.audioplayer.ui.theme.UltramarineOrange
 import com.rudi.audioplayer.ui.theme.isUltramarineTheme
 import com.rudi.audioplayer.ui.theme.LocalIsDarkTheme
 import com.rudi.audioplayer.ui.theme.SkeuGilt
@@ -347,8 +349,8 @@ fun MiniPlayerBar(
                 // button appears, not just after opening the full player.
                 shape = miniPlayPauseShape,
                 colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = animatedAccent,
-                    contentColor = accentContentColor
+                    containerColor = if (isUltramarine) UltramarineOrange else animatedAccent,
+                    contentColor = if (isUltramarine) UltramarineInk else accentContentColor
                 ),
                 modifier = Modifier
                     .size(40.dp)

@@ -31,7 +31,7 @@ fun skinPaletteOf(identity: ThemeIdentity): SkinPalette = when (identity) {
     ThemeIdentity.LIQUID_GLASS -> identity.palette(0xFF1A1630, 0xFFB9A8FF, 0xFF150F2B, 0xFFF1EEFF, 0xFFB5AFD1)
     ThemeIdentity.AURORA -> identity.palette(0xFF071A1C, 0xFF4FE0C0, 0xFF03201A, 0xFFE8FFF9, 0xFF98C4BA)
     ThemeIdentity.SPACE -> identity.palette(0xFF070B1E, 0xFF5FD8FF, 0xFF06112E, 0xFFEAF0FF, 0xFF9AA5CC)
-    ThemeIdentity.ULTRAMARINE -> identity.palette(0xFF001A66, 0xFFFFFFFF, 0xFF001A66, 0xFFFFFFFF, 0xFFC3CFF5)
+    ThemeIdentity.ULTRAMARINE -> identity.palette(0xFF222B5C, 0xFFD6D3C9, 0xFF141730, 0xFFE6E3DA, 0xFFAEB4D0)
     ThemeIdentity.SYNTHWAVE -> identity.palette(0xFF14101F, 0xFFD468A5, 0xFF17081A, 0xFFF4E9F2, 0xFFB7A3B8)
 }
 

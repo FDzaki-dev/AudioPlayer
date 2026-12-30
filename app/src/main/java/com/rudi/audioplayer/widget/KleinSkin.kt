@@ -33,17 +33,18 @@ private const val HATCH_STEP = 0.186f
 private const val GRAIN_SIDE = 64
 private const val GRAIN_TEXEL = 0.3f
 
-private const val BLUE = 0xFF1428BC.toInt()
-private const val DEEP = 0xFF0A1470.toInt()
-private const val CREAM = 0xFFF4F1E8.toInt()
-private const val ORANGE = 0xFFFF5722.toInt()
-private const val BRIGHT = 0xFF4666FF.toInt()
-private const val PALE = 0xFF98A4E4.toInt()
-private const val ART_FACE = 0xFF0A1468.toInt()
-private const val WHITE = 0xFFFFFFFF.toInt()
+private const val BLUE = 0xFF2F3C7E.toInt()
+private const val DEEP = 0xFF222B5C.toInt()
+private const val CREAM = 0xFFD6D3C9.toInt()
+private const val ORANGE = 0xFFD9825F.toInt()
+private const val BRIGHT = 0xFF5C6CB0.toInt()
+private const val PALE = 0xFF8F97BC.toInt()
+private const val ART_FACE = 0xFF252E62.toInt()
+private const val GLINT = 0x66FFFFFF
+private const val GRID_TONE = 0x59D6D3C9
 
-internal const val KLEIN_INK = 0xFF05061A.toInt()
-internal const val KLEIN_PLATE = 0xFF0A0E36.toInt()
+internal const val KLEIN_INK = 0xFF141730.toInt()
+internal const val KLEIN_PLATE = 0xFF1C2146.toInt()
 internal const val KLEIN_ORANGE = ORANGE
 internal const val KLEIN_CREAM = CREAM
 
@@ -54,7 +55,7 @@ private val grain: Bitmap by lazy {
         seed = seed * 1103515245 + 12345
         val v = (seed ushr 16) and 0xFF
         val tone = if (v > 127) 0xFFFFFF else 0x000000
-        ((v % 22) shl 24) or tone
+        ((v % 14) shl 24) or tone
     }
     Bitmap.createBitmap(pixels, GRAIN_SIDE, GRAIN_SIDE, Bitmap.Config.ARGB_8888)
 }
@@ -87,19 +88,19 @@ internal class KleinSkin(
 
     /** Garis kilap atas pada muka tombol persegi bubble; [w] = sisi dp. */
     fun ornament() {
-        stroke(WHITE, 1f, w * 0.14f, w * 0.1f, w * 0.86f, w * 0.1f)
+        stroke(GLINT, 1f, w * 0.14f, w * 0.1f, w * 0.86f, w * 0.1f)
     }
 
     private fun ground() {
         rect(BLUE, 0f, 0f, w, h)
         var x = GRID
         while (x < w) {
-            stroke(CREAM, GRID_LINE, x, 0f, x, h)
+            stroke(GRID_TONE, GRID_LINE, x, 0f, x, h)
             x += GRID
         }
         var y = GRID_TOP
         while (y < h) {
-            stroke(CREAM, GRID_LINE, 0f, y, w, y)
+            stroke(GRID_TONE, GRID_LINE, 0f, y, w, y)
             y += GRID
         }
         poly(DEEP, 0f, h * 0.57f, w * 0.21f, h * 0.57f, w * 0.37f, h, 0f, h)
@@ -219,7 +220,7 @@ internal class KleinSkin(
         line.color = KLEIN_INK
         line.strokeWidth = EDGE
         c.drawRect(left, top, right, bottom, line)
-        stroke(WHITE, 1f, left + 2.2f, top + 2.55f, right - 2.2f, top + 2.55f)
+        stroke(GLINT, 1f, left + 2.2f, top + 2.55f, right - 2.2f, top + 2.55f)
     }
 
     private fun cube(

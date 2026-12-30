@@ -27,8 +27,8 @@ class BrutalTileTest {
 
     @Test
     fun `potongan sudut mengikuti sisi pendek dan dijepit 6 sampai 16dp`() {
-        assertEquals("baris 68dp -> 16% sisi pendek", 68f * 0.16f, BrutalTileMath.cutDp(360f, 68f), 1e-4f)
-        assertEquals("tile kecil dijepit batas bawah", 6f, BrutalTileMath.cutDp(30f, 30f), 0f)
+        assertEquals("baris 68dp -> 5% sisi pendek", 68f * 0.05f, BrutalTileMath.cutDp(360f, 68f), 1e-4f)
+        assertEquals("tile kecil dijepit batas bawah", 2f, BrutalTileMath.cutDp(30f, 30f), 0f)
         assertEquals("kartu besar dijepit batas atas = potongan panel", UltramarineCutLg.value, BrutalTileMath.cutDp(400f, 400f), 0f)
         assertEquals(BrutalTileMath.CUT_MAX_DP, UltramarineCutLg.value, 0f)
         assertEquals("sisi pendek yang menentukan, bukan lebar", BrutalTileMath.cutDp(1000f, 50f), BrutalTileMath.cutDp(50f, 1000f), 0f)
@@ -36,7 +36,7 @@ class BrutalTileTest {
 
     @Test
     fun `potongan tak pernah melebihi setengah sisi pendek dan nol bila tanpa ukuran`() {
-        assertEquals("sisi 10dp -> maks 5dp", 5f, BrutalTileMath.cutDp(10f, 10f), 0f)
+        assertEquals("sisi 10dp -> batas bawah 2dp", 2f, BrutalTileMath.cutDp(10f, 10f), 0f)
         assertEquals(0f, BrutalTileMath.cutDp(0f, 100f), 0f)
         assertEquals(0f, BrutalTileMath.cutDp(-5f, 100f), 0f)
         var side = 1f

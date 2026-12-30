@@ -60,7 +60,7 @@ enum class ThemeIdentity(val storageKey: String, val displayName: String, val de
     // Latar = `UltramarineWellBackdrop()`, bentuk = `UltramarineShapes` (sudut potong), panel = border + `brutalShadow()`.
     // Batch 760 — mode gelap diadopsi (paket Klein v3 edisi Dark Mode): otonom di kedua mode seperti Apple/Tactile/Skeu, jadi
     // deskripsi TIDAK BOLEH memuat "selalu terang"/"selalu gelap" (dijaga SettingsPagesTest).
-    ULTRAMARINE("ultramarine", "Klein Brutalist", "Neo-Brutalist Klein: geometri kaku, blok kontras tajam, sudut potong, bayangan padat — terang atau gelap sesuai toggle Mode"),
+    ULTRAMARINE("ultramarine", "Klein Brutalist", "Neo-Brutalist Klein: blok persegi, palet navy-krem-oranye kalem, bayangan padat — terang atau gelap sesuai toggle Mode"),
     // Spesifikasi "04_Theme_Synthwave_Noir" (SynthwaveTheme.kt + SynthwaveScene.kt). Terkunci gelap: spesifikasi hanya gelap.
     SYNTHWAVE("synthwave", "Synthwave Noir", "Neon malam kalem: aspal tengah malam, magenta redam, horizon grid dan matahari terbelah — selalu gelap, tidak mengikuti toggle Mode");
 

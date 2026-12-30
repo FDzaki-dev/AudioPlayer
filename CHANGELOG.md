@@ -2,6 +2,12 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 894 — Klein kalem & seragam
+- Palet navy-krem-oranye berkontras lebih lembut: aplikasi (terang + gelap), widget, bubble.
+- Aplikasi: sudut nyaris persegi, latar baru bermotif widget, tombol putar oranye (mini player + Now Playing).
+- Tes nilai token/sudut disesuaikan.
+- NOT VERIFIED: kompilasi aplikasi/tes CI, perangkat.
+
 ## Batch 893 — Klein disamakan dengan pratinjau
 - Posisi/ukuran balok, garis arsir, kisi, kepala panah, pelat judul diukur ulang dari pratinjau.
 - NOT VERIFIED: tes CI, perangkat.
@@ -64,9 +70,4 @@
 ## Batch 880 — Bingkai gimmick per tema
 - Skin widget/bubble: latar ramai dihapus; tiap tema mendapat bingkai khasnya sendiri di pita tepi.
 - NOT VERIFIED: kompilasi/tes CI, perangkat.
-
-## Batch 879 — Skin penuh permukaan & transisi tab luwes
-- Skin widget/bubble: suasana per tema menutupi seluruh permukaan + bibir relief; tombol bubble timbul.
-- Tab: isi diganti seketika lalu meluncur + memudar masuk; usap mengikuti jari.
-- NOT VERIFIED: kompilasi/tes CI, perangkat, waktu GPU.
 
