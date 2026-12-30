@@ -77,8 +77,8 @@ class BrutalReliefTest {
     @Test
     fun `warna relief sesuai paket v5 dan tanpa putih murni`() {
         // Batch 766: paket v5 menyetel ulang token relief (Void Cavity Shadow #05070B, Cavity Rim Light #2D3648).
-        assertEquals("Void Cavity Shadow", Color(0xFF080A16), UltramarineDarkCavity)
-        assertEquals("Cavity Rim Light", Color(0xFF333A5C), UltramarineDarkRim)
+        assertEquals("Void Cavity Shadow", Color(0xFF050718), UltramarineDarkCavity)
+        assertEquals("Cavity Rim Light", Color(0xFF2F3870), UltramarineDarkRim)
         assertTrue(UltramarineDarkIce != Color.White)
     }
 

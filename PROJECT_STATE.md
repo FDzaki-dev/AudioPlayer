@@ -3,6 +3,11 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 895
+FIX handle bubble Klein tersamar + warna pucat -> CI BELUM dijalankan (890-894 juga) -> NEXT: CI; HP: lencana di tepi kiri/kanan (diam & redup), chevron pill, warna app/widget; lalu pratinjau Synthwave.
+**Justifikasi >5 berkas (895):** token warna lintas lapisan + handle bubble + tes pengunci nilai.
+[BREADCRUMBS] WHY: user: kalem BUKAN pucat (jaga saturasi). KEY_FILE: `bubble/FloatingBubbleService.kt` (`kleinHandle`). GOTCHA: lencana tepi hanya ~5dp terlihat (EDGE_CLIP_FRACTION 0,9).
+
 ## [RESUME POINT] Batch 894
 FEAT Klein kalem + tema in-app diseragamkan dengan widget/bubble -> CI BELUM dijalankan (890-893 juga) -> NEXT: CI; HP: Klein terang & gelap (latar, tile, mini player, Now Playing), widget, bubble; lalu pratinjau Synthwave.
 **Justifikasi >5 berkas (894):** perubahan identitas lintas lapisan (token, sudut, latar, tombol putar, skin) + tes pengunci nilai.

@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 895 — Klein: warna pekat & handle jelas
+- Palet disetel ulang: navy pekat, krem hangat, oranye jenuh (aplikasi, widget, bubble, latar).
+- Bubble Klein: lencana tepi oranye bercincin krem, chevron beralas, redup idle 45% -> 85%.
+- NOT VERIFIED: kompilasi aplikasi/tes CI, perangkat.
+
 ## Batch 894 — Klein kalem & seragam
 - Palet navy-krem-oranye berkontras lebih lembut: aplikasi (terang + gelap), widget, bubble.
 - Aplikasi: sudut nyaris persegi, latar baru bermotif widget, tombol putar oranye (mini player + Now Playing).
@@ -65,9 +70,5 @@
 
 ## Batch 881 — Isian dekorasi per tema
 - Skin widget/bubble: objek khas tema di dalam badan + ornamen tombol Play bubble.
-- NOT VERIFIED: kompilasi/tes CI, perangkat.
-
-## Batch 880 — Bingkai gimmick per tema
-- Skin widget/bubble: latar ramai dihapus; tiap tema mendapat bingkai khasnya sendiri di pita tepi.
 - NOT VERIFIED: kompilasi/tes CI, perangkat.
 

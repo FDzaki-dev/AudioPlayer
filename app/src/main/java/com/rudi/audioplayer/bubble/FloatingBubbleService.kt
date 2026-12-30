@@ -488,6 +488,7 @@ class FloatingBubbleService : Service() {
         }
     }
     private var isMinimized = false
+    private var idleFadeAlpha = IDLE_FADE_ALPHA // skin Klein menaikkannya agar handle tetap terlihat
     // Posisi X terakhir SEBELUM diminimize, dipulihkan saat expand() lagi — murni in-memory
     // (tidak perlu persist terpisah dari FloatingBubbleStore.savePosition biasa: kalau Service
     // mati total lalu restart, posisi tersimpan yang dibaca ulang toh sudah posisi APAPUN state
@@ -850,7 +851,13 @@ class FloatingBubbleService : Service() {
         panelSkin = null
         badgeSkin = null
         playOrb = null
+        // Alas chevron milik skin Klein dilepas dulu agar tak tertinggal saat skin ditukar.
+        expanded.findViewById<ImageButton>(R.id.bubble_minimize).apply {
+            setBackgroundColor(Color.TRANSPARENT)
+            alpha = CHEVRON_ALPHA
+        }
         val palette = skinStore.palette(SkinSurface.BUBBLE)
+        idleFadeAlpha = if (palette?.identity == ThemeIdentity.ULTRAMARINE) KLEIN_IDLE_ALPHA else IDLE_FADE_ALPHA
         if (palette == null) applySpaceSkin(expanded, minimized) else applyFlatSkin(expanded, minimized, palette)
     }
 
@@ -914,7 +921,31 @@ class FloatingBubbleService : Service() {
             adorn(next)
         }
         expanded.findViewById<ImageButton>(R.id.bubble_minimize).imageTintList = ColorStateList.valueOf(skin.textDim)
-        minimized.findViewById<View>(R.id.bubble_minimized_visual).background = ThemeSkinDrawable(skin, density, FLAT_CORNER_DP, resources)
+        val handle = minimized.findViewById<View>(R.id.bubble_minimized_visual)
+        if (klein) {
+            // Saat menempel tepi hanya ~5dp yang terlihat: cakram oranye bercincin krem dan tinta, bukan motif ramai.
+            handle.background = kleinHandle(density)
+            expanded.findViewById<ImageButton>(R.id.bubble_minimize).apply {
+                background = shape(KLEIN_CREAM, KLEIN_INK)
+                imageTintList = ColorStateList.valueOf(KLEIN_INK)
+                alpha = 1f
+            }
+        } else {
+            handle.background = ThemeSkinDrawable(skin, density, FLAT_CORNER_DP, resources)
+        }
+    }
+
+    private fun kleinHandle(density: Float): LayerDrawable {
+        fun disc(color: Int) = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(color)
+        }
+        val rings = LayerDrawable(arrayOf(disc(KLEIN_INK), disc(KLEIN_CREAM), disc(KLEIN_ORANGE)))
+        val ink = density.toInt().coerceAtLeast(1)
+        val cream = (KLEIN_RING_DP * density).toInt()
+        rings.setLayerInset(1, ink, ink, ink, ink)
+        rings.setLayerInset(2, cream, cream, cream, cream)
+        return rings
     }
 
     /** Batch 660 — pasang skin Space 🌌 (SpaceBubbleSkin.kt) ke panel, lencana, orb Play, & kenop Prev/Next, plus tint
@@ -984,7 +1015,7 @@ class FloatingBubbleService : Service() {
         idleFadeJob = bubbleScope.launch {
             delay(IDLE_FADE_DELAY_MS)
             fadeRestoring = false // pengaman: pemulihan yang terputus (view lepas) tak boleh mengunci flag
-            bubbleView?.animate()?.alpha(IDLE_FADE_ALPHA)?.setDuration(IDLE_FADE_ANIM_MS)
+            bubbleView?.animate()?.alpha(idleFadeAlpha)?.setDuration(IDLE_FADE_ANIM_MS)
                 ?.setInterpolator(fadeOutInterpolator)?.start()
         }
         // Batch 454 — mandat utama user ("wajib bisa split/di-minimize total"), lihat KDoc kelas.
@@ -1720,6 +1751,9 @@ class FloatingBubbleService : Service() {
         private const val SPACE_SIDE_FACE = 0xFF261C54.toInt()
         private const val BUTTON_RELIEF_DP = 2f
         private const val KLEIN_CORNER_DP = 3f
+        private const val KLEIN_RING_DP = 3f
+        private const val CHEVRON_ALPHA = 0.72f
+        private const val KLEIN_IDLE_ALPHA = 0.85f
         private const val IDLE_FADE_ALPHA = 0.45f
         private const val IDLE_FADE_ANIM_MS = 1200L // Batch 662: 900 -> 1200ms + kurva lembut (fadeOutInterpolator)
         private const val IDLE_RESTORE_ANIM_MS = 260L // Batch 662: pemulihan ke opaque penuh saat disentuh (dulu seketika)
