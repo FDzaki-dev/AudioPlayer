@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 902 — bayangan, pemisah marquee, kilauan
+- Elevation bubble dibuang (kotak bayangan terpotong); bayangan teks judul widget dibuang; titik putih di Play dibuang.
+- Marquee widget: garis `|` antar putaran judul. Synthwave: kilauan asimetris tambahan.
+- NOT VERIFIED: kompilasi, tes, perangkat.
+
 ## Batch 901 — Synthwave: samakan dengan pratinjau
 - Matahari bercelah sama dengan pratinjau; perahu jauh + bintang kanan kini tampil di 310dp (sebelumnya tersembunyi).
 - NOT VERIFIED: kompilasi, tes, perangkat.
@@ -66,8 +71,4 @@
 ## Batch 888 — Liquid Glass "kaca cair" (dikunci)
 - Skin widget + bubble: lelehan kaca, tetesan beriak, prisma, spektrum, gelembung, embun; sprite PNG `lg_*` (drawable-nodpi) dari konsep pratinjau.
 - Widget penuh: tombol jadi kubah kaca dengan glif putih.
-- NOT VERIFIED: kompilasi/tes CI, perangkat.
-
-## Batch 887 — Phosphor CRT asimetris (dikunci)
-- Bingkai berat kiri-bawah, radar, simbol khas CRT (kaset, disket, joystick, antena, sinyal, osiloskop).
 - NOT VERIFIED: kompilasi/tes CI, perangkat.

@@ -3,6 +3,11 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 902
+FIX kotak bayangan bubble + bayangan/pemisah marquee + kilauan -> CI BELUM dijalankan (897-901 juga) -> NEXT: CI; HP: tepi bubble, judul berjalan (garis pemisah), 9 tema.
+**Justifikasi >2 berkas kode (902):** tiga laporan screenshot terpisah.
+[BREADCRUMBS] GOTCHA: elevation di overlay WRAP_CONTENT terpotong jadi kotak; jangan dipasang lagi.
+
 ## [RESUME POINT] Batch 901
 FIX Synthwave kode != pratinjau -> CI BELUM dijalankan (897-900 juga) -> NEXT: CI; HP: widget beberapa ukuran + bubble, bandingkan screenshot.
 [BREADCRUMBS] KEY_FILE: `widget/SynthwaveSkin.kt`. GOTCHA: ambang sela kanan harus lolos di 310dp.

@@ -224,18 +224,21 @@ object WidgetUpdater {
         val segments = WidgetMarqueeMath.segmentsForText(textDp, columnDp)
         if (segments > WidgetMarqueeMath.MAX_SEGMENTS) return TitlePlan(shown, 0)
         val target = WidgetMarqueeMath.targetPeriodDp(segments)
-        val guess = ((target - textDp) / spaceDp).roundToInt()
+        val guess = ((target - textDp - paint.measureText("|") / metrics.density) / spaceDp).roundToInt()
         var bestCount = guess.coerceAtLeast(1)
         var bestErr = Float.MAX_VALUE
         for (count in (guess - 1).coerceAtLeast(1)..(guess + 1).coerceAtLeast(1)) {
-            val err = abs(paint.measureText(shown + " ".repeat(count)) / metrics.density - target)
+            val err = abs(paint.measureText(shown + loopGap(count)) / metrics.density - target)
             if (err < bestErr) {
                 bestErr = err
                 bestCount = count
             }
         }
-        return TitlePlan(shown + " ".repeat(bestCount) + shown, segments)
+        return TitlePlan(shown + loopGap(bestCount) + shown, segments)
     }
+
+    /** Jarak antar salinan judul dengan garis pemisah di tengahnya; [spaces] = jumlah spasi total. */
+    private fun loopGap(spaces: Int) = " ".repeat(spaces / 2) + "|" + " ".repeat(spaces - spaces / 2)
 
     // Batch 640 — ukuran sampul + kenop layout strip mengikuti ukuran widget (lihat WidgetStripSizing). Layout XML memberi
     // ukuran dasar (sampul 32dp; kenop 24/28/24dp; jarak 10dp); di sini ditimpa lewat API RemoteViews 31+ (= minSdk).

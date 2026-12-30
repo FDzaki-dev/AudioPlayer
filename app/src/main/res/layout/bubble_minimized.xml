@@ -21,8 +21,7 @@
         android:id="@+id/bubble_minimized_visual"
         android:layout_width="48dp"
         android:layout_height="48dp"
-        android:layout_gravity="center"
-        android:elevation="8dp">
+        android:layout_gravity="center">
 
         <ImageView
             android:id="@+id/bubble_minimized_art"

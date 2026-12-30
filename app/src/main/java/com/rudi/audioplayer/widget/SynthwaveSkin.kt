@@ -88,8 +88,6 @@ internal class SynthwaveSkin(
         line.color = PINK
         line.strokeWidth = 1.4f
         c.drawArc(RectF(2f, 2f, w - 2f, w - 2f), 200f, 100f, false, line)
-        fill.color = CREAM
-        c.drawCircle(w * 0.68f, w * 0.78f, 1f, fill)
     }
 
     private fun full(area: RectF) {
@@ -111,6 +109,13 @@ internal class SynthwaveSkin(
             shapes(SPARK, w * 0.73f, horizon - 25f * s, 0.45f * s, CYAN)
         }
         shapes(SPARK, 13f * s, horizon - 34f * s, 0.6f * s, PINK)
+        // Kilauan di celah kosong: letak dan ukuran sengaja tak berpasangan.
+        shapes(SPARK, w * 0.27f, horizon - 40f * s, 0.8f * s, PEACH)
+        shapes(SPARK, w * 0.755f, horizon - 12f * s, 0.4f * s, CREAM)
+        shapes(SPARK, w * 0.87f, horizon - 45f * s, 0.5f * s, PINK)
+        shapes(SPARK, w * 0.34f, h - 7f * s, 0.6f * s, CREAM)
+        shapes(SPARK, w * 0.52f, h - 4f * s, 0.35f * s, PINK)
+        shapes(SPARK, w * 0.92f, h - 6f * s, 0.45f * s, CYAN)
         shapes(CROWN, w - 44f * s, horizon + 2f * s, 0.7f * s, PLUM)
         shapes(TRUNK, w - 44f * s, horizon + 2f * s, 0.7f * s, PLUM)
         shapes(TRUNK, w - 17f * s, horizon + 5f * s, s, ROSE)
@@ -124,6 +129,9 @@ internal class SynthwaveSkin(
             emblem(w - 56f * q, 3f * q, q)
             clouds(w * 0.36f, 7f * q, q)
             shapes(SPARK, w * 0.63f, 12f * q, 0.7f * q, PEACH)
+            shapes(SPARK, w * 0.26f, 10f * q, 0.5f * q, CREAM)
+            shapes(SPARK, w * 0.70f, 5f * q, 0.35f * q, CYAN)
+            shapes(SPARK, w * 0.74f, 14f * q, 0.9f * q, PINK)
         }
     }
 
@@ -135,7 +143,12 @@ internal class SynthwaveSkin(
         sea(w - 24f * s, horizon, 0.6f * s)
         shapes(TRUNK, w - 9f * s, horizon + 3f * s, 0.55f * s, ROSE)
         shapes(CROWN, w - 9f * s, horizon + 3f * s, 0.55f * s, ROSE)
-        if (w >= BADGE_W) grid(w * 0.4f, horizon, 0.7f * s)
+        if (w < BADGE_W) return
+        grid(w * 0.4f, horizon, 0.7f * s)
+        shapes(SPARK, w * 0.26f, 6f * s, 0.55f * s, CREAM)
+        shapes(SPARK, w * 0.66f, 8f * s, 0.7f * s, PINK)
+        shapes(SPARK, w * 0.82f, 13f * s, 0.45f * s, CREAM)
+        shapes(SPARK, w * 0.63f, h - 6f * s, 0.4f * s, CYAN)
     }
 
     /** Pantulan matahari di laut: garis pendek yang menyempit dan bergeser. */
