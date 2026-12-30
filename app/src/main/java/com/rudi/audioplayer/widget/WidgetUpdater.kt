@@ -1,5 +1,7 @@
 package com.rudi.audioplayer.widget
 
+import com.rudi.audioplayer.ui.theme.ThemeIdentity
+import android.graphics.RectF
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
@@ -288,6 +290,12 @@ object WidgetUpdater {
     }
 
     /** Pasang bingkai CRT seukuran widget. Gagal = cangkang XML cadangan tetap dipakai. */
+    private fun playGlyphColor(skin: SkinPalette?): Int = when {
+        skin == null -> CrtWidgetPainter.BRIGHT
+        skin.identity == ThemeIdentity.SKEU_DARK_LITE -> skin.text
+        else -> skin.onAccent
+    }
+
     private fun applyFrame(
         context: Context,
         views: RemoteViews,
@@ -295,14 +303,19 @@ object WidgetUpdater {
         spec: CrtFrameGeometry.Spec,
         playing: Boolean,
         seed: Int,
-        skin: SkinPalette?
+        skin: SkinPalette?,
+        fullLayout: Boolean
     ) {
         val density = context.resources.displayMetrics.density
         val px = ceil(spec.padX * density).toInt()
         views.setViewPadding(R.id.widget_root, px, ceil(spec.padTop * density).toInt(), px, ceil(spec.padBottom * density).toInt())
         val frame = try {
             if (skin == null) CrtWidgetPainter.frame(size.first, size.second, spec, playing, seed, density)
-            else CrtWidgetPainter.flatFrame(size.first, size.second, skin, density)
+            else CrtWidgetPainter.flatFrame(
+                size.first, size.second, skin, density,
+                // Hanya layout penuh yang posisi sampul/tombolnya tetap: ornamen posisional dipasang di sana.
+                if (fullLayout) RectF(spec.padX, spec.padTop, size.first - spec.padX, size.second - spec.padBottom) else null
+            )
         } catch (e: Exception) {
             AppLogger.e("WidgetUpdater", "Gagal menggambar bingkai widget", e)
             null
@@ -450,13 +463,14 @@ object WidgetUpdater {
         // null = skin bawaan.
         val skin = SurfaceSkinStore(context).palette(SkinSurface.WIDGET)
         val skinTint = skin?.let { ColorStateList.valueOf(it.accent) }
+        val playTint = if (skin?.identity == ThemeIdentity.SKEU_DARK_LITE) ColorStateList.valueOf(QUIET_PLAY_FACE) else skinTint
         val artPlate = albumArt?.let { CrtWidgetPainter.art(it, skin?.accent ?: CrtWidgetPainter.CORE) }
             ?: skin?.let { CrtWidgetPainter.flatNoArt(ART_THUMB_PX, it) }
             ?: CrtWidgetPainter.noSignalArt(ART_THUMB_PX)
         val prevGlyph = tintedGlyph(context, R.drawable.ic_widget_previous, skin?.accent ?: CrtWidgetPainter.CORE)
         val nextGlyph = tintedGlyph(context, R.drawable.ic_widget_next, skin?.accent ?: CrtWidgetPainter.CORE)
         val playRes = if (isPlaying) R.drawable.ic_widget_pause else R.drawable.ic_widget_play
-        val playGlyph = tintedGlyph(context, playRes, skin?.onAccent ?: CrtWidgetPainter.BRIGHT)
+        val playGlyph = tintedGlyph(context, playRes, playGlyphColor(skin))
         val frameSeed = title?.hashCode() ?: 0
 
         val marqueeLanes = ArrayList<WidgetMarqueeDriver.Lane>()
@@ -505,7 +519,7 @@ object WidgetUpdater {
                 stripTitleDp.toFloat()
             )
             val extraPadDp = spec.padX - mode.basePadX
-            applyFrame(context, views, frameSize, spec, isPlaying, frameSeed, skin)
+            applyFrame(context, views, frameSize, spec, isPlaying, frameSeed, skin, mode == CrtFrameGeometry.Mode.FULL)
 
             // Skin tema: pelat judul pekat berwarna casing (keterbacaan); bawaan tetap seperti semula.
             val wellRes = if (skin == null) R.drawable.widget_well else R.drawable.widget_well_skin
@@ -515,7 +529,7 @@ object WidgetUpdater {
             views.setInt(R.id.widget_next, "setBackgroundResource", R.drawable.widget_key_bg)
             // Tint null mengembalikan drawable bawaan saat skin ditukar balik.
             for (viewId in intArrayOf(R.id.widget_prev, R.id.widget_next, R.id.widget_play_pause)) {
-                views.setColorStateList(viewId, "setBackgroundTintList", skinTint)
+                views.setColorStateList(viewId, "setBackgroundTintList", if (viewId == R.id.widget_play_pause) playTint else skinTint)
             }
             views.setColorStateList(R.id.widget_well, "setBackgroundTintList", wellTint)
             if (prevGlyph != null) views.setImageViewBitmap(R.id.widget_prev, prevGlyph)

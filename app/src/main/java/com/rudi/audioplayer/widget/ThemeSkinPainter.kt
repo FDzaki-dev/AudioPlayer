@@ -43,10 +43,11 @@ private fun metalOf(identity: ThemeIdentity): Metal = when (identity) {
  */
 internal object ThemeSkinPainter {
     /** [w]/[h]/[radius] dalam satuan gambar kanvas (dp). */
-    fun paint(canvas: Canvas, w: Float, h: Float, radius: Float, skin: SkinPalette) {
+    fun paint(canvas: Canvas, w: Float, h: Float, radius: Float, skin: SkinPalette, stage: RectF? = null) {
         when (skin.identity) {
             ThemeIdentity.APPLE -> AppleSkin(canvas, w, h, radius).card()
             ThemeIdentity.TACTILE -> TactileSkin(canvas, w, h, radius).card()
+            ThemeIdentity.SKEU_DARK_LITE -> QuietLuxurySkin(canvas, w, h, radius, stage).card()
             else -> Engraver(canvas, w, h, radius, skin).card()
         }
     }
@@ -56,6 +57,7 @@ internal object ThemeSkinPainter {
         when (skin.identity) {
             ThemeIdentity.APPLE -> AppleSkin(canvas, size, size, size / 2f).ornament()
             ThemeIdentity.TACTILE -> TactileSkin(canvas, size, size, size / 2f).ornament()
+            ThemeIdentity.SKEU_DARK_LITE -> QuietLuxurySkin(canvas, size, size, size / 2f).ornament()
             else -> Engraver(canvas, size, size, size / 2f, skin).bezel()
         }
     }

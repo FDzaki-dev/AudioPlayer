@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 886 — Quiet Luxury "emas guilloche" (dikunci)
+- Bingkai emas, guilloche, mahkota, bintang; widget penuh: kunci G, not, piringan hitam, medali Play, pigura.
+- Widget: tombol Play burgundy untuk Quiet Luxury.
+- NOT VERIFIED: kompilasi/tes CI, perangkat.
+
 ## Batch 885 — Tactile "teras timbul" & judul terbaca
 - Tactile: teras bertingkat tak simetris + manik (opsi A, dikunci).
 - Semua skin tema: pelat judul widget pekat 90% warna casing.

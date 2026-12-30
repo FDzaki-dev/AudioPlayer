@@ -3,6 +3,11 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 886
+FEAT Quiet Luxury (tahap 3/9) dikunci user -> CI BELUM dijalankan -> NEXT: CI; HP: pas/tidaknya pigura & medali di widget penuh, ukuran lain, bubble; lalu pratinjau Phosphor CRT.
+**Justifikasi >2 berkas kode (886):** skin baru + pemilih + penerusan area isi widget + warna Play.
+[BREADCRUMBS] KEY_FILE: `widget/QuietLuxurySkin.kt`. GOTCHA: posisi ornamen mengikuti `widget_player.xml` (baris 62 + 4 + 40dp); ubah layout = ubah konstanta.
+
 ## [RESUME POINT] Batch 885
 FEAT Tactile opsi A (tahap 2/9) + pelat judul pekat -> CI BELUM dijalankan -> NEXT: CI, HP: judul berjalan di 9 skin; lalu pratinjau 3 opsi Quiet Luxury.
 **Justifikasi >2 berkas kode (885):** berkas skin baru + pemilihnya + pelat judul (permintaan user berlaku semua skin).
