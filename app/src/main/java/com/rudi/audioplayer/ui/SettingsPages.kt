@@ -175,7 +175,7 @@ internal fun PersonalCategoryPage(
 ) {
     SettingsPageScaffold(eyebrow = EYEBROW, title = SettingsPage.PERSONAL.title, onBack = onBack) {
         item(key = "personal") {
-            SettingsGroup {
+            SettingsGroup(title = "Aplikasi") {
                 SettingsNavRow(
                     icon = Icons.Default.Palette,
                     title = SettingsPage.APPEARANCE.title,

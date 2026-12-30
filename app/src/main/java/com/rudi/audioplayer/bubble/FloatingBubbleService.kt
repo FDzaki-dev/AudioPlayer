@@ -933,6 +933,13 @@ class FloatingBubbleService : Service() {
                 imageTintList = ColorStateList.valueOf(KLEIN_INK)
                 alpha = 1f
             }
+        } else if (skin.identity == ThemeIdentity.SYNTHWAVE) {
+            // Hanya ~5dp terlihat saat menempel tepi: cakram polos, bukan potongan lukisan.
+            handle.background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(skin.accent)
+                setStroke((HANDLE_RING_DP * density).toInt(), skin.text)
+            }
         } else {
             handle.background = ThemeSkinDrawable(skin, density, FLAT_CORNER_DP, resources)
         }
@@ -1699,6 +1706,7 @@ class FloatingBubbleService : Service() {
     companion object {
         private const val TOUCH_SLOP = 12f
         private const val OPEN_APP_GUARD_MS = 500L
+        private const val HANDLE_RING_DP = 2f
         private const val NOTIFICATION_CHANNEL_ID = "floating_bubble"
         private const val NOTIFICATION_ID = 7002 // beda dari COLD_START_NOTIFICATION_ID (7001)
 

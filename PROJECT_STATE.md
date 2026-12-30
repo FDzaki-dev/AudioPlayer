@@ -3,6 +3,11 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 904
+REFACTOR hierarki/simetri UI Personalisasi + mini player + handle bubble -> CI BELUM dijalankan di sandbox -> NEXT: CI; HP: kisi skin (font besar), tepi mini player, handle di tepi layar.
+**Justifikasi >2 berkas kode (904):** tiga kejanggalan visual di layar berbeda.
+[BREADCRUMBS] KEY_FILE: `ui/SurfaceSkinHub.kt`.
+
 ## [RESUME POINT] Batch 903
 FIX pembatas pelat judul Synthwave -> CI BELUM dijalankan di sandbox -> NEXT: CI; HP: bingkai judul widget penuh.
 [BREADCRUMBS] WHY: "pembatas marquee" = bingkai pelat judul (bukan hanya `|` antar putaran). KEY_FILE: `widget/SynthwaveSkin.kt` (`titleFrame`).

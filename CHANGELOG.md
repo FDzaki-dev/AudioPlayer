@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 904 — hierarki & simetri UI
+- Skin: pilih sasaran lalu kisi 2 kolom; Personalisasi diberi judul Aplikasi; mini player sejajar kartu dan bilah tab (16dp).
+- Handle bubble Synthwave di tepi jadi cakram polos.
+- NOT VERIFIED: kompilasi, tes, perangkat.
+
 ## Batch 903 — Synthwave: pembatas pelat judul
 - Bingkai magenta di luar pelat judul (widget penuh).
 - NOT VERIFIED: kompilasi, tes, perangkat.
@@ -65,9 +70,4 @@
 ## Batch 890 — Aurora berlapis (mengikuti ukuran widget)
 - Adegan dipecah: langit, gunung+danau, cemara/kristal kiri & kanan, salju; `au_scene` dihapus.
 - Pelat judul & tombol samping bubble Aurora: navy seperti pratinjau.
-- NOT VERIFIED: kompilasi/tes CI, perangkat.
-
-## Batch 889 — Aurora "lanskap malam" (dikunci) + 2 perbaikan Liquid Glass
-- Aurora: adegan PNG dari pratinjau (`au_*`), tombol permata segi enam, bibir gradien sampul/judul/bubble.
-- Fix: bayangan kotak Play bubble; gelembung besar terpotong pelat judul.
 - NOT VERIFIED: kompilasi/tes CI, perangkat.

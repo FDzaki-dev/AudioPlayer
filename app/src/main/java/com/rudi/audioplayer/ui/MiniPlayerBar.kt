@@ -172,7 +172,7 @@ fun MiniPlayerBar(
                 scaleY = scale
             }
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = if (compactHeight) 4.dp else 8.dp)
+            .padding(horizontal = SettingsEdge, vertical = if (compactHeight) 4.dp else 8.dp)
             .then(
                 // Batch 49: swapped matteEmboss() for the Tactile equivalent, tactileEmboss()
                 // (directional shadow + top-down gradient + bevel border) so the bar reads as
