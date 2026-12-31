@@ -3,6 +3,10 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 922
+FEAT bar lurus-3D (ACC user) -> CI BELUM dijalankan -> NEXT: CI; HP: widget 1 baris tiap tema vs pratinjau ACC; lalu tahap 2 `ui/MiniPlayerBar.kt`.
+[BREADCRUMBS] KEY_FILE: `BarSkin.kt` (geometri, panel, tombol), `BarScenery.kt` (satuan pratinjau, kapsul=158).
+
 ## [RESUME POINT] Batch 921
 FIX detail bar hilang/menabrak bingkai (tangkapan HP) -> CI BELUM dijalankan -> NEXT: CI; HP: tangkapan widget 1 baris tiap tema vs gambar ACC; lalu tahap 2 `ui/MiniPlayerBar.kt`.
 [BREADCRUMBS] GOTCHA: widget 1 baris HP user ~306x65dp; jangan sembunyikan hiasan berdasarkan ambang lebar.

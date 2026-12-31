@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 922 — bar widget lurus-3D (ACC)
+- Tepi tebal, bayangan jatuh, tombol kubah, emblem menonjol; judul berhenti sebelum emblem.
+- Lingkungan bingkai + detail minor 10 tema di `widget/BarScenery.kt` (file baru: memisahkan gambar dari geometri).
+- NOT VERIFIED: kompilasi, tes, perangkat, tampilan.
+
 ## Batch 921 — hiasan bar 10 tema selalu tampil
 - Ambang 118dp dibuang (emblem tak pernah tampil di HP ~306dp); ukuran bar kini proporsional lewat `BarMetrics`.
 - Detail tiap emblem ditambah, sisi kiri memudar di bawah judul.
@@ -61,8 +66,4 @@
 
 ## Batch 908 — Kota Nada: tombol pas ukuran
 - Tombol widget penuh jadi 34/40dp, muka + ikon satu bitmap (tak menabrak judul, tak bergeser).
-- NOT VERIFIED: kompilasi, tes, perangkat.
-
-## Batch 907 — Kota Nada: judul vs emblem, bingkai sampul
-- Judul/artis berhenti sebelum emblem; pelat sampul ganda dibuang.
 - NOT VERIFIED: kompilasi, tes, perangkat.

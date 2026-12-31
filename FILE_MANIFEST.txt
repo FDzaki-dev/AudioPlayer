@@ -485,6 +485,7 @@ app/src/main/java/com/rudi/audioplayer/util/StartupTrace.kt
 app/src/main/java/com/rudi/audioplayer/util/ThumbnailMemo.kt
 app/src/main/java/com/rudi/audioplayer/widget/AuroraSkin.kt
 app/src/main/java/com/rudi/audioplayer/widget/CrtWidgetSkin.kt
+app/src/main/java/com/rudi/audioplayer/widget/BarScenery.kt
 app/src/main/java/com/rudi/audioplayer/widget/BarSkin.kt
 app/src/main/java/com/rudi/audioplayer/widget/KotaNadaSkin.kt
 app/src/main/java/com/rudi/audioplayer/widget/KleinSkin.kt
