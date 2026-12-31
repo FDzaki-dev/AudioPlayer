@@ -29,6 +29,9 @@ private const val LED_RED = 0xFFFF5A5F.toInt()
 private const val DESIGN_LEFT = 10f
 private const val DESIGN_RIGHT = 306f
 private const val DESIGN_CENTER = 158f
+/** Batas atas hiasan bawah dan batas bawahnya pada ukuran acuan. */
+private const val ROWS_TOP_DESIGN = 86f
+private const val CORNER_BOTTOM = 150f
 private const val DESIGN_TOP = 22f
 private const val DESIGN_BUBBLE_W = 232f
 private const val DESIGN_BUBBLE_H = 62f
@@ -99,15 +102,19 @@ internal class TactileSkin(private val c: Canvas, private val w: Float, private 
         shifted(area.left - DESIGN_LEFT, dy) {
             stereo(24f, 6f, 20)
             if (full) {
-                toggle(30f, -1f)
-                toggle(58f, 1f)
+                fitted(dy, DESIGN_LEFT, CORNER_BOTTOM) {
+                    toggle(30f, -1f)
+                    toggle(58f, 1f)
+                }
             }
         }
         shifted(area.right - DESIGN_RIGHT, dy) {
             vuMeter()
             if (full) {
-                knob(272f, 117f)
-                widgetTuner()
+                fitted(dy, DESIGN_RIGHT, CORNER_BOTTOM) {
+                    knob(272f, 117f)
+                    widgetTuner()
+                }
                 vent(263f, 4f, 36f, 16f)
             }
         }
@@ -121,6 +128,15 @@ internal class TactileSkin(private val c: Canvas, private val w: Float, private 
             stereo(64f, 50f, 23)
         }
         shifted(w - DESIGN_BUBBLE_W, dy) { vent(186f, 4.5f, 27f, 11f) }
+    }
+
+    /** Gambar hiasan bawah dengan skala yang menjaganya di dalam kartu; porosnya ([pivotX], tepi atas baris tombol). */
+    private inline fun fitted(dy: Float, pivotX: Float, bottom: Float, draw: () -> Unit) {
+        val fit = CrtFrameGeometry.cornerFit(h - dy - ROWS_TOP_DESIGN, bottom - ROWS_TOP_DESIGN)
+        c.save()
+        c.scale(fit, fit, pivotX, ROWS_TOP_DESIGN)
+        draw()
+        c.restore()
     }
 
     private inline fun shifted(dx: Float, dy: Float, draw: () -> Unit) {

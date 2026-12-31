@@ -2,6 +2,10 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 918 — Pengaman kliping rounded widget
+- Semua bingkai masuk 2dp dengan radius mengikuti sistem; hiasan sudut bawah mengecil pada widget pendek.
+- NOT VERIFIED: kompilasi, tes, perangkat.
+
 ## Batch 917 — Phosphor CRT: emblem jadi instrumen
 - Bank jarak sepusat radar, piringan arah 72 takik, kolom BRG/SIG, penanda sasaran, penggaris atas.
 - NOT VERIFIED: kompilasi, tes, perangkat.

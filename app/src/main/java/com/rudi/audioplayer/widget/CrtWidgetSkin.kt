@@ -1,5 +1,6 @@
 package com.rudi.audioplayer.widget
 
+import com.rudi.audioplayer.util.AppLogger
 import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -32,6 +33,22 @@ internal object CrtFrameGeometry {
     const val FOOTER_MAX = 30f
     const val MAX_PIXELS = 650_000f
     const val MAX_SCALE = 2f
+
+    /** Jarak kartu dari tepi bitmap; busur kartu sepusat di dalam busur potong sistem. */
+    const val SAFE_DP = 2f
+    const val SYSTEM_RADIUS_MAX = 28f
+    private const val MIN_FIT = 0.6f
+
+    /** Radius kartu (setelah masuk [SAFE_DP]): tak pernah lebih tajam dari potongan widget milik sistem. */
+    fun cardRadius(widthDp: Float, heightDp: Float, systemRadiusDp: Float): Float {
+        val short = min(widthDp, heightDp)
+        val own = (short * 0.24f).coerceIn(14f, 26f)
+        val outer = max(own, min(systemRadiusDp, SYSTEM_RADIUS_MAX))
+        return (min(outer, short / 2f) - SAFE_DP).coerceAtLeast(0f)
+    }
+
+    /** Skala hiasan sudut bawah: 1 bila [room] cukup untuk [need], mengecil bila widget pendek. */
+    fun cornerFit(room: Float, need: Float): Float = (room / need).coerceIn(MIN_FIT, 1f)
 
     data class Spec(val padX: Float, val padY: Float, val header: Float, val footer: Float) {
         val padTop: Float get() = padY + header
@@ -116,9 +133,39 @@ internal object CrtWidgetPainter {
         )
         val canvas = Canvas(bitmap)
         canvas.scale(scale, scale)
-        val radius = (min(widthDp, heightDp) * 0.24f).coerceIn(14f, 26f)
-        ThemeSkinPainter.paint(canvas, widthDp.toFloat(), heightDp.toFloat(), radius, skin, res, stage)
+        paintSafe(canvas, widthDp.toFloat(), heightDp.toFloat(), stage) { w, h, radius, inner ->
+            ThemeSkinPainter.paint(canvas, w, h, radius, skin, res, inner)
+        }
         return bitmap
+    }
+
+    /**
+     * Pengaman kliping rounded widget, dipakai SEMUA bingkai: kartu digambar [CrtFrameGeometry.SAFE_DP] ke dalam
+     * dengan radius mengikuti sistem. [stage] tetap menunjuk posisi view yang sama di layar.
+     */
+    fun paintSafe(
+        canvas: Canvas,
+        width: Float,
+        height: Float,
+        stage: RectF?,
+        draw: (Float, Float, Float, RectF?) -> Unit
+    ) {
+        val safe = CrtFrameGeometry.SAFE_DP
+        val radius = CrtFrameGeometry.cardRadius(width, height, systemRadiusDp())
+        canvas.save()
+        canvas.translate(safe, safe)
+        draw(width - 2f * safe, height - 2f * safe, radius, stage?.let { RectF(it).apply { offset(-safe, -safe) } })
+        canvas.restore()
+    }
+
+    private fun systemRadiusDp(): Float {
+        val system = Resources.getSystem()
+        return try {
+            system.getDimension(android.R.dimen.system_app_widget_background_radius) / system.displayMetrics.density
+        } catch (e: Resources.NotFoundException) {
+            AppLogger.w("WidgetSkin", "Radius sudut widget tak terbaca: ${e.message}")
+            CrtFrameGeometry.SYSTEM_RADIUS_MAX
+        }
     }
 
     /** Sampul pengganti rata untuk skin tema pilihan. */

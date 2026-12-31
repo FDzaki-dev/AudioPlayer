@@ -234,8 +234,9 @@ internal class KotaNadaSkin(private val c: Canvas, private val w: Float, private
             )
             val canvas = Canvas(bitmap)
             canvas.scale(scale, scale)
-            val radius = (min(widthDp, heightDp) * 0.24f).coerceIn(14f, 26f)
-            KotaNadaSkin(canvas, widthDp.toFloat(), heightDp.toFloat(), radius).card(stage)
+            CrtWidgetPainter.paintSafe(canvas, widthDp.toFloat(), heightDp.toFloat(), stage) { w, h, radius, inner ->
+                KotaNadaSkin(canvas, w, h, radius).card(inner)
+            }
             return bitmap
         }
     }

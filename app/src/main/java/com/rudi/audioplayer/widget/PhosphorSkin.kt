@@ -22,6 +22,9 @@ private const val AMBER = 0xFFFFBE46.toInt()
 /** Ukuran acuan pratinjau B "Pusat Radar": widget 316x150 (isi 10..306, atas y=22), bubble 232x62. */
 private const val DESIGN_LEFT = 10f
 private const val DESIGN_RIGHT = 306f
+/** Batas atas hiasan bawah dan batas bawahnya pada ukuran acuan. */
+private const val ROWS_TOP_DESIGN = 86f
+private const val CORNER_BOTTOM = 146f
 private const val DESIGN_TOP = 22f
 private const val DESIGN_BUBBLE_W = 232f
 private const val DESIGN_BUBBLE_H = 62f
@@ -156,14 +159,16 @@ internal class PhosphorSkin(private val c: Canvas, private val w: Float, private
         bracket(area.left + 31f, top + 31f, 33f, 9f)
         val full = area.width() >= FULL_STAGE_MIN
         shifted(area.left - DESIGN_LEFT, dy) {
-            if (full) rangeBank()
+            if (full) fitted(dy, DESIGN_LEFT, CORNER_BOTTOM) { rangeBank() }
             if (top >= TOP_ROOM_MIN) scale()
         }
         shifted(area.right - DESIGN_RIGHT, dy) {
             if (full) {
                 target()
-                bearingDial()
-                readout()
+                fitted(dy, DESIGN_RIGHT, CORNER_BOTTOM) {
+                    bearingDial()
+                    readout()
+                }
             }
             if (top >= TOP_ROOM_MIN) trackStatus()
         }
@@ -353,6 +358,15 @@ internal class PhosphorSkin(private val c: Canvas, private val w: Float, private
         c.drawPath(path, stroke(alpha(MID, 0.26f * strength), width + 2.2f))
         c.drawPath(path, stroke(alpha(BRIGHT, strength), width))
         c.drawPath(path, stroke(alpha(CORE, 0.9f * strength), width * 0.35f))
+    }
+
+    /** Gambar hiasan bawah dengan skala yang menjaganya di dalam kartu; porosnya ([pivotX], tepi atas baris tombol). */
+    private inline fun fitted(dy: Float, pivotX: Float, bottom: Float, draw: () -> Unit) {
+        val fit = CrtFrameGeometry.cornerFit(h - dy - ROWS_TOP_DESIGN, bottom - ROWS_TOP_DESIGN)
+        c.save()
+        c.scale(fit, fit, pivotX, ROWS_TOP_DESIGN)
+        draw()
+        c.restore()
     }
 
     private inline fun shifted(dx: Float, dy: Float, draw: () -> Unit) {

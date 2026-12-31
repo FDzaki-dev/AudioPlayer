@@ -61,4 +61,19 @@ class CrtFrameGeometryTest {
             assertTrue("widget_player$it", xml.contains("android:fontFamily=\"sans-serif-medium\""))
         }
     }
+
+    @Test
+    fun `radius kartu tak lebih tajam dari potongan sistem`() {
+        val r = CrtFrameGeometry.cardRadius(320f, 130f, 28f)
+        assertEquals(28f - CrtFrameGeometry.SAFE_DP, r, 0.001f)
+        assertEquals(26f - CrtFrameGeometry.SAFE_DP, CrtFrameGeometry.cardRadius(320f, 200f, 16f), 0.001f)
+        assertTrue(CrtFrameGeometry.cardRadius(60f, 40f, 28f) <= 20f)
+    }
+
+    @Test
+    fun `hiasan bawah mengecil hanya bila ruang kurang`() {
+        assertEquals(1f, CrtFrameGeometry.cornerFit(80f, 64f), 0.001f)
+        assertEquals(0.75f, CrtFrameGeometry.cornerFit(48f, 64f), 0.001f)
+        assertEquals(0.6f, CrtFrameGeometry.cornerFit(0f, 64f), 0.001f)
+    }
 }

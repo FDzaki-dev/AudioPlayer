@@ -27,6 +27,9 @@ private const val RUBY = 0xFF8E2F48.toInt()
 private const val DESIGN_LEFT = 10f
 private const val DESIGN_RIGHT = 306f
 private const val DESIGN_CENTER = 158f
+/** Batas atas hiasan bawah dan batas bawahnya pada ukuran acuan. */
+private const val ROWS_TOP_DESIGN = 86f
+private const val CORNER_BOTTOM = 150f
 private const val DESIGN_TOP = 22f
 private const val DESIGN_BUBBLE_W = 232f
 private const val DESIGN_BUBBLE_H = 62f
@@ -117,12 +120,12 @@ internal class QuietLuxurySkin(private val c: Canvas, private val w: Float, priv
         shifted(area.left - DESIGN_LEFT, dy) {
             ribbons()
             waxSeal(40f, 11.5f, 9f)
-            if (full) knobs()
+            if (full) fitted(dy, DESIGN_LEFT, CORNER_BOTTOM) { knobs() }
         }
         shifted(area.right - DESIGN_RIGHT, dy) {
             harp()
             if (full) {
-                turntable()
+                fitted(dy, DESIGN_RIGHT, CORNER_BOTTOM) { turntable() }
                 inlay(132f, 296f, 11.5f)
             }
         }
@@ -141,6 +144,15 @@ internal class QuietLuxurySkin(private val c: Canvas, private val w: Float, priv
             c.drawCircle(200f, 12f, 3.8f, stroke(rgba(255, 231, 168, 0.3f), 0.5f))
             c.drawCircle(200f, 12f, 2f, fill(RUBY))
         }
+    }
+
+    /** Gambar hiasan bawah dengan skala yang menjaganya di dalam kartu; porosnya ([pivotX], tepi atas baris tombol). */
+    private inline fun fitted(dy: Float, pivotX: Float, bottom: Float, draw: () -> Unit) {
+        val fit = CrtFrameGeometry.cornerFit(h - dy - ROWS_TOP_DESIGN, bottom - ROWS_TOP_DESIGN)
+        c.save()
+        c.scale(fit, fit, pivotX, ROWS_TOP_DESIGN)
+        draw()
+        c.restore()
     }
 
     private inline fun shifted(dx: Float, dy: Float, draw: () -> Unit) {

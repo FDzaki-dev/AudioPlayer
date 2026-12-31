@@ -3,6 +3,11 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 918
+FIX kliping rounded widget di semua skin (`paintSafe`) + hiasan sudut bawah menyesuaikan tinggi (Quiet, Tactile, Phosphor) -> CI BELUM dijalankan -> NEXT: CI; HP: ubah ukuran widget (pendek/tinggi) di tiap tema; lalu pratinjau Liquid Glass.
+**Justifikasi >2 berkas (918):** pengaman berlaku untuk seluruh skin.
+[BREADCRUMBS] KEY_FILE: `widget/CrtWidgetSkin.kt` (`cardRadius`, `cornerFit`, `paintSafe`). Bingkai widget baru WAJIB lewat `paintSafe`.
+
 ## [RESUME POINT] Batch 917
 FIX emblem Phosphor 916 ditolak ("coretan anak kecil") -> diganti instrumen presisi -> CI BELUM dijalankan -> NEXT: CI; HP; lalu pratinjau Liquid Glass.
 [BREADCRUMBS] GOTCHA (selera user): ornamen = garis tipis tajam, jarak seragam, sepusat struktur, angka sejajar; TANPA zigzag/bentuk acak/pendar tebal, tanpa kesan tempelan.
