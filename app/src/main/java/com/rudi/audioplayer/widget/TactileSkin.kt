@@ -193,7 +193,7 @@ internal class TactileSkin(private val c: Canvas, private val w: Float, private 
         val glow = fill(Color.WHITE)
         glow.shader = RadialGradient(
             272f, 70f, 4f, 272f, 60f, 44f,
-            Color.pack(0xFFFFF3D2.toInt()), Color.pack(0xFFC9A66A.toInt()), Shader.TileMode.CLAMP
+            longArrayOf(Color.pack(0xFFFFF3D2.toInt()), Color.pack(0xFFC9A66A.toInt())), null, Shader.TileMode.CLAMP
         )
         c.drawRoundRect(face, 6f, 6f, glow)
         c.drawRoundRect(face, 6f, 6f, stroke(0xFF8E9CC2.toInt(), 1.6f))

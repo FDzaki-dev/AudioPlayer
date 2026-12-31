@@ -2,6 +2,10 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 913 — perbaikan kompilasi Tactile
+- `RadialGradient` dua lingkaran memakai `LongArray` warna (CI run 873 gagal).
+- NOT VERIFIED: kompilasi, tes, perangkat.
+
 ## Batch 912 — Tactile sesuai pratinjau v5
 - Meter VU, tuner FM, LED stereo L/R, kisi ventilasi; bubble berceruk. Kabel jack & tabung vakum dibuang.
 - NOT VERIFIED: kompilasi, tes, perangkat.
@@ -61,9 +65,5 @@
 
 ## Batch 899 — Synthwave: palem & lukisan
 - Palem digambar ulang (batang meruncing, pelepah bersirip); grafiti diganti lukisan senja berperahu, camar, emblem delta, kisi.
-- NOT VERIFIED: kompilasi, tes, perangkat.
-
-## Batch 898 — skin Synthwave (9/9): Senja Palem + grafiti
-- `widget/SynthwaveSkin.kt` baru; pemilih skin memakainya, `Engraver` lama (tak terpakai) dihapus.
 - NOT VERIFIED: kompilasi, tes, perangkat.
 

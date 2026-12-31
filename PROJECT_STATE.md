@@ -3,6 +3,10 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 913
+FIX CI run 873 (TactileSkin:196) -> NEXT: CI hijau; HP: Tactile vs pratinjau v5; lalu pratinjau Quiet Luxury.
+[BREADCRUMBS] GOTCHA: RadialGradient dua lingkaran hanya menerima LongArray warna.
+
 ## [RESUME POINT] Batch 912
 FEAT Tactile v5 (ACC) -> NEXT: CI; HP: bandingkan widget+bubble dengan pratinjau; lalu pratinjau Quiet Luxury.
 [BREADCRUMBS] GOTCHA: koordinat TactileSkin = ukuran acuan pratinjau (konstanta DESIGN_*).
