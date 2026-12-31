@@ -217,7 +217,7 @@ internal class KotaNadaSkin(private val c: Canvas, private val w: Float, private
                 val box = ((if (main) MAIN_GLYPH_DP else SIDE_GLYPH_DP) * density).toInt()
                 val left = (side - box) / 2
                 val top = (side - box) / 2 - density.toInt()
-                it.setTint(baked.glyph)
+                it.setTint(if (main) baked.mainGlyph else baked.glyph)
                 it.setBounds(left, top, left + box, top + box)
                 it.draw(canvas)
             }

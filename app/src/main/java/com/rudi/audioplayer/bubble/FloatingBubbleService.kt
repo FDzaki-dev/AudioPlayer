@@ -949,7 +949,7 @@ class FloatingBubbleService : Service() {
             background = BakedSkinDrawable(density, skin, main)
             imageTintList = glyph
         }
-        button(R.id.bubble_play_pause, true)
+        button(R.id.bubble_play_pause, true).imageTintList = ColorStateList.valueOf(skin.mainGlyph)
         button(R.id.bubble_prev, false)
         button(R.id.bubble_next, false)
         // Alas gelap bertepi: chevron tak lagi tenggelam di lanskap kota.

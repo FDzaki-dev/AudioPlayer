@@ -1,239 +1,377 @@
 package com.rudi.audioplayer.widget
 
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
-import kotlin.math.PI
-import kotlin.math.ceil
-import kotlin.math.exp
-import kotlin.math.floor
-import kotlin.math.max
+import android.graphics.Typeface
+import kotlin.math.cos
+import kotlin.math.pow
 import kotlin.math.sin
 
 private const val BRIGHT = 0xFFC9FFBE.toInt()
 private const val MID = 0xFF5CBE6E.toInt()
 private const val DEEP = 0xFF050E08.toInt()
-private const val ROW = 62f
+private const val FACE = 0xFF06180E.toInt()
+private const val CORE = 0xFFF5FFF0.toInt()
+private const val AMBER = 0xFFFFBE46.toInt()
+
+/** Ukuran acuan pratinjau B "Pusat Radar": widget 316x150 (isi 10..306, atas y=22), bubble 232x62. */
+private const val DESIGN_LEFT = 10f
+private const val DESIGN_RIGHT = 306f
+private const val DESIGN_TOP = 22f
+private const val DESIGN_BUBBLE_W = 232f
+private const val DESIGN_BUBBLE_H = 62f
 private const val ROWS_HALF = 53f
 private const val PLAY_OFFSET = 86f
+private const val FULL_STAGE_MIN = 270f
+private const val TOP_ROOM_MIN = 20f
+private const val BADGE_MAX = 56f
+private const val SWEEP_STEPS = 40
+private const val BEAM_CHUNKS = 16
+
+/** Pusat radar pada ukuran acuan; bank jarak sepusat dengannya. */
+private const val DESIGN_PLAY_X = 158f
+private const val DESIGN_PLAY_Y = 108f
+private const val DIAL_X = 278f
+private const val DIAL_Y = 116f
+private const val DIAL_BEARING = 42f
+
+private val WIDGET_RINGS = floatArrayOf(25f, 44f, 66f, 88f, 128f, 162f)
+private val BUBBLE_RINGS = floatArrayOf(24f, 40f, 58f, 80f, 106f, 134f)
 
 /**
- * Skin Phosphor CRT, sengaja tak simetris: bingkai berat di kiri-bawah, radar dari layar osiloskop kanan.
- * [stage] = area isi widget penuh (dp); null (ringkas/tinggi/bubble) = tanpa simbol.
- * Pendar ditiru dengan garis lebar beralfa (tanpa blur). Digambar sekali ke Bitmap.
+ * Skin Phosphor CRT "Pusat Radar": tombol Play jadi pusat cincin dan sapuan radar yang meliputi seluruh bidang,
+ * pelat judul melengkung mengikuti cincin, dan celah kosong diisi instrumen asimetris (bank jarak, piringan arah). Digambar sekali; diam.
  */
-internal class PhosphorSkin(
-    private val c: Canvas,
-    private val w: Float,
-    private val h: Float,
-    private val radius: Float,
-    private val stage: RectF? = null
-) {
-    private val low = h < 90f
-    private val py = stage?.let { it.centerY() - ROWS_HALF + PLAY_OFFSET } ?: (h * 0.7f)
+internal class PhosphorSkin(private val c: Canvas, private val w: Float, private val h: Float, private val radius: Float) {
 
-    fun card() {
+    fun card(stage: RectF? = null, bubble: Boolean = false) {
         c.save()
         c.clipPath(Path().apply { addRoundRect(RectF(0f, 0f, w, h), radius, radius, Path.Direction.CW) })
         screen()
-        radar()
-        stage?.let { furnish(it) }
-        frame()
-        stage?.let { header(it) }
+        when {
+            stage != null -> furnish(stage)
+            w <= BADGE_MAX -> rings(w / 2f, h / 2f, floatArrayOf(9f, 16f, 23f), -30f, 80f, w)
+            bubble -> furnishBubble()
+            else -> rings(w / 2f, h * 0.7f, WIDGET_RINGS, -24f, 70f, 200f)
+        }
         c.restore()
+        c.drawRoundRect(RectF(0.8f, 0.8f, w - 0.8f, h - 0.8f), radius, radius, stroke(alpha(MID, 0.9f), 1.6f))
     }
 
-    /** Cincin fosfor untuk tombol Play bubble. */
+    /** Cincin radar kecil untuk tombol Play (jalur ornamen). */
     fun ornament() {
         val mid = w / 2f
-        c.drawCircle(mid, mid, mid - 2.4f, stroke(MID and 0x55FFFFFF, 4.4f))
+        c.drawCircle(mid, mid, mid - 2.4f, stroke(alpha(MID, 0.35f), 4.4f))
         c.drawCircle(mid, mid, mid - 2.4f, stroke(BRIGHT, 1.6f))
     }
 
-    private fun screen() {
-        val base = paint(DEEP)
-        base.shader = RadialGradient(
-            if (low) w - 60f else w / 2f, py, max(w * 0.6f, 1f), 0xFF13522A.toInt(), DEEP, Shader.TileMode.CLAMP
-        )
-        c.drawRect(0f, 0f, w, h, base)
-        val scan = paint(0x4D000000)
-        for (i in 0 until ceil(h / 3f).toInt()) {
-            val y = i * 3f
-            c.drawRect(0f, y, w, y + 1f, scan)
+    /** Muka tombol; glif digambar terpisah. Play = cakram terang berpendar, sisi = cakram gelap bergaris. */
+    fun key(x: Float, y: Float, r: Float, main: Boolean) {
+        if (main) {
+            c.drawCircle(x, y, r, fill(alpha(BRIGHT, 0.14f)))
+            c.drawCircle(x, y, r * 0.91f, fill(alpha(BRIGHT, 0.3f)))
+            c.drawCircle(x, y, r * 0.8f, fill(BRIGHT))
+        } else {
+            c.drawCircle(x, y, r - 0.8f, fill(FACE))
+            c.drawCircle(x, y, r - 0.8f, stroke(BRIGHT, 1.3f))
         }
     }
 
-    private fun radar() {
-        val x = if (low) w - 14f else w - 42f
-        val y = if (low) h else py
-        val line = stroke(MID, 0.7f)
-        for (ring in 1..16) {
-            val r = 22f + ring * 15f
-            val box = RectF(x - r, y - r, x + r, y + r)
-            val step = if (ring % 2 != 0) 12 else 30
-            val sweep = if (ring % 2 != 0) 7f else 24f
-            line.alpha = max(30, 170 - ring * 9)
-            for (a in 0 until 360 step step) c.drawArc(box, a.toFloat(), sweep, false, line)
+    private fun screen() {
+        val base = fill(Color.WHITE).apply {
+            shader = LinearGradient(
+                0f, 0f, 0f, h, intArrayOf(0xFF10341E.toInt(), 0xFF081C10.toInt(), DEEP),
+                floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP
+            )
+        }
+        c.drawRect(0f, 0f, w, h, base)
+        val scan = fill(0x46000000)
+        var y = 0f
+        while (y < h) {
+            c.drawRect(0f, y, w, y + 1f, scan)
+            y += 3f
+        }
+        val grid = stroke(alpha(MID, 0.16f), 0.5f)
+        var x = 0f
+        while (x < w) {
+            c.drawLine(x, 0f, x, h, grid)
+            x += 20f
+        }
+        y = 5f
+        while (y < h) {
+            c.drawLine(0f, y, w, y, grid)
+            y += 20f
+        }
+    }
+
+    private fun rings(cx: Float, cy: Float, radii: FloatArray, from: Float, span: Float, reach: Float) {
+        val box = RectF(cx - reach, cy - reach, cx + reach, cy + reach)
+        val step = span / SWEEP_STEPS
+        for (i in 0 until SWEEP_STEPS) {
+            val fade = 0.42f * (1f - i / SWEEP_STEPS.toFloat()).pow(1.6f)
+            c.drawArc(box, from - (i + 1) * step, step, true, fill(alpha(MID, fade)))
+        }
+        radii.forEachIndexed { i, r ->
+            c.drawCircle(cx, cy, r, stroke(alpha(MID, (0.75f - i * 0.11f).coerceAtLeast(0.15f)), 0.8f))
+        }
+        azimuth(cx, cy, radii[2])
+        sweepLine(cx, cy, cx + reach * cos(rad(from)), cy + reach * sin(rad(from)))
+    }
+
+    private fun azimuth(cx: Float, cy: Float, r: Float) {
+        val tick = stroke(alpha(MID, 0.5f), 0.6f)
+        for (deg in 0 until 360 step 6) {
+            val length = if (deg % 30 == 0) 3.5f else 1.8f
+            val dx = cos(rad(deg.toFloat()))
+            val dy = sin(rad(deg.toFloat()))
+            c.drawLine(cx + r * dx, cy + r * dy, cx + (r + length) * dx, cy + (r + length) * dy, tick)
+        }
+    }
+
+    /** Garis sapuan: makin jauh dari pusat makin terang. */
+    private fun sweepLine(x0: Float, y0: Float, x1: Float, y1: Float) {
+        for (i in 0 until BEAM_CHUNKS) {
+            val a = i / BEAM_CHUNKS.toFloat()
+            val b = (i + 1) / BEAM_CHUNKS.toFloat()
+            val path = Path().apply {
+                moveTo(x0 + (x1 - x0) * a, y0 + (y1 - y0) * a)
+                lineTo(x0 + (x1 - x0) * b, y0 + (y1 - y0) * b)
+            }
+            beam(path, 1f, 0.2f + 0.8f * i / (BEAM_CHUNKS - 1))
         }
     }
 
     private fun furnish(area: RectF) {
         val top = area.centerY() - ROWS_HALF
-        val cover = RectF(area.left, top, area.left + ROW, top + ROW)
-        val well = RectF(area.left + ROW + 6f, top, area.right, top + ROW)
-        for (box in listOf(cover, well)) {
-            box.inset(-1.4f, -1.4f)
-            glow(Path().apply { addRoundRect(box, 14.5f, 14.5f, Path.Direction.CW) }, 1.6f)
-        }
+        val dy = top - DESIGN_TOP
         val cx = area.centerX()
-        glow(Path().apply { addCircle(cx, py, 22f, Path.Direction.CW) }, 2.4f)
-
-        val leftRoom = cx - 74f - area.left
-        if (leftRoom >= 60f) cassette(area.left + 12f, py - 12f)
-        if (leftRoom >= 100f) floppy(area.left + 72f, py - 12f)
-        val scopeX = w - 42f
-        if (scopeX - 30f >= cx + 62f) scope(scopeX, py - 1f, 30f)
-        if (scopeX - 30f >= cx + 95f) joystick(cx + 75f, py)
-        wave()
-    }
-
-    private fun header(area: RectF) {
-        if (area.centerY() - ROWS_HALF < 20f) return
-        for (i in 0..4) {
-            val x = 24f + i * 6f
-            c.drawRect(x, 21f - (4f + i * 3f), x + 4f, 21f, paint(BRIGHT))
+        val py = top + PLAY_OFFSET
+        rings(cx, py, WIDGET_RINGS, -24f, 70f, 200f)
+        titlePlate(area, top, cx, py)
+        bracket(area.left + 31f, top + 31f, 33f, 9f)
+        val full = area.width() >= FULL_STAGE_MIN
+        shifted(area.left - DESIGN_LEFT, dy) {
+            if (full) rangeBank()
+            if (top >= TOP_ROOM_MIN) scale()
         }
-        antenna(w - 74f)
-    }
-
-    /** Bingkai tebal di kiri dan bawah, tipis di atas dan kanan. */
-    private fun frame() {
-        val left = if (low) 7f else 10f
-        val top = if (low) 3f else 4f
-        val bottom = if (low) 7f else 11f
-        val corner = max(radius - 6f, 1f)
-        val inner = RectF(left, top, w - top, h - bottom)
-        val ring = Path().apply {
-            fillType = Path.FillType.EVEN_ODD
-            addRoundRect(RectF(0f, 0f, w, h), radius, radius, Path.Direction.CW)
-            addRoundRect(inner, corner, corner, Path.Direction.CW)
-        }
-        val metal = paint(MID)
-        metal.shader = LinearGradient(
-            0f, 0f, w, h,
-            intArrayOf(
-                0xFF1C3E24.toInt(), 0xFFBEF0B4.toInt(), 0xFF468C54.toInt(), 0xFF122A1A.toInt(),
-                0xFF78C880.toInt(), 0xFFD7FFCD.toInt(), 0xFF2E643A.toInt(), 0xFF82CD8A.toInt()
-            ),
-            floatArrayOf(0f, 0.14f, 0.3f, 0.45f, 0.6f, 0.74f, 0.88f, 1f),
-            Shader.TileMode.CLAMP
-        )
-        c.drawPath(ring, metal)
-        c.drawRoundRect(inner, corner, corner, stroke(0xFF020804.toInt(), 1.8f))
-        inner.inset(2.2f, 2.2f)
-        c.drawRoundRect(inner, max(corner - 2f, 1f), max(corner - 2f, 1f), stroke(MID, 0.7f))
-        if (!low) {
-            for (i in 0..2) c.drawCircle(5f, h * 0.66f + i * 8f, 1.8f, paint(DEEP))
+        shifted(area.right - DESIGN_RIGHT, dy) {
+            if (full) {
+                target()
+                bearingDial()
+                readout()
+            }
+            if (top >= TOP_ROOM_MIN) trackStatus()
         }
     }
 
-    private fun cassette(x: Float, y: Float) {
-        val path = Path().apply {
-            addRoundRect(RectF(x, y, x + 48f, y + 30f), 4f, 4f, Path.Direction.CW)
-            addRoundRect(RectF(x + 7f, y + 7f, x + 41f, y + 20f), 6f, 6f, Path.Direction.CW)
-            addCircle(x + 14f, y + 13.5f, 4f, Path.Direction.CW)
-            addCircle(x + 34f, y + 13.5f, 4f, Path.Direction.CW)
-            moveTo(x + 9f, y + 30f)
-            lineTo(x + 13f, y + 23f)
-            lineTo(x + 35f, y + 23f)
-            lineTo(x + 39f, y + 30f)
-        }
-        glow(path, 1.4f)
-    }
-
-    private fun floppy(x: Float, y: Float) {
-        val path = Path().apply {
-            moveTo(x, y)
-            lineTo(x + 22f, y)
-            lineTo(x + 28f, y + 6f)
-            lineTo(x + 28f, y + 29f)
-            lineTo(x, y + 29f)
+    /** Tepi bawah pelat naik melengkung mengitari tombol Play, sejajar cincin radar. */
+    private fun titlePlate(area: RectF, top: Float, cx: Float, py: Float) {
+        val left = area.left + 68f
+        val bottom = top + 62f
+        val plate = Path().apply {
+            moveTo(left, top)
+            lineTo(area.right, top)
+            lineTo(area.right, bottom)
+            lineTo(cx + 24f, bottom)
+            arcTo(RectF(cx - 34f, py - 34f, cx + 34f, py + 34f), -45f, -90f, false)
+            lineTo(left, bottom)
             close()
-            addRect(x + 6f, y, x + 20f, y + 9f, Path.Direction.CW)
-            addRect(x + 5f, y + 15f, x + 23f, y + 29f, Path.Direction.CW)
-            moveTo(x + 8f, y + 20f)
-            lineTo(x + 20f, y + 20f)
-            moveTo(x + 8f, y + 24f)
-            lineTo(x + 20f, y + 24f)
         }
-        glow(path, 1.4f)
-        c.drawRect(x + 15f, y + 2f, x + 18f, y + 7f, paint(BRIGHT))
+        c.drawPath(plate, fill(alpha(0xFF020C06.toInt(), 0.9f)))
+        beam(plate, 1f, 0.8f)
     }
 
-    private fun joystick(x: Float, y: Float) {
-        glow(Path().apply { addRoundRect(RectF(x, y + 16f, x + 18f, y + 24f), 2f, 2f, Path.Direction.CW) }, 1.3f)
-        c.drawLine(x + 9f, y + 16f, x + 6f, y + 10f, stroke(BRIGHT, 1.8f))
-        c.drawCircle(x + 6f, y + 9f, 4f, paint(BRIGHT))
+    private fun furnishBubble() {
+        rings(w / 2f, h / 2f, BUBBLE_RINGS, -22f, 60f, 150f)
+        val dy = (h - DESIGN_BUBBLE_H) / 2f
+        shifted(0f, dy) { bracket(30f, 31f, 22f, 6f) }
+        shifted(w - DESIGN_BUBBLE_W, dy) { bubbleMeter() }
     }
 
-    private fun scope(x: Float, y: Float, r: Float) {
-        c.drawCircle(x, y, r, paint(DEEP))
-        glow(Path().apply { addCircle(x, y, r, Path.Direction.CW) }, 1.6f)
-        val figure = Path()
-        val span = r * 0.73f
-        for (i in 0..315) {
-            val t = i / 315f * 2f * PI.toFloat()
-            val fx = x + span * sin(5f * t + 0.7f)
-            val fy = y + span * sin(4f * t)
-            if (i == 0) figure.moveTo(fx, fy) else figure.lineTo(fx, fy)
-        }
-        c.drawPath(figure, stroke(BRIGHT, 0.7f))
-    }
-
-    /** Gelombang meledak di kiri lalu mereda ke kanan. */
-    private fun wave() {
-        val path = Path()
-        for (i in 0..floor(w - 100f).toInt()) {
-            val x = 20f + i
-            val swing = if (x > 78f) 6.5f * exp(-((x - 104f) / 34f) * ((x - 104f) / 34f)) else 0f
-            val y = h - 18f + swing * sin(x * 0.55f)
-            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-        }
-        glow(path, 1f)
-    }
-
-    private fun antenna(x: Float) {
-        val path = Path().apply {
-            moveTo(x, 23f)
-            lineTo(x, 14f)
-            moveTo(x - 6f, 23f)
-            lineTo(x, 17f)
-            lineTo(x + 6f, 23f)
-            for (r in floatArrayOf(6f, 10f)) {
-                val box = RectF(x - r, 13.5f - r, x + r, 13.5f + r)
-                arcTo(box, -35f, 70f, true)
-                arcTo(box, 145f, 70f, true)
+    private fun bracket(x: Float, y: Float, r: Float, length: Float) {
+        val line = stroke(BRIGHT, 0.9f)
+        for (sx in floatArrayOf(-1f, 1f)) {
+            for (sy in floatArrayOf(-1f, 1f)) {
+                c.drawLine(x + sx * r, y + sy * (r - length), x + sx * r, y + sy * r, line)
+                c.drawLine(x + sx * r, y + sy * r, x + sx * (r - length), y + sy * r, line)
             }
         }
-        glow(path, 1.4f)
-        c.drawCircle(x, 13.5f, 2.5f, paint(BRIGHT))
     }
 
-    private fun glow(path: Path, width: Float) {
-        c.drawPath(path, stroke(0x265CBE6E, width + 5f))
-        c.drawPath(path, stroke(0x595CBE6E, width + 2.2f))
-        c.drawPath(path, stroke(BRIGHT, width))
+    /** Kiri: tiga lintasan sepusat radar (segmen level, skala halus, pita jarak) dan angka jangkauan. */
+    private fun rangeBank() {
+        val x = DESIGN_PLAY_X
+        val y = DESIGN_PLAY_Y
+        for (i in 0 until 10) {
+            arc(x, y, 98f, 165f + i * 2.65f, 1.9f, 7f, if (i < 7) BRIGHT else alpha(MID, 0.3f))
+        }
+        arc(x, y, 108f, 165f, 26f, 0.6f, alpha(BRIGHT, 0.9f))
+        val tick = stroke(alpha(BRIGHT, 0.9f), 0.5f)
+        for (i in 0..26) {
+            val length = when {
+                i % 13 == 0 -> 4f
+                i % 5 == 0 -> 2.6f
+                else -> 1.4f
+            }
+            radial(x, y, 108f, 108f + length, 165f + i, tick)
+        }
+        arc(x, y, 117f, 172f, 19f, 2.2f, BRIGHT)
+        arc(x, y, 117f, 165f, 5.5f, 2.2f, AMBER)
+        c.drawText("RNG", 14f, 100f, mono(MID, 5.5f))
+        c.drawText("30", 14f, 113f, mono(BRIGHT, 12f))
+        c.drawText("NM", 14f, 121f, mono(MID, 5.5f))
+        c.drawLine(14f, 126f, 30f, 126f, stroke(alpha(MID, 0.8f), 0.6f))
     }
 
-    private fun paint(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG).apply { this.color = color }
+    /** Kanan: piringan arah 72 takik dengan jarum pada bearing sasaran. */
+    private fun bearingDial() {
+        val x = DIAL_X
+        val y = DIAL_Y
+        c.drawCircle(x, y, 27f, fill(0xFF030E08.toInt()))
+        c.drawCircle(x, y, 26.5f, stroke(alpha(MID, 0.9f), 0.6f))
+        for (i in 0 until 72) {
+            val major = i % 6 == 0
+            val length = when {
+                i % 18 == 0 -> 4f
+                major -> 2.8f
+                else -> 1.4f
+            }
+            val color = if (major) BRIGHT else alpha(MID, 0.55f)
+            radial(x, y, 25.5f, 25.5f - length, i * 5f - 90f, stroke(color, 0.5f))
+        }
+        arc(x, y, 18.5f, -90f, 132f, 2.6f, BRIGHT)
+        arc(x, y, 18.5f, 46f, 214f, 0.6f, alpha(MID, 0.8f))
+        arc(x, y, 13f, 110f, 95f, 0.6f, alpha(MID, 0.8f))
+        val angle = DIAL_BEARING - 90f
+        val needle = Path().apply {
+            moveTo(x + 22f * cos(rad(angle)), y + 22f * sin(rad(angle)))
+            lineTo(x + 2.2f * cos(rad(angle + 90f)), y + 2.2f * sin(rad(angle + 90f)))
+            lineTo(x + 7f * cos(rad(angle + 180f)), y + 7f * sin(rad(angle + 180f)))
+            lineTo(x + 2.2f * cos(rad(angle - 90f)), y + 2.2f * sin(rad(angle - 90f)))
+            close()
+        }
+        c.drawPath(needle, fill(BRIGHT))
+        c.drawCircle(x, y, 2.4f, fill(0xFF030E08.toInt()))
+        c.drawCircle(x, y, 2.4f, stroke(AMBER, 1f))
+    }
 
-    private fun stroke(color: Int, width: Float) = paint(color).apply {
+    /** Kolom data rata kanan di samping piringan. */
+    private fun readout() {
+        val label = mono(MID, 5.5f).apply { textAlign = Paint.Align.RIGHT }
+        c.drawText("BRG", 245f, 99f, label)
+        c.drawText("042\u00B0", 245f, 109f, mono(BRIGHT, 8.5f).apply { textAlign = Paint.Align.RIGHT })
+        c.drawLine(231f, 113.5f, 245f, 113.5f, stroke(alpha(MID, 0.8f), 0.6f))
+        c.drawText("SIG", 245f, 123f, label)
+        for (i in 0..4) {
+            val x = 230f + i * 3.2f
+            c.drawRect(x, 126f, x + 2.2f, 134f, fill(if (i < 4) BRIGHT else alpha(MID, 0.3f)))
+        }
+    }
+
+    /** Penanda sasaran di pelat judul, dengan garis tunjuk ke labelnya. */
+    private fun target() {
+        c.drawPath(diamond(264f, 44f, 4.5f), fill(BRIGHT))
+        c.drawPath(diamond(264f, 44f, 2.6f), fill(0xFF020C06.toInt()))
+        c.drawCircle(264f, 44f, 1f, fill(AMBER))
+        val leader = stroke(alpha(BRIGHT, 0.9f), 0.6f)
+        c.drawLine(268f, 48f, 275f, 55f, leader)
+        c.drawLine(275f, 55f, 298f, 55f, leader)
+        c.drawText("T-042", 298f, 52.5f, mono(BRIGHT, 5.8f).apply { textAlign = Paint.Align.RIGHT })
+        c.drawText("1.8 NM", 298f, 63f, mono(MID, 5f).apply { textAlign = Paint.Align.RIGHT })
+    }
+
+    /** Kiri atas: penggaris linear dengan satu penunjuk. */
+    private fun scale() {
+        c.drawLine(24f, 15f, 114f, 15f, stroke(alpha(BRIGHT, 0.9f), 0.6f))
+        for (i in 0..30) {
+            val length = when {
+                i % 10 == 0 -> 6f
+                i % 5 == 0 -> 4f
+                else -> 2f
+            }
+            val x = 24f + i * 3f
+            c.drawLine(x, 15f, x, 15f - length, stroke(alpha(BRIGHT, if (i % 5 == 0) 1f else 0.6f), 0.5f))
+        }
+        val caret = Path().apply {
+            moveTo(66f, 8f)
+            lineTo(63.6f, 4.4f)
+            lineTo(68.4f, 4.4f)
+            close()
+        }
+        c.drawPath(caret, fill(AMBER))
+    }
+
+    private fun trackStatus() {
+        c.drawLine(206f, 15f, 292f, 15f, stroke(alpha(BRIGHT, 0.9f), 0.6f))
+        c.drawText("TRK 01", 206f, 12f, mono(MID, 5.8f))
+        for (i in 0..2) {
+            val x = 266f + i * 9.2f
+            c.drawRect(x, 8f, x + 7.4f, 12f, fill(if (i < 2) BRIGHT else alpha(MID, 0.3f)))
+        }
+    }
+
+    private fun bubbleMeter() {
+        for (i in 0 until 7) {
+            arc(117f, 31f, 71f, -15f + i * 4.4f, 3.2f, 5f, if (i > 1) BRIGHT else alpha(MID, 0.35f))
+        }
+        arc(117f, 31f, 76.5f, -17f, 34f, 0.6f, alpha(BRIGHT, 0.8f))
+    }
+
+    /** Busur berujung rata. */
+    private fun arc(x: Float, y: Float, r: Float, start: Float, sweep: Float, width: Float, color: Int) {
+        val paint = stroke(color, width).apply { strokeCap = Paint.Cap.BUTT }
+        c.drawArc(RectF(x - r, y - r, x + r, y + r), start, sweep, false, paint)
+    }
+
+    private fun radial(x: Float, y: Float, from: Float, to: Float, deg: Float, paint: Paint) {
+        val dx = cos(rad(deg))
+        val dy = sin(rad(deg))
+        c.drawLine(x + from * dx, y + from * dy, x + to * dx, y + to * dy, paint)
+    }
+
+    private fun diamond(x: Float, y: Float, r: Float) = Path().apply {
+        moveTo(x, y - r)
+        lineTo(x + r, y)
+        lineTo(x, y + r)
+        lineTo(x - r, y)
+        close()
+    }
+
+    private fun mono(color: Int, size: Float) = fill(color).apply {
+        textSize = size
+        typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+    }
+
+    /** Garis fosfor: dua lapis pendar (tanpa blur), badan terang, inti putih. */
+    private fun beam(path: Path, width: Float, strength: Float) {
+        c.drawPath(path, stroke(alpha(MID, 0.10f * strength), width + 5f))
+        c.drawPath(path, stroke(alpha(MID, 0.26f * strength), width + 2.2f))
+        c.drawPath(path, stroke(alpha(BRIGHT, strength), width))
+        c.drawPath(path, stroke(alpha(CORE, 0.9f * strength), width * 0.35f))
+    }
+
+    private inline fun shifted(dx: Float, dy: Float, draw: () -> Unit) {
+        c.save()
+        c.translate(dx, dy)
+        draw()
+        c.restore()
+    }
+
+    private fun rad(deg: Float) = Math.toRadians(deg.toDouble()).toFloat()
+
+    private fun alpha(color: Int, a: Float) = (color and 0x00FFFFFF) or ((a * 255f).toInt() shl 24)
+
+    private fun fill(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG).apply { this.color = color }
+
+    private fun stroke(color: Int, width: Float) = fill(color).apply {
         style = Paint.Style.STROKE
         strokeWidth = width
         strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
     }
 }

@@ -3,6 +3,15 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 917
+FIX emblem Phosphor 916 ditolak ("coretan anak kecil") -> diganti instrumen presisi -> CI BELUM dijalankan -> NEXT: CI; HP; lalu pratinjau Liquid Glass.
+[BREADCRUMBS] GOTCHA (selera user): ornamen = garis tipis tajam, jarak seragam, sepusat struktur, angka sejajar; TANPA zigzag/bentuk acak/pendar tebal, tanpa kesan tempelan.
+
+## [RESUME POINT] Batch 916
+FEAT Phosphor CRT B "Pusat Radar" dikunci user + emblem garis asimetris -> CI BELUM dijalankan -> NEXT: CI; HP: widget & bubble; lalu pratinjau Liquid Glass (user menolak hiasan yang terkesan tempelan: ornamen harus lahir dari struktur).
+**Justifikasi >2 berkas kode (916):** `BakedSkin` mendapat anggota + `mainGlyph`.
+[BREADCRUMBS] KEY_FILE: `widget/PhosphorSkin.kt`. Sisa: Liquid Glass, Aurora, Space, Klein, Synthwave.
+
 ## [RESUME POINT] Batch 915
 FEAT Quiet Luxury P2 "Segel Marun" dikunci user (widget: segel + pita; bubble: segel + kilauan emas, TANPA pita) -> NEXT: CI; HP: widget & bubble; lalu pratinjau Phosphor CRT.
 [BREADCRUMBS] KEY_FILE: `widget/QuietLuxurySkin.kt` (`waxSeal`, `ribbons`, `glints`).
