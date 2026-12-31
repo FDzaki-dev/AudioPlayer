@@ -3,6 +3,11 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 914
+FEAT Quiet Luxury A1 (ACC) -> NEXT: CI; HP: harpa & bubble; lalu pratinjau Phosphor CRT.
+**Justifikasi >2 berkas kode (914):** skin baru menambah anggota `BakedSkin`.
+[BREADCRUMBS] GOTCHA: identitas Quiet Luxury = `SKEU_DARK_LITE`.
+
 ## [RESUME POINT] Batch 913
 FIX CI run 873 (TactileSkin:196) -> NEXT: CI hijau; HP: Tactile vs pratinjau v5; lalu pratinjau Quiet Luxury.
 [BREADCRUMBS] GOTCHA: RadialGradient dua lingkaran hanya menerima LongArray warna.

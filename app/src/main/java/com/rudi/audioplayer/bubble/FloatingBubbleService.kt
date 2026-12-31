@@ -943,7 +943,7 @@ class FloatingBubbleService : Service() {
     /** Skin panggang (bawaan, Apple, Tactile): panel, lencana, dan ketiga tombol; semuanya statis. */
     private fun applyBakedSkin(expanded: View, minimized: View, skin: BakedSkin) {
         val density = resources.displayMetrics.density
-        val glyph = ColorStateList.valueOf(Color.WHITE)
+        val glyph = ColorStateList.valueOf(skin.glyph)
         expanded.background = BakedSkinDrawable(density, skin)
         fun button(id: Int, main: Boolean) = expanded.findViewById<ImageButton>(id).apply {
             background = BakedSkinDrawable(density, skin, main)
