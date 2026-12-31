@@ -9,6 +9,7 @@ import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
+import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -18,6 +19,7 @@ internal const val QUIET_PLAY_FACE = 0xFF8E2F48.toInt()
 private const val INK = 0xFF2A1408.toInt()
 private const val CREAM = 0xFFFFE7A8.toInt()
 private const val PALE_GOLD = 0xFFFFF1C4.toInt()
+private const val GLINT_GOLD = 0xFFF2C65A.toInt()
 private const val VINYL = 0xFF0C0806.toInt()
 private const val RUBY = 0xFF8E2F48.toInt()
 
@@ -31,6 +33,17 @@ private const val DESIGN_BUBBLE_H = 62f
 private const val ROWS_HALF = 53f
 private const val FULL_STAGE_MIN = 270f
 private const val BADGE_MAX = 56f
+private const val SEAL_TEETH = 14
+
+/** Kilauan bubble: (x, y, jari-jari) pada ukuran acuan 232x62, di atas palung tombol (y < 13). */
+private val GLINTS = listOf(
+    Triple(96f, 6.5f, 4.6f),
+    Triple(110f, 4.5f, 2.4f),
+    Triple(123f, 7f, 3.6f),
+    Triple(140f, 5.5f, 4.8f),
+    Triple(155f, 8f, 2.6f)
+)
+private val DUST = listOf(103f to 9.5f, 116f to 9f, 131f to 3.5f, 149f to 3.5f, 162f to 5f)
 
 /** Batas atas/bawah tiap senar harpa, dari senar terpendek di kiri. */
 private val STRING_TOP = floatArrayOf(38f, 41f, 43.5f, 45f, 45.5f, 45f, 43f, 39.5f, 35.5f)
@@ -102,9 +115,8 @@ internal class QuietLuxurySkin(private val c: Canvas, private val w: Float, priv
         c.drawRoundRect(title, 14f, 14f, fill(rgba(22, 9, 6, 0.92f)))
         c.drawRoundRect(title, 14f, 14f, goldStroke(title.left, title.top, title.right, title.bottom, 1.2f))
         shifted(area.left - DESIGN_LEFT, dy) {
-            nameplate(RectF(24f, 5f, 120f, 18f), 44f, 14.5f, 8.5f)
-            c.drawCircle(29f, 11.5f, 1.3f, fill(INK))
-            c.drawCircle(115f, 11.5f, 1.3f, fill(INK))
+            ribbons()
+            waxSeal(40f, 11.5f, 9f)
             if (full) knobs()
         }
         shifted(area.right - DESIGN_RIGHT, dy) {
@@ -119,7 +131,8 @@ internal class QuietLuxurySkin(private val c: Canvas, private val w: Float, priv
     private fun furnishBubble() {
         shifted(0f, (h - DESIGN_BUBBLE_H) / 2f) {
             bay(RectF(52f, 13f, 182f, 49f), 18f)
-            nameplate(RectF(66f, 1.5f, 162f, 10.5f), 92f, 8f, 6.5f)
+            glints()
+            waxSeal(82f, 6.4f, 6.2f)
             inlay(62f, 188f, 55.5f)
         }
         shifted(w - DESIGN_BUBBLE_W, (h - DESIGN_BUBBLE_H) / 2f) {
@@ -142,9 +155,69 @@ internal class QuietLuxurySkin(private val c: Canvas, private val w: Float, priv
         c.drawRoundRect(box, corner, corner, goldStroke(box.left, box.top, box.right, box.bottom, 0.8f))
     }
 
-    private fun nameplate(box: RectF, textX: Float, baseline: Float, size: Float) {
-        c.drawRoundRect(box, 3f, 3f, gold(box.left, box.top, box.right, box.bottom))
-        c.drawText("Quiet Luxury", textX, baseline, serif(INK, size))
+    /** Segel lilin marun bergerigi dengan cincin emas dan bintang (pratinjau P2 "Segel Marun"). */
+    private fun waxSeal(x: Float, y: Float, r: Float) {
+        val wax = Path()
+        for (i in 0 until SEAL_TEETH) {
+            val from = i * 2.0 * PI / SEAL_TEETH
+            val mid = (i + 0.5) * 2.0 * PI / SEAL_TEETH
+            val to = (i + 1) * 2.0 * PI / SEAL_TEETH
+            if (i == 0) wax.moveTo(x + r * 0.9f * cos(from).toFloat(), y + r * 0.9f * sin(from).toFloat())
+            wax.quadTo(
+                x + r * 1.12f * cos(mid).toFloat(), y + r * 1.12f * sin(mid).toFloat(),
+                x + r * 0.9f * cos(to).toFloat(), y + r * 0.9f * sin(to).toFloat()
+            )
+        }
+        wax.close()
+        c.drawCircle(x, y + r * 0.16f, r, fill(rgba(0, 0, 0, 0.45f)))
+        c.drawPath(wax, linear(x - r, y - r, x + r, y + r, 0xFFB84A66.toInt(), RUBY, 0xFF5A172A.toInt()))
+        val ring = r * 0.6f
+        c.drawCircle(x, y, ring, goldStroke(x - ring, y - ring, x + ring, y + ring, r * 0.13f))
+        sparkle(x, y, r * 0.42f)
+    }
+
+    /** Dua pita emas bergelombang berujung ekor walet; hanya widget. */
+    private fun ribbons() {
+        val upper = Path().apply {
+            moveTo(46f, 7.5f)
+            cubicTo(62f, 4.5f, 78f, 11f, 94f, 9.6f)
+            cubicTo(104f, 8.8f, 110f, 7f, 118f, 7f)
+            lineTo(113f, 9.6f)
+            lineTo(118f, 12f)
+            cubicTo(106f, 12f, 96f, 15f, 80f, 13.8f)
+            cubicTo(66f, 12.6f, 58f, 9.6f, 46f, 11.6f)
+            close()
+        }
+        val lower = Path().apply {
+            moveTo(46f, 12.4f)
+            cubicTo(60f, 10.6f, 70f, 17f, 84f, 15.8f)
+            cubicTo(90f, 15.2f, 93f, 14f, 98f, 14f)
+            lineTo(93f, 16.4f)
+            lineTo(98f, 19f)
+            cubicTo(88f, 19f, 82f, 21f, 72f, 19.6f)
+            cubicTo(62f, 18.2f, 56f, 15f, 46f, 16.4f)
+            close()
+        }
+        listOf(upper, lower).forEach { ribbon ->
+            c.drawPath(ribbon, gold(46f, 4f, 118f, 21f))
+            c.drawPath(ribbon, stroke(rgba(74, 46, 10, 0.7f), 0.45f))
+        }
+    }
+
+    /** Kilauan emas diam di bubble, menempati bekas tempat pita. */
+    private fun glints() {
+        GLINTS.forEach { (x, y, r) ->
+            val reach = r * 1.5f
+            val glow = fill(Color.WHITE).apply {
+                shader = RadialGradient(
+                    x, y, reach, rgba(255, 206, 96, 0.42f), rgba(255, 206, 96, 0f), Shader.TileMode.CLAMP
+                )
+            }
+            c.drawCircle(x, y, reach, glow)
+            sparkle(x, y, r, GLINT_GOLD)
+            sparkle(x, y, r * 0.45f)
+        }
+        DUST.forEach { (x, y) -> c.drawCircle(x, y, 0.7f, fill(GLINT_GOLD)) }
     }
 
     /** Dua garis inlay emas dengan satu belah ketupat di luar titik tengah. */
@@ -311,7 +384,7 @@ internal class QuietLuxurySkin(private val c: Canvas, private val w: Float, priv
         c.drawCircle(296f, 52f, 0.8f, fill(rgba(255, 255, 255, 0.85f)))
     }
 
-    private fun sparkle(x: Float, y: Float, r: Float) {
+    private fun sparkle(x: Float, y: Float, r: Float, color: Int = PALE_GOLD) {
         val star = Path().apply {
             moveTo(x, y - r)
             quadTo(x, y, x + r, y)
@@ -319,7 +392,7 @@ internal class QuietLuxurySkin(private val c: Canvas, private val w: Float, priv
             quadTo(x, y, x - r, y)
             quadTo(x, y, x, y - r)
         }
-        c.drawPath(star, fill(PALE_GOLD))
+        c.drawPath(star, fill(color))
     }
 
     private fun disc(x: Float, y: Float, r: Float, face: Paint) {

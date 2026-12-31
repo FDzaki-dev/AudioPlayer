@@ -3,6 +3,10 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 915
+FEAT Quiet Luxury P2 "Segel Marun" dikunci user (widget: segel + pita; bubble: segel + kilauan emas, TANPA pita) -> NEXT: CI; HP: widget & bubble; lalu pratinjau Phosphor CRT.
+[BREADCRUMBS] KEY_FILE: `widget/QuietLuxurySkin.kt` (`waxSeal`, `ribbons`, `glints`).
+
 ## [RESUME POINT] Batch 914
 FEAT Quiet Luxury A1 (ACC) -> NEXT: CI; HP: harpa & bubble; lalu pratinjau Phosphor CRT.
 **Justifikasi >2 berkas kode (914):** skin baru menambah anggota `BakedSkin`.

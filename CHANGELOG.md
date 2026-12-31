@@ -2,6 +2,10 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 915 — Quiet Luxury "Segel Marun"
+- Pelat bertuliskan "Quiet Luxury" diganti segel lilin marun: widget berpita emas, bubble berkilau emas (tanpa pita).
+- NOT VERIFIED: kompilasi, tes, perangkat.
+
 ## Batch 914 — Quiet Luxury "Piringan Walnut" + harpa emas
 - Widget & bubble: walnut, inlay emas, piringan hitam, kenop 33/45, harpa berukir tertanam di pelat judul.
 - NOT VERIFIED: kompilasi, tes, perangkat.
