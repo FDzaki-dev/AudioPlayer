@@ -204,15 +204,14 @@ internal class KotaNadaSkin(private val c: Canvas, private val w: Float, private
          * Muka tombol + glif dalam satu bitmap seukuran tombol layout ([sizeDp]), sehingga keduanya selalu konsentris
          * dan tidak bergantung pada ukuran widget yang dilaporkan launcher.
          */
-        fun keyFace(context: Context, sizeDp: Int, main: Boolean, @DrawableRes glyph: Int, apple: Boolean): Bitmap {
+        fun keyFace(context: Context, sizeDp: Int, main: Boolean, @DrawableRes glyph: Int, baked: BakedSkin): Bitmap {
             val density = context.resources.displayMetrics.density
             val side = (sizeDp * density).toInt().coerceAtLeast(1)
             val bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap)
             canvas.scale(density, density)
             val half = sizeDp / 2f
-            if (apple) AppleSkin(canvas, sizeDp.toFloat(), sizeDp.toFloat(), half).key(half, half - 1f, half - 2f, main)
-            else KotaNadaSkin(canvas, sizeDp.toFloat(), sizeDp.toFloat(), half).key(half, half - 1f, half - 2f, main)
+            baked.key(canvas, half, half - 1f, half - 2f, main)
             context.getDrawable(glyph)?.mutate()?.let {
                 canvas.scale(1f / density, 1f / density)
                 val box = ((if (main) MAIN_GLYPH_DP else SIDE_GLYPH_DP) * density).toInt()
@@ -245,7 +244,7 @@ internal class KotaNadaSkin(private val c: Canvas, private val w: Float, private
 /** Latar kapsul/lingkaran bubble, atau muka tombol bila [keyMain] terisi; dipanggang sekali per ukuran. */
 internal class BakedSkinDrawable(
     private val density: Float,
-    private val apple: Boolean,
+    private val skin: BakedSkin,
     private val keyMain: Boolean? = null
 ) : Drawable() {
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
@@ -260,13 +259,8 @@ internal class BakedSkinDrawable(
         val w = bounds.width() / density
         val h = bounds.height() / density
         val radius = min(w, h) / 2f
-        if (apple) {
-            val skin = AppleSkin(canvas, w, h, radius)
-            if (keyMain == null) skin.card() else skin.key(w / 2f, h / 2f, radius - 2f, keyMain)
-        } else {
-            val skin = KotaNadaSkin(canvas, w, h, radius)
-            if (keyMain == null) skin.card() else skin.key(w / 2f, h / 2f, radius - 2f, keyMain)
-        }
+        if (keyMain == null) skin.card(canvas, w, h, radius, bubble = true)
+        else skin.key(canvas, w / 2f, h / 2f, radius - 2f, keyMain)
         baked = bitmap
     }
 

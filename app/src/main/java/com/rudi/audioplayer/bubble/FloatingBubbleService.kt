@@ -21,7 +21,7 @@ import com.rudi.audioplayer.widget.AURORA_PLATE
 import com.rudi.audioplayer.widget.KLEIN_CREAM
 import com.rudi.audioplayer.widget.KLEIN_INK
 import com.rudi.audioplayer.widget.KLEIN_ORANGE
-import com.rudi.audioplayer.widget.CrtWidgetPainter
+import com.rudi.audioplayer.widget.BakedSkin
 import com.rudi.audioplayer.widget.BakedSkinDrawable
 import com.rudi.audioplayer.widget.ThemeOrnamentDrawable
 import com.rudi.audioplayer.widget.ThemeSkinDrawable
@@ -841,8 +841,9 @@ class FloatingBubbleService : Service() {
         }
         val palette = skinStore.palette(SkinSurface.BUBBLE)
         idleFadeAlpha = if (palette?.identity == ThemeIdentity.ULTRAMARINE) KLEIN_IDLE_ALPHA else IDLE_FADE_ALPHA
-        val apple = palette?.identity == ThemeIdentity.APPLE
-        if (palette == null || apple) applyBakedSkin(expanded, minimized, apple) else applyFlatSkin(expanded, minimized, palette)
+        val baked = BakedSkin.of(palette?.identity)
+        if (baked != null) applyBakedSkin(expanded, minimized, baked)
+        else palette?.let { applyFlatSkin(expanded, minimized, it) }
     }
 
     private fun applyFlatSkin(expanded: View, minimized: View, skin: SkinPalette) {
@@ -939,13 +940,13 @@ class FloatingBubbleService : Service() {
         return rings
     }
 
-    /** Skin bawaan "Kota Nada" dan Apple "Sutra Biru": panel, lencana, dan ketiga tombol; semuanya statis. */
-    private fun applyBakedSkin(expanded: View, minimized: View, apple: Boolean) {
+    /** Skin panggang (bawaan, Apple, Tactile): panel, lencana, dan ketiga tombol; semuanya statis. */
+    private fun applyBakedSkin(expanded: View, minimized: View, skin: BakedSkin) {
         val density = resources.displayMetrics.density
         val glyph = ColorStateList.valueOf(Color.WHITE)
-        expanded.background = BakedSkinDrawable(density, apple)
+        expanded.background = BakedSkinDrawable(density, skin)
         fun button(id: Int, main: Boolean) = expanded.findViewById<ImageButton>(id).apply {
-            background = BakedSkinDrawable(density, apple, main)
+            background = BakedSkinDrawable(density, skin, main)
             imageTintList = glyph
         }
         button(R.id.bubble_play_pause, true)
@@ -955,13 +956,13 @@ class FloatingBubbleService : Service() {
         expanded.findViewById<ImageButton>(R.id.bubble_minimize).apply {
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(if (apple) APPLE_CHEVRON_FACE else CrtWidgetPainter.CASING)
-                setStroke((HANDLE_RING_DP * density).toInt(), if (apple) APPLE_CHEVRON_RING else CrtWidgetPainter.CORE)
+                setColor(skin.chevronFace)
+                setStroke((HANDLE_RING_DP * density).toInt(), skin.chevronRing)
             }
             imageTintList = glyph
             alpha = 1f
         }
-        minimized.findViewById<View>(R.id.bubble_minimized_visual).background = BakedSkinDrawable(density, apple)
+        minimized.findViewById<View>(R.id.bubble_minimized_visual).background = BakedSkinDrawable(density, skin)
     }
 
     /** Batch 453 — reset bubble ke opaque penuh SEKETIKA (batalkan fade yang mungkin lagi
@@ -1673,8 +1674,6 @@ class FloatingBubbleService : Service() {
         private const val TOUCH_SLOP = 12f
         private const val OPEN_APP_GUARD_MS = 500L
         private const val HANDLE_RING_DP = 2f
-        private const val APPLE_CHEVRON_FACE = 0xFF1C1C1E.toInt()
-        private const val APPLE_CHEVRON_RING = 0xFF0A84FF.toInt()
         private const val NOTIFICATION_CHANNEL_ID = "floating_bubble"
         private const val NOTIFICATION_ID = 7002 // beda dari COLD_START_NOTIFICATION_ID (7001)
 

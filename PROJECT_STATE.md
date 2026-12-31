@@ -3,6 +3,15 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 912
+FEAT Tactile v5 (ACC) -> NEXT: CI; HP: bandingkan widget+bubble dengan pratinjau; lalu pratinjau Quiet Luxury.
+[BREADCRUMBS] GOTCHA: koordinat TactileSkin = ukuran acuan pratinjau (konstanta DESIGN_*).
+
+## [RESUME POINT] Batch 911
+FEAT Tactile Amplifier (ACC E) -> NEXT: CI; HP: widget+bubble Tactile; lalu pratinjau Quiet Luxury.
+**Justifikasi >2 berkas kode (911):** kontrak skin panggang (`BakedSkin`) berubah.
+[BREADCRUMBS] KEY_FILE: `widget/BakedSkin.kt`, `widget/TactileSkin.kt`.
+
 ## [RESUME POINT] Batch 910
 FEAT Apple Sutra Biru (ACC C) -> NEXT: CI; HP: widget+bubble Apple; lalu pratinjau Tactile.
 **Justifikasi >2 berkas kode (910):** skin baru menyambung widget & bubble.

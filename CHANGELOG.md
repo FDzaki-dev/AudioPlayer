@@ -2,6 +2,15 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 912 — Tactile sesuai pratinjau v5
+- Meter VU, tuner FM, LED stereo L/R, kisi ventilasi; bubble berceruk. Kabel jack & tabung vakum dibuang.
+- NOT VERIFIED: kompilasi, tes, perangkat.
+
+## Batch 911 — Tactile "Amplifier Hi-Fi"
+- Widget & bubble Tactile: panel aluminium, meter VU, kenop, sakelar, kabel jack, tabung vakum.
+- `BakedSkin` menyatukan sambungan skin panggang.
+- NOT VERIFIED: kompilasi, tes, perangkat.
+
 ## Batch 910 — Apple "Sutra Biru"
 - Widget & bubble Apple: tiga gelombang biru, tombol pas ukuran, emblem equalizer + pesawat kertas + garis gelombang.
 - NOT VERIFIED: kompilasi, tes, perangkat.
@@ -57,14 +66,4 @@
 ## Batch 898 — skin Synthwave (9/9): Senja Palem + grafiti
 - `widget/SynthwaveSkin.kt` baru; pemilih skin memakainya, `Engraver` lama (tak terpakai) dihapus.
 - NOT VERIFIED: kompilasi, tes, perangkat.
-
-## Batch 897 — SpotBugs sisa + pratinjau Synthwave
-- `ThemeSkinPainter.beads`: `zipWithNext` (list dibuang) diganti loop indeks (UC_USELESS_OBJECT).
-- Pratinjau Synthwave 3 opsi (belum diterapkan).
-- NOT VERIFIED: CI, perangkat.
-
-## Batch 896 — anti salah sentuh bubble + SpotBugs
-- Hanya lingkaran sampul yang membuka app; badan pill cuma bisa digeser; tahan lama diabaikan; jeda 500 ms setelah expand.
-- PhosphorSkin & ThemeSkinPainter: loop float dan cek ganjil dirapikan (dugaan temuan run #309; SARIF tidak tersedia).
-- NOT VERIFIED: kompilasi, tes, SpotBugs, perangkat.
 

@@ -116,7 +116,6 @@ object WidgetUpdater {
     private const val WELL_START_DP = 14
     private const val WELL_END_DP = 12
     private const val WELL_BOTTOM_DP = 4
-    private const val EMBLEM_END_DP = 52
     private const val SIDE_KEY_DP = 34
     private const val PLAY_KEY_DP = 40
     private const val SIDE_PAD_DP = 7
@@ -482,24 +481,24 @@ object WidgetUpdater {
         val playRes = if (isPlaying) R.drawable.ic_widget_pause else R.drawable.ic_widget_play
         val playGlyph = tintedGlyph(context, playRes, playGlyphColor(skin))
         // Liquid Glass/Aurora/Space/Klein layout penuh: tombol sudah ada di bingkai, jadi latar tombol bening; glif putih (Klein: tinta).
-        // Bawaan & Apple: muka tombol + glif dipanggang per tombol, pelat judul dan emblem ada di bingkai.
-        val apple = skin?.identity == ThemeIdentity.APPLE
-        val ownFace = skin == null || apple
+        // Bawaan, Apple, Tactile: muka tombol + glif dipanggang per tombol, pelat judul dan emblem ada di bingkai.
+        val baked = BakedSkin.of(skin?.identity)
+        val ownFace = baked != null
         val sculpted = ownFace || skin?.identity in SCULPTED_THEMES
         val klein = skin?.identity == ThemeIdentity.ULTRAMARINE
         val sculptedInk = if (klein) KLEIN_INK else CrtWidgetPainter.BRIGHT
         val sculptedPrev = when {
-            ownFace -> KotaNadaSkin.keyFace(context, SIDE_KEY_DP, false, R.drawable.ic_widget_previous, apple)
+            baked != null -> KotaNadaSkin.keyFace(context, SIDE_KEY_DP, false, R.drawable.ic_widget_previous, baked)
             sculpted -> tintedGlyph(context, R.drawable.ic_widget_previous, sculptedInk)
             else -> null
         }
         val sculptedNext = when {
-            ownFace -> KotaNadaSkin.keyFace(context, SIDE_KEY_DP, false, R.drawable.ic_widget_next, apple)
+            baked != null -> KotaNadaSkin.keyFace(context, SIDE_KEY_DP, false, R.drawable.ic_widget_next, baked)
             sculpted -> tintedGlyph(context, R.drawable.ic_widget_next, sculptedInk)
             else -> null
         }
         val sculptedPlay = when {
-            ownFace -> KotaNadaSkin.keyFace(context, PLAY_KEY_DP, true, playRes, apple)
+            baked != null -> KotaNadaSkin.keyFace(context, PLAY_KEY_DP, true, playRes, baked)
             sculpted -> tintedGlyph(context, playRes, sculptedInk)
             else -> null
         }
@@ -620,14 +619,15 @@ object WidgetUpdater {
                     isTall -> TALL_FIXED_WIDTH_DP
                     else -> FULL_FIXED_WIDTH_DP
                 }
-                // Bawaan/Apple penuh: sisi kanan pelat dipakai emblem, judul dan artis berhenti sebelum itu.
+                // Skin panggang penuh: sisi kanan pelat dipakai emblem, judul dan artis berhenti sebelum itu.
                 val emblemRoom = ownFace && mode == CrtFrameGeometry.Mode.FULL
+                val emblemEnd = BakedSkin.of(skin?.identity)?.emblemEndDp ?: WELL_END_DP
                 if (mode == CrtFrameGeometry.Mode.FULL) {
                     val dp = context.resources.displayMetrics.density
-                    val end = if (emblemRoom) EMBLEM_END_DP else WELL_END_DP
+                    val end = if (emblemRoom) emblemEnd else WELL_END_DP
                     views.setViewPadding(R.id.widget_well, (WELL_START_DP * dp).toInt(), 0, (end * dp).toInt(), (WELL_BOTTOM_DP * dp).toInt())
                 }
-                val columnDp = minWidthDp - fixedDp - 2f * extraPadDp - if (emblemRoom) EMBLEM_END_DP - WELL_END_DP else 0
+                val columnDp = minWidthDp - fixedDp - 2f * extraPadDp - if (emblemRoom) emblemEnd - WELL_END_DP else 0
                 val titlePlan = planTitle(context, shownTitle, titleSp, columnDp)
                 val scrolling = titlePlan.segments > 0
                 // Dua tampilan di viewport: statis (muat; ellipsize end) ATAU ViewFlipper (geser). Warna/teks diisi keduanya (yang tersembunyi tak basi).
