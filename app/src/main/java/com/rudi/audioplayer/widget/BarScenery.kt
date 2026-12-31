@@ -388,20 +388,20 @@ internal class BarScenery(private val c: Canvas, private val skin: BarSkin) {
                     line(px + ring - 4f, py, px + ring + 2f, py, pen(0xB0CBFF, 2f))
                     c.restore()
                 }
-                dot(l + 24f, b - 22f, 4f, paint(0xFF8A5C))
-                dot(l + 38f, b - 22f, 4f, paint(0x6CE084))
+                dot(l + 22f, py - 9f, 4f, paint(0xFF8A5C))
+                dot(l + 22f, py + 9f, 4f, paint(0x6CE084))
             }
             BarSkin.QUIET -> {
-                for (x in floatArrayOf(l + 16f, plate.right - 16f)) poly(paint(0xFFE6A8), x, py - 6f, x + 6f, py, x, py + 6f, x - 6f, py)
+                for (x in floatArrayOf(l + 18f, plate.right - 16f)) poly(paint(0xFFE6A8), x, py - 6f, x + 6f, py, x, py + 6f, x - 6f, py)
                 dot(px, py, ring - 2f, pen(0xFFE6A8, 1.2f))
                 dot(px, py, ring + 3f, pen(0xFFE6A8, 1.2f, 0.6f))
             }
             BarSkin.PHOSPHOR -> {
                 for (k in 0 until ((span * 0.65f) / 16f).toInt()) {
-                    line(l + 34f + k * 16f, t + 8f, l + 34f + k * 16f, t + if (k % 5 == 0) 20f else 14f, pen(0x5CBE6E, 2f))
+                    line(l + 46f + k * 16f, t + 4f, l + 46f + k * 16f, t + if (k % 5 == 0) 12f else 9f, pen(0x5CBE6E, 2f))
                 }
-                poly(pen(0xC9FFBE, 3f), l + 16f, t + 34f, l + 16f, t + 16f, l + 34f, t + 16f, close = false)
-                poly(pen(0xC9FFBE, 3f), l + 16f, b - 34f, l + 16f, b - 16f, l + 34f, b - 16f, close = false)
+                poly(pen(0xC9FFBE, 3f), l + 12f, t + 30f, l + 12f, t + 12f, l + 30f, t + 12f, close = false)
+                poly(pen(0xC9FFBE, 3f), l + 12f, b - 30f, l + 12f, b - 12f, l + 30f, b - 12f, close = false)
                 dot(px, py, ring, pen(0x5CBE6E, 2f, dash = floatArrayOf(14f, 8f)))
             }
             BarSkin.LIQUID -> {
@@ -410,8 +410,8 @@ internal class BarScenery(private val c: Canvas, private val skin: BarSkin) {
                 dot(px - ring * 0.6f, py - ring * 0.77f, 4f, paint(WHITE))
             }
             BarSkin.AURORA -> {
-                line(l + 34f, t + 7f, l + span * 0.55f, t + 7f, pen(0xA8FFE6, 2f, 0.7f))
-                line(l + 34f, b - 7f, l + span * 0.33f, b - 7f, pen(0xD068C0, 2f, 0.8f))
+                line(l + 46f, t + 4f, l + span * 0.55f, t + 4f, pen(0xA8FFE6, 2f, 0.7f))
+                line(l + 46f, b - 4f, l + span * 0.33f, b - 4f, pen(0xD068C0, 2f, 0.8f))
                 for (k in 0..2) {
                     val x = l + span * 0.58f + k * 30f
                     poly(paint(0xA8FFE6), x, b, x + 5f, b - 5f, x + 10f, b, x + 5f, b + 5f)
@@ -427,14 +427,14 @@ internal class BarScenery(private val c: Canvas, private val skin: BarSkin) {
                 }
             }
             BarSkin.KLEIN -> {
-                line(l + 16f, t + 34f, l + 38f, t + 12f, pen(0xFF7A30, 4f))
-                line(l + 16f, t + 50f, l + 54f, t + 12f, pen(0xFF7A30, 4f, 0.6f))
+                line(l + 10f, t + 34f, l + 28f, t + 16f, pen(0xFF7A30, 4f))
+                line(l + 10f, t + 50f, l + 38f, t + 22f, pen(0xFF7A30, 4f, 0.6f))
                 intArrayOf(0xFF7A30, 0xF4EEDC, 0x4A86FF).forEachIndexed { k, tone -> rect(l + span * 0.48f + k * 26f, b + 3f, 12f, 12f, paint(tone)) }
                 for (x in floatArrayOf(pill.left + 20f, pill.right - 20f)) dot(x, py, 4f, paint(0xF4EEDC))
             }
             BarSkin.SYNTHWAVE -> {
-                floatArrayOf(70f, 46f, 24f).forEachIndexed { k, width ->
-                    line(l + 16f, t + 14f + k * 8f, l + 16f + width, t + 14f + k * 8f, pen(if (k == 1) 0x8C9CFF else 0xFF8CC8, 3f))
+                floatArrayOf(28f, 20f, 12f).forEachIndexed { k, width ->
+                    line(l + 10f, py - 8f + k * 8f, l + 10f + width, py - 8f + k * 8f, pen(if (k == 1) 0x8C9CFF else 0xFF8CC8, 3f))
                 }
                 dot(px, py, ring - 2f, pen(0xFF8CC8, 2f))
                 dot(px, py, ring + 4f, pen(0x8C9CFF, 1f, 0.7f))

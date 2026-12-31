@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 923 — bar: teks tidak lagi ditabrak hiasan
+- Lajur kiri pelat dicadangkan untuk detail; detail 5 tema digeser ke dalamnya.
+- Sampul Aurora/Klein dipotong serong mengikuti bingkai.
+- NOT VERIFIED: kompilasi, tes, tampilan.
+
 ## Batch 922 — bar widget lurus-3D (ACC)
 - Tepi tebal, bayangan jatuh, tombol kubah, emblem menonjol; judul berhenti sebelum emblem.
 - Lingkungan bingkai + detail minor 10 tema di `widget/BarScenery.kt` (file baru: memisahkan gambar dari geometri).
@@ -62,8 +67,4 @@
 
 ## Batch 909 — Kota Nada: chevron bubble terbaca
 - Chevron kecilkan bubble diberi alas gelap bertepi ungu, ikon putih penuh.
-- NOT VERIFIED: kompilasi, tes, perangkat.
-
-## Batch 908 — Kota Nada: tombol pas ukuran
-- Tombol widget penuh jadi 34/40dp, muka + ikon satu bitmap (tak menabrak judul, tak bergeser).
 - NOT VERIFIED: kompilasi, tes, perangkat.

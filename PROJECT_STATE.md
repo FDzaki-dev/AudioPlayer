@@ -3,6 +3,9 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 923
+FIX tabrakan teks/hiasan & sudut sampul (video HP: 922 terpasang, 10 tema tampil) -> CI BELUM dijalankan -> NEXT: CI; cek HP; lalu tahap 2 `ui/MiniPlayerBar.kt`.
+
 ## [RESUME POINT] Batch 922
 FEAT bar lurus-3D (ACC user) -> CI BELUM dijalankan -> NEXT: CI; HP: widget 1 baris tiap tema vs pratinjau ACC; lalu tahap 2 `ui/MiniPlayerBar.kt`.
 [BREADCRUMBS] KEY_FILE: `BarSkin.kt` (geometri, panel, tombol), `BarScenery.kt` (satuan pratinjau, kapsul=158).

@@ -40,7 +40,8 @@ internal class BarMetrics(val widthDp: Int, val heightDp: Int) {
     val emblem = min(116f * unit, plate * 0.45f)
 
     /** Judul berhenti sebelum emblem. */
-    val textStart = 10f * s
+    /** Lajur kiri pelat (46 satuan pratinjau) disisakan untuk detail tema. */
+    val textStart = 46f * unit
     val textEnd = emblem
     val column: Float get() = plate - textStart - textEnd
 
@@ -254,6 +255,14 @@ internal enum class BarSkin(private val p: BarPalette) {
         val c = Canvas(out)
         val s = side.toFloat()
         val r = s * if (p.cut == Cut.ROUND) 0.22f else 0.06f
+        c.save()
+        if (p.cut == Cut.CHAMFER) {
+            // Sudut sampul ikut serong agar tidak menyembul dari bingkainya.
+            val n = s * ART_NOTCH
+            c.clipPath(Path().apply {
+                moveTo(n, 0f); lineTo(s, 0f); lineTo(s, s - n); lineTo(s - n, s); lineTo(0f, s); lineTo(0f, n); close()
+            })
+        }
         if (source != null) {
             val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
             paint.shader = BitmapShader(source, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
@@ -265,6 +274,7 @@ internal enum class BarSkin(private val p: BarPalette) {
             c.drawCircle(s / 2f, s / 2f, s * 0.22f, stroke(p.play[0], s * 0.05f))
             c.drawCircle(s / 2f, s / 2f, s * 0.06f, fill(p.play[0]))
         }
+        c.restore()
         return out
     }
 
@@ -285,6 +295,7 @@ internal enum class BarSkin(private val p: BarPalette) {
 
     companion object {
         private const val NOTCH = 9f
+        private const val ART_NOTCH = 0.2f
         private const val PLACEHOLDER_PX = 160
 
         const val MIN_WIDTH_DP = 280
