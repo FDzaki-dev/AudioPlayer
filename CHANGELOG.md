@@ -2,6 +2,12 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 919 — Widget satu baris: bar 10 tema (tahap 1)
+- Layout baru `widget_player_bar` + `widget/BarSkin.kt`: sampul berbingkai, pelat judul + artis + hiasan, pil prev/play/next.
+- Aktif pada tinggi compact & lebar >= 280dp; hiasan tampil bila pelat >= 118dp. Widget lain & bubble tidak berubah.
+- Label tombol Putar/Jeda widget bar mengikuti status.
+- NOT VERIFIED: kompilasi, tes, perangkat, tampilan.
+
 ## Batch 918 — Pengaman kliping rounded widget
 - Semua bingkai masuk 2dp dengan radius mengikuti sistem; hiasan sudut bawah mengecil pada widget pendek.
 - NOT VERIFIED: kompilasi, tes, perangkat.
@@ -61,26 +67,3 @@
 - Skin: satu baris per permukaan (skin aktif tertulis) -> lembar ubin berwarna.
 - Hub: judul fungsi, warna ikon berbeda, Dukungan diringankan.
 - NOT VERIFIED: kompilasi, tes, perangkat.
-
-## Batch 904 — hierarki & simetri UI
-- Skin: pilih sasaran lalu kisi 2 kolom; Personalisasi diberi judul Aplikasi; mini player sejajar kartu dan bilah tab (16dp).
-- Handle bubble Synthwave di tepi jadi cakram polos.
-- NOT VERIFIED: kompilasi, tes, perangkat.
-
-## Batch 903 — Synthwave: pembatas pelat judul
-- Bingkai magenta di luar pelat judul (widget penuh).
-- NOT VERIFIED: kompilasi, tes, perangkat.
-
-## Batch 902 — bayangan, pemisah marquee, kilauan
-- Elevation bubble dibuang (kotak bayangan terpotong); bayangan teks judul widget dibuang; titik putih di Play dibuang.
-- Marquee widget: garis `|` antar putaran judul. Synthwave: kilauan asimetris tambahan.
-- NOT VERIFIED: kompilasi, tes, perangkat.
-
-## Batch 901 — Synthwave: samakan dengan pratinjau
-- Matahari bercelah sama dengan pratinjau; perahu jauh + bintang kanan kini tampil di 310dp (sebelumnya tersembunyi).
-- NOT VERIFIED: kompilasi, tes, perangkat.
-
-## Batch 900 — Synthwave: detail tambahan
-- Awan bergaris, bintang empat sudut, perahu jauh (widget penuh).
-- NOT VERIFIED: kompilasi, tes, perangkat.
-

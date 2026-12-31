@@ -116,6 +116,7 @@ object WidgetUpdater {
     private const val WELL_START_DP = 14
     private const val WELL_END_DP = 12
     private const val WELL_BOTTOM_DP = 4
+    private const val WELL_BAR_START_DP = 10
     private const val SIDE_KEY_DP = 34
     private const val PLAY_KEY_DP = 40
     private const val SIDE_PAD_DP = 7
@@ -340,6 +341,37 @@ object WidgetUpdater {
         }
     }
 
+    /** Bingkai, tombol, dan sampul bar satu baris. Gagal menggambar bingkai = latar cadangan, tombol tetap terpasang. */
+    private fun applyBar(
+        context: Context,
+        views: RemoteViews,
+        bar: BarSkin,
+        size: Pair<Int, Int>,
+        playRes: Int,
+        art: Bitmap?
+    ) {
+        val density = context.resources.displayMetrics.density
+        try {
+            views.setImageViewBitmap(R.id.widget_frame, bar.frame(size.first, size.second, density))
+        } catch (e: Exception) {
+            AppLogger.e("WidgetUpdater", "Gagal menggambar bingkai bar", e)
+            views.setInt(R.id.widget_root, "setBackgroundResource", R.drawable.widget_background_dark)
+        } catch (e: OutOfMemoryError) {
+            AppLogger.e("WidgetUpdater", "Memori habis saat menggambar bingkai bar", e)
+            views.setInt(R.id.widget_root, "setBackgroundResource", R.drawable.widget_background_dark)
+        }
+        views.setViewPadding(
+            R.id.widget_well, (WELL_BAR_START_DP * density).toInt(), 0, (BarSkin.plateEndDp(size.first) * density).toInt(), 0
+        )
+        val prev = bar.keyFace(context, BarSkin.SIDE_KEY_DP, false, R.drawable.ic_widget_previous)
+        val next = bar.keyFace(context, BarSkin.SIDE_KEY_DP, false, R.drawable.ic_widget_next)
+        views.setImageViewBitmap(R.id.widget_prev, prev)
+        views.setImageViewBitmap(R.id.widget_play_pause, bar.keyFace(context, BarSkin.PLAY_KEY_DP, true, playRes))
+        views.setImageViewBitmap(R.id.widget_next, next)
+        views.setImageViewBitmap(R.id.widget_album_art, bar.art(art))
+        views.setContentDescription(R.id.widget_play_pause, if (playRes == R.drawable.ic_widget_pause) "Jeda" else "Putar")
+    }
+
     private val titleMarqueeSelectable: Boolean by lazy {
         val remotable = try {
             TextView::class.java.getMethod("setSelected", Boolean::class.javaPrimitiveType)
@@ -523,7 +555,11 @@ object WidgetUpdater {
             val isTall = !isCompact && minHeightDp >= TALL_HEIGHT_THRESHOLD_DP
             logMarqueeDiag(context, diagSeqNo, diagSinceMs, diagSkippedNow, title, diagTitleChanged, isPlaying, id, isCompact, isSlim, isTall, isStrip, options)
 
+            // Satu baris yang cukup lebar memakai bar 10 tema ([BarSkin]); di bawah ambang tetap tata letak compact lama.
+            val isBar = !isSlim && !isStrip && isCompact && minWidthDp >= BarSkin.MIN_WIDTH_DP
+            val bar = BarSkin.of(skin?.identity)
             val layoutRes = when {
+                isBar -> R.layout.widget_player_bar
                 isStrip -> R.layout.widget_player_strip
                 isSlim -> R.layout.widget_player_slim
                 isCompact -> R.layout.widget_player_compact
@@ -549,48 +585,52 @@ object WidgetUpdater {
                 stripTitleDp.toFloat()
             )
             val extraPadDp = spec.padX - mode.basePadX
-            applyFrame(context, views, frameSize, spec, skin, mode == CrtFrameGeometry.Mode.FULL)
+            if (isBar) {
+                applyBar(context, views, bar, frameSize, playRes, albumArt)
+            } else {
+                applyFrame(context, views, frameSize, spec, skin, mode == CrtFrameGeometry.Mode.FULL)
 
-            // Skin tema: pelat judul pekat berwarna casing (keterbacaan); bawaan tetap seperti semula.
-            val wellRes = if (skin == null) R.drawable.widget_well else R.drawable.widget_well_skin
-            val wellTint = skin?.let {
-                ColorStateList.valueOf(
-                    when (it.identity) {
-                        ThemeIdentity.AURORA -> AURORA_PLATE
-                        ThemeIdentity.SPACE -> SPACE_PLATE
-                        ThemeIdentity.ULTRAMARINE -> KLEIN_PLATE
-                        else -> it.casing
-                    }
-                )
-            }
-            views.setInt(R.id.widget_well, "setBackgroundResource", wellRes)
-            views.setInt(R.id.widget_prev, "setBackgroundResource", R.drawable.widget_key_bg)
-            views.setInt(R.id.widget_next, "setBackgroundResource", R.drawable.widget_key_bg)
-            val onSculpted = sculpted && mode == CrtFrameGeometry.Mode.FULL
-            val clear = ColorStateList.valueOf(0)
-            // Tint null mengembalikan drawable bawaan saat skin ditukar balik.
-            for (viewId in intArrayOf(R.id.widget_prev, R.id.widget_next, R.id.widget_play_pause)) {
-                views.setColorStateList(viewId, "setBackgroundTintList", when {
-                    onSculpted -> clear
-                    viewId == R.id.widget_play_pause -> playTint
-                    else -> skinTint
-                })
-            }
-            // Klein penuh: pelat bergaris oranye sudah digambar bingkai, pelat layout dibuat bening agar tak menutupinya.
-            views.setColorStateList(R.id.widget_well, "setBackgroundTintList", if (onSculpted && (klein || ownFace)) clear else wellTint)
-            if (mode == CrtFrameGeometry.Mode.FULL) {
-                // Muka Kota Nada sudah berukuran penuh tombol; skin lain memakai padding layout.
-                val dp = context.resources.displayMetrics.density
-                fun pad(id: Int, padDp: Int) {
-                    val px = if (ownFace) 0 else (padDp * dp).toInt()
-                    views.setViewPadding(id, px, px, px, px)
+                // Skin tema: pelat judul pekat berwarna casing (keterbacaan); bawaan tetap seperti semula.
+                val wellRes = if (skin == null) R.drawable.widget_well else R.drawable.widget_well_skin
+                val wellTint = skin?.let {
+                    ColorStateList.valueOf(
+                        when (it.identity) {
+                            ThemeIdentity.AURORA -> AURORA_PLATE
+                            ThemeIdentity.SPACE -> SPACE_PLATE
+                            ThemeIdentity.ULTRAMARINE -> KLEIN_PLATE
+                            else -> it.casing
+                        }
+                    )
                 }
-                pad(R.id.widget_prev, SIDE_PAD_DP)
-                pad(R.id.widget_next, SIDE_PAD_DP)
-                pad(R.id.widget_play_pause, PLAY_PAD_DP)
+                views.setInt(R.id.widget_well, "setBackgroundResource", wellRes)
+                views.setInt(R.id.widget_prev, "setBackgroundResource", R.drawable.widget_key_bg)
+                views.setInt(R.id.widget_next, "setBackgroundResource", R.drawable.widget_key_bg)
+                val onSculpted = sculpted && mode == CrtFrameGeometry.Mode.FULL
+                val clear = ColorStateList.valueOf(0)
+                // Tint null mengembalikan drawable bawaan saat skin ditukar balik.
+                for (viewId in intArrayOf(R.id.widget_prev, R.id.widget_next, R.id.widget_play_pause)) {
+                    views.setColorStateList(viewId, "setBackgroundTintList", when {
+                        onSculpted -> clear
+                        viewId == R.id.widget_play_pause -> playTint
+                        else -> skinTint
+                    })
+                }
+                // Klein penuh: pelat bergaris oranye sudah digambar bingkai, pelat layout dibuat bening agar tak menutupinya.
+                views.setColorStateList(R.id.widget_well, "setBackgroundTintList", if (onSculpted && (klein || ownFace)) clear else wellTint)
+                if (mode == CrtFrameGeometry.Mode.FULL) {
+                    // Muka Kota Nada sudah berukuran penuh tombol; skin lain memakai padding layout.
+                    val dp = context.resources.displayMetrics.density
+                    fun pad(id: Int, padDp: Int) {
+                        val px = if (ownFace) 0 else (padDp * dp).toInt()
+                        views.setViewPadding(id, px, px, px, px)
+                    }
+                    pad(R.id.widget_prev, SIDE_PAD_DP)
+                    pad(R.id.widget_next, SIDE_PAD_DP)
+                    pad(R.id.widget_play_pause, PLAY_PAD_DP)
+                }
+                (if (onSculpted) sculptedPrev else prevGlyph)?.let { views.setImageViewBitmap(R.id.widget_prev, it) }
+                (if (onSculpted) sculptedNext else nextGlyph)?.let { views.setImageViewBitmap(R.id.widget_next, it) }
             }
-            (if (onSculpted) sculptedPrev else prevGlyph)?.let { views.setImageViewBitmap(R.id.widget_prev, it) }
-            (if (onSculpted) sculptedNext else nextGlyph)?.let { views.setImageViewBitmap(R.id.widget_next, it) }
 
             // Batch 641 — strip kini punya baris judul bila cukup lebar & tinggi; layout lain selalu punya judul.
             val showStripTitle = isStrip && minWidthDp >= STRIP_TITLE_MIN_WIDTH_DP && minHeightDp >= STRIP_TITLE_MIN_HEIGHT_DP
@@ -627,11 +667,12 @@ object WidgetUpdater {
                     val end = if (emblemRoom) emblemEnd else WELL_END_DP
                     views.setViewPadding(R.id.widget_well, (WELL_START_DP * dp).toInt(), 0, (end * dp).toInt(), (WELL_BOTTOM_DP * dp).toInt())
                 }
-                val columnDp = minWidthDp - fixedDp - 2f * extraPadDp - if (emblemRoom) emblemEnd - WELL_END_DP else 0
+                val columnDp = if (isBar) BarSkin.titleColumnDp(minWidthDp, frameSize.first)
+                    else minWidthDp - fixedDp - 2f * extraPadDp - if (emblemRoom) emblemEnd - WELL_END_DP else 0
                 val titlePlan = planTitle(context, shownTitle, titleSp, columnDp)
                 val scrolling = titlePlan.segments > 0
                 // Dua tampilan di viewport: statis (muat; ellipsize end) ATAU ViewFlipper (geser). Warna/teks diisi keduanya (yang tersembunyi tak basi).
-                val titleColor = skin?.text ?: CrtWidgetPainter.BRIGHT
+                val titleColor = if (isBar) bar.title else skin?.text ?: CrtWidgetPainter.BRIGHT
                 views.setTextViewText(R.id.widget_title_static, shownTitle)
                 views.setTextColor(R.id.widget_title_static, titleColor)
                 views.setTextViewText(R.id.widget_title, titlePlan.display)
@@ -648,19 +689,20 @@ object WidgetUpdater {
             }
             views.setOnClickPendingIntent(R.id.widget_next, servicePendingIntent(context, ACTION_NEXT, 2))
             views.setOnClickPendingIntent(R.id.widget_prev, servicePendingIntent(context, ACTION_PREVIOUS, 3))
-            if (!isCompact) {
+            if (!isCompact || isBar) {
                 views.setTextViewText(R.id.widget_artist, artist ?: "Buka SONIX")
-                views.setTextColor(R.id.widget_artist, skin?.textDim ?: CrtWidgetPainter.SECONDARY)
+                views.setTextColor(R.id.widget_artist, if (isBar) bar.artist else skin?.textDim ?: CrtWidgetPainter.SECONDARY)
             }
 
-            val face = if (onSculpted) sculptedPlay else playGlyph
-            if (face != null) {
-                views.setImageViewBitmap(R.id.widget_play_pause, face)
-            } else {
-                views.setImageViewResource(R.id.widget_play_pause, playRes)
+            if (!isBar) {
+                val face = if (sculpted && mode == CrtFrameGeometry.Mode.FULL) sculptedPlay else playGlyph
+                if (face != null) {
+                    views.setImageViewBitmap(R.id.widget_play_pause, face)
+                } else {
+                    views.setImageViewResource(R.id.widget_play_pause, playRes)
+                }
+                views.setImageViewBitmap(R.id.widget_album_art, artPlate)
             }
-
-            views.setImageViewBitmap(R.id.widget_album_art, artPlate)
 
             // Batch 798 — saat jeda, Putar lewat PillNudgeActivity agar pil Dynamic Bar bertahan; saat memutar tetap langsung ke service.
             val playPausePending = if (isPlaying) {

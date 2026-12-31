@@ -3,6 +3,10 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 919
+FEAT bar 10 tema (ACC gambar user) tahap 1 = widget satu baris -> CI BELUM dijalankan -> NEXT: CI; HP: widget 1 baris di tiap tema; lalu tahap 2 = `ui/MiniPlayerBar.kt` (desain sama + prev/next).
+[BREADCRUMBS] KEY_FILE: `widget/BarSkin.kt`. GOTCHA: konstanta dp BarSkin wajib sama dengan `widget_player_bar.xml`.
+
 ## [RESUME POINT] Batch 918
 FIX kliping rounded widget di semua skin (`paintSafe`) + hiasan sudut bawah menyesuaikan tinggi (Quiet, Tactile, Phosphor) -> CI BELUM dijalankan -> NEXT: CI; HP: ubah ukuran widget (pendek/tinggi) di tiap tema; lalu pratinjau Liquid Glass.
 **Justifikasi >2 berkas (918):** pengaman berlaku untuk seluruh skin.

@@ -485,6 +485,7 @@ app/src/main/java/com/rudi/audioplayer/util/StartupTrace.kt
 app/src/main/java/com/rudi/audioplayer/util/ThumbnailMemo.kt
 app/src/main/java/com/rudi/audioplayer/widget/AuroraSkin.kt
 app/src/main/java/com/rudi/audioplayer/widget/CrtWidgetSkin.kt
+app/src/main/java/com/rudi/audioplayer/widget/BarSkin.kt
 app/src/main/java/com/rudi/audioplayer/widget/KotaNadaSkin.kt
 app/src/main/java/com/rudi/audioplayer/widget/KleinSkin.kt
 app/src/main/java/com/rudi/audioplayer/widget/LiquidGlassSkin.kt
@@ -549,6 +550,7 @@ app/src/main/res/drawable/widget_well.xml
 app/src/main/res/layout/bubble_mini_player.xml
 app/src/main/res/layout/bubble_minimized.xml
 app/src/main/res/layout/widget_player.xml
+app/src/main/res/layout/widget_player_bar.xml
 app/src/main/res/layout/widget_player_compact.xml
 app/src/main/res/layout/widget_player_slim.xml
 app/src/main/res/layout/widget_player_strip.xml

@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget satu baris: sampul | pelat judul + artis | pil kendali. Ukuran wajib sama dengan konstanta di BarSkin. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipToOutline="true">
+
+    <ImageView
+        android:id="@+id/widget_frame"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY" />
+
+    <LinearLayout
+        android:id="@+id/widget_root"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingStart="10dp"
+        android:paddingEnd="10dp">
+
+        <ImageView
+            android:id="@+id/widget_album_art"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="3dp"
+            android:layout_marginEnd="3dp"
+            android:scaleType="centerCrop"
+            android:contentDescription="Buka SONIX" />
+
+        <LinearLayout
+            android:id="@+id/widget_well"
+            android:layout_width="0dp"
+            android:layout_height="54dp"
+            android:layout_weight="1"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="4dp"
+            android:orientation="vertical"
+            android:gravity="center_vertical"
+            android:paddingStart="10dp"
+            android:paddingEnd="8dp">
+
+            <FrameLayout
+                android:id="@+id/widget_title_viewport"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <TextView
+                    android:id="@+id/widget_title_static"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="#F3EFFF"
+                    android:fontFamily="sans-serif-medium"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:maxLines="1"
+                    android:includeFontPadding="false"
+                    android:ellipsize="end"
+                    android:text="Tidak ada lagu" />
+
+                <ViewFlipper
+                    android:id="@+id/widget_title_flipper"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inAnimation="@anim/widget_title_segment"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/widget_title"
+                        android:layout_width="4000dp"
+                        android:layout_height="wrap_content"
+                        android:textColor="#F3EFFF"
+                        android:fontFamily="sans-serif-medium"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false"
+                        android:text="Tidak ada lagu" />
+
+                </ViewFlipper>
+
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/widget_artist"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textColor="#B7ABDD"
+                android:textSize="11sp"
+                android:maxLines="1"
+                android:includeFontPadding="false"
+                android:ellipsize="end"
+                android:text="Buka SONIX" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="112dp"
+            android:layout_height="54dp"
+            android:orientation="horizontal"
+            android:gravity="center">
+
+            <ImageButton
+                android:id="@+id/widget_prev"
+                android:layout_width="30dp"
+                android:layout_height="54dp"
+                android:layout_marginStart="0dp"
+                android:padding="0dp"
+                android:background="@android:color/transparent"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_widget_previous"
+                android:contentDescription="Sebelumnya" />
+
+            <ImageButton
+                android:id="@+id/widget_play_pause"
+                android:layout_width="42dp"
+                android:layout_height="54dp"
+                android:layout_marginStart="2dp"
+                android:padding="0dp"
+                android:background="@android:color/transparent"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_widget_play"
+                android:contentDescription="Putar" />
+
+            <ImageButton
+                android:id="@+id/widget_next"
+                android:layout_width="30dp"
+                android:layout_height="54dp"
+                android:layout_marginStart="2dp"
+                android:padding="0dp"
+                android:background="@android:color/transparent"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_widget_next"
+                android:contentDescription="Berikutnya" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+</FrameLayout>
