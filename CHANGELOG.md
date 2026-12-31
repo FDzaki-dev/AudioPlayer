@@ -2,6 +2,10 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 920 — perbaikan kompilasi widget
+- `wellRes`/`wellTint` dipindah ke luar blok `else` bar (CI run 879 gagal).
+- NOT VERIFIED: kompilasi, tes, perangkat.
+
 ## Batch 919 — Widget satu baris: bar 10 tema (tahap 1)
 - Layout baru `widget_player_bar` + `widget/BarSkin.kt`: sampul berbingkai, pelat judul + artis + hiasan, pil prev/play/next.
 - Aktif pada tinggi compact & lebar >= 280dp; hiasan tampil bila pelat >= 118dp. Widget lain & bubble tidak berubah.
@@ -61,9 +65,4 @@
 ## Batch 906 — skin bawaan "Kota Nada"
 - Widget & bubble bawaan: kota equalizer, pelat bergradien, tombol timbul, emblem menara siaran + rasi asimetris.
 - Skin bubble Space animasi lama dan tesnya dihapus (tak terpakai).
-- NOT VERIFIED: kompilasi, tes, perangkat.
-
-## Batch 905 — pemilih skin & hierarki hub
-- Skin: satu baris per permukaan (skin aktif tertulis) -> lembar ubin berwarna.
-- Hub: judul fungsi, warna ikon berbeda, Dukungan diringankan.
 - NOT VERIFIED: kompilasi, tes, perangkat.

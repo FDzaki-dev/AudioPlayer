@@ -585,23 +585,23 @@ object WidgetUpdater {
                 stripTitleDp.toFloat()
             )
             val extraPadDp = spec.padX - mode.basePadX
+            // Skin tema: pelat judul pekat berwarna casing (keterbacaan); bawaan tetap seperti semula.
+            val wellRes = if (skin == null) R.drawable.widget_well else R.drawable.widget_well_skin
+            val wellTint = skin?.let {
+                ColorStateList.valueOf(
+                    when (it.identity) {
+                        ThemeIdentity.AURORA -> AURORA_PLATE
+                        ThemeIdentity.SPACE -> SPACE_PLATE
+                        ThemeIdentity.ULTRAMARINE -> KLEIN_PLATE
+                        else -> it.casing
+                    }
+                )
+            }
             if (isBar) {
                 applyBar(context, views, bar, frameSize, playRes, albumArt)
             } else {
                 applyFrame(context, views, frameSize, spec, skin, mode == CrtFrameGeometry.Mode.FULL)
 
-                // Skin tema: pelat judul pekat berwarna casing (keterbacaan); bawaan tetap seperti semula.
-                val wellRes = if (skin == null) R.drawable.widget_well else R.drawable.widget_well_skin
-                val wellTint = skin?.let {
-                    ColorStateList.valueOf(
-                        when (it.identity) {
-                            ThemeIdentity.AURORA -> AURORA_PLATE
-                            ThemeIdentity.SPACE -> SPACE_PLATE
-                            ThemeIdentity.ULTRAMARINE -> KLEIN_PLATE
-                            else -> it.casing
-                        }
-                    )
-                }
                 views.setInt(R.id.widget_well, "setBackgroundResource", wellRes)
                 views.setInt(R.id.widget_prev, "setBackgroundResource", R.drawable.widget_key_bg)
                 views.setInt(R.id.widget_next, "setBackgroundResource", R.drawable.widget_key_bg)

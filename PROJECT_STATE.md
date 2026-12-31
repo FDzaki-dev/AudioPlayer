@@ -3,6 +3,10 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 920
+FIX CI run 879 (`WidgetUpdater` lingkup `wellRes`/`wellTint`) -> CI BELUM dijalankan -> NEXT: CI hijau; HP: widget 1 baris tiap tema; lalu tahap 2 `ui/MiniPlayerBar.kt`.
+[BREADCRUMBS] GOTCHA: membungkus blok lama dengan `if/else` = periksa deklarasi yang dipakai di bawahnya.
+
 ## [RESUME POINT] Batch 919
 FEAT bar 10 tema (ACC gambar user) tahap 1 = widget satu baris -> CI BELUM dijalankan -> NEXT: CI; HP: widget 1 baris di tiap tema; lalu tahap 2 = `ui/MiniPlayerBar.kt` (desain sama + prev/next).
 [BREADCRUMBS] KEY_FILE: `widget/BarSkin.kt`. GOTCHA: konstanta dp BarSkin wajib sama dengan `widget_player_bar.xml`.
