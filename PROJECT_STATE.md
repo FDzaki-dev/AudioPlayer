@@ -3,6 +3,9 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 924
+FEAT bar 10 tema tahap 2 (mini player) -> CI BELUM dijalankan -> NEXT: CI; HP: mini player tiap tema (tombol, geser-tutup, font besar, landscape).
+
 ## [RESUME POINT] Batch 923
 FIX tabrakan teks/hiasan & sudut sampul (video HP: 922 terpasang, 10 tema tampil) -> CI BELUM dijalankan -> NEXT: CI; cek HP; lalu tahap 2 `ui/MiniPlayerBar.kt`.
 

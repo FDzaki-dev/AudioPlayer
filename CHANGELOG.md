@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 924 — mini player = bar 10 tema (tahap 2)
+- `MiniPlayerBar` memakai `BarSkin`/`BarMetrics`, ikut tema aplikasi; tambah prev/next; geser-tutup, ketuk-buka, garis progres tetap.
+- Kontrak berubah (parameter baru di `MainActivity`); tes mini player Klein lama diganti karena desainnya diganti.
+- NOT VERIFIED: kompilasi, tes, perangkat, tampilan.
+
 ## Batch 923 — bar: teks tidak lagi ditabrak hiasan
 - Lajur kiri pelat dicadangkan untuk detail; detail 5 tema digeser ke dalamnya.
 - Sampul Aurora/Klein dipotong serong mengikuti bingkai.
@@ -63,8 +68,4 @@
 
 ## Batch 910 — Apple "Sutra Biru"
 - Widget & bubble Apple: tiga gelombang biru, tombol pas ukuran, emblem equalizer + pesawat kertas + garis gelombang.
-- NOT VERIFIED: kompilasi, tes, perangkat.
-
-## Batch 909 — Kota Nada: chevron bubble terbaca
-- Chevron kecilkan bubble diberi alas gelap bertepi ungu, ikon putih penuh.
 - NOT VERIFIED: kompilasi, tes, perangkat.

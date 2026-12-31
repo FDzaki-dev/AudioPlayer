@@ -1694,11 +1694,14 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
         }
             // Batch 838 — mini player mengambang (tak lagi memakan tinggi bottomBar); disembunyikan di Now Playing / dua panel.
             FloatingMiniPlayer(visible = uiState.currentSong != null && currentRoute != "now_playing" && !showTwoPane) {
+                val miniThemeIdentity by playerViewModel.themeIdentity.collectAsStateWithLifecycle()
                 MiniPlayerBar(
                     uiState = uiState,
                     playbackProgress = playerViewModel.playbackProgress,
-                    accentColor = accentColor,
+                    themeIdentity = miniThemeIdentity,
                     onPlayPause = { playerViewModel.togglePlayPause() },
+                    onPrevious = { playerViewModel.previous() },
+                    onNext = { playerViewModel.next() },
                     onExpand = { navController.navigate("now_playing") { launchSingleTop = true } },
                     onDismiss = { playerViewModel.dismissMiniPlayer() }
                 )

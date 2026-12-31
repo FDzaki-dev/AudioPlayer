@@ -232,19 +232,13 @@ class BrutalTileTest {
     }
 
     @Test
-    fun `penjaga sumber - mini player Klein bayangan keras di luar clip dan bentuk dalam bersudut potong`() {
+    fun `penjaga sumber - mini player memakai bar bersama widget`() {
         val dir = uiDir()
         assumeTrue("Dilewati: direktori sumber tak ditemukan (cwd=" + File("").absolutePath + ")", dir != null)
         val mini = File(dir, "MiniPlayerBar.kt").readText()
-        val shadow = mini.indexOf("isUltramarine -> Modifier.brutalPanelShadow(barShape)")
-        val clip = mini.indexOf("\n            .clip(barShape)\n")
-        assertTrue("bayangan keras harus ada", shadow >= 0)
-        assertTrue("bayangan keras harus SEBELUM .clip(barShape) (di dalam clip ia terpotong habis)", clip > shadow)
-        assertTrue("frostedGlass tak boleh menggambar bayangan yang tak terlihat", mini.contains("Modifier.frostedGlass(outerShadow = !isUltramarine)"))
-        assertTrue(mini.contains("isUltramarine -> MaterialTheme.shapes.small"))
-        assertTrue(mini.contains("val artShape = if (isUltramarine) MaterialTheme.shapes.small else themedArtShape()"))
-        assertTrue(mini.contains("isUltramarine -> Modifier.border(BrutalBorderWidth, brutalEdge, miniPlayPauseShape)"))
-        assertTrue("tema lain tetap bulat", mini.contains("else -> CircleShape"))
+        assertTrue("skin mengikuti tema aplikasi", mini.contains("BarSkin.of(themeIdentity)"))
+        assertTrue("bingkai digambar sekali per tema/ukuran", mini.contains("remember(bar, metrics, density) { bar.frame("))
+        assertTrue("Klein tetap bersudut potong", mini.contains("BarSkin.AURORA, BarSkin.KLEIN -> CutCornerShape("))
     }
 
     @Test
