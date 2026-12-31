@@ -3,6 +3,10 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 921
+FIX detail bar hilang/menabrak bingkai (tangkapan HP) -> CI BELUM dijalankan -> NEXT: CI; HP: tangkapan widget 1 baris tiap tema vs gambar ACC; lalu tahap 2 `ui/MiniPlayerBar.kt`.
+[BREADCRUMBS] GOTCHA: widget 1 baris HP user ~306x65dp; jangan sembunyikan hiasan berdasarkan ambang lebar.
+
 ## [RESUME POINT] Batch 920
 FIX CI run 879 (`WidgetUpdater` lingkup `wellRes`/`wellTint`) -> CI BELUM dijalankan -> NEXT: CI hijau; HP: widget 1 baris tiap tema; lalu tahap 2 `ui/MiniPlayerBar.kt`.
 [BREADCRUMBS] GOTCHA: membungkus blok lama dengan `if/else` = periksa deklarasi yang dipakai di bawahnya.

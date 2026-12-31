@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Widget satu baris: sampul | pelat judul + artis | pil kendali. Ukuran wajib sama dengan konstanta di BarSkin. -->
+<!-- Widget satu baris: sampul | pelat judul + artis | pil kendali. Ukuran awal; saat runtime diatur dari BarMetrics. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/background"
     android:layout_width="match_parent"
@@ -98,6 +98,7 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/widget_keys"
             android:layout_width="112dp"
             android:layout_height="54dp"
             android:orientation="horizontal"

@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 921 — hiasan bar 10 tema selalu tampil
+- Ambang 118dp dibuang (emblem tak pernah tampil di HP ~306dp); ukuran bar kini proporsional lewat `BarMetrics`.
+- Detail tiap emblem ditambah, sisi kiri memudar di bawah judul.
+- NOT VERIFIED: kompilasi, tes, perangkat, tampilan.
+
 ## Batch 920 — perbaikan kompilasi widget
 - `wellRes`/`wellTint` dipindah ke luar blok `else` bar (CI run 879 gagal).
 - NOT VERIFIED: kompilasi, tes, perangkat.
@@ -60,9 +65,4 @@
 
 ## Batch 907 — Kota Nada: judul vs emblem, bingkai sampul
 - Judul/artis berhenti sebelum emblem; pelat sampul ganda dibuang.
-- NOT VERIFIED: kompilasi, tes, perangkat.
-
-## Batch 906 — skin bawaan "Kota Nada"
-- Widget & bubble bawaan: kota equalizer, pelat bergradien, tombol timbul, emblem menara siaran + rasi asimetris.
-- Skin bubble Space animasi lama dan tesnya dihapus (tak terpakai).
 - NOT VERIFIED: kompilasi, tes, perangkat.

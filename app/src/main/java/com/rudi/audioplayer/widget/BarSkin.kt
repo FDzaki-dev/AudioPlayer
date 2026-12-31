@@ -20,6 +20,34 @@ private const val INK = 0xFF0A0F1E.toInt()
 
 private enum class Cut { ROUND, CHAMFER, RECT }
 
+/**
+ * Ukuran bar (dp) yang diturunkan dari ukuran widget, proporsinya mengikuti pratinjau (kapsul 72, ceruk 54).
+ * Dipakai bersama oleh bitmap bingkai dan view RemoteViews agar keduanya selalu berimpit.
+ */
+internal class BarMetrics(val widthDp: Int, val heightDp: Int) {
+    val capsule = (heightDp - 4f).coerceIn(MIN_CAPSULE, MAX_CAPSULE)
+    val slot = capsule * 0.75f
+    val s = slot / 54f
+    val pad = 2f + capsule * 0.115f
+    val art = slot - 6f * s
+    val pill = 112f * s
+    val sideKey = (30f * s).toInt()
+    val playKey = (42f * s).toInt()
+    val plate = widthDp - 2f * pad - slot - 2f * GAP - pill
+    val emblem = min(56f * s, plate * 0.45f)
+
+    /** Judul boleh menimpa sisi pudar hiasan, seperti di pratinjau. */
+    val textStart = 10f * s
+    val textEnd = emblem * 0.55f
+    val column: Float get() = plate - textStart - textEnd
+
+    companion object {
+        const val GAP = 4f
+        private const val MIN_CAPSULE = 48f
+        private const val MAX_CAPSULE = 72f
+    }
+}
+
 private class BarPalette(
     val rim: IntArray,
     val body: IntArray,
@@ -72,39 +100,39 @@ internal enum class BarSkin(private val p: BarPalette) {
     val title: Int get() = p.title
     val artist: Int get() = p.artist
 
-    /** Bingkai bar seukuran widget; posisi sampul, pelat, dan pil mengikuti `widget_player_bar.xml`. */
-    fun frame(widthDp: Int, heightDp: Int, density: Float): Bitmap {
-        val scale = CrtFrameGeometry.renderScale(widthDp, heightDp, density)
+    /** Bingkai bar seukuran widget; posisi sampul, pelat, dan pil mengikuti [BarMetrics]. */
+    fun frame(m: BarMetrics, density: Float): Bitmap {
+        val scale = CrtFrameGeometry.renderScale(m.widthDp, m.heightDp, density)
         val bitmap = Bitmap.createBitmap(
-            (widthDp * scale).toInt().coerceAtLeast(1), (heightDp * scale).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888
+            (m.widthDp * scale).toInt().coerceAtLeast(1), (m.heightDp * scale).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888
         )
         val c = Canvas(bitmap)
         c.scale(scale, scale)
-        val w = widthDp.toFloat()
-        val mid = heightDp / 2f
-        val half = min(BAR_HEIGHT, heightDp - 4f) / 2f
-        shell(c, RectF(2f, mid - half, w - 2f, mid + half))
-        val top = mid - SLOT / 2f
-        artSlot(c, RectF(PAD, top, PAD + SLOT, top + SLOT))
-        val pill = RectF(w - PAD - PILL, top, w - PAD, top + SLOT)
-        panel(c, pill, p.pill, SLOT / 2f)
-        val plate = RectF(PAD + SLOT + GAP, top, pill.left - GAP, top + SLOT)
-        panel(c, plate, p.plate, 18f)
-        if (plate.width() >= EMBLEM_MIN_PLATE) emblem(c, plate)
+        val w = m.widthDp.toFloat()
+        val mid = m.heightDp / 2f
+        shell(c, RectF(2f, mid - m.capsule / 2f, w - 2f, mid + m.capsule / 2f), m.capsule * 0.06f)
+        val top = mid - m.slot / 2f
+        val bottom = top + m.slot
+        artSlot(c, RectF(m.pad, top, m.pad + m.slot, bottom), m.s)
+        val pill = RectF(w - m.pad - m.pill, top, w - m.pad, bottom)
+        panel(c, pill, p.pill, m.slot / 2f)
+        val plate = RectF(m.pad + m.slot + BarMetrics.GAP, top, pill.left - BarMetrics.GAP, bottom)
+        panel(c, plate, p.plate, 18f * m.s)
+        emblem(c, plate, m)
         return bitmap
     }
 
-    private fun shell(c: Canvas, box: RectF) {
+    private fun shell(c: Canvas, box: RectF, rim: Float) {
         val r = box.height() / 2f
         c.drawRoundRect(RectF(box).apply { offset(0f, 1.5f) }, r, r, fill(alpha(BLACK, 0.4f)))
         c.drawRoundRect(box, r, r, gradient(box, p.rim, diagonal = true))
-        val inner = RectF(box).apply { inset(RIM, RIM) }
-        c.drawRoundRect(inner, r - RIM, r - RIM, gradient(inner, p.body))
+        val inner = RectF(box).apply { inset(rim, rim) }
+        c.drawRoundRect(inner, r - rim, r - rim, gradient(inner, p.body))
         c.save()
-        c.clipPath(Path().apply { addRoundRect(inner, r - RIM, r - RIM, Path.Direction.CW) })
+        c.clipPath(Path().apply { addRoundRect(inner, r - rim, r - rim, Path.Direction.CW) })
         texture(c, inner)
         c.restore()
-        c.drawRoundRect(inner, r - RIM, r - RIM, stroke(alpha(BLACK, 0.55f), 0.8f))
+        c.drawRoundRect(inner, r - rim, r - rim, stroke(alpha(BLACK, 0.55f), 0.8f))
     }
 
     /** Detail halus badan bingkai: bintang, serat walnut, garis pindai. */
@@ -134,11 +162,11 @@ internal enum class BarSkin(private val p: BarPalette) {
         }
     }
 
-    private fun artSlot(c: Canvas, box: RectF) {
+    private fun artSlot(c: Canvas, box: RectF, scale: Float) {
         val r = if (p.cut == Cut.ROUND) 14f else 4f
         val outer = shape(box, r)
         c.drawPath(outer, gradient(box, p.rim, diagonal = true))
-        val inner = RectF(box).apply { inset(ART_BEZEL - 0.5f, ART_BEZEL - 0.5f) }
+        val inner = RectF(box).apply { inset(3f * scale - 0.5f, 3f * scale - 0.5f) }
         c.drawRoundRect(inner, r - 2f, r - 2f, fill(0xFF22232B.toInt()))
     }
 
@@ -170,13 +198,16 @@ internal enum class BarSkin(private val p: BarPalette) {
         }
     }
 
-    /** Hiasan sisi kanan pelat; koordinat kotak acuan 56 x 54. */
-    private fun emblem(c: Canvas, plate: RectF) {
+    /** Hiasan sisi kanan pelat, selalu digambar; kotak acuan 56 x 54, sisi kirinya memudar ke warna pelat. */
+    private fun emblem(c: Canvas, plate: RectF, m: BarMetrics) {
         c.save()
-        c.clipPath(shape(plate, 18f))
-        val s = EMBLEM_W / 52f
-        c.translate(plate.right - 56f * s - 1f, plate.bottom - 54f * s - (if (this == KOTA || this == AURORA) 0f else 5f))
-        c.scale(s, s)
+        c.clipPath(shape(plate, 18f * m.s))
+        if (this == KOTA || this == SPACE || this == AURORA) stars(c, plate)
+        val scale = m.emblem / 56f
+        val left = plate.right - m.emblem
+        c.save()
+        c.translate(left, plate.bottom - 54f * scale)
+        c.scale(scale, scale)
         when (this) {
             KOTA -> city(c)
             APPLE -> waves(c)
@@ -190,15 +221,33 @@ internal enum class BarSkin(private val p: BarPalette) {
             SYNTHWAVE -> sunset(c)
         }
         c.restore()
+        val fade = RectF(left, plate.top + 2f, left + m.emblem * 0.45f, plate.bottom - 2f)
+        val tone = p.plate[1]
+        c.drawRect(fade, fill(tone).apply {
+            shader = LinearGradient(fade.left, 0f, fade.right, 0f, alpha(tone, 0.85f), alpha(tone, 0f), Shader.TileMode.CLAMP)
+        })
+        c.restore()
+        c.drawPath(shape(plate, 18f * m.s), stroke(alpha(p.rim[0], 0.55f), 0.8f))
+    }
+
+    private fun stars(c: Canvas, box: RectF) = repeat(18) { i ->
+        val x = box.left + (i * 61 % 89) / 89f * box.width()
+        val y = box.top + (i * 37 % 53) / 53f * box.height()
+        c.drawCircle(x, y, if (i % 5 == 0) 0.9f else 0.5f, fill(alpha(WHITE, 0.6f)))
     }
 
     private fun city(c: Canvas) {
+        c.drawCircle(42f, 14f, 13f, fill(alpha(0xFFF0DCA8.toInt(), 0.12f)))
         c.drawCircle(42f, 14f, 8f, fill(0xFFF0DCA8.toInt()))
         c.drawCircle(46f, 11f, 7f, fill(0xFF1A0F48.toInt()))
         floatArrayOf(38f, 45f, 28f, 40f, 33f, 24f, 42f).forEachIndexed { i, top ->
             val x = 2f + i * 7.6f
             c.drawRect(x, top, x + 6.6f, 54f, fill(if (i % 2 == 0) 0xFF4A329C.toInt() else 0xFF35237A.toInt()))
-            if (i % 2 == 0) repeat(2) { n -> c.drawRect(x + 2f, top + 3f + n * 6f, x + 4f, top + 5.5f + n * 6f, fill(0xFFFFD27A.toInt())) }
+            c.drawRect(x, top, x + 6.6f, top + 1f, fill(alpha(0xFFC4B2FF.toInt(), 0.8f)))
+            repeat(if (i % 2 == 0) 3 else 1) { n ->
+                c.drawRect(x + 1.5f, top + 3f + n * 5f, x + 3f, top + 5.5f + n * 5f, fill(0xFFFFD27A.toInt()))
+                c.drawRect(x + 4f, top + 3f + n * 5f, x + 5.5f, top + 5.5f + n * 5f, fill(alpha(0xFFFFD27A.toInt(), 0.6f)))
+            }
         }
     }
 
@@ -212,12 +261,22 @@ internal enum class BarSkin(private val p: BarPalette) {
         }, fill(color))
         ribbon(20f, 0xFF2A93FF.toInt())
         ribbon(30f, alpha(0xFF0A6AD8.toInt(), 0.9f))
+        c.drawPath(Path().apply { moveTo(0f, 28f); cubicTo(16f, 12f, 28f, 40f, 56f, 20f) }, stroke(alpha(WHITE, 0.55f), 0.8f))
+        c.drawPath(Path().apply { moveTo(0f, 38f); cubicTo(16f, 22f, 28f, 50f, 56f, 30f) }, stroke(alpha(WHITE, 0.35f), 0.8f))
     }
 
     private fun meter(c: Canvas) {
         c.drawRoundRect(RectF(6f, 6f, 52f, 46f), 5f, 5f, fill(0xFFF2DEAE.toInt()))
         c.drawArc(RectF(10f, 16f, 48f, 54f), 215f, 80f, false, stroke(0xFF3A2C18.toInt(), 1.2f))
         c.drawArc(RectF(10f, 16f, 48f, 54f), 295f, 30f, false, stroke(0xFFC4362A.toInt(), 1.8f))
+        for (i in 0..10) {
+            c.save()
+            c.rotate(-40f + i * 8f, 29f, 42f)
+            c.drawLine(29f, 21f, 29f, if (i % 5 == 0) 25f else 23.5f, stroke(if (i > 7) 0xFFC4362A.toInt() else 0xFF3A2C18.toInt(), 0.8f))
+            c.restore()
+        }
+        c.drawText("VU", 10f, 40f, fill(0xFF3A2C18.toInt()).apply { textSize = 7f; isFakeBoldText = true })
+        c.drawRoundRect(RectF(6f, 6f, 52f, 46f), 5f, 5f, stroke(0xFF8A7448.toInt(), 1.2f))
         c.drawLine(29f, 42f, 39f, 17f, stroke(0xFFC4362A.toInt(), 1.4f))
         c.drawCircle(29f, 42f, 4f, fill(0xFF5A6486.toInt()))
     }
@@ -225,7 +284,9 @@ internal enum class BarSkin(private val p: BarPalette) {
     private fun vinyl(c: Canvas) {
         c.drawCircle(30f, 30f, 24f, fill(0xFF15100C.toInt()))
         for (r in 12..22 step 3) c.drawCircle(30f, 30f, r.toFloat(), stroke(alpha(WHITE, 0.1f), 0.6f))
+        c.drawArc(RectF(11f, 11f, 49f, 49f), 190f, 55f, false, stroke(alpha(WHITE, 0.3f), 3f))
         c.drawCircle(30f, 30f, 9f, fill(0xFF9C3450.toInt()))
+        c.drawCircle(30f, 30f, 7f, stroke(alpha(0xFFE8C66E.toInt(), 0.6f), 0.6f))
         c.drawCircle(30f, 30f, 2f, fill(0xFFE8C66E.toInt()))
         c.drawPath(Path().apply { moveTo(50f, 8f); lineTo(48f, 30f); lineTo(39f, 39f) }, stroke(0xFFE8C66E.toInt(), 2.2f))
         c.drawCircle(50f, 8f, 4f, fill(0xFFC89A48.toInt()))
@@ -237,6 +298,8 @@ internal enum class BarSkin(private val p: BarPalette) {
         c.drawCircle(29f, 27f, 24f, stroke(0xFF8CE89C.toInt(), 2f))
         c.drawCircle(29f, 27f, 16f, stroke(alpha(0xFF8CE89C.toInt(), 0.45f), 0.8f))
         c.drawCircle(29f, 27f, 8f, stroke(alpha(0xFF8CE89C.toInt(), 0.45f), 0.8f))
+        c.drawLine(7f, 27f, 51f, 27f, stroke(alpha(0xFF8CE89C.toInt(), 0.3f), 0.6f))
+        c.drawLine(29f, 5f, 29f, 49f, stroke(alpha(0xFF8CE89C.toInt(), 0.3f), 0.6f))
         c.drawLine(29f, 27f, 47f, 15f, stroke(0xFFE6FFE0.toInt(), 1.4f))
         c.drawCircle(40f, 23f, 2f, fill(WHITE))
         c.drawCircle(19f, 37f, 1.3f, fill(WHITE))
@@ -272,6 +335,8 @@ internal enum class BarSkin(private val p: BarPalette) {
         c.drawArc(ring, 180f, 180f, false, stroke(0xFFB88858.toInt(), 3.5f))
         c.drawCircle(30f, 28f, 16f, gradient(RectF(14f, 12f, 46f, 44f), colors(0xFFE882A0, 0xFF4A2268), diagonal = true))
         c.drawLine(16f, 24f, 44f, 24f, stroke(alpha(WHITE, 0.25f), 2.5f))
+        c.drawLine(17f, 32f, 43f, 32f, stroke(alpha(WHITE, 0.15f), 1.8f))
+        c.drawCircle(24f, 20f, 3.5f, fill(alpha(WHITE, 0.3f)))
         c.drawArc(ring, 0f, 180f, false, stroke(0xFFE0AC6C.toInt(), 3.5f))
         c.restore()
         c.drawCircle(8f, 9f, 3.5f, fill(0xFF86B4E4.toInt()))
@@ -289,9 +354,11 @@ internal enum class BarSkin(private val p: BarPalette) {
         val sun = RectF(10f, 6f, 50f, 46f)
         c.drawArc(sun, 180f, 180f, true, gradient(RectF(10f, 6f, 50f, 34f), colors(0xFFFFC46A, 0xFFE0348A)))
         for (i in 0..3) c.drawRect(10f, 14f + i * 3.6f, 50f, 15f + i * 3.6f + i * 0.3f, fill(p.plate[0]))
+        c.drawPath(Path().apply { moveTo(0f, 34f); lineTo(14f, 22f); lineTo(24f, 34f); close() }, fill(0xFF1A0A28.toInt()))
+        c.drawPath(Path().apply { moveTo(0f, 34f); lineTo(14f, 22f); lineTo(24f, 34f) }, stroke(0xFF8C9CFF.toInt(), 0.8f))
         val grid = stroke(alpha(0xFFE0489A.toInt(), 0.75f), 0.8f)
-        floatArrayOf(27f, 31f, 37f, 46f).forEach { c.drawLine(0f, it, 56f, it, grid) }
-        for (i in -3..3) c.drawLine(30f + i * 4f, 27f, 30f + i * 15f, 54f, grid)
+        floatArrayOf(34f, 38f, 44f, 52f).forEach { c.drawLine(0f, it, 56f, it, grid) }
+        for (i in -3..3) c.drawLine(30f + i * 4f, 34f, 30f + i * 15f, 54f, grid)
     }
 
     /** Muka tombol berbingkai + glif, seukuran [sizeDp] agar selalu konsentris. */
@@ -311,7 +378,7 @@ internal enum class BarSkin(private val p: BarPalette) {
         c.drawOval(RectF(x - face * 0.72f, x - face * 0.92f, x + face * 0.72f, x - face * 0.12f), fill(alpha(WHITE, 0.14f)))
         context.getDrawable(glyph)?.mutate()?.let {
             c.scale(1f / density, 1f / density)
-            val g = ((if (main) 18f else 14f) * density).toInt()
+            val g = (sizeDp * (if (main) 0.43f else 0.47f) * density).toInt()
             val at = (side - g) / 2
             it.setTint(if (main) p.playGlyph else p.sideGlyph)
             it.setBounds(at, at, at + g, at + g)
@@ -357,31 +424,10 @@ internal enum class BarSkin(private val p: BarPalette) {
     }
 
     companion object {
-        // Semua dp; wajib sama dengan res/layout/widget_player_bar.xml.
-        private const val PAD = 10f
-        private const val SLOT = 54f
-        private const val ART_BEZEL = 3f
-        private const val GAP = 4f
-        private const val PILL = 112f
-        private const val BAR_HEIGHT = 72f
-        private const val RIM = 4f
         private const val NOTCH = 9f
-        private const val EMBLEM_W = 40f
-        private const val EMBLEM_MIN_PLATE = 118f
-        private const val PLATE_START = 10f
-        private const val PLATE_END = 8f
-        private const val FIXED = PAD * 2f + SLOT + GAP * 2f + PILL
         private const val PLACEHOLDER_PX = 160
 
         const val MIN_WIDTH_DP = 280
-        const val SIDE_KEY_DP = 30
-        const val PLAY_KEY_DP = 42
-
-        /** Padding kanan pelat: judul berhenti sebelum hiasan bila hiasannya digambar. */
-        fun plateEndDp(widthDp: Int): Float = if (widthDp - FIXED >= EMBLEM_MIN_PLATE) EMBLEM_W else PLATE_END
-
-        /** Lebar kolom judul (dp): [widthDp] = lebar minimum, [frameWidthDp] = lebar yang menentukan ada tidaknya hiasan. */
-        fun titleColumnDp(widthDp: Int, frameWidthDp: Int): Float = widthDp - FIXED - PLATE_START - plateEndDp(frameWidthDp)
 
         fun of(identity: ThemeIdentity?): BarSkin = when (identity) {
             null -> KOTA

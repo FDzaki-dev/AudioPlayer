@@ -116,7 +116,6 @@ object WidgetUpdater {
     private const val WELL_START_DP = 14
     private const val WELL_END_DP = 12
     private const val WELL_BOTTOM_DP = 4
-    private const val WELL_BAR_START_DP = 10
     private const val SIDE_KEY_DP = 34
     private const val PLAY_KEY_DP = 40
     private const val SIDE_PAD_DP = 7
@@ -351,8 +350,9 @@ object WidgetUpdater {
         art: Bitmap?
     ) {
         val density = context.resources.displayMetrics.density
+        val m = BarMetrics(size.first, size.second)
         try {
-            views.setImageViewBitmap(R.id.widget_frame, bar.frame(size.first, size.second, density))
+            views.setImageViewBitmap(R.id.widget_frame, bar.frame(m, density))
         } catch (e: Exception) {
             AppLogger.e("WidgetUpdater", "Gagal menggambar bingkai bar", e)
             views.setInt(R.id.widget_root, "setBackgroundResource", R.drawable.widget_background_dark)
@@ -360,16 +360,33 @@ object WidgetUpdater {
             AppLogger.e("WidgetUpdater", "Memori habis saat menggambar bingkai bar", e)
             views.setInt(R.id.widget_root, "setBackgroundResource", R.drawable.widget_background_dark)
         }
-        views.setViewPadding(
-            R.id.widget_well, (WELL_BAR_START_DP * density).toInt(), 0, (BarSkin.plateEndDp(size.first) * density).toInt(), 0
-        )
-        val prev = bar.keyFace(context, BarSkin.SIDE_KEY_DP, false, R.drawable.ic_widget_previous)
-        val next = bar.keyFace(context, BarSkin.SIDE_KEY_DP, false, R.drawable.ic_widget_next)
+        applyBarSizes(views, m, density)
+        val prev = bar.keyFace(context, m.sideKey, false, R.drawable.ic_widget_previous)
+        val next = bar.keyFace(context, m.sideKey, false, R.drawable.ic_widget_next)
         views.setImageViewBitmap(R.id.widget_prev, prev)
-        views.setImageViewBitmap(R.id.widget_play_pause, bar.keyFace(context, BarSkin.PLAY_KEY_DP, true, playRes))
+        views.setImageViewBitmap(R.id.widget_play_pause, bar.keyFace(context, m.playKey, true, playRes))
         views.setImageViewBitmap(R.id.widget_next, next)
         views.setImageViewBitmap(R.id.widget_album_art, bar.art(art))
         views.setContentDescription(R.id.widget_play_pause, if (playRes == R.drawable.ic_widget_pause) "Jeda" else "Putar")
+    }
+
+    /** View bar mengikuti [BarMetrics] yang sama dengan bingkainya. */
+    private fun applyBarSizes(views: RemoteViews, m: BarMetrics, density: Float) {
+        val dip = TypedValue.COMPLEX_UNIT_DIP
+        fun px(dp: Float) = (dp * density).toInt()
+        views.setViewPadding(R.id.widget_root, px(m.pad), 0, px(m.pad), 0)
+        views.setViewLayoutWidth(R.id.widget_album_art, m.art, dip)
+        views.setViewLayoutHeight(R.id.widget_album_art, m.art, dip)
+        views.setViewLayoutMargin(R.id.widget_album_art, RemoteViews.MARGIN_START, 3f * m.s, dip)
+        views.setViewLayoutMargin(R.id.widget_album_art, RemoteViews.MARGIN_END, 3f * m.s, dip)
+        views.setViewLayoutHeight(R.id.widget_well, m.slot, dip)
+        views.setViewPadding(R.id.widget_well, px(m.textStart), 0, px(m.textEnd), 0)
+        views.setViewLayoutWidth(R.id.widget_keys, m.pill, dip)
+        views.setViewLayoutHeight(R.id.widget_keys, m.slot, dip)
+        for ((id, width) in listOf(R.id.widget_prev to m.sideKey, R.id.widget_play_pause to m.playKey, R.id.widget_next to m.sideKey)) {
+            views.setViewLayoutWidth(id, width.toFloat(), dip)
+            views.setViewLayoutHeight(id, m.slot, dip)
+        }
     }
 
     private val titleMarqueeSelectable: Boolean by lazy {
@@ -667,7 +684,7 @@ object WidgetUpdater {
                     val end = if (emblemRoom) emblemEnd else WELL_END_DP
                     views.setViewPadding(R.id.widget_well, (WELL_START_DP * dp).toInt(), 0, (end * dp).toInt(), (WELL_BOTTOM_DP * dp).toInt())
                 }
-                val columnDp = if (isBar) BarSkin.titleColumnDp(minWidthDp, frameSize.first)
+                val columnDp = if (isBar) BarMetrics(minWidthDp, frameSize.second).column
                     else minWidthDp - fixedDp - 2f * extraPadDp - if (emblemRoom) emblemEnd - WELL_END_DP else 0
                 val titlePlan = planTitle(context, shownTitle, titleSp, columnDp)
                 val scrolling = titlePlan.segments > 0
