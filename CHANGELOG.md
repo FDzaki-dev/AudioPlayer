@@ -2,6 +2,16 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 931 — navigasi 3D v5 (ACC)
+- Kapsul penuh, ketebalan + bayangan lunak, rim terang; sumur bercincin, bayangan dalam berlapis, bibir sabit.
+- Rel 104dp; isi tab terpilih turun 2dp.
+- NOT VERIFIED: kompilasi, tes, perangkat, GPU.
+
+## Batch 930 — navigasi 3D: pelat timbul, tab terpilih cekung
+- Rel landscape dan bilah bawah potret sesuai mockup nav 3D v1 (`ui/theme/NavDeck.kt`), warna ikut tema.
+- Bentuk khusus Klein/Synthwave pada bilah bawah diganti bentuk seragam.
+- NOT VERIFIED: kompilasi, tes, perangkat.
+
 ## Batch 929 — landscape: sampul album + inset rel
 - Grid Album landscape adaptif (>= 150dp per kolom), bukan 2 kolom raksasa.
 - Rel: inset kembali berlaku (dibatalkan `consumeWindowInsets` induk di 927).
@@ -65,11 +75,3 @@
 - Bank jarak sepusat radar, piringan arah 72 takik, kolom BRG/SIG, penanda sasaran, penggaris atas.
 - NOT VERIFIED: kompilasi, tes, perangkat.
 
-## Batch 916 — Phosphor CRT "Pusat Radar"
-- Widget & bubble: cincin dan sapuan radar berpusat di Play, pelat judul melengkung, emblem asimetris.
-- `BakedSkin.mainGlyph`: glif Play gelap di muka terang.
-- NOT VERIFIED: kompilasi, tes, perangkat.
-
-## Batch 915 — Quiet Luxury "Segel Marun"
-- Pelat bertuliskan "Quiet Luxury" diganti segel lilin marun: widget berpita emas, bubble berkilau emas (tanpa pita).
-- NOT VERIFIED: kompilasi, tes, perangkat.

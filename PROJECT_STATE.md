@@ -3,6 +3,16 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 931
+FEAT nav 3D v5 (ACC user, "tuning sampai mentok") -> CI BELUM dijalankan -> NEXT: CI; HP: bandingkan dengan v5, label "Perpustakaan" di layar sempit, framestats saat geser bilah.
+**Justifikasi >2 berkas kode (931):** bentuk sumur mengubah klip aksen (`BottomNavBar.kt`) dan pemanggil.
+[BREADCRUMBS] KEY_FILE: `ui/theme/NavDeck.kt`. GOTCHA: sumur & klip aksen sama-sama kapsul.
+
+## [RESUME POINT] Batch 930
+FEAT nav 3D timbul/cekung (mockup v1) -> CI BELUM dijalankan -> NEXT: CI; HP: rel + bilah bawah di beberapa tema (terang/gelap); lalu dua kolom lagu; tahap 3 Beranda/Pengaturan.
+**Justifikasi >2 berkas kode (930):** wajah tab (`BottomNavBar.kt`) dipakai bersama rel dan bilah.
+[BREADCRUMBS] KEY_FILE: `ui/theme/NavDeck.kt`. GOTCHA: geometri sumur = `TAB_PILL_*_FRACTION`, sudut 16dp.
+
 ## [RESUME POINT] Batch 929
 FIX sampul album raksasa + ikon rel di bilah status -> CI BELUM dijalankan -> NEXT: cek HP; dua kolom lagu; tahap 3 Beranda/Pengaturan.
 [BREADCRUMBS] GOTCHA: `consumeWindowInsets` di induk meniadakan inset kustom anak.

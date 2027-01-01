@@ -1,5 +1,23 @@
 package com.rudi.audioplayer
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.LibraryMusic
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.NavigationBarDefaults
+import androidx.compose.ui.graphics.lerp
+import com.rudi.audioplayer.ui.theme.navDeckColors
+import com.rudi.audioplayer.ui.theme.navRaisedDeck
+import com.rudi.audioplayer.ui.theme.navWell
 import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -41,7 +59,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.rudi.audioplayer.ui.theme.isSkeuTheme
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
@@ -138,18 +155,16 @@ internal fun GlassTabIcon(
     label: String,
     highlighted: Boolean
 ) {
-    val isSkeu = isSkeuTheme()
     val itemColors = NavigationBarItemDefaults.colors()
     val tint = MaterialTheme.colorScheme.primary
+    // Batch 930 — isi tab terpilih berada di sumur cekung: ikon aksen diterangkan, label kontras penuh.
     val iconColor = when {
         !highlighted -> itemColors.unselectedIconColor
-        isSkeu -> itemColors.selectedIconColor
-        else -> tint
+        else -> lerp(tint, MaterialTheme.colorScheme.onSurface, 0.30f)
     }
     val labelColor = when {
         !highlighted -> itemColors.unselectedTextColor
-        isSkeu -> itemColors.selectedTextColor
-        else -> tint
+        else -> MaterialTheme.colorScheme.onSurface
     }
     Column(
         // Batch 725 — ukuran wajah = konstanta `NAV_*` (satu sumber, diuji `navFaceHeightDp`): padding 6.dp kiri-kanan (dulu 4.dp)
@@ -324,7 +339,7 @@ private object NoRippleIndication : IndicationNodeFactory {
 // dgn kunci timbul yang digambar `neuSlidingKey` (`TAB_PILL_*_FRACTION` di bawah — konstanta yang sama dipakai MainActivity; Batch 725: 84% x 84%, dulu 74%/62%).
 internal const val TAB_PILL_WIDTH_FRACTION = 0.84f
 internal const val TAB_PILL_HEIGHT_FRACTION = 0.84f
-private const val TAB_PILL_CORNER_DP = 16f
+private const val NAV_SUNK_SHIFT_DP = 2f
 
 // Batch 725 — user (tangkapan layar v724): "bilah tab masih kebesaran. tidak fit dengan pil geser nya!!". AKAR (angka diukur dari
 // tangkapan layar 1080 px): tinggi bilah = minimum M3 `NavigationBar` 80.dp, pil 62% = 49,6.dp -> ±15.dp ruang kosong di atas/bawah pil,
@@ -385,6 +400,9 @@ internal fun tabPillLeft(position: Float, barWidth: Float, count: Int, widthFrac
     return (position * slotW - keyW / 2f).coerceIn(0f, maxOf(0f, barWidth - keyW))
 }
 
+private fun Modifier.sunk(selected: Boolean): Modifier =
+    if (selected) graphicsLayer { translationY = NAV_SUNK_SHIFT_DP.dp.toPx() } else this
+
 // Geometri slot hasil `onPlaced`/`onSizeChanged` (bidang polos, BUKAN state: hanya dibaca di fase gambar, dan perubahan ukuran selalu
 // disertai relayout+redraw; menghindari rekomposisi per perubahan ukuran).
 private class TabSlotGeometry {
@@ -437,7 +455,7 @@ internal fun RowScope.CustomNavBarTabItem(
             ),
         contentAlignment = Alignment.Center
     ) {
-        Box(modifier = Modifier.limitToPillWidth(TAB_PILL_WIDTH_FRACTION)) { content(false) }
+        Box(modifier = Modifier.sunk(selected).limitToPillWidth(TAB_PILL_WIDTH_FRACTION)) { content(false) }
         Box(
             modifier = Modifier
                 .matchParentSize()
@@ -458,7 +476,7 @@ internal fun RowScope.CustomNavBarTabItem(
                         val clipRight = centerX + coverW / 2f
                         if (clipRight > 0f && clipLeft < size.width) {
                             val clipTop = centerY - coverH / 2f
-                            val radius = minOf(TAB_PILL_CORNER_DP.dp.toPx(), minOf(coverW, coverH) / 2f)
+                            val radius = minOf(coverW, coverH) / 2f
                             pillClipPath.rewind()
                             pillClipPath.addRoundRect(
                                 RoundRect(clipLeft, clipTop, clipRight, clipTop + coverH, radius, radius)
@@ -470,12 +488,61 @@ internal fun RowScope.CustomNavBarTabItem(
             contentAlignment = Alignment.Center
         ) {
             Box(
-                modifier = Modifier.limitToPillWidth(TAB_PILL_WIDTH_FRACTION).onSizeChanged { size ->
+                modifier = Modifier.sunk(selected).limitToPillWidth(TAB_PILL_WIDTH_FRACTION).onSizeChanged { size ->
                     geometry.faceWidth = size.width.toFloat()
                     geometry.faceHeight = size.height.toFloat()
                 }
             ) {
                 content(true)
+            }
+        }
+    }
+}
+
+private const val RAIL_WIDTH_DP = 104f
+private const val RAIL_ITEM_MIN_HEIGHT_DP = 76f
+
+private val RAIL_TABS = listOf(
+    Triple("home", "Beranda", Icons.Default.Home),
+    Triple("library", "Perpustakaan", Icons.Default.LibraryMusic),
+    Triple("settings", "Pengaturan", Icons.Default.Settings)
+)
+
+/** Batch 930 — rel landscape/tablet: pelat timbul, tab terpilih sumur cekung. [insets] dipakai di luar pelat. */
+@Composable
+internal fun SonixNavRail(selectedRoute: String, insets: WindowInsets, onSelect: (String) -> Unit) {
+    val colors = navDeckColors(NavigationBarDefaults.containerColor)
+    Column(
+        modifier = Modifier
+            .fillMaxHeight()
+            .windowInsetsPadding(insets)
+            .padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 14.dp)
+            .width(RAIL_WIDTH_DP.dp)
+            .navRaisedDeck(colors)
+            .selectableGroup()
+            .verticalScroll(rememberScrollState())
+            .padding(vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        RAIL_TABS.forEach { (route, label, icon) ->
+            val selected = route == selectedRoute
+            Box(
+                modifier = Modifier
+                    .padding(horizontal = 6.dp)
+                    .fillMaxWidth()
+                    .heightIn(min = RAIL_ITEM_MIN_HEIGHT_DP.dp)
+                    .navWell(colors, selected)
+                    .selectable(
+                        selected = selected,
+                        onClick = { onSelect(route) },
+                        role = Role.Tab,
+                        interactionSource = null,
+                        indication = null
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(Modifier.sunk(selected)) { GlassTabIcon(icon = icon, label = label, highlighted = selected) }
             }
         }
     }

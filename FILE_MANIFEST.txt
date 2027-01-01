@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 930: + app/src/main/java/com/rudi/audioplayer/ui/theme/NavDeck.kt.
 # Batch 898: + app/src/main/java/com/rudi/audioplayer/widget/SynthwaveSkin.kt.
 # Batch 886: + app/src/main/java/com/rudi/audioplayer/widget/QuietLuxurySkin.kt.
 # Batch 892: + app/src/main/java/com/rudi/audioplayer/widget/KleinSkin.kt.
@@ -449,6 +450,7 @@ app/src/main/java/com/rudi/audioplayer/ui/theme/SpaceCosmos.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/Spacing.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/SynthwaveScene.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/SynthwaveTheme.kt
+app/src/main/java/com/rudi/audioplayer/ui/theme/NavDeck.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/TactileDepth.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/Theme.kt
 app/src/main/java/com/rudi/audioplayer/ui/theme/ThemeOrnaments.kt

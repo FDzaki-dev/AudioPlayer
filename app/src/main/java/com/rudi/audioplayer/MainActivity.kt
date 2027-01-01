@@ -50,8 +50,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
 import com.rudi.audioplayer.ui.adaptive.AppWidthClass
 import com.rudi.audioplayer.ui.adaptive.rememberAppWidthClass
 import androidx.compose.foundation.shape.CircleShape
@@ -169,9 +167,10 @@ import com.rudi.audioplayer.ui.theme.AudioPlayerTheme
 import com.rudi.audioplayer.ui.theme.resolveIsDark
 import com.rudi.audioplayer.ui.theme.SkeuAccent
 import com.rudi.audioplayer.ui.theme.calmGrain
-import com.rudi.audioplayer.ui.theme.neuSlidingKey
-import com.rudi.audioplayer.ui.theme.neuTrough
 import com.rudi.audioplayer.ui.theme.auroraGlow
+import com.rudi.audioplayer.ui.theme.navDeckColors
+import com.rudi.audioplayer.ui.theme.navRaisedDeck
+import com.rudi.audioplayer.ui.theme.navSlidingWell
 import com.rudi.audioplayer.ui.theme.SpaceCosmosBackdrop
 import com.rudi.audioplayer.ui.theme.UltramarineWellBackdrop
 import com.rudi.audioplayer.ui.theme.ThemeOrnamentBackdrop
@@ -1181,22 +1180,10 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                     // root cause penuh. Nilai awal (di titik deklarasi) = index tab aktif SAAT
                     // AppNavHost pertama komposisi (bukan hardcode 0/tengah), 0 lompatan visual
                     // pas start app di tab mana pun.
-                    // Batch 555 — depth bilah tab (referensi `SkeuTabBar` Boomly B191: palung CEKUNG + SATU kunci TIMBUL
-                    // yang meluncur), SEMUA 6 tema. `navBarBase` = warna permukaan bar yang SUDAH tampil sebelumnya
-                    // (default `NavigationBar`) -> lantai palung diturunkan darinya, palet tema tidak diganti. Warna
-                    // kunci: Skeu = `secondaryContainer` (identik latar tab terpilih lama, `selectedIconColor` M3 tetap
-                    // terbaca); tema lain = primary 16% di atas bar (identik pill alpha-0.16 lama).
+                    // Batch 930 — bilah TIMBUL + tab terpilih sumur CEKUNG (ui/theme/NavDeck.kt), warna ikut tema.
                     val navBarBase = NavigationBarDefaults.containerColor
-                    val navBarKeyBase = if (isSkeuTheme()) {
-                        MaterialTheme.colorScheme.secondaryContainer
-                    } else {
-                        androidx.compose.ui.graphics.lerp(navBarBase, MaterialTheme.colorScheme.primary, 0.16f)
-                    }
+                    val navBarDeck = navDeckColors(navBarBase)
                     val navBarContentColor = MaterialTheme.colorScheme.onSurface
-                    // Batch 565 — kunci geser Neumorphism ikut sistem anggur/ruby/gilt (`neuSlidingKey(wine = true)`): wash anggur +
-                    // pendar ruby di belakang ikon + hairline gilt atas. Warna dasar kunci TETAP `secondaryContainer` (pasangan
-                    // kontras `selectedIconColor`/`selectedTextColor` tak berubah); tema lain 0 perubahan.
-                    val navBarKeyWine = isSkeuTheme()
                     NavigationBar(
                         // Batch 439 — referensi iOS Jam: bar bawah bukan persegi nempel penuh
                         // ke tepi layar, tapi kapsul rounded yang "mengambang" dengan jarak dari
@@ -1228,7 +1215,7 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                                 scaleX = pressScale
                                 scaleY = pressScale
                             }
-                            .neuTrough(RoundedCornerShape(28.dp), navBarBase)
+                            .navRaisedDeck(navBarDeck)
                             // Batch 657 — GESTUR BILAH = video acuan (diukur frame-by-frame, lihat konstanta NAV_* di atas file):
                             // (1) tekan -> bilah membesar 1,05x (pegas) + pil MELUNCUR (pegas) ke jari; geser -> pil mengikuti jari dgn
                             //     jeda pegas, dijepit ke pusat tab pertama/terakhir; (2) KONTEN/RUTE TIDAK berpindah di tengah geseran
@@ -1320,25 +1307,14 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                                 }
                             }
                             .graphicsLayer { translationX = tabBarOverscrollPx.floatValue }
-                            // Batch 555 — KUNCI TIMBUL (depth) di dalam palung `neuTrough()`; menggantikan pill alpha-0.16/stroke putih
-                            // lama (Batch 448, digambar DI ATAS ikon lewat `drawWithContent`) dan latar `secondaryContainer` statis Skeu di
-                            // `GlassTabIcon` -> SATU kunci untuk 6 tema, digambar DI BELAKANG ikon/label (Surface NavigationBar transparan,
-                            // lihat `containerColor` di bawah). Geometri = `TAB_PILL_*_FRACTION` (Batch 725: 84% lebar kolom x 84% tinggi bar; dulu 74%/62%), sudut 16.dp,
-                            // pusat = `idxPos` (satuan tab) di-clamp ke tepi bar. Sumber posisi 3 tingkat TIDAK berubah (Batch 448): (1) drag
-                            // LANGSUNG di bar (`tabBarDragIndexPx`), (2) posisi pager, (3) rest `navPillIndexAnim`.
-                            // Lambda dibaca di fase GAMBAR (0 rekomposisi per frame); hanya menutup 3 state stabil hasil `remember`.
-                            .neuSlidingKey(
-                                shape = RoundedCornerShape(16.dp),
-                                base = navBarKeyBase,
+                            // Sumur cekung meluncur, di belakang ikon/label; posisi dibaca di fase gambar.
+                            .navSlidingWell(
+                                colors = navBarDeck,
                                 count = TAB_ROUTES.size,
                                 widthFraction = TAB_PILL_WIDTH_FRACTION,
                                 heightFraction = TAB_PILL_HEIGHT_FRACTION,
-                                wine = navBarKeyWine
-                            ) {
-                                // Batch 657 — posisi kunci = SATU sumber `navPillPosition()` (pegas + nudge swipe-konten); jari mentah
-                                // TIDAK lagi dibaca langsung (pil mengikuti jari lewat pegas, jeda ±0,1 tab seperti video acuan).
-                                pillPosition()
-                            },
+                                position = pillPosition
+                            ),
                         // Batch 555 — Surface NavigationBar TRANSPARAN + tonalElevation 0: lantai palung (`neuTrough()`) dan kunci
                         // timbul digambar di modifier di atas, di BELAKANG ikon/label; container opak default akan menutupinya.
                         // `contentColor` dikunci = `onSurface` (nilai default sebelumnya utk container `surfaceContainer`) karena
@@ -1478,36 +1454,11 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                 // menambahkan `windowInsets` DEFAULT-nya (systemBars: start + vertikal) sekali lagi DI DALAM panel -> inset DOBEL
                 // (pola sama Batch 444 pada NavigationBar bawah). Fix: nolkan `windowInsets` rail di titik ini SAJA + label
                 // diberi napas 4dp kiri/kanan (nilai sama Batch 452) supaya label terpanjang tak rata tepi panel.
-                NavigationRail(windowInsets = WindowInsets(left = startInset, top = topInset, bottom = bottomInset)) {
-                    NavigationRailItem(
-                        selected = tabRoute.value == "home",
-                        onClick = {
-                            // Batch 301 — mirror NavigationBarItem "home" fix di atas (layar
-                            // Medium/Expanded pakai Rail ini, bukan NavigationBar bawah).
-                            goToTab("home")
-                        },
-                        icon = { Icon(Icons.Default.Home, contentDescription = null) },
-                        label = { Text("Beranda", modifier = Modifier.padding(horizontal = 4.dp)) }
-                    )
-                    NavigationRailItem(
-                        selected = tabRoute.value == "library",
-                        onClick = {
-                            // Batch 301 — sama seperti onClick "home" Rail di atas.
-                            goToTab("library")
-                        },
-                        icon = { Icon(Icons.Default.LibraryMusic, contentDescription = null) },
-                        label = { Text("Perpustakaan", modifier = Modifier.padding(horizontal = 4.dp)) }
-                    )
-                    NavigationRailItem(
-                        selected = tabRoute.value == "settings",
-                        onClick = {
-                            // Batch 301 — sama seperti onClick "home" Rail di atas.
-                            goToTab("settings")
-                        },
-                        icon = { Icon(Icons.Default.Settings, contentDescription = null) },
-                        label = { Text("Pengaturan", modifier = Modifier.padding(horizontal = 4.dp)) }
-                    )
-                }
+                SonixNavRail(
+                    selectedRoute = tabRoute.value,
+                    insets = WindowInsets(left = startInset, top = topInset, bottom = bottomInset),
+                    onSelect = { goToTab(it) }
+                )
             }
         Box(modifier = Modifier.weight(1f).then(besideRail)) {
         // HP landscape: mini player pindah ke baris judul agar tidak menimpa isi.
