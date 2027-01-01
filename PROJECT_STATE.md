@@ -3,6 +3,15 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 934
+FIX keseimbangan animasi vs susun halaman (`TabFadeHost.kt`) -> CI BELUM dijalankan -> NEXT: CI; HP: framestats pindah tab, terutama Perpustakaan pertama kali.
+[BREADCRUMBS] GOTCHA: `withFrameMillis` kembali sebelum komposisi frame itu; tunggu dua kali sebelum animasi.
+
+## [RESUME POINT] Batch 933
+FEAT cross-fade isi tab + gerak navigasi berpegas -> CI BELUM dijalankan -> NEXT: CI; HP: ketuk/usap cepat antar tab, framestats saat transisi (dua halaman tersusun).
+**Justifikasi >2 berkas kode (933):** animasi menyentuh host tab, bilah, rel, dan gambar sumur.
+[BREADCRUMBS] KEY_FILE: `ui/TabFadeHost.kt`. GOTCHA: `key(page)` wajib agar state halaman keluar tidak dibuat ulang.
+
 ## [RESUME POINT] Batch 932
 FIX CI run 890 (`NavDeck.kt` bentrok nama `dp`) -> CI BELUM dijalankan -> NEXT: CI hijau; HP: bandingkan dengan v5, framestats.
 [BREADCRUMBS] GOTCHA: di kelas yang memakai ekstensi `.dp`, jangan beri nama anggota `dp`.

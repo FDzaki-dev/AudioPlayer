@@ -1,5 +1,13 @@
 package com.rudi.audioplayer
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.unit.toSize
+import kotlin.math.abs
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -17,7 +25,7 @@ import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.ui.graphics.lerp
 import com.rudi.audioplayer.ui.theme.navDeckColors
 import com.rudi.audioplayer.ui.theme.navRaisedDeck
-import com.rudi.audioplayer.ui.theme.navWell
+import com.rudi.audioplayer.ui.theme.navRailWell
 import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -400,8 +408,8 @@ internal fun tabPillLeft(position: Float, barWidth: Float, count: Int, widthFrac
     return (position * slotW - keyW / 2f).coerceIn(0f, maxOf(0f, barWidth - keyW))
 }
 
-private fun Modifier.sunk(selected: Boolean): Modifier =
-    if (selected) graphicsLayer { translationY = NAV_SUNK_SHIFT_DP.dp.toPx() } else this
+private fun Modifier.sunk(amount: () -> Float): Modifier =
+    graphicsLayer { translationY = NAV_SUNK_SHIFT_DP.dp.toPx() * amount() }
 
 // Geometri slot hasil `onPlaced`/`onSizeChanged` (bidang polos, BUKAN state: hanya dibaca di fase gambar, dan perubahan ukuran selalu
 // disertai relayout+redraw; menghindari rekomposisi per perubahan ukuran).
@@ -432,6 +440,7 @@ internal fun RowScope.CustomNavBarTabItem(
 ) {
     val geometry = remember { TabSlotGeometry() }
     val pillClipPath = remember { Path() }
+    val sink = animateFloatAsState(if (selected) 1f else 0f, label = "navSink")
     Box(
         modifier = Modifier
             .weight(1f, fill = true)
@@ -455,7 +464,7 @@ internal fun RowScope.CustomNavBarTabItem(
             ),
         contentAlignment = Alignment.Center
     ) {
-        Box(modifier = Modifier.sunk(selected).limitToPillWidth(TAB_PILL_WIDTH_FRACTION)) { content(false) }
+        Box(modifier = Modifier.sunk { sink.value }.limitToPillWidth(TAB_PILL_WIDTH_FRACTION)) { content(false) }
         Box(
             modifier = Modifier
                 .matchParentSize()
@@ -488,7 +497,7 @@ internal fun RowScope.CustomNavBarTabItem(
             contentAlignment = Alignment.Center
         ) {
             Box(
-                modifier = Modifier.sunk(selected).limitToPillWidth(TAB_PILL_WIDTH_FRACTION).onSizeChanged { size ->
+                modifier = Modifier.sunk { sink.value }.limitToPillWidth(TAB_PILL_WIDTH_FRACTION).onSizeChanged { size ->
                     geometry.faceWidth = size.width.toFloat()
                     geometry.faceHeight = size.height.toFloat()
                 }
@@ -512,6 +521,13 @@ private val RAIL_TABS = listOf(
 @Composable
 internal fun SonixNavRail(selectedRoute: String, insets: WindowInsets, onSelect: (String) -> Unit) {
     val colors = navDeckColors(NavigationBarDefaults.containerColor)
+    val position = animateFloatAsState(
+        targetValue = RAIL_TABS.indexOfFirst { it.first == selectedRoute }.coerceAtLeast(0).toFloat(),
+        animationSpec = spring(dampingRatio = 0.82f, stiffness = 380f),
+        label = "navRail"
+    )
+    val slots = remember { mutableStateListOf(Rect.Zero, Rect.Zero, Rect.Zero) }
+    val content = remember { arrayOfNulls<LayoutCoordinates>(1) }
     Column(
         modifier = Modifier
             .fillMaxHeight()
@@ -521,18 +537,23 @@ internal fun SonixNavRail(selectedRoute: String, insets: WindowInsets, onSelect:
             .navRaisedDeck(colors)
             .selectableGroup()
             .verticalScroll(rememberScrollState())
-            .padding(vertical = 12.dp),
+            .padding(vertical = 12.dp)
+            .onPlaced { content[0] = it }
+            .navRailWell(colors, slots) { position.value },
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        RAIL_TABS.forEach { (route, label, icon) ->
+        RAIL_TABS.forEachIndexed { index, (route, label, icon) ->
             val selected = route == selectedRoute
             Box(
                 modifier = Modifier
                     .padding(horizontal = 6.dp)
                     .fillMaxWidth()
                     .heightIn(min = RAIL_ITEM_MIN_HEIGHT_DP.dp)
-                    .navWell(colors, selected)
+                    .onPlaced { item ->
+                        val parent = content[0] ?: return@onPlaced
+                        slots[index] = Rect(parent.localPositionOf(item, Offset.Zero), item.size.toSize())
+                    }
                     .selectable(
                         selected = selected,
                         onClick = { onSelect(route) },
@@ -542,7 +563,14 @@ internal fun SonixNavRail(selectedRoute: String, insets: WindowInsets, onSelect:
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Box(Modifier.sunk(selected)) { GlassTabIcon(icon = icon, label = label, highlighted = selected) }
+                // Warna dan turunnya isi mengikuti jarak sumur, jadi larut halus saat sumur melintas.
+                val near = { (1f - abs(position.value - index)).coerceIn(0f, 1f) }
+                Box(Modifier.sunk(near).graphicsLayer { alpha = 1f - near() }) {
+                    GlassTabIcon(icon = icon, label = label, highlighted = false)
+                }
+                Box(Modifier.sunk(near).graphicsLayer { alpha = near() }.clearAndSetSemantics { }) {
+                    GlassTabIcon(icon = icon, label = label, highlighted = true)
+                }
             }
         }
     }

@@ -1,5 +1,6 @@
 package com.rudi.audioplayer.ui.theme
 
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.material3.MaterialTheme
@@ -150,9 +151,17 @@ internal fun Modifier.navSlidingWell(
     }
 }
 
-/** Sumur diam untuk satu tombol rel; tak menggambar apa pun bila tidak terpilih. */
-internal fun Modifier.navWell(colors: NavDeckColors, selected: Boolean): Modifier =
-    if (!selected) this else drawWithCache {
-        val well = NavWell(size.width, size.height, this, colors)
-        onDrawBehind { well.draw(this) }
+/** Sumur rel yang meluncur di antara [slots] (koordinat isi rel); [position] = indeks pecahan, dibaca di fase gambar. */
+internal fun Modifier.navRailWell(colors: NavDeckColors, slots: List<Rect>, position: () -> Float): Modifier = drawWithCache {
+    val first = slots.firstOrNull()
+    val well = if (first == null || first.isEmpty) null else NavWell(first.width, first.height, this, colors)
+    onDrawBehind {
+        if (well != null) {
+            val at = position().coerceIn(0f, (slots.size - 1).toFloat())
+            val from = slots[at.toInt()]
+            val to = slots[(at.toInt() + 1).coerceAtMost(slots.size - 1)]
+            val t = at - at.toInt()
+            translate(from.left + (to.left - from.left) * t, from.top + (to.top - from.top) * t) { well.draw(this) }
+        }
     }
+}

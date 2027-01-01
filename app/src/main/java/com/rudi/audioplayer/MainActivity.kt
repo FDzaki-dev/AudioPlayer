@@ -642,6 +642,9 @@ class MainActivity : FragmentActivity() {
     }
 }
 
+/** Satu pegas untuk semua gerak sumur bilah bawah: meluncur, tanpa teleport. */
+private val navGlideSpec = androidx.compose.animation.core.spring<Float>(dampingRatio = 0.82f, stiffness = 380f)
+
 @Composable
 private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boolean) {
     val navController = rememberNavController()
@@ -896,7 +899,7 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
     LaunchedEffect(tabState) {
         snapshotFlow { tabState.target }.collect { page ->
             // `launch`: snapTo dari bilah tab membatalkan animasi ini tanpa mematikan penyimak.
-            if (!tabBarPressed.value) launch { navPillIndexAnim.animateTo(page + 0.5f, tween(Motion.DURATION_QUICK, easing = Motion.IosEasing)) }
+            if (!tabBarPressed.value) launch { navPillIndexAnim.animateTo(page + 0.5f, navGlideSpec) }
         }
     }
     fun goToTab(route: String) {
@@ -1247,7 +1250,7 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                                     // langsung bisa menemukan NaN yg diset `finally` saat jari sudah lepas -> `animateTo(NaN)`).
                                     val downTarget = hoveredIndex + 0.5f
                                     tabBarDragIndexPx.floatValue = downTarget
-                                    tabSwipeScope.launch { navPillIndexAnim.snapTo(downTarget) }
+                                    tabSwipeScope.launch { navPillIndexAnim.animateTo(downTarget, navGlideSpec) }
                                     var released = false
                                     try {
                                         while (true) {
@@ -1268,7 +1271,7 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                                                 hoveredIndex + 0.5f
                                             }
                                             tabBarDragIndexPx.floatValue = pillTarget
-                                            tabSwipeScope.launch { navPillIndexAnim.snapTo(pillTarget) }
+                                            tabSwipeScope.launch { navPillIndexAnim.animateTo(pillTarget, navGlideSpec) }
                                             // Tahanan visual (Batch 444): overscroll dari rawX (BUKAN x yg di-coerce), redaman 0.3f, ±24px.
                                             val overscroll = when {
                                                 rawX < 0f -> rawX
@@ -1303,7 +1306,7 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                                     if (target != null && target != fromRoute) {
                                         goToTab(target)
                                     }
-                                    tabSwipeScope.launch { navPillIndexAnim.snapTo(commitIndex + 0.5f) }
+                                    tabSwipeScope.launch { navPillIndexAnim.animateTo(commitIndex + 0.5f, navGlideSpec) }
                                 }
                             }
                             .graphicsLayer { translationX = tabBarOverscrollPx.floatValue }

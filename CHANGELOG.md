@@ -2,6 +2,14 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 934 — fade menunggu halaman siap
+- Cross-fade mulai setelah halaman tujuan tersusun, 240ms; data tetap dimuat lewat status muat halaman.
+- NOT VERIFIED: kompilasi, tes, perangkat, framestats.
+
+## Batch 933 — transisi halus
+- Isi tab cross-fade 280ms (dua halaman hanya selama transisi); sumur rel dan pil bilah meluncur berpegas.
+- NOT VERIFIED: kompilasi, tes, perangkat, framestats.
+
 ## Batch 932 — perbaikan kompilasi CI run 890
 - `NavDeck.kt`: properti `dp` bentrok dengan ekstensi `Int.dp` -> `unit`.
 - NOT VERIFIED: kompilasi, tes, perangkat.
@@ -63,15 +71,5 @@
 
 ## Batch 920 — perbaikan kompilasi widget
 - `wellRes`/`wellTint` dipindah ke luar blok `else` bar (CI run 879 gagal).
-- NOT VERIFIED: kompilasi, tes, perangkat.
-
-## Batch 919 — Widget satu baris: bar 10 tema (tahap 1)
-- Layout baru `widget_player_bar` + `widget/BarSkin.kt`: sampul berbingkai, pelat judul + artis + hiasan, pil prev/play/next.
-- Aktif pada tinggi compact & lebar >= 280dp; hiasan tampil bila pelat >= 118dp. Widget lain & bubble tidak berubah.
-- Label tombol Putar/Jeda widget bar mengikuti status.
-- NOT VERIFIED: kompilasi, tes, perangkat, tampilan.
-
-## Batch 918 — Pengaman kliping rounded widget
-- Semua bingkai masuk 2dp dengan radius mengikuti sistem; hiasan sudut bawah mengecil pada widget pendek.
 - NOT VERIFIED: kompilasi, tes, perangkat.
 

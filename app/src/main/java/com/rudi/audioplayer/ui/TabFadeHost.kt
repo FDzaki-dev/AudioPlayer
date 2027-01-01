@@ -1,7 +1,10 @@
 package com.rudi.audioplayer.ui
 
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -29,11 +32,9 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlinx.coroutines.launch
 
-private const val ENTER_FADE_MS = 180
-private const val ENTER_ALPHA = 0.25f
+private const val CROSS_FADE_MS = 240
 private const val FOLLOW_RATIO = 0.3f
 private const val EDGE_RATIO = 0.08f
-private val ENTER_SHIFT = 40.dp
 private val SWIPE_COMMIT = 56.dp
 
 /** Tab tujuan ([target]) terpisah dari tab yang sedang tersusun ([shown]): keduanya baru sama setelah fade keluar selesai. */
@@ -79,8 +80,8 @@ internal fun rememberTabSwitchState(initial: Int, count: Int): TabSwitchState {
 }
 
 /**
- * Hanya SATU tab yang tersusun, jadi dua halaman tidak pernah bertumpuk. Isi diganti seketika lalu meluncur + memudar
- * masuk; saat diusap halaman mengikuti jari. State tiap tab (posisi gulir, dsb.) disimpan.
+ * Cross-fade antar tab: halaman lama dan baru tersusun bersamaan HANYA selama transisi, sesudahnya satu halaman.
+ * Saat diusap halaman mengikuti jari. State tiap tab (posisi gulir, dsb.) disimpan.
  */
 @Composable
 internal fun TabFadeHost(
@@ -89,25 +90,36 @@ internal fun TabFadeHost(
     content: @Composable (Int) -> Unit
 ) {
     val holder = rememberSaveableStateHolder()
-    val alpha = remember { Animatable(1f) }
+    val progress = remember { Animatable(1f) }
+    var outgoing by remember { mutableIntStateOf(-1) }
+    var inStart by remember { mutableFloatStateOf(0f) }
+    var outStart by remember { mutableFloatStateOf(1f) }
     val offset = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val threshold = with(density) { SWIPE_COMMIT.toPx() }
-    val enterShift = with(density) { ENTER_SHIFT.toPx() }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     LaunchedEffect(state.target) {
+        launch { offset.animateTo(0f, settleSpring()) }
         if (state.shown != state.target) {
-            // Ganti isi seketika (tanpa jeda halaman kosong); tab baru meluncur masuk dari arah tujuannya.
-            val forward = (state.target > state.shown) != rtl
-            offset.snapTo(if (forward) enterShift else -enterShift)
-            alpha.snapTo(ENTER_ALPHA)
+            // Umpan balik ketukan (sumur mulai meluncur) digambar dulu, baru halaman tujuan disusun.
+            withFrameMillis { }
+            // Pindah lagi di tengah transisi: lanjutkan dari alpha yang sedang tampak, bukan dari 0/1.
+            val p = progress.value
+            val shownAlpha = inStart + (1f - inStart) * p
+            val returningAlpha = if (state.target == outgoing) outStart * (1f - p) else 0f
+            progress.snapTo(0f)
+            outStart = shownAlpha
+            inStart = returningAlpha
+            outgoing = state.shown
             state.commit()
-            // Satu frame untuk menyusun tab baru sebelum jam animasi berjalan.
+            // Dua frame: yang pertama kembali SEBELUM halaman baru tersusun; baru pada yang kedua frame beratnya lewat.
+            // Tanpa ini durasi fade termakan waktu susun dan animasinya meloncat. Halaman lama tetap tampil selama menunggu.
+            withFrameMillis { }
             withFrameMillis { }
         }
-        launch { alpha.animateTo(1f, tween(ENTER_FADE_MS, easing = LinearOutSlowInEasing)) }
-        offset.animateTo(0f, settleSpring())
+        progress.animateTo(1f, tween(CROSS_FADE_MS, easing = FastOutSlowInEasing))
+        outgoing = -1
     }
     GuardedTabSwipe { restoreSlop ->
         Box(
@@ -133,15 +145,28 @@ internal fun TabFadeHost(
                         scope.launch { offset.snapTo(x) }
                     }
                 }
-                .graphicsLayer {
-                    this.alpha = alpha.value
-                    translationX = offset.value
-                    compositingStrategy = CompositingStrategy.ModulateAlpha
-                }
+                .graphicsLayer { translationX = offset.value }
         ) {
             restoreSlop {
-                val page = state.shown
-                holder.SaveableStateProvider(page) { content(page) }
+                val current = state.shown
+                listOf(outgoing, current).filter { it >= 0 }.distinct().forEach { page ->
+                    // `key` menjaga komposisi halaman saat ia berpindah peran dari "kini" ke "keluar".
+                    key(page) {
+                        val leaving = page != current
+                        Box(
+                            Modifier
+                                .graphicsLayer {
+                                    val p = progress.value
+                                    // Lantai 0.01: halaman baru sudah ikut digambar selagi menunggu, bukan di frame pertama fade.
+                                    alpha = if (leaving) outStart * (1f - p) else (inStart + (1f - inStart) * p).coerceAtLeast(0.01f)
+                                    compositingStrategy = CompositingStrategy.ModulateAlpha
+                                }
+                                .then(if (leaving) Modifier.clearAndSetSemantics { } else Modifier)
+                        ) {
+                            holder.SaveableStateProvider(page) { content(page) }
+                        }
+                    }
+                }
             }
         }
     }
