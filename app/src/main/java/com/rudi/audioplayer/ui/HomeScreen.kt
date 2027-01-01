@@ -203,6 +203,7 @@ fun HomeScreen(
         buildHomeShortcuts(favoriteSongs, recentlyPlayed, mostPlayed, recentlyAdded, artistMix, flashback)
     }
 
+    val titleDocked = LocalTitleDocked.current
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         // Batch 367 — PENDING_IosFlingBehavior.md item 1/14: kurva fling ala iOS (rubber-band
@@ -210,7 +211,7 @@ fun HomeScreen(
         // perlu disentuh di sini). Lihat IosScrollPhysics.kt.
         flingBehavior = rememberIosFlingBehavior()
     ) {
-        item(key = "home_greeting", contentType = "greeting") {
+        if (!titleDocked) item(key = "home_greeting", contentType = "greeting") {
             HomeGreeting(
                 showShuffleAll = songs.isNotEmpty(),
                 onShuffleAll = { onShuffleAll(songs) }

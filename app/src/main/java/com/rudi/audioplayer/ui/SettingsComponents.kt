@@ -121,6 +121,8 @@ internal fun SettingsPageScaffold(
 
 @Composable
 internal fun SettingsPageHeader(eyebrow: String, title: String, onBack: (() -> Unit)?) {
+    // Judul hub sudah ada di baris atas landscape; halaman anak tetap punya tombol kembali.
+    if (onBack == null && LocalTitleDocked.current) return
     Row(
         modifier = Modifier
             .fillMaxWidth()

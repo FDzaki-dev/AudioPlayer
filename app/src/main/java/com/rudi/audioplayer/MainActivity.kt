@@ -1497,7 +1497,26 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                 }
             }
         Box(modifier = Modifier.weight(1f)) {
+        // HP landscape: mini player pindah ke baris judul agar tidak menimpa isi.
+        val windowDp = androidx.compose.ui.platform.LocalWindowInfo.current.containerDpSize
+        val dockMini = windowDp.height < 480.dp && windowDp.width >= 640.dp &&
+            uiState.currentSong != null && currentRoute != "now_playing" && !showTwoPane
+        val miniPlayer: @Composable () -> Unit = {
+            val miniThemeIdentity by playerViewModel.themeIdentity.collectAsStateWithLifecycle()
+            MiniPlayerBar(
+                uiState = uiState,
+                playbackProgress = playerViewModel.playbackProgress,
+                themeIdentity = miniThemeIdentity,
+                onPlayPause = { playerViewModel.togglePlayPause() },
+                onPrevious = { playerViewModel.previous() },
+                onNext = { playerViewModel.next() },
+                onExpand = { navController.navigate("now_playing") { launchSingleTop = true } },
+                onDismiss = { playerViewModel.dismissMiniPlayer() }
+            )
+        }
+        androidx.compose.runtime.CompositionLocalProvider(com.rudi.audioplayer.ui.LocalTitleDocked provides dockMini) {
         NavHost(
+            modifier = Modifier.padding(top = if (dockMini) com.rudi.audioplayer.ui.DockedTitleBarHeight else 0.dp),
             navController = navController,
             startDestination = "home",
             enterTransition = { fadeIn(animationSpec = tween(Motion.DURATION_STANDARD, easing = Motion.IosEasing)) },
@@ -1695,19 +1714,25 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
             }
         }
             // Batch 838 — mini player mengambang (tak lagi memakan tinggi bottomBar); disembunyikan di Now Playing / dua panel.
-            FloatingMiniPlayer(visible = uiState.currentSong != null && currentRoute != "now_playing" && !showTwoPane) {
-                val miniThemeIdentity by playerViewModel.themeIdentity.collectAsStateWithLifecycle()
-                MiniPlayerBar(
-                    uiState = uiState,
-                    playbackProgress = playerViewModel.playbackProgress,
-                    themeIdentity = miniThemeIdentity,
-                    onPlayPause = { playerViewModel.togglePlayPause() },
-                    onPrevious = { playerViewModel.previous() },
-                    onNext = { playerViewModel.next() },
-                    onExpand = { navController.navigate("now_playing") { launchSingleTop = true } },
-                    onDismiss = { playerViewModel.dismissMiniPlayer() }
+            if (dockMini) {
+                com.rudi.audioplayer.ui.DockedTitleBar(
+                    title = {
+                        when {
+                            currentRoute != "home" -> ""
+                            tabRoute.value == "library" -> "Musik Saya"
+                            tabRoute.value == "settings" -> "Pengaturan"
+                            else -> com.rudi.audioplayer.ui.greetingFor(java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY))
+                        }
+                    },
+                    content = miniPlayer
+                )
+            } else {
+                FloatingMiniPlayer(
+                    visible = uiState.currentSong != null && currentRoute != "now_playing" && !showTwoPane,
+                    content = miniPlayer
                 )
             }
+        }
         } // tutup Box(weight) pembungkus NavHost (Batch 101)
 
             // Batch 101 — Panel Now Playing persisten sisi kanan, HANYA di lebar Expanded

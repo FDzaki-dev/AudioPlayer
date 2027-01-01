@@ -112,7 +112,8 @@ internal fun LibraryHeader(
             ),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.weight(1f)) {
+        if (LocalTitleDocked.current) Spacer(modifier = Modifier.weight(1f))
+        else Column(modifier = Modifier.weight(1f)) {
             Text(
                 "Musik Saya",
                 style = titleStyle,

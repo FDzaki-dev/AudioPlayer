@@ -1,5 +1,15 @@
 package com.rudi.audioplayer.ui
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Row
+import androidx.compose.runtime.staticCompositionLocalOf
 import android.content.Context
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.animation.AnimatedVisibility
@@ -103,3 +113,26 @@ internal fun FloatingMiniPlayer(visible: Boolean, content: @Composable () -> Uni
         }
     }
 }
+
+/** true = judul layar dan mini player sudah ada di baris atas bersama (HP landscape). */
+internal val LocalTitleDocked = staticCompositionLocalOf { false }
+
+/** Baris judul landscape: judul tab di kiri, mini player di kanan; konten digeser ke bawahnya sehingga tak tertutup. */
+@Composable
+internal fun DockedTitleBar(title: () -> String, content: @Composable () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().height(DockedTitleBarHeight),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            title(),
+            style = MaterialTheme.typography.titleLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(start = 20.dp).semantics { heading() }
+        )
+        Box(modifier = Modifier.width(420.dp)) { content() }
+    }
+}
+
+internal val DockedTitleBarHeight = 72.dp

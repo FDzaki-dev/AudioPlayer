@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 926 — landscape tahap 1: mini player di baris judul
+- HP landscape: judul tab + mini player satu baris, konten di bawahnya (tak tertimpa). Judul ganda di Beranda/Pustaka/Pengaturan disembunyikan.
+- 5 berkas karena kontrak judul bersama (`LocalTitleDocked`).
+- NOT VERIFIED: kompilasi, tes, perangkat.
+
 ## Batch 925 — landscape HP
 - Panel Now Playing samping hanya bila tinggi jendela >= 480dp; HP landscape kembali satu panel + mini player.
 - Mini player maksimum 520dp.
@@ -64,9 +69,4 @@
 
 ## Batch 912 — Tactile sesuai pratinjau v5
 - Meter VU, tuner FM, LED stereo L/R, kisi ventilasi; bubble berceruk. Kabel jack & tabung vakum dibuang.
-- NOT VERIFIED: kompilasi, tes, perangkat.
-
-## Batch 911 — Tactile "Amplifier Hi-Fi"
-- Widget & bubble Tactile: panel aluminium, meter VU, kenop, sakelar, kabel jack, tabung vakum.
-- `BakedSkin` menyatukan sambungan skin panggang.
 - NOT VERIFIED: kompilasi, tes, perangkat.
