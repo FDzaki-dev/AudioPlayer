@@ -165,9 +165,11 @@ internal fun AlbumGridView(
                 onSelect = { index -> onAlbumSortChange(AlbumSort.values()[index]) }
             )
         }
+        // Layar lebar: jumlah kolom mengikuti lebar supaya sampul tidak raksasa; potret tetap 2 kolom.
+        val window = androidx.compose.ui.platform.LocalWindowInfo.current.containerDpSize
         LazyVerticalGrid(
             modifier = Modifier.weight(1f),
-            columns = GridCells.Fixed(2),
+            columns = if (window.width > window.height) GridCells.Adaptive(150.dp) else GridCells.Fixed(2),
             // Batch 775 — grid lebih lega: celah 14/20dp (dulu 12/16), bawah 16dp agar kartu terakhir tak menempel mini player.
             contentPadding = PaddingValues(
                 start = LibraryLayout.EDGE_DP.dp,

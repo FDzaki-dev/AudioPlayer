@@ -1452,7 +1452,10 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
         val startInset = padding.calculateLeftPadding(layoutDirection)
         val topInset = padding.calculateTopPadding()
         val bottomInset = padding.calculateBottomPadding()
-        val besideRail = if (railShown) Modifier.padding(top = topInset, bottom = bottomInset) else Modifier
+        // Inset ditandai terpakai hanya di SAMPING rel; bila ditandai di Row, rel ikut kehilangan insetnya (ikon masuk bilah status).
+        val besideRail = if (railShown) {
+            Modifier.padding(top = topInset, bottom = bottomInset).consumeWindowInsets(padding)
+        } else Modifier
         Row(
             modifier = Modifier
                 .then(
@@ -1460,7 +1463,7 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                     else Modifier.padding(padding)
                 )
                 // Inset yang sudah dipakai ditandai terpakai, agar `imePadding` halaman tidak menghitung bilah bawah dua kali.
-                .consumeWindowInsets(padding)
+                .then(if (railShown) Modifier else Modifier.consumeWindowInsets(padding))
                 .fillMaxSize()
         ) {
             // Batch 101 — Adaptive: NavigationRail permanen di Medium/Expanded (tablet, foldable

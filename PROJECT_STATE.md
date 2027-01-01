@@ -3,6 +3,10 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 929
+FIX sampul album raksasa + ikon rel di bilah status -> CI BELUM dijalankan -> NEXT: cek HP; dua kolom lagu; tahap 3 Beranda/Pengaturan.
+[BREADCRUMBS] GOTCHA: `consumeWindowInsets` di induk meniadakan inset kustom anak.
+
 ## [RESUME POINT] Batch 928
 FIX tes run 887 + pindah artifact gagal -> CI BELUM dijalankan -> NEXT: CI hijau; lalu dua kolom lagu dan tahap 3.
 [BREADCRUMBS] GOTCHA: `SNX_gagal` kini muncul di run "Cek Kode" yang dipicu workflow_run (hanya dari branch default).
