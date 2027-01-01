@@ -3,6 +3,9 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 927
+FEAT landscape tahap 2 -> CI BELUM dijalankan -> NEXT: dua kolom lagu (`SongListView` berbasis indeks: seret-pilih + rel huruf ikut diubah); tahap 3 Beranda/Pengaturan.
+
 ## [RESUME POINT] Batch 926
 FEAT landscape (mockup ACC) tahap 1 -> CI BELUM dijalankan -> NEXT: tahap 2 Pustaka (tab samping, 2 kolom, aksi ke baris judul); tahap 3 Beranda/Pengaturan (kartu menyamping, latar Synthwave). Standar: sentuh >= 48dp.
 

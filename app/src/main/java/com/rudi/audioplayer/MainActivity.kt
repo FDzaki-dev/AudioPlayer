@@ -1446,9 +1446,19 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
             }
         }
     ) { padding ->
+        // Rel menyentuh tepi layar (termasuk area kamera saat landscape): inset kiri/atas/bawah dipakai DI DALAM rel.
+        val railShown = widthClass != AppWidthClass.COMPACT
+        val layoutDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
+        val startInset = padding.calculateLeftPadding(layoutDirection)
+        val topInset = padding.calculateTopPadding()
+        val bottomInset = padding.calculateBottomPadding()
+        val besideRail = if (railShown) Modifier.padding(top = topInset, bottom = bottomInset) else Modifier
         Row(
             modifier = Modifier
-                .padding(padding)
+                .then(
+                    if (railShown) Modifier.padding(end = padding.calculateRightPadding(layoutDirection))
+                    else Modifier.padding(padding)
+                )
                 // Inset yang sudah dipakai ditandai terpakai, agar `imePadding` halaman tidak menghitung bilah bawah dua kali.
                 .consumeWindowInsets(padding)
                 .fillMaxSize()
@@ -1465,7 +1475,7 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                 // menambahkan `windowInsets` DEFAULT-nya (systemBars: start + vertikal) sekali lagi DI DALAM panel -> inset DOBEL
                 // (pola sama Batch 444 pada NavigationBar bawah). Fix: nolkan `windowInsets` rail di titik ini SAJA + label
                 // diberi napas 4dp kiri/kanan (nilai sama Batch 452) supaya label terpanjang tak rata tepi panel.
-                NavigationRail(windowInsets = WindowInsets(0, 0, 0, 0)) {
+                NavigationRail(windowInsets = WindowInsets(left = startInset, top = topInset, bottom = bottomInset)) {
                     NavigationRailItem(
                         selected = tabRoute.value == "home",
                         onClick = {
@@ -1496,7 +1506,7 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                     )
                 }
             }
-        Box(modifier = Modifier.weight(1f)) {
+        Box(modifier = Modifier.weight(1f).then(besideRail)) {
         // HP landscape: mini player pindah ke baris judul agar tidak menimpa isi.
         val windowDp = androidx.compose.ui.platform.LocalWindowInfo.current.containerDpSize
         val dockMini = windowDp.height < 480.dp && windowDp.width >= 640.dp &&
@@ -1747,7 +1757,7 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                         .fillMaxHeight()
                         .background(MaterialTheme.colorScheme.outlineVariant)
                 )
-                Box(modifier = Modifier.width(420.dp).fillMaxHeight()) {
+                Box(modifier = Modifier.width(420.dp).fillMaxHeight().then(besideRail)) {
                     nowPlayingContent { }
                 }
             }

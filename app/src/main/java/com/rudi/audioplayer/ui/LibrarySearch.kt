@@ -316,7 +316,9 @@ internal fun LibraryFilterChips(
     onSelect: (Int) -> Unit,
     // Batch 635 — layar pendek: jarak vertikal baris chip dipersempit. Batch 775 — parameter `trailing` (baris "Urutkan" sejajar
     // chip pada layar pendek) dibuang: urutan kini ikon di kepala untuk SEMUA tinggi layar.
-    compactHeight: Boolean = false
+    compactHeight: Boolean = false,
+    // HP landscape: dock berdiri di kiri daftar agar tinggi daftar tak terpakai.
+    vertical: Boolean = false
 ) {
     var showMoreMenu by remember { mutableStateOf(false) }
     val moreSelected = selectedTab in 3..6
@@ -335,72 +337,82 @@ internal fun LibraryFilterChips(
     val onSurface = MaterialTheme.colorScheme.onSurface
     // Batch 840 — sudut konsentris: radius tile 10dp + padding 8dp (ruang untuk dinding ubin 6dp).
     val dockShape = themedPanelShape()
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(
-                horizontal = LibraryLayout.EDGE_DP.dp,
-                vertical = (if (compactHeight) LibraryLayout.CHIP_ROW_V_COMPACT_DP else LibraryLayout.CHIP_ROW_V_DP).dp
-            )
-            .clip(dockShape)
-            .background(onSurface.copy(alpha = 0.06f))
-            .border(1.dp, onSurface.copy(alpha = 0.12f), dockShape)
-            .padding(8.dp),
-        horizontalArrangement = Arrangement.spacedBy(LibraryLayout.CHIP_GAP_DP.dp)
-    ) {
-        LIBRARY_PRIMARY_TAB_LABELS.forEachIndexed { index, label ->
-            val selected = selectedTab == index
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 48.dp)
-                    .libraryChipSurface(selected, chipRadius)
-                    // Batch 751 — `selectable(Role.Tab)`: pembaca layar mengumumkan "dipilih"/"tidak dipilih".
-                    .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(index) })
-                    .padding(horizontal = 4.dp, vertical = LibraryRowMetrics.CHIP_PADDING_V_DP.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                val tint = libraryChipLabelColor(selected)
-                if (!compactHeight) {
-                    val icon = if (selected) Icons.Default.Done else DOCK_ICONS[index]
-                    Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp), tint = tint)
-                }
-                Text(label, style = MaterialTheme.typography.labelSmall, color = tint, textAlign = TextAlign.Center)
-            }
-        }
-        Box(Modifier.weight(1f)) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .libraryChipSurface(moreSelected, chipRadius)
-                    // Batch 751 — slot "Lainnya" membuka menu: tombol + status "Dipilih" saat salah satu isinya aktif.
-                    .semantics { if (moreSelected) stateDescription = "Dipilih" }
-                    .clickable(onClickLabel = "Buka tab lainnya", role = Role.Button) { showMoreMenu = true }
-                    .padding(horizontal = 4.dp, vertical = LibraryRowMetrics.CHIP_PADDING_V_DP.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                val tint = libraryChipLabelColor(moreSelected)
-                if (!compactHeight) {
-                    val icon = if (moreSelected) Icons.Default.Done else Icons.Default.ExpandMore
-                    Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp), tint = tint)
-                }
-                Text(moreChipLabel, style = MaterialTheme.typography.labelSmall, color = tint, textAlign = TextAlign.Center)
-            }
-            DropdownMenu(expanded = showMoreMenu, onDismissRequest = { showMoreMenu = false }) {
-                LIBRARY_MORE_TAB_LABELS.forEachIndexed { offset, label ->
-                    DropdownMenuItem(
-                        text = { Text(label) },
-                        onClick = {
-                            onSelect(3 + offset)
-                            showMoreMenu = false
-                        }
-                    )
+    val dockModifier = Modifier
+        .clip(dockShape)
+        .background(onSurface.copy(alpha = 0.06f))
+        .border(1.dp, onSurface.copy(alpha = 0.12f), dockShape)
+        .padding(8.dp)
+    val items: @Composable (Modifier) -> Unit = { slot ->
+            LIBRARY_PRIMARY_TAB_LABELS.forEachIndexed { index, label ->
+                val selected = selectedTab == index
+                Column(
+                    modifier = Modifier
+                        .then(slot)
+                        .heightIn(min = 48.dp)
+                        .libraryChipSurface(selected, chipRadius)
+                        // Batch 751 — `selectable(Role.Tab)`: pembaca layar mengumumkan "dipilih"/"tidak dipilih".
+                        .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(index) })
+                        .padding(horizontal = 4.dp, vertical = LibraryRowMetrics.CHIP_PADDING_V_DP.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    val tint = libraryChipLabelColor(selected)
+                    if (!compactHeight) {
+                        val icon = if (selected) Icons.Default.Done else DOCK_ICONS[index]
+                        Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp), tint = tint)
+                    }
+                    Text(label, style = MaterialTheme.typography.labelSmall, color = tint, textAlign = TextAlign.Center)
                 }
             }
-        }
+            Box(slot) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .libraryChipSurface(moreSelected, chipRadius)
+                        // Batch 751 — slot "Lainnya" membuka menu: tombol + status "Dipilih" saat salah satu isinya aktif.
+                        .semantics { if (moreSelected) stateDescription = "Dipilih" }
+                        .clickable(onClickLabel = "Buka tab lainnya", role = Role.Button) { showMoreMenu = true }
+                        .padding(horizontal = 4.dp, vertical = LibraryRowMetrics.CHIP_PADDING_V_DP.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    val tint = libraryChipLabelColor(moreSelected)
+                    if (!compactHeight) {
+                        val icon = if (moreSelected) Icons.Default.Done else Icons.Default.ExpandMore
+                        Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp), tint = tint)
+                    }
+                    Text(moreChipLabel, style = MaterialTheme.typography.labelSmall, color = tint, textAlign = TextAlign.Center)
+                }
+                DropdownMenu(expanded = showMoreMenu, onDismissRequest = { showMoreMenu = false }) {
+                    LIBRARY_MORE_TAB_LABELS.forEachIndexed { offset, label ->
+                        DropdownMenuItem(
+                            text = { Text(label) },
+                            onClick = {
+                                onSelect(3 + offset)
+                                showMoreMenu = false
+                            }
+                        )
+                    }
+                }
+            }
+    }
+    if (vertical) {
+        Column(
+            modifier = Modifier.padding(horizontal = 12.dp).fillMaxWidth().then(dockModifier),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) { items(Modifier.fillMaxWidth()) }
+    } else {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = LibraryLayout.EDGE_DP.dp,
+                    vertical = (if (compactHeight) LibraryLayout.CHIP_ROW_V_COMPACT_DP else LibraryLayout.CHIP_ROW_V_DP).dp
+                )
+                .then(dockModifier),
+            horizontalArrangement = Arrangement.spacedBy(LibraryLayout.CHIP_GAP_DP.dp)
+        ) { items(Modifier.weight(1f)) }
     }
 }
 

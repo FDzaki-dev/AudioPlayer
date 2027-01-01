@@ -1,5 +1,7 @@
 package com.rudi.audioplayer.ui
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.runtime.CompositionLocalProvider
 import com.rudi.audioplayer.ui.theme.themedPanelShape
@@ -327,7 +329,40 @@ fun LibraryScreen(
     var focusSearch by remember { mutableStateOf(false) }
 
     CompositionLocalProvider(LocalCompactRows provides compactRows) {
-    Column(modifier = Modifier.fillMaxSize().then(if (searchActive) Modifier.imePadding() else Modifier)) {
+    // HP landscape: aksi dan kategori berdiri di kolom kiri, daftar memakai seluruh tinggi.
+    val sideDock = compactHeight && LocalTitleDocked.current
+    Row(modifier = Modifier.fillMaxSize()) {
+    if (sideDock && !selectionMode && !searchActive) {
+        Column(modifier = Modifier.width(184.dp).fillMaxHeight().verticalScroll(rememberScrollState())) {
+            LibraryHeader(
+                searchActive = false,
+                onToggleSearch = { searchActive = true; focusSearch = true },
+                onRescan = onRescan,
+                onOpenFolderManager = { showFolderManager = true },
+                compactHeight = true,
+                sortOptions = headerSortOptions,
+                sortSelectedIndex = headerSortSelected,
+                compactRows = compactRows,
+                onToggleCompactRows = {
+                    compactRows = !compactRows
+                    filterStore.setCompactRows(compactRows)
+                },
+                onSortSelect = { index ->
+                    if (selectedTab == 0) {
+                        val chosen = SongSort.values()[index]
+                        songSort = chosen
+                        filterStore.setSongSort(chosen)
+                    } else if (selectedTab == 1) {
+                        val chosen = AlbumSort.values()[index]
+                        albumSort = chosen
+                        filterStore.setAlbumSort(chosen)
+                    }
+                }
+            )
+            LibraryFilterChips(selectedTab = selectedTab, onSelect = { selectedTab = it }, compactHeight = true, vertical = true)
+        }
+    }
+    Column(modifier = Modifier.weight(1f).fillMaxHeight().then(if (searchActive) Modifier.imePadding() else Modifier)) {
         if (selectionMode) {
             SelectionActionBar(
                 count = selectedIds.size,
@@ -336,7 +371,7 @@ fun LibraryScreen(
                 onHide = bulkHide,
                 onDelete = bulkDelete
             )
-        } else {
+        } else if (!sideDock || searchActive) {
             LibraryHeader(
                 searchActive = searchActive,
                 onToggleSearch = {
@@ -517,7 +552,7 @@ fun LibraryScreen(
                     },
                     // Panggung sudah memuat Putar/Acak; baris di daftar hanya saat panggung tersembunyi.
                     showPlayRow = true,
-                    recentSongs = recentSongs,
+                    recentSongs = if (sideDock) emptyList() else recentSongs,
                     favoriteIds = favoriteIds,
                     onFavoriteToggle = onToggleFavorite,
                     onSongClick = onSongClick,
@@ -593,13 +628,14 @@ fun LibraryScreen(
             LibraryThumbSearchButton(onClick = { searchActive = true; focusSearch = true })
         }
 
-        if (!searchActive) {
+        if (!searchActive && !sideDock) {
             LibraryFilterChips(
                 selectedTab = selectedTab,
                 onSelect = { selectedTab = it },
                 compactHeight = compactHeight
             )
         }
+    }
     }
     }
 

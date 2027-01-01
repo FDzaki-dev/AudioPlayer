@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 927 — landscape: rel sampai tepi + Pustaka tahap 2
+- Rel navigasi mengisi area kamera; inset dipakai di dalam rel.
+- Pustaka HP landscape: aksi + kategori di kolom kiri; strip "Terakhir diputar" disembunyikan. Dua kolom lagu BELUM.
+- NOT VERIFIED: kompilasi, tes, perangkat.
+
 ## Batch 926 — landscape tahap 1: mini player di baris judul
 - HP landscape: judul tab + mini player satu baris, konten di bawahnya (tak tertimpa). Judul ganda di Beranda/Pustaka/Pengaturan disembunyikan.
 - 5 berkas karena kontrak judul bersama (`LocalTitleDocked`).
@@ -65,8 +70,4 @@
 
 ## Batch 913 — perbaikan kompilasi Tactile
 - `RadialGradient` dua lingkaran memakai `LongArray` warna (CI run 873 gagal).
-- NOT VERIFIED: kompilasi, tes, perangkat.
-
-## Batch 912 — Tactile sesuai pratinjau v5
-- Meter VU, tuner FM, LED stereo L/R, kisi ventilasi; bubble berceruk. Kabel jack & tabung vakum dibuang.
 - NOT VERIFIED: kompilasi, tes, perangkat.
