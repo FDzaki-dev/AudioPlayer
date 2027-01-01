@@ -643,7 +643,8 @@ class MainActivity : FragmentActivity() {
     }
 }
 
-private const val NAV_NEAR_LANDING = 0.08f
+/** Jarak (satuan tab, < 0,5dp) yang dianggap sudah mendarat. */
+private const val NAV_LANDED = 0.004f
 
 /** Satu pegas untuk semua gerak sumur bilah bawah: meluncur, tanpa teleport. */
 private val navGlideSpec = androidx.compose.animation.core.spring<Float>(dampingRatio = 0.82f, stiffness = 380f)
@@ -1501,9 +1502,9 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                 TabFadeHost(
                     state = tabState,
                     modifier = Modifier.fillMaxSize(),
-                    // Halaman tujuan disusun saat sumur navigasi sudah hampir mendarat, agar frame beratnya tak memotong geraknya.
+                    // Halaman tujuan disusun setelah sumur navigasi mendarat, agar frame beratnya tak memotong geraknya.
                     awaitGlide = {
-                        snapshotFlow { kotlin.math.abs(navPillIndexAnim.value - (tabState.target + 0.5f)) < NAV_NEAR_LANDING }
+                        snapshotFlow { kotlin.math.abs(navPillIndexAnim.value - (tabState.target + 0.5f)) < NAV_LANDED }
                             .first { it }
                     }
                 ) { page ->

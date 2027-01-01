@@ -3,6 +3,10 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 936
+BUG snap saat mendarat -> CI BELUM dijalankan -> NEXT: CI; HP: tarik-lepas; nilai apakah jeda sebelum isi berganti masih nyaman.
+[BREADCRUMBS] GOTCHA: komposisi halaman tidak boleh jatuh di tengah pegas navigasi (`NAV_LANDED`).
+
 ## [RESUME POINT] Batch 935
 BUG bilah snap kaku saat dilepas dekat tujuan -> CI BELUM dijalankan -> NEXT: CI; HP: tarik-lepas di dekat tab, ketuk cepat bergantian.
 **Justifikasi >2 berkas kode (935):** kontrak `TabFadeHost.awaitGlide` + pegas bilah dan rel.

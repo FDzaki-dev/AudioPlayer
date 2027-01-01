@@ -34,7 +34,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 private const val CROSS_FADE_MS = 240
-private const val GLIDE_WAIT_MS = 320L
+private const val GLIDE_WAIT_MS = 600L
 private const val FOLLOW_RATIO = 0.3f
 private const val EDGE_RATIO = 0.08f
 private val SWIPE_COMMIT = 56.dp
