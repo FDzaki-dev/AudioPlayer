@@ -1,5 +1,7 @@
 package com.rudi.audioplayer.widget
 
+import com.rudi.audioplayer.skin.BarMetrics
+import com.rudi.audioplayer.skin.BarSkin
 import com.rudi.audioplayer.ui.theme.ThemeIdentity
 import android.graphics.RectF
 import android.app.PendingIntent

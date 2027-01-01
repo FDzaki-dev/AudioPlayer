@@ -2,6 +2,10 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 940 — temuan CI run 360 + overdraw bilah
+- `BarSkin`/`BarScenery` pindah ke paket `skin` (ArchUnit ui->widget). 5 temuan SpotBugs diperbaiki. Bilah nav: bayangan/ketebalan hanya sabit yang terlihat.
+- NOT VERIFIED: kompilasi, ArchUnit, SpotBugs, perangkat.
+
 ## Batch 939 — perbaikan tes CI run 896
 - `CARD_MIN_DP` 132 -> 126: dengan jarak kartu 24dp, kartu di layar 360dp = 127dp dan kartu ketiga tetap mengintip 0,3.
 - NOT VERIFIED: CI, perangkat.
@@ -63,10 +67,5 @@
 ## Batch 926 — landscape tahap 1: mini player di baris judul
 - HP landscape: judul tab + mini player satu baris, konten di bawahnya (tak tertimpa). Judul ganda di Beranda/Pustaka/Pengaturan disembunyikan.
 - 5 berkas karena kontrak judul bersama (`LocalTitleDocked`).
-- NOT VERIFIED: kompilasi, tes, perangkat.
-
-## Batch 925 — landscape HP
-- Panel Now Playing samping hanya bila tinggi jendela >= 480dp; HP landscape kembali satu panel + mini player.
-- Mini player maksimum 520dp.
 - NOT VERIFIED: kompilasi, tes, perangkat.
 

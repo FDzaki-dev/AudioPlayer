@@ -48,8 +48,8 @@ import com.rudi.audioplayer.R
 import com.rudi.audioplayer.playback.PlaybackProgress
 import com.rudi.audioplayer.playback.PlaybackUiState
 import com.rudi.audioplayer.ui.theme.ThemeIdentity
-import com.rudi.audioplayer.widget.BarMetrics
-import com.rudi.audioplayer.widget.BarSkin
+import com.rudi.audioplayer.skin.BarMetrics
+import com.rudi.audioplayer.skin.BarSkin
 import kotlin.math.abs
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch

@@ -3,6 +3,10 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 940
+FIX temuan CI run 360 -> CI BELUM dijalankan -> NEXT: CI; sisa overdraw (video 2027-01-02, Aurora): mini player, dok chip Pustaka, area daftar Pustaka hijau. Deprecation Gradle x3 dari plugin AGP/detekt (butuh naik versi).
+**Justifikasi >2 berkas kode (940):** temuan CI tersebar; pemindahan paket.
+
 ## [RESUME POINT] Batch 939
 FIX CI run 896 (`HomeLayoutTest` kartu ketiga) -> CI BELUM dijalankan -> NEXT: CI hijau; HP: kartu Beranda, overdraw GPU.
 [BREADCRUMBS] GOTCHA: `CARD_GAP_DP` dan `CARD_MIN_DP` saling mengikat di layar 360dp.

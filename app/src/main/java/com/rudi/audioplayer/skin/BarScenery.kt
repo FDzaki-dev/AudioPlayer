@@ -1,4 +1,4 @@
-package com.rudi.audioplayer.widget
+package com.rudi.audioplayer.skin
 
 import android.graphics.Canvas
 import android.graphics.DashPathEffect
@@ -66,14 +66,13 @@ internal class BarScenery(private val c: Canvas, private val skin: BarSkin) {
         when (skin) {
             BarSkin.KOTA -> skyline(w)
             BarSkin.APPLE -> for (k in 0..7) curve(
-                pen(if (k % 2 == 1) 0x5CB4FF else 0xE4E4EA, if (k % 2 == 1) 3f else 1.5f, 0.55f),
+                pen(if (k % 2 != 0) 0x5CB4FF else 0xE4E4EA, if (k % 2 != 0) 3f else 1.5f, 0.55f),
                 0f, 54f + k * 14f, w * 0.25f, -36f + k * 20f, w * 0.55f, 184f + k * 4f, w, 34f + k * 15f
             )
             BarSkin.TACTILE -> {
-                var y = 4f
-                while (y < 158f) {
+                for (i in 0 until 39) {
+                    val y = 4f + i * 4f
                     line(0f, y, w, y, pen(WHITE, 1f, if (y.toInt() % 3 == 0) 0.38f else 0.18f))
-                    y += 4f
                 }
                 floatArrayOf(34f, 66f, 98f, w - 98f, w - 66f).forEach { x ->
                     rect(x, 4f, 26f, 5f, paint(0x060A16), 2f)

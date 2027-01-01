@@ -255,10 +255,8 @@ internal class QuietLuxurySkin(private val c: Canvas, private val w: Float, priv
         val y = 116f
         disc(x, y, 30f, gold(x - 30f, y - 30f, x + 30f, y + 30f))
         c.drawCircle(x, y, 27f, fill(VINYL))
-        var groove = 25f
-        while (groove > 11f) {
-            c.drawCircle(x, y, groove, stroke(rgba(255, 231, 168, 0.16f), 0.5f))
-            groove -= 2.6f
+        for (ring in 0..5) {
+            c.drawCircle(x, y, 25f - ring * 2.6f, stroke(rgba(255, 231, 168, 0.16f), 0.5f))
         }
         val shine = stroke(rgba(255, 255, 255, 0.35f), 3f)
         c.drawArc(RectF(x - 22f, y - 22f, x + 22f, y + 22f), 206f, 40f, false, shine)

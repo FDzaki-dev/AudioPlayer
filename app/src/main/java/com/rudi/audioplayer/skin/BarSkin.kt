@@ -1,4 +1,4 @@
-package com.rudi.audioplayer.widget
+package com.rudi.audioplayer.skin
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -13,6 +13,7 @@ import android.graphics.RectF
 import android.graphics.Shader
 import androidx.annotation.DrawableRes
 import com.rudi.audioplayer.ui.theme.ThemeIdentity
+import com.rudi.audioplayer.widget.CrtFrameGeometry
 import kotlin.math.min
 
 private const val WHITE = 0xFFFFFFFF.toInt()

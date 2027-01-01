@@ -157,7 +157,9 @@ internal class KotaNadaSkin(private val c: Canvas, private val w: Float, private
 
     private fun constellation(x: Float, y: Float) {
         val points = listOf(0f to 9f, 17f to 2f, 30f to 11f, 52f to 6f, 58f to 0f)
-        points.zipWithNext { a, b ->
+        for (i in 1 until points.size) {
+            val a = points[i - 1]
+            val b = points[i]
             c.drawLine(x + a.first, y + a.second, x + b.first, y + b.second, stroke(alpha(VIOLET, 0.55f), 0.6f))
         }
         points.forEachIndexed { i, p -> sparkle(x + p.first, y + p.second, if (i == 1) 3.6f else 2f) }

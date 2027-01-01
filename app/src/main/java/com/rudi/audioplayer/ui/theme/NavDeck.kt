@@ -61,12 +61,16 @@ internal fun Modifier.navRaisedDeck(colors: NavDeckColors): Modifier = drawWithC
         1f to colors.highlight.copy(alpha = 0.18f)
     )
     val rimStyle = Stroke(rimWidth)
-    val drop = 6.dp.toPx()
-    val deep = 4.dp.toPx()
+    // Hanya bagian yang TERLIHAT di luar muka yang diisi (dihitung sekali per ukuran) -> tanpa overdraw.
+    fun capsule(dy: Float) = Path().apply { addRoundRect(RoundRect(0f, dy, size.width, size.height + dy, radius)) }
+    val body = capsule(0f)
+    val below = capsule(4.dp.toPx())
+    val edgeSliver = Path().apply { op(below, body, PathOperation.Difference) }
+    val covered = Path().apply { op(below, body, PathOperation.Union) }
+    val shadowSliver = Path().apply { op(capsule(6.dp.toPx()), covered, PathOperation.Difference) }
     onDrawBehind {
-        // Satu bayangan + satu ketebalan (hemat overdraw; dulu 4 + 2 lapis).
-        drawRoundRect(Color.Black, Offset(0f, drop), size, radius, alpha = 0.40f)
-        drawRoundRect(colors.edge, Offset(0f, deep), size, radius)
+        drawPath(shadowSliver, Color.Black, alpha = 0.40f)
+        drawPath(edgeSliver, colors.edge)
         drawRoundRect(face, size = size, cornerRadius = radius)
         drawRoundRect(
             rim,

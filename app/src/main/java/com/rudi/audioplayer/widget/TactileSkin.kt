@@ -252,7 +252,7 @@ internal class TactileSkin(private val c: Canvas, private val w: Float, private 
         c.drawCircle(x, y + 4f, 25f, fill(rgba(0, 0, 0, 0.55f)))
         val skirt = RectF(x - 25f, y - 25f, x + 25f, y + 25f)
         for (i in 0 until 60) {
-            c.drawArc(skirt, i * 6f, 6f, true, fill(if (i % 2 == 1) 0xFF8593B8.toInt() else 0xFF3C486C.toInt()))
+            c.drawArc(skirt, i * 6f, 6f, true, fill(if (i % 2 != 0) 0xFF8593B8.toInt() else 0xFF3C486C.toInt()))
         }
         val cap = linear(
             x - 20f, y - 20f, x + 20f, y + 20f,
