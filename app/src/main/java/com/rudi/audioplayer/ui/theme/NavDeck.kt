@@ -16,7 +16,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
@@ -62,24 +61,12 @@ internal fun Modifier.navRaisedDeck(colors: NavDeckColors): Modifier = drawWithC
         1f to colors.highlight.copy(alpha = 0.18f)
     )
     val rimStyle = Stroke(rimWidth)
-    val drop = 8.dp.toPx()
-    val step = 1.5.dp.toPx()
+    val drop = 6.dp.toPx()
     val deep = 4.dp.toPx()
-    val mid = 2.dp.toPx()
     onDrawBehind {
-        // Bayangan lunak: lapisan melebar beralpha rendah (tanpa blur runtime).
-        for (i in 4 downTo 1) {
-            val grow = step * i
-            drawRoundRect(
-                Color.Black,
-                Offset(-grow / 2f, drop - grow / 2f),
-                Size(size.width + grow, size.height + grow),
-                CornerRadius(radius.x + grow / 2f),
-                alpha = 0.13f
-            )
-        }
+        // Satu bayangan + satu ketebalan (hemat overdraw; dulu 4 + 2 lapis).
+        drawRoundRect(Color.Black, Offset(0f, drop), size, radius, alpha = 0.40f)
         drawRoundRect(colors.edge, Offset(0f, deep), size, radius)
-        drawRoundRect(lerp(colors.edge, colors.faceBottom, 0.6f), Offset(0f, mid), size, radius)
         drawRoundRect(face, size = size, cornerRadius = radius)
         drawRoundRect(
             rim,
@@ -96,14 +83,13 @@ private class NavWell(val width: Float, val height: Float, density: Density, pri
     private val collar = with(density) { 3.dp.toPx() }
     private val unit = density.density // px per dp
     private val radius = CornerRadius(minOf(width, height) / 2f)
-    private val box = Size(width, height)
     private val path = Path().apply { addRoundRect(RoundRect(0f, 0f, width, height, radius)) }
     private val lip = Path().apply {
         val raised = Path().apply { addRoundRect(RoundRect(0f, -2f * unit, width, height - 2f * unit, radius)) }
         op(path, raised, PathOperation.Difference)
     }
     private val fill = Brush.verticalGradient(
-        0f to colors.wellTop, 0.45f to colors.wellMid, 1f to colors.wellBottom, startY = 0f, endY = height
+        0f to lerp(colors.wellTop, Color.Black, 0.45f), 0.22f to colors.wellTop, 0.55f to colors.wellMid, 1f to colors.wellBottom, startY = 0f, endY = height
     )
     private val ring = Brush.verticalGradient(
         0f to colors.edge, 1f to lerp(colors.faceTop, colors.highlight, 0.15f), startY = -collar, endY = height + collar
@@ -113,27 +99,18 @@ private class NavWell(val width: Float, val height: Float, density: Density, pri
     )
 
     fun draw(scope: DrawScope) = with(scope) {
+        // Cincin = garis saja (bukan isi penuh yang lalu ditimpa); bayangan dalam sudah di dalam gradien isi.
         drawRoundRect(
             ring,
-            Offset(-collar, -collar),
-            Size(width + collar * 2f, height + collar * 2f),
-            CornerRadius(radius.x + collar)
+            Offset(-collar / 2f, -collar / 2f),
+            Size(width + collar, height + collar),
+            CornerRadius(radius.x + collar / 2f),
+            style = Stroke(collar)
         )
-        clipPath(path) {
-            drawRect(fill, size = box)
-            // Bayangan dalam: tepi tebal digeser turun, makin sempit makin pekat.
-            for (i in NAV_SHADOW_STEPS downTo 1) {
-                translate(top = i * 1.1f * unit) {
-                    drawRoundRect(Color.Black, size = box, cornerRadius = radius, style = Stroke(i * 2.4f * unit), alpha = 0.17f)
-                }
-            }
-            drawRoundRect(colors.wellTop, size = box, cornerRadius = radius, style = Stroke(1.5f * unit), alpha = 0.8f)
-        }
+        drawPath(path, fill)
         drawPath(lip, lipBrush)
     }
 }
-
-private const val NAV_SHADOW_STEPS = 7
 
 /** Sumur meluncur di bilah bawah; geometri sama dengan klip aksen `CustomNavBarTabItem`. [position] dibaca di fase gambar. */
 internal fun Modifier.navSlidingWell(

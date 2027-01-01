@@ -3,6 +3,10 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 938
+PERF overdraw (audit statis) -> CI BELUM dijalankan -> NEXT: CI; HP: "Tampilkan overdraw GPU" + framestats, kirim tangkapan per layar; kandidat: latar Klein/Synthwave, baris kaca Pustaka.
+[BREADCRUMBS] GOTCHA: latar jendela sudah `null` (Batch 860); akar Compose wajib opak.
+
 ## [RESUME POINT] Batch 937
 FEAT jarak ubin mentok (ACC) -> CI BELUM dijalankan -> NEXT: CI; HP: potret + landscape, font besar.
 **Justifikasi >2 berkas kode (937):** konstanta jarak tersebar di Beranda/Pustaka + tes pengunci.

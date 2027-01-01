@@ -589,7 +589,8 @@ class MainActivity : FragmentActivity() {
                         .then(
                             if (highRefreshOn) Modifier.preferredFrameRate(FrameRateCategory.High) else Modifier
                         ),
-                    color = if (appThemeIdentity == ThemeIdentity.AURORA) Color.Transparent else rootBackgroundColor,
+                    // Aurora & Space punya latar opak layar penuh sendiri; Surface tak perlu mengecat di bawahnya.
+                    color = if (appThemeIdentity == ThemeIdentity.AURORA || appThemeIdentity == ThemeIdentity.SPACE) Color.Transparent else rootBackgroundColor,
                     contentColor = MaterialTheme.colorScheme.onBackground
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {

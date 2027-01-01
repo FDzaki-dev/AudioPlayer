@@ -2,6 +2,10 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 938 — kurangi overdraw
+- Nav: 1 bayangan + 1 ketebalan; sumur 3 operasi gambar. Space tak lagi mengecat dobel.
+- NOT VERIFIED: kompilasi, tes, perangkat, overdraw terukur.
+
 ## Batch 937 — jarak mentok (ACC)
 - Album 32/40dp, pil+pintasan 20dp, kartu Beranda 24dp, seksi 52dp, baris lagu 24dp.
 - Keterangan sampul menjorok 6dp mengikuti sudut; judul album boleh 2 baris.
@@ -66,9 +70,4 @@
 - `MiniPlayerBar` memakai `BarSkin`/`BarMetrics`, ikut tema aplikasi; tambah prev/next; geser-tutup, ketuk-buka, garis progres tetap.
 - Kontrak berubah (parameter baru di `MainActivity`); tes mini player Klein lama diganti karena desainnya diganti.
 - NOT VERIFIED: kompilasi, tes, perangkat, tampilan.
-
-## Batch 923 — bar: teks tidak lagi ditabrak hiasan
-- Lajur kiri pelat dicadangkan untuk detail; detail 5 tema digeser ke dalamnya.
-- Sampul Aurora/Klein dipotong serong mengikuti bingkai.
-- NOT VERIFIED: kompilasi, tes, tampilan.
 
