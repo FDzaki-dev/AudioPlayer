@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 925 — landscape HP
+- Panel Now Playing samping hanya bila tinggi jendela >= 480dp; HP landscape kembali satu panel + mini player.
+- Mini player maksimum 520dp.
+- NOT VERIFIED: kompilasi, tes, perangkat.
+
 ## Batch 924 — mini player = bar 10 tema (tahap 2)
 - `MiniPlayerBar` memakai `BarSkin`/`BarMetrics`, ikut tema aplikasi; tambah prev/next; geser-tutup, ketuk-buka, garis progres tetap.
 - Kontrak berubah (parameter baru di `MainActivity`); tes mini player Klein lama diganti karena desainnya diganti.
@@ -64,8 +69,4 @@
 ## Batch 911 — Tactile "Amplifier Hi-Fi"
 - Widget & bubble Tactile: panel aluminium, meter VU, kenop, sakelar, kabel jack, tabung vakum.
 - `BakedSkin` menyatukan sambungan skin panggang.
-- NOT VERIFIED: kompilasi, tes, perangkat.
-
-## Batch 910 — Apple "Sutra Biru"
-- Widget & bubble Apple: tiga gelombang biru, tombol pas ukuran, emblem equalizer + pesawat kertas + garis gelombang.
 - NOT VERIFIED: kompilasi, tes, perangkat.

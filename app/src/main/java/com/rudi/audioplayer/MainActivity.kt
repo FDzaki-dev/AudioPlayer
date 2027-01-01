@@ -915,7 +915,9 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
     // panel kanan tidak dobel dengan layar penuh Now Playing kalau user tetap memaksa navigasi
     // ke sana (mis. lewat deep link) selagi di lebar Expanded.
     val widthClass = rememberAppWidthClass()
-    val showTwoPane = widthClass == AppWidthClass.EXPANDED &&
+    // HP yang diputar juga lolos ambang lebar; panel samping butuh tinggi tablet agar tidak gepeng.
+    val tallEnoughForPane = androidx.compose.ui.platform.LocalWindowInfo.current.containerDpSize.height >= 480.dp
+    val showTwoPane = widthClass == AppWidthClass.EXPANDED && tallEnoughForPane &&
         uiState.currentSong != null &&
         currentRoute != "now_playing"
 

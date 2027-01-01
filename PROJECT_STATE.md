@@ -3,6 +3,9 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 925
+BUG panel dua-sisi gepeng di HP landscape -> CI BELUM dijalankan -> NEXT: CI; HP: landscape (mini player, Now Playing penuh); tablet tetap dua panel.
+
 ## [RESUME POINT] Batch 924
 FEAT bar 10 tema tahap 2 (mini player) -> CI BELUM dijalankan -> NEXT: CI; HP: mini player tiap tema (tombol, geser-tutup, font besar, landscape).
 

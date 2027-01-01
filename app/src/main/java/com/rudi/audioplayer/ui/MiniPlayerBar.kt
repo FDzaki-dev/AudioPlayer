@@ -97,6 +97,8 @@ fun MiniPlayerBar(
                 scaleX = scale
                 scaleY = scale
             }
+            // Di landscape bar tidak ditarik selebar layar.
+            .widthIn(max = 520.dp)
             .fillMaxWidth()
             .padding(horizontal = SettingsEdge, vertical = if (compactHeight) 4.dp else 8.dp)
             .height(height)
