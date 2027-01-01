@@ -19,8 +19,8 @@ class LibraryModelsTest {
     @Test
     fun `baris lagu lebih lega daripada v774`() {
         // Batch 756: tinggi 76dp (sampul 52 + padding 8 + margin 4), jarak 8dp. Batch 777: sampul 56, margin 6 -> 84dp / jarak 12dp.
-        assertEquals(84, LibraryRowMetrics.rowHeightDp())
-        assertEquals(12, LibraryRowMetrics.rowGapDp())
+        assertEquals(96, LibraryRowMetrics.rowHeightDp())
+        assertEquals(24, LibraryRowMetrics.rowGapDp())
         assertTrue(LibraryRowMetrics.rowHeightDp() > 76)
         assertTrue(LibraryRowMetrics.rowGapDp() >= 12)
         assertTrue(LibraryRowMetrics.ART_SIZE_DP >= 56)

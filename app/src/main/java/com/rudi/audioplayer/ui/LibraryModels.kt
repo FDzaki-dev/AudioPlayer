@@ -14,7 +14,7 @@ import kotlin.math.abs
  */
 internal object LibraryRowMetrics {
     const val ROW_MARGIN_H_DP = 12
-    const val ROW_MARGIN_V_DP = 6
+    const val ROW_MARGIN_V_DP = 12
     const val ROW_PADDING_H_DP = 10
 
     /** Padding ujung kanan baris — tombol opsi sudah membawa 12dp ruang ikonnya sendiri, jadi ujung cukup tipis. */
@@ -92,8 +92,8 @@ internal object LibraryLayout {
     const val FAVORITE_MARK_DP = 13
     const val LIST_BOTTOM_DP = 16
     const val ALBUM_GRID_TOP_DP = 8
-    const val ALBUM_GAP_H_DP = 14
-    const val ALBUM_GAP_V_DP = 20
+    const val ALBUM_GAP_H_DP = 32
+    const val ALBUM_GAP_V_DP = 40
     const val ALBUM_ART_RADIUS_DP = 16
     const val ALBUM_ART_TEXT_GAP_DP = 10
     const val ALBUM_TEXT_GAP_DP = 2

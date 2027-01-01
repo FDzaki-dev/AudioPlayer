@@ -77,6 +77,9 @@ import kotlinx.coroutines.launch
 // LibraryScreen.kt. Badan fungsi identik karakter-per-karakter; satu-satunya beda = `private` -> `internal`
 // pada 4 deklarasi fungsi (dipanggil dari LibraryScreen.kt / SearchResultsView). Lihat CHANGELOG Batch 517.
 
+/** Keterangan ubin sejajar awal sisi lurus sampul, bukan ujung sudut lengkungnya. */
+private val TILE_CONTOUR_INSET = 6.dp
+
 /**
  * Batch 777 — baris aksi di atas daftar Lagu: "Putar Semua" (primer) + "Acak" (tonal), tinggi 48dp = target sentuh penuh. Antrean
  * Acak = salinan teracak (`playlistPlayQueue`, sama dengan playlist); urutan daftar asli tak berubah.
@@ -200,11 +203,12 @@ internal fun AlbumGridView(
                             .clip(themedArtShape())
                     )
                     Spacer(modifier = Modifier.height(LibraryLayout.ALBUM_ART_TEXT_GAP_DP.dp))
-                    Text(album, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
+                    Text(album, modifier = Modifier.padding(horizontal = TILE_CONTOUR_INSET), maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
                     Spacer(modifier = Modifier.height(LibraryLayout.ALBUM_TEXT_GAP_DP.dp))
                     // Batch 775 — baris kedua "Artis · N lagu" (dulu hanya "N lagu").
                     Text(
                         albumSubtitle(albumSongs.map { it.artist }, albumSongs.size),
+                        modifier = Modifier.padding(horizontal = TILE_CONTOUR_INSET),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.bodySmall,

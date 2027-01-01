@@ -40,8 +40,8 @@ internal object HomeLayout {
     const val STREAM_PREVIEW_ROWS = 5
 
     const val EDGE_DP = 20f
-    const val CARD_GAP_DP = 12f
-    const val SECTION_SPACING_DP = 32f
+    const val CARD_GAP_DP = 24f
+    const val SECTION_SPACING_DP = 52f
     const val SECTION_HEADER_GAP_DP = 14f
     const val CARD_MIN_DP = 132f
     const val CARD_MAX_DP = 176f
@@ -51,7 +51,7 @@ internal object HomeLayout {
     // seksi Batch 772 TETAP agar sejajar tab lain): jari-jari sampul kartu 8dp, pil filter (jarak 8, isi 16x8, target sentuh >= 48dp),
     // grid pintasan 2 kolom (ubin 56dp, celah 8dp, sudut 6dp, maks 6 ubin).
     const val ART_RADIUS_DP = 8f
-    const val PILL_GAP_DP = 8f
+    const val PILL_GAP_DP = 20f
     const val PILL_PADDING_H_DP = 16f
     const val PILL_PADDING_V_DP = 8f
     const val MIN_TOUCH_DP = 48f
@@ -59,7 +59,7 @@ internal object HomeLayout {
     const val SHORTCUT_COLUMNS = 2
     const val SHORTCUT_MAX = 6
     const val SHORTCUT_HEIGHT_DP = 56f
-    const val SHORTCUT_GAP_DP = 8f
+    const val SHORTCUT_GAP_DP = 20f
     const val SHORTCUT_RADIUS_DP = 6f
     const val SHORTCUT_TEXT_PADDING_DP = 10f
     const val SHORTCUT_GRID_VERTICAL_DP = 8f

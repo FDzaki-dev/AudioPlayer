@@ -75,6 +75,8 @@ private val EDGE = HomeLayout.EDGE_DP.dp
 private val SECTION_SPACING = HomeLayout.SECTION_SPACING_DP.dp
 private val SECTION_HEADER_GAP = HomeLayout.SECTION_HEADER_GAP_DP.dp
 private val CARD_GAP = HomeLayout.CARD_GAP_DP.dp
+/** Keterangan kartu sejajar sisi lurus sampul yang bersudut lengkung. */
+private val CARD_CONTOUR_INSET = 6.dp
 
 /** Ukuran kartu lagu Beranda menurut lebar layar (lihat [HomeLayout.cardSizeDp]); berubah hanya saat konfigurasi berubah. */
 @Composable
@@ -777,6 +779,7 @@ private fun HomeSongCard(song: Song, cardSize: Dp, titleStyle: TextStyle, artist
         // terpotong di awal ("ities - Safe A", "(Slowed Reve"). Teks lengkap tetap dibacakan TalkBack (semantik tak terpotong).
         Text(
             song.title,
+            modifier = Modifier.padding(horizontal = CARD_CONTOUR_INSET),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             style = titleStyle
@@ -784,6 +787,7 @@ private fun HomeSongCard(song: Song, cardSize: Dp, titleStyle: TextStyle, artist
         Spacer(modifier = Modifier.height(2.dp))
         Text(
             song.artist,
+            modifier = Modifier.padding(horizontal = CARD_CONTOUR_INSET),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             style = artistStyle,

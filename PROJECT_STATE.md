@@ -3,6 +3,11 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 937
+FEAT jarak ubin mentok (ACC) -> CI BELUM dijalankan -> NEXT: CI; HP: potret + landscape, font besar.
+**Justifikasi >2 berkas kode (937):** konstanta jarak tersebar di Beranda/Pustaka + tes pengunci.
+[BREADCRUMBS] KEY_FILE: `ui/HomeModels.kt`, `ui/LibraryModels.kt`.
+
 ## [RESUME POINT] Batch 936
 BUG snap saat mendarat -> CI BELUM dijalankan -> NEXT: CI; HP: tarik-lepas; nilai apakah jeda sebelum isi berganti masih nyaman.
 [BREADCRUMBS] GOTCHA: komposisi halaman tidak boleh jatuh di tengah pegas navigasi (`NAV_LANDED`).

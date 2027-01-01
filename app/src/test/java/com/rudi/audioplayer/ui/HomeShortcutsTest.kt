@@ -84,16 +84,16 @@ class HomeShortcutsTest {
     @Test
     fun `angka tata letak mengikuti panduan Spotify dan ritme Batch 772 tak berubah`() {
         assertEquals(56f, HomeLayout.SHORTCUT_HEIGHT_DP, 0.001f)
-        assertEquals(8f, HomeLayout.SHORTCUT_GAP_DP, 0.001f)
+        assertEquals(20f, HomeLayout.SHORTCUT_GAP_DP, 0.001f)
         assertEquals(6f, HomeLayout.SHORTCUT_RADIUS_DP, 0.001f)
         assertEquals(8f, HomeLayout.ART_RADIUS_DP, 0.001f)
-        assertEquals(8f, HomeLayout.PILL_GAP_DP, 0.001f)
+        assertEquals(20f, HomeLayout.PILL_GAP_DP, 0.001f)
         assertEquals(16f, HomeLayout.PILL_PADDING_H_DP, 0.001f)
         assertEquals(2, HomeLayout.SHORTCUT_COLUMNS)
         assertEquals(6, HomeLayout.SHORTCUT_MAX)
         assertTrue("target sentuh pil >= 48dp", HomeLayout.MIN_TOUCH_DP >= 48f)
         assertEquals(20f, HomeLayout.EDGE_DP, 0.001f)
-        assertEquals(32f, HomeLayout.SECTION_SPACING_DP, 0.001f)
+        assertEquals(52f, HomeLayout.SECTION_SPACING_DP, 0.001f)
     }
 
     // --- Penjaga sumber -------------------------------------------------------------------------------------------
