@@ -188,6 +188,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 // Batch 442 — fix label nav bawah terpotong/oversized (regresi Batch 439, lihat komentar
 // MagnifyingTabLabel) + drag langsung di tab bar (bukan cuma tap). LocalTextStyle/blur (Batch
@@ -642,8 +643,13 @@ class MainActivity : FragmentActivity() {
     }
 }
 
+private const val NAV_NEAR_LANDING = 0.08f
+
 /** Satu pegas untuk semua gerak sumur bilah bawah: meluncur, tanpa teleport. */
 private val navGlideSpec = androidx.compose.animation.core.spring<Float>(dampingRatio = 0.82f, stiffness = 380f)
+
+/** Pendaratan setelah jari lepas / ketukan: lebih lunak, tanpa pantulan, ambang henti halus (tak ada loncatan di ujung). */
+private val navSettleSpec = androidx.compose.animation.core.spring(dampingRatio = 0.92f, stiffness = 220f, visibilityThreshold = 0.001f)
 
 @Composable
 private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boolean) {
@@ -899,7 +905,7 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
     LaunchedEffect(tabState) {
         snapshotFlow { tabState.target }.collect { page ->
             // `launch`: snapTo dari bilah tab membatalkan animasi ini tanpa mematikan penyimak.
-            if (!tabBarPressed.value) launch { navPillIndexAnim.animateTo(page + 0.5f, navGlideSpec) }
+            if (!tabBarPressed.value) launch { navPillIndexAnim.animateTo(page + 0.5f, navSettleSpec) }
         }
     }
     fun goToTab(route: String) {
@@ -1239,7 +1245,7 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                                     val tabCount = TAB_ROUTES.size
                                     tabSwipeScope.launch { tabBarOverscrollAnim.stop() }
                                     tabBarPressed.value = true
-                                    tabSwipeScope.launch { tabBarPressScale.snapTo(NAV_BAR_PRESS_SCALE) }
+                                    tabSwipeScope.launch { tabBarPressScale.animateTo(NAV_BAR_PRESS_SCALE, navSettleSpec) }
                                     var hoveredIndex = tabIndexAt(down.position.x, barWidthPx, tabCount)
                                     // Tap (jari belum melewati touch slop) = pil meluncur ke PUSAT tab yang ditekan; baru setelah jari
                                     // bergeser melewati slop (`dragging`, sticky) pil mengikuti jari. Mencegah pil berhenti "di antara"
@@ -1289,10 +1295,10 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                                     } finally {
                                         tabBarPressed.value = false
                                         tabBarDragIndexPx.floatValue = Float.NaN
-                                        tabSwipeScope.launch { tabBarPressScale.snapTo(1f) }
+                                        tabSwipeScope.launch { tabBarPressScale.animateTo(1f, navSettleSpec) }
                                         tabSwipeScope.launch {
-                                            tabBarOverscrollAnim.snapTo(0f)
-                                            tabBarOverscrollPx.floatValue = 0f
+                                            tabBarOverscrollAnim.snapTo(tabBarOverscrollPx.floatValue)
+                                            tabBarOverscrollAnim.animateTo(0f, navSettleSpec) { tabBarOverscrollPx.floatValue = value }
                                         }
                                     }
                                     // Dicapai HANYA bila loop selesai tanpa pengecualian (pembatalan komposisi melompati ini).
@@ -1306,7 +1312,7 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
                                     if (target != null && target != fromRoute) {
                                         goToTab(target)
                                     }
-                                    tabSwipeScope.launch { navPillIndexAnim.animateTo(commitIndex + 0.5f, navGlideSpec) }
+                                    tabSwipeScope.launch { navPillIndexAnim.animateTo(commitIndex + 0.5f, navSettleSpec) }
                                 }
                             }
                             .graphicsLayer { translationX = tabBarOverscrollPx.floatValue }
@@ -1492,7 +1498,15 @@ private fun AppNavHost(playerViewModel: PlayerViewModel, biometricAvailable: Boo
             popExitTransition = { fadeOut(animationSpec = tween(Motion.DURATION_QUICK, easing = Motion.IosEasing)) }
         ) {
             composable("home") {
-                TabFadeHost(state = tabState, modifier = Modifier.fillMaxSize()) { page ->
+                TabFadeHost(
+                    state = tabState,
+                    modifier = Modifier.fillMaxSize(),
+                    // Halaman tujuan disusun saat sumur navigasi sudah hampir mendarat, agar frame beratnya tak memotong geraknya.
+                    awaitGlide = {
+                        snapshotFlow { kotlin.math.abs(navPillIndexAnim.value - (tabState.target + 0.5f)) < NAV_NEAR_LANDING }
+                            .first { it }
+                    }
+                ) { page ->
                         when (TAB_ROUTES[page]) {
                             "home" -> {
                                 var showHomeEqualizer by androidx.compose.runtime.saveable.rememberSaveable {

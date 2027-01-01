@@ -2,6 +2,10 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 935 — pendaratan navigasi mengalir
+- Lepas jari: sumur, skala bilah, dan tarikan ujung berpegas (tanpa `snapTo`); halaman disusun saat sumur hampir mendarat.
+- NOT VERIFIED: kompilasi, tes, perangkat, framestats.
+
 ## Batch 934 — fade menunggu halaman siap
 - Cross-fade mulai setelah halaman tujuan tersusun, 240ms; data tetap dimuat lewat status muat halaman.
 - NOT VERIFIED: kompilasi, tes, perangkat, framestats.
@@ -68,8 +72,4 @@
 - Ambang 118dp dibuang (emblem tak pernah tampil di HP ~306dp); ukuran bar kini proporsional lewat `BarMetrics`.
 - Detail tiap emblem ditambah, sisi kiri memudar di bawah judul.
 - NOT VERIFIED: kompilasi, tes, perangkat, tampilan.
-
-## Batch 920 — perbaikan kompilasi widget
-- `wellRes`/`wellTint` dipindah ke luar blok `else` bar (CI run 879 gagal).
-- NOT VERIFIED: kompilasi, tes, perangkat.
 

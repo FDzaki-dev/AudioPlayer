@@ -523,7 +523,7 @@ internal fun SonixNavRail(selectedRoute: String, insets: WindowInsets, onSelect:
     val colors = navDeckColors(NavigationBarDefaults.containerColor)
     val position = animateFloatAsState(
         targetValue = RAIL_TABS.indexOfFirst { it.first == selectedRoute }.coerceAtLeast(0).toFloat(),
-        animationSpec = spring(dampingRatio = 0.82f, stiffness = 380f),
+        animationSpec = spring(dampingRatio = 0.92f, stiffness = 220f, visibilityThreshold = 0.001f),
         label = "navRail"
     )
     val slots = remember { mutableStateListOf(Rect.Zero, Rect.Zero, Rect.Zero) }

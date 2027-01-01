@@ -3,6 +3,11 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 935
+BUG bilah snap kaku saat dilepas dekat tujuan -> CI BELUM dijalankan -> NEXT: CI; HP: tarik-lepas di dekat tab, ketuk cepat bergantian.
+**Justifikasi >2 berkas kode (935):** kontrak `TabFadeHost.awaitGlide` + pegas bilah dan rel.
+[BREADCRUMBS] KEY_FILE: `MainActivity.kt` (`navSettleSpec`, `NAV_NEAR_LANDING`).
+
 ## [RESUME POINT] Batch 934
 FIX keseimbangan animasi vs susun halaman (`TabFadeHost.kt`) -> CI BELUM dijalankan -> NEXT: CI; HP: framestats pindah tab, terutama Perpustakaan pertama kali.
 [BREADCRUMBS] GOTCHA: `withFrameMillis` kembali sebelum komposisi frame itu; tunggu dua kali sebelum animasi.
