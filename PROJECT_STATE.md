@@ -3,6 +3,10 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 939
+FIX CI run 896 (`HomeLayoutTest` kartu ketiga) -> CI BELUM dijalankan -> NEXT: CI hijau; HP: kartu Beranda, overdraw GPU.
+[BREADCRUMBS] GOTCHA: `CARD_GAP_DP` dan `CARD_MIN_DP` saling mengikat di layar 360dp.
+
 ## [RESUME POINT] Batch 938
 PERF overdraw (audit statis) -> CI BELUM dijalankan -> NEXT: CI; HP: "Tampilkan overdraw GPU" + framestats, kirim tangkapan per layar; kandidat: latar Klein/Synthwave, baris kaca Pustaka.
 [BREADCRUMBS] GOTCHA: latar jendela sudah `null` (Batch 860); akar Compose wajib opak.

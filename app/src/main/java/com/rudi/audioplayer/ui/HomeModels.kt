@@ -43,7 +43,7 @@ internal object HomeLayout {
     const val CARD_GAP_DP = 24f
     const val SECTION_SPACING_DP = 52f
     const val SECTION_HEADER_GAP_DP = 14f
-    const val CARD_MIN_DP = 132f
+    const val CARD_MIN_DP = 126f
     const val CARD_MAX_DP = 176f
     const val VISIBLE_CARDS = 2.3f
 

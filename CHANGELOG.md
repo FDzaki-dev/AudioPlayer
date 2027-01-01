@@ -2,6 +2,10 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 939 — perbaikan tes CI run 896
+- `CARD_MIN_DP` 132 -> 126: dengan jarak kartu 24dp, kartu di layar 360dp = 127dp dan kartu ketiga tetap mengintip 0,3.
+- NOT VERIFIED: CI, perangkat.
+
 ## Batch 938 — kurangi overdraw
 - Nav: 1 bayangan + 1 ketebalan; sumur 3 operasi gambar. Space tak lagi mengecat dobel.
 - NOT VERIFIED: kompilasi, tes, perangkat, overdraw terukur.
@@ -65,9 +69,4 @@
 - Panel Now Playing samping hanya bila tinggi jendela >= 480dp; HP landscape kembali satu panel + mini player.
 - Mini player maksimum 520dp.
 - NOT VERIFIED: kompilasi, tes, perangkat.
-
-## Batch 924 — mini player = bar 10 tema (tahap 2)
-- `MiniPlayerBar` memakai `BarSkin`/`BarMetrics`, ikut tema aplikasi; tambah prev/next; geser-tutup, ketuk-buka, garis progres tetap.
-- Kontrak berubah (parameter baru di `MainActivity`); tes mini player Klein lama diganti karena desainnya diganti.
-- NOT VERIFIED: kompilasi, tes, perangkat, tampilan.
 
