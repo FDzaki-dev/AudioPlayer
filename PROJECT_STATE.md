@@ -3,6 +3,10 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 932
+FIX CI run 890 (`NavDeck.kt` bentrok nama `dp`) -> CI BELUM dijalankan -> NEXT: CI hijau; HP: bandingkan dengan v5, framestats.
+[BREADCRUMBS] GOTCHA: di kelas yang memakai ekstensi `.dp`, jangan beri nama anggota `dp`.
+
 ## [RESUME POINT] Batch 931
 FEAT nav 3D v5 (ACC user, "tuning sampai mentok") -> CI BELUM dijalankan -> NEXT: CI; HP: bandingkan dengan v5, label "Perpustakaan" di layar sempit, framestats saat geser bilah.
 **Justifikasi >2 berkas kode (931):** bentuk sumur mengubah klip aksen (`BottomNavBar.kt`) dan pemanggil.

@@ -93,12 +93,12 @@ internal fun Modifier.navRaisedDeck(colors: NavDeckColors): Modifier = drawWithC
 /** Geometri + kuas sumur CEKUNG kapsul; dibangun sekali per ukuran. */
 private class NavWell(val width: Float, val height: Float, density: Density, private val colors: NavDeckColors) {
     private val collar = with(density) { 3.dp.toPx() }
-    private val dp = density.density
+    private val unit = density.density // px per dp
     private val radius = CornerRadius(minOf(width, height) / 2f)
     private val box = Size(width, height)
     private val path = Path().apply { addRoundRect(RoundRect(0f, 0f, width, height, radius)) }
     private val lip = Path().apply {
-        val raised = Path().apply { addRoundRect(RoundRect(0f, -2.dp(), width, height - 2.dp(), radius)) }
+        val raised = Path().apply { addRoundRect(RoundRect(0f, -2f * unit, width, height - 2f * unit, radius)) }
         op(path, raised, PathOperation.Difference)
     }
     private val fill = Brush.verticalGradient(
@@ -111,8 +111,6 @@ private class NavWell(val width: Float, val height: Float, density: Density, pri
         0.55f to colors.wellLip.copy(alpha = 0f), 0.9f to colors.wellLip, startY = 0f, endY = height
     )
 
-    private fun Int.dp(): Float = this * dp
-
     fun draw(scope: DrawScope) = with(scope) {
         drawRoundRect(
             ring,
@@ -124,11 +122,11 @@ private class NavWell(val width: Float, val height: Float, density: Density, pri
             drawRect(fill, size = box)
             // Bayangan dalam: tepi tebal digeser turun, makin sempit makin pekat.
             for (i in NAV_SHADOW_STEPS downTo 1) {
-                translate(top = i * 1.1f * dp) {
-                    drawRoundRect(Color.Black, size = box, cornerRadius = radius, style = Stroke(i * 2.4f * dp), alpha = 0.17f)
+                translate(top = i * 1.1f * unit) {
+                    drawRoundRect(Color.Black, size = box, cornerRadius = radius, style = Stroke(i * 2.4f * unit), alpha = 0.17f)
                 }
             }
-            drawRoundRect(colors.wellTop, size = box, cornerRadius = radius, style = Stroke(1.5f * dp), alpha = 0.8f)
+            drawRoundRect(colors.wellTop, size = box, cornerRadius = radius, style = Stroke(1.5f * unit), alpha = 0.8f)
         }
         drawPath(lip, lipBrush)
     }
