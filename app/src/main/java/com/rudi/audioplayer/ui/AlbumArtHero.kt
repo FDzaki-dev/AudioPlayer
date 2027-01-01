@@ -1,5 +1,9 @@
 package com.rudi.audioplayer.ui
 
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.toArgb
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
@@ -315,8 +319,12 @@ private const val SOFT_SOURCE_PX = 128
 private const val SOFT_TARGET_PX = 24
 private val softBackdropMemo = LruCache<String, ImageBitmap>(6)
 
+/**
+ * Latar Now Playing DIPANGGANG x1: dasar + sampul lembut ber-[alpha] + [wash] dilebur di bitmap kecil (24 px),
+ * lalu digambar sebagai SATU lapisan opak (dulu dasar + gambar + selubung + layer offscreen).
+ */
 @Composable
-internal fun SoftArtBackdrop(artworkUri: Uri?, alpha: Float, modifier: Modifier = Modifier) {
+internal fun BakedArtBackdrop(artworkUri: Uri?, alpha: Float, base: Color, fallback: Color, wash: Color, modifier: Modifier = Modifier) {
     val appContext = LocalContext.current.applicationContext
     val soft by produceState<ImageBitmap?>(null, artworkUri) {
         value = if (artworkUri == null) {
@@ -325,26 +333,31 @@ internal fun SoftArtBackdrop(artworkUri: Uri?, alpha: Float, modifier: Modifier 
             withContext(Dispatchers.IO) { loadSoftBackdrop(appContext, artworkUri) }
         }
     }
-    val showImage = DecorBudget.level < DecorBudget.MINIMAL
-    Box(
-        modifier = modifier
-            .graphicsLayer {
-                this.alpha = alpha
-                compositingStrategy = CompositingStrategy.Offscreen
-            }
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-    ) {
-        val bitmap = soft
-        if (showImage && bitmap != null) {
-            Image(
-                bitmap = bitmap,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                filterQuality = FilterQuality.Medium,
-                modifier = Modifier.matchParentSize()
-            )
-        }
+    val source = if (DecorBudget.level < DecorBudget.MINIMAL) soft else null
+    val baked = remember(source, alpha, base, wash) {
+        source?.let { bakeBackdrop(it, alpha, base, wash) }
     }
+    if (baked != null) {
+        Image(
+            bitmap = baked,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            filterQuality = FilterQuality.Medium,
+            modifier = modifier
+        )
+    } else {
+        Box(modifier.background(wash.compositeOver(fallback.copy(alpha = alpha).compositeOver(base))))
+    }
+}
+
+private fun bakeBackdrop(source: ImageBitmap, alpha: Float, base: Color, wash: Color): ImageBitmap {
+    val out = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
+    val canvas = android.graphics.Canvas(out)
+    canvas.drawColor(base.toArgb())
+    val paint = android.graphics.Paint().apply { this.alpha = (alpha * 255f).toInt() }
+    canvas.drawBitmap(source.asAndroidBitmap(), 0f, 0f, paint)
+    canvas.drawColor(wash.toArgb())
+    return out.asImageBitmap()
 }
 
 private fun loadSoftBackdrop(context: Context, uri: Uri): ImageBitmap? {

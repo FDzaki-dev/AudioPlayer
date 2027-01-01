@@ -2,6 +2,10 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 941 — overdraw Sedang Diputar
+- Latar dipanggang jadi satu bitmap opak; offscreen konten hanya untuk Phosphor.
+- NOT VERIFIED: kompilasi, tes, perangkat.
+
 ## Batch 940 — temuan CI run 360 + overdraw bilah
 - `BarSkin`/`BarScenery` pindah ke paket `skin` (ArchUnit ui->widget). 5 temuan SpotBugs diperbaiki. Bilah nav: bayangan/ketebalan hanya sabit yang terlihat.
 - NOT VERIFIED: kompilasi, ArchUnit, SpotBugs, perangkat.
@@ -62,10 +66,5 @@
 ## Batch 927 — landscape: rel sampai tepi + Pustaka tahap 2
 - Rel navigasi mengisi area kamera; inset dipakai di dalam rel.
 - Pustaka HP landscape: aksi + kategori di kolom kiri; strip "Terakhir diputar" disembunyikan. Dua kolom lagu BELUM.
-- NOT VERIFIED: kompilasi, tes, perangkat.
-
-## Batch 926 — landscape tahap 1: mini player di baris judul
-- HP landscape: judul tab + mini player satu baris, konten di bawahnya (tak tertimpa). Judul ganda di Beranda/Pustaka/Pengaturan disembunyikan.
-- 5 berkas karena kontrak judul bersama (`LocalTitleDocked`).
 - NOT VERIFIED: kompilasi, tes, perangkat.
 

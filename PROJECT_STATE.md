@@ -3,6 +3,10 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 941
+PERF overdraw Sedang Diputar -> CI BELUM dijalankan -> NEXT: CI; rekam ulang overdraw; sisa: ubin lembar bawah, mini player, dok chip.
+[BREADCRUMBS] KEY_FILE: `ui/AlbumArtHero.kt` (`BakedArtBackdrop`).
+
 ## [RESUME POINT] Batch 940
 FIX temuan CI run 360 -> CI BELUM dijalankan -> NEXT: CI; sisa overdraw (video 2027-01-02, Aurora): mini player, dok chip Pustaka, area daftar Pustaka hijau. Deprecation Gradle x3 dari plugin AGP/detekt (butuh naik versi).
 **Justifikasi >2 berkas kode (940):** temuan CI tersebar; pemindahan paket.

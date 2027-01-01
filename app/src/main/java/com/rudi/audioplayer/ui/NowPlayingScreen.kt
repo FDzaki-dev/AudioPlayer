@@ -56,7 +56,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.graphicsLayer
@@ -408,24 +407,15 @@ fun NowPlayingScreen(
         // Intensitas/alpha identik (Calm Retro 15%, lainnya 50%).
         // Batch 792 — LATAR STATIS dalam SATU tekstur: tiap frame animasi ambient (pita pindai/jejak osiloskop, Batch 785) HWUI menggambar ulang seluruh pohon
         // layar; sampul lembut + wash gradien layar penuh dulu ikut digambar ulang tiap frame. Kini dirender sekali ke tekstur (berubah hanya saat lagu/aksen ganti).
-        Box(modifier = Modifier.fillMaxSize().cachedScreenLayer()) {
-            val backdropAlpha = if (isCalmRetro) 0.15f else 0.5f
-            SoftArtBackdrop(
-                artworkUri = song?.uri,
-                alpha = backdropAlpha,
-                modifier = Modifier.fillMaxSize()
-            )
-
-            // Wash satu warna rata (aksen dicampur ke warna kanvas); SolidColor, bukan gradien.
-            val accentWashBrush = SolidColor(
-                lerp(MaterialTheme.colorScheme.background, animatedAccent, 0.16f).copy(alpha = 0.84f)
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(accentWashBrush)
-            )
-        }
+        // Batch 941 — sampul lembut + wash dipanggang jadi satu bitmap opak (hemat overdraw), berubah hanya saat lagu/aksen ganti.
+        BakedArtBackdrop(
+            artworkUri = song?.uri,
+            alpha = if (isCalmRetro) 0.15f else 0.5f,
+            base = MaterialTheme.colorScheme.background,
+            fallback = MaterialTheme.colorScheme.surfaceVariant,
+            wash = lerp(MaterialTheme.colorScheme.background, animatedAccent, 0.16f).copy(alpha = 0.84f),
+            modifier = Modifier.fillMaxSize()
+        )
         // Batch 785 — Phosphor CRT: pita pindai + jejak osiloskop bergerak; HANYA hidup saat lagu diputar (gerbang `AmbientMotion`, beku bila jeda).
         // Di atas wash, di bawah konten, tak menangkap sentuhan. Tema lain: 0 perubahan.
         if (isCalmRetro) PhosphorCrtMotion(modifier = Modifier.fillMaxSize())
@@ -434,7 +424,8 @@ fun NowPlayingScreen(
             modifier = Modifier
                 .fillMaxSize()
                 // Batch 792 — konten (hero, judul, waveform, tombol) = satu tekstur; dirender ulang hanya saat isinya berubah (progres 1x/detik, tekan), bukan tiap frame animasi ambient.
-                .cachedScreenLayer()
+                // Tekstur offscreen hanya perlu bila ada animasi ambient di belakangnya; selain itu cuma menambah lapisan.
+                .then(if (isCalmRetro) Modifier.cachedScreenLayer() else Modifier)
                 // Batch 334 — FIX BUG NYATA (laporan user + screenshot): `verticalScroll()`
                 // (Batch 112, jaring pengaman layar pendek) SEBELUMNYA membungkus Box gesture
                 // brightness/volume (baris di bawah) — 2 pointer-drag-vertikal recognizer di

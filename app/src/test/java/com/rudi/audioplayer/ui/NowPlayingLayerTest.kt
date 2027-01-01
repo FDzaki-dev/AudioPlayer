@@ -29,17 +29,14 @@ class NowPlayingLayerTest {
     }
 
     @Test
-    fun `latar dan konten masing-masing satu lapisan, pita Phosphor tetap di antaranya`() {
+    fun `latar dipanggang satu lapisan, konten offscreen hanya untuk Phosphor`() {
         val src = source()
         assumeTrue("Dilewati: direktori sumber tak ditemukan (cwd=" + File("").absolutePath + ")", src != null)
         val code = src!!
-        assertEquals("tepat dua pemakaian (latar + konten)", 2, Regex("""\.cachedScreenLayer\(\)(?!:)""").findAll(code).count())
-        val backdropLayer = code.indexOf("Box(modifier = Modifier.fillMaxSize().cachedScreenLayer())")
-        val backdrop = code.indexOf("SoftArtBackdrop(", backdropLayer)
-        val wash = code.indexOf(".background(accentWashBrush)", backdropLayer)
+        assertEquals("hanya konten", 1, Regex("""\.cachedScreenLayer\(\)(?!:)""").findAll(code).count())
+        val backdrop = code.indexOf("BakedArtBackdrop(")
         val motion = code.indexOf("PhosphorCrtMotion(modifier = Modifier.fillMaxSize())")
-        val contentLayer = code.indexOf(".cachedScreenLayer()", motion)
-        assertTrue("sampul lembut + wash di dalam lapisan latar", backdropLayer in 0 until backdrop && backdrop < wash)
-        assertTrue("pita/jejak Phosphor digambar SESUDAH latar dan SEBELUM konten (urutan z tak berubah)", wash < motion && motion < contentLayer)
+        val contentLayer = code.indexOf("if (isCalmRetro) Modifier.cachedScreenLayer() else Modifier", motion)
+        assertTrue("latar < gerak Phosphor < konten", backdrop in 0 until motion && motion < contentLayer)
     }
 }
