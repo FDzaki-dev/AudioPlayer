@@ -258,8 +258,10 @@ fun LibraryScreen(
     val recentIds by produceState(initialValue = emptyList<Long>(), currentSongId) {
         value = withContext(Dispatchers.IO) { PlayStatsStore(context).getRecentIds(LibraryRailMetrics.RECENT_LIMIT * 2) }
     }
-    val recentSongs = remember(recentIds, filteredSongs, searchQuery) {
-        if (searchQuery.isBlank()) recentStripSongs(recentIds, filteredSongs, LibraryRailMetrics.RECENT_LIMIT) else emptyList()
+    // HP landscape: strip disembunyikan agar daftar mendapat tinggi.
+    val hideStrip = LocalTitleDocked.current
+    val recentSongs = remember(recentIds, filteredSongs, searchQuery, hideStrip) {
+        if (hideStrip) emptyList() else if (searchQuery.isBlank()) recentStripSongs(recentIds, filteredSongs, LibraryRailMetrics.RECENT_LIMIT) else emptyList()
     }
 
     val playNext: (Song) -> Unit = {
@@ -552,7 +554,7 @@ fun LibraryScreen(
                     },
                     // Panggung sudah memuat Putar/Acak; baris di daftar hanya saat panggung tersembunyi.
                     showPlayRow = true,
-                    recentSongs = if (sideDock) emptyList() else recentSongs,
+                    recentSongs = recentSongs,
                     favoriteIds = favoriteIds,
                     onFavoriteToggle = onToggleFavorite,
                     onSongClick = onSongClick,

@@ -2,6 +2,11 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 928 — perbaikan tes + log gagal pindah ke Cek Kode
+- `LibraryRailTest` (CI run 887): kontrak `recentSongs = recentSongs` dikembalikan.
+- `SNX_gagal` diterbitkan "Cek Kode" (`workflow_run`), tidak lagi "Rilis APK".
+- NOT VERIFIED: tes, workflow baru.
+
 ## Batch 927 — landscape: rel sampai tepi + Pustaka tahap 2
 - Rel navigasi mengisi area kamera; inset dipakai di dalam rel.
 - Pustaka HP landscape: aksi + kategori di kolom kiri; strip "Terakhir diputar" disembunyikan. Dua kolom lagu BELUM.
@@ -66,8 +71,4 @@
 
 ## Batch 914 — Quiet Luxury "Piringan Walnut" + harpa emas
 - Widget & bubble: walnut, inlay emas, piringan hitam, kenop 33/45, harpa berukir tertanam di pelat judul.
-- NOT VERIFIED: kompilasi, tes, perangkat.
-
-## Batch 913 — perbaikan kompilasi Tactile
-- `RadialGradient` dua lingkaran memakai `LongArray` warna (CI run 873 gagal).
 - NOT VERIFIED: kompilasi, tes, perangkat.

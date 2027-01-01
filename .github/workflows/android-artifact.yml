@@ -19,9 +19,14 @@ on:
     # Penulis cache berkala (Senin 03:00 UTC); push hanya membaca cache.
     - cron: '0 3 * * 1'
   workflow_dispatch:
+  # Log kegagalan build rilis diterbitkan di sini (job `log-gagal`).
+  workflow_run:
+    workflows: [ "Rilis APK" ]
+    types: [ completed ]
 
 concurrency:
-  group: android-artifact-${{ github.ref }}
+  # Pemicu workflow_run berkelompok sendiri agar tidak membatalkan analisis push.
+  group: android-artifact-${{ github.ref }}-${{ github.event.workflow_run.id || 'cek' }}
   cancel-in-progress: true
 
 permissions:
@@ -30,6 +35,7 @@ permissions:
 jobs:
   analisis:
     name: analisis (${{ matrix.leg }})
+    if: github.event_name != 'workflow_run'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     strategy:
@@ -68,7 +74,7 @@ jobs:
 
   report:
     needs: analisis
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && github.event_name != 'workflow_run' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -107,3 +113,35 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" \
             --jq '.artifacts[] | select(.name | startswith("lf-part-")) | .id' |
             while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"; done
+
+  log-gagal:
+    name: log kegagalan build rilis
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: lf-part-*
+          path: parts
+          merge-multiple: true
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - name: Nama artifact
+        id: nama
+        env:
+          NOMOR_RILIS: ${{ github.event.workflow_run.run_number }}
+        # Nomor run mengikuti "Rilis APK", bukan run workflow ini.
+        run: echo "name=$(GITHUB_RUN_NUMBER=$NOMOR_RILIS bash .github/scripts/label.sh gagal)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ${{ steps.nama.outputs.name }}
+          path: parts/gagal/
+          if-no-files-found: warn
+          retention-days: 14

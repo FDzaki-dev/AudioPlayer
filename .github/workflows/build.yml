@@ -9,7 +9,7 @@ name: Rilis APK
 # perakit/INDEX, TIDAK ada instrumentation/emulator.
 # Instrumentation (`connectedDebugAndroidTest`) DIHAPUS dari CI sejak Batch 545: boros waktu + tak selalu
 # kompatibel; sumber app/src/androidTest sengaja tetap ada (bisa dijalankan manual di device).
-# `ci-report.yml` (workflow_run, Batch 543) DIHAPUS. `SNX_gagal_batch<B>_run<N>` (build gagal) tetap. Nama
+# `ci-report.yml` (workflow_run, Batch 543) DIHAPUS. `SNX_gagal_batch<B>_run<N>` kini diterbitkan workflow "Cek Kode". Nama
 # workflow ("Rilis APK") tetap.
 
 on:
@@ -220,7 +220,7 @@ jobs:
 
       - name: Nama artifact
         run: |
-          for jenis in gagal waktu apk; do
+          for jenis in waktu apk; do
             echo "NAMA_${jenis^^}=$(bash .github/scripts/label.sh "$jenis")" >> "$GITHUB_ENV"
           done
 
@@ -239,16 +239,6 @@ jobs:
           path: parts/waktu/
           if-no-files-found: ignore
           retention-days: 7
-          overwrite: true
-
-      - name: Upload failure log artifact
-        if: needs.build.result != 'success'
-        uses: actions/upload-artifact@v6
-        with:
-          name: ${{ env.NAMA_GAGAL }}
-          path: parts/gagal/
-          if-no-files-found: ignore
-          retention-days: 14
           overwrite: true
 
       # ═══════════════════════ 2. VERSIONING ═══════════════════════

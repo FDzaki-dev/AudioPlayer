@@ -3,6 +3,10 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 928
+FIX tes run 887 + pindah artifact gagal -> CI BELUM dijalankan -> NEXT: CI hijau; lalu dua kolom lagu dan tahap 3.
+[BREADCRUMBS] GOTCHA: `SNX_gagal` kini muncul di run "Cek Kode" yang dipicu workflow_run (hanya dari branch default).
+
 ## [RESUME POINT] Batch 927
 FEAT landscape tahap 2 -> CI BELUM dijalankan -> NEXT: dua kolom lagu (`SongListView` berbasis indeks: seret-pilih + rel huruf ikut diubah); tahap 3 Beranda/Pengaturan.
 
