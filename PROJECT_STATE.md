@@ -3,6 +3,10 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 946
+BUG latar tampak pudar -> blur baked -> CI BELUM dijalankan -> NEXT: CI; HP: nilai kadar blur.
+[BREADCRUMBS] GOTCHA: jangan angkat titik hitam (tampak pudar). KEY_FILE: `res/drawable-nodpi/au_scene.webp`.
+
 ## [RESUME POINT] Batch 945
 BUG latar terlalu kontras, panel tenggelam -> CI BELUM dijalankan -> NEXT: CI; HP: nilai keterbacaan panel.
 [BREADCRUMBS] KEY_FILE: `res/drawable-nodpi/au_scene.webp` (redam di gambar, bukan scrim runtime).
