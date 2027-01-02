@@ -3,6 +3,9 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 947
+BUG blur terlalu keras -> sigma 2.5 -> CI BELUM dijalankan -> NEXT: CI; HP: nilai kadar blur.
+
 ## [RESUME POINT] Batch 946
 BUG latar tampak pudar -> blur baked -> CI BELUM dijalankan -> NEXT: CI; HP: nilai kadar blur.
 [BREADCRUMBS] GOTCHA: jangan angkat titik hitam (tampak pudar). KEY_FILE: `res/drawable-nodpi/au_scene.webp`.

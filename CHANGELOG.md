@@ -2,6 +2,10 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 947 — blur latar Aurora diperhalus
+
+- `au_scene.webp`: sigma blur 7 -> 2.5.
+
 ## Batch 946 — latar Aurora blur
 
 - `au_scene.webp`: redaman pudar Batch 945 diganti blur yang dibakar ke gambar; warna pekat kembali.
