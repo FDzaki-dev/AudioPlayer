@@ -2,6 +2,10 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 942 — sisa merah Sedang Diputar
+- Halo sampul dan kilau diagonal dibuang; pita bayangan tak bertumpuk; isi tembus ubin lembar + dok aksi dihapus (garis tetap).
+- NOT VERIFIED: kompilasi, tes, perangkat.
+
 ## Batch 941 — overdraw Sedang Diputar
 - Latar dipanggang jadi satu bitmap opak; offscreen konten hanya untuk Phosphor.
 - NOT VERIFIED: kompilasi, tes, perangkat.
@@ -62,9 +66,4 @@
 - `LibraryRailTest` (CI run 887): kontrak `recentSongs = recentSongs` dikembalikan.
 - `SNX_gagal` diterbitkan "Cek Kode" (`workflow_run`), tidak lagi "Rilis APK".
 - NOT VERIFIED: tes, workflow baru.
-
-## Batch 927 — landscape: rel sampai tepi + Pustaka tahap 2
-- Rel navigasi mengisi area kamera; inset dipakai di dalam rel.
-- Pustaka HP landscape: aksi + kategori di kolom kiri; strip "Terakhir diputar" disembunyikan. Dua kolom lagu BELUM.
-- NOT VERIFIED: kompilasi, tes, perangkat.
 

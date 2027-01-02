@@ -1,7 +1,6 @@
 package com.rudi.audioplayer.ui
 
 import androidx.compose.foundation.LocalOverscrollFactory
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -245,7 +244,6 @@ private fun RowScope.UtilityTile(title: String, status: String, icon: ImageVecto
             .fillMaxHeight()
             .heightIn(min = 96.dp)
             .clip(shape)
-            .background(onSurface.copy(alpha = 0.06f))
             .border(1.dp, onSurface.copy(alpha = 0.12f), shape)
             .clickable(onClickLabel = "Buka $title", role = Role.Button, onClick = onClick)
             .padding(14.dp),

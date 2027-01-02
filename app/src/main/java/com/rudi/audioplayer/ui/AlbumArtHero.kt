@@ -29,7 +29,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -211,19 +210,8 @@ internal fun AlbumArtHero(
         // SETIAP frame Now Playing (offscreen + beberapa pass di Mali). Diganti SATU gradien radial (peluruhan Gaussian ditiru
         // 4 stop alpha; gambar di luar batas Box diizinkan Compose, sama seperti `Unbounded`) = 1 pass tanpa lapisan offscreen.
         // Level MINIMAL ([DecorBudget]) mematikannya sama sekali.
-        val glowOn = DecorBudget.level < DecorBudget.MINIMAL && !isKlein
-        Box(
-            modifier = Modifier
-                .size(artSize + 20.dp)
-                .drawBehind {
-                    if (!glowOn) return@drawBehind
-                    // Halo bertingkat: tiga cakram rata sepusat. Tepi yang berundak dibaca mata sebagai cahaya.
-                    val base = size.minDimension / 2f
-                    drawCircle(accentColor, radius = base + 66.dp.toPx(), center = center, alpha = 0.04f)
-                    drawCircle(accentColor, radius = base + 40.dp.toPx(), center = center, alpha = 0.06f)
-                    drawCircle(accentColor, radius = base + 18.dp.toPx(), center = center, alpha = 0.09f)
-                }
-        )
+        // Batch 942 — halo tiga cakram dibuang (overdraw); warna aksen sudah ada di latar panggang. Box = jaga ukuran.
+        Box(modifier = Modifier.size(artSize + 20.dp))
         // Batch 562 — user: "Album hero masih kurang berasa realistic depth nya saat idle". Statis (0
         // animasi/sensor/loop: aman baterai), 4 petunjuk kedalaman TAMBAHAN di atas Batch 560:
         // (1) bayangan LANTAI = elips gelap tepat di bawah pelat (benda tampak melayang, bukan menempel);
@@ -273,12 +261,6 @@ internal fun AlbumArtHero(
                         // Kaca dan bibir bingkai dipanggang sekali per ukuran: warna rata bertepi keras, tanpa gradien.
                         val w = size.width
                         val h = size.height
-                        val glare = Path().apply {
-                            moveTo(0f, 0f)
-                            lineTo(w * 0.62f, 0f)
-                            lineTo(0f, h * 0.62f)
-                            close()
-                        }
                         val outline = innerShape.createOutline(size, layoutDirection, this)
                         val step = 6.dp.toPx()
                         val lip = 3.dp.toPx()
@@ -286,13 +268,13 @@ internal fun AlbumArtHero(
                         val fillet = Stroke(width = 2.5.dp.toPx())
                         val dark = Color.Black.copy(alpha = if (isDark) 0.24f else 0.15f)
                         val light = Color.White.copy(alpha = if (isDark) 0.14f else 0.30f)
+                        val darkDeep = Color.Black.copy(alpha = 1f - (1f - dark.alpha) * (1f - dark.alpha))
                         onDrawWithContent {
                             drawContent()
                             if (isKlein) return@onDrawWithContent
-                            drawPath(glare, Color.White, alpha = if (isDark) 0.07f else 0.12f)
                             // Sumur cekung: dua undakan bayangan kiri-atas, satu bibir terang kanan-bawah.
-                            drawRect(dark, size = Size(w, step))
-                            drawRect(dark, size = Size(w, step * 2f))
+                            drawRect(darkDeep, size = Size(w, step))
+                            drawRect(dark, topLeft = Offset(0f, step), size = Size(w, step))
                             drawRect(dark, topLeft = Offset(0f, step * 2f), size = Size(step, h - step * 2f))
                             drawRect(dark, topLeft = Offset(step, step * 2f), size = Size(step, h - step * 2f))
                             drawRect(light, topLeft = Offset(0f, h - lip), size = Size(w, lip))

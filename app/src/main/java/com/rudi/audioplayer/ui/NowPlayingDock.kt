@@ -1,7 +1,6 @@
 package com.rudi.audioplayer.ui
 
 import com.rudi.audioplayer.ui.theme.themedPanelShape
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -44,7 +43,6 @@ internal fun NowPlayingDock(
         modifier = Modifier
             .fillMaxWidth()
             .clip(themedPanelShape())
-            .background(onSurface.copy(alpha = 0.06f))
             .border(1.dp, onSurface.copy(alpha = 0.12f), themedPanelShape())
             .padding(4.dp)
     ) {

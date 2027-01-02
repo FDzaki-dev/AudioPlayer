@@ -3,6 +3,11 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 942
+PERF overdraw (video 7.41: latar sudah hijau) -> CI BELUM dijalankan -> NEXT: CI; rekam ulang.
+**Justifikasi >2 berkas kode (942):** tiga sumber lapisan di tiga berkas.
+[BREADCRUMBS] GOTCHA: sampul di atas bingkai di atas latar = minimal 3 lapis; jangan janjikan nol.
+
 ## [RESUME POINT] Batch 941
 PERF overdraw Sedang Diputar -> CI BELUM dijalankan -> NEXT: CI; rekam ulang overdraw; sisa: ubin lembar bawah, mini player, dok chip.
 [BREADCRUMBS] KEY_FILE: `ui/AlbumArtHero.kt` (`BakedArtBackdrop`).
