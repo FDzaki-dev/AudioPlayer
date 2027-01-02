@@ -2,6 +2,10 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 945 — latar Aurora diredam
+
+- `au_scene.webp`: kontras, saturasi, dan sorotan diturunkan agar panel di atasnya terbaca.
+
 ## Batch 944 — latar Aurora baru
 
 - Latar Aurora diganti satu gambar statis baked (`res/drawable-nodpi/au_scene.webp`): tirai aurora, meteor, gunung salju, danau. Gradien dan ornamen lama dicabut.

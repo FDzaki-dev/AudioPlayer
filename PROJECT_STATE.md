@@ -3,6 +3,10 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 945
+BUG latar terlalu kontras, panel tenggelam -> CI BELUM dijalankan -> NEXT: CI; HP: nilai keterbacaan panel.
+[BREADCRUMBS] KEY_FILE: `res/drawable-nodpi/au_scene.webp` (redam di gambar, bukan scrim runtime).
+
 ## [RESUME POINT] Batch 944
 FEAT latar Aurora baked (mockup ACC) -> CI BELUM dijalankan -> NEXT: CI; HP: cek crop potret/landscape + keterbacaan teks.
 **Justifikasi >2 berkas kode (944):** latar lama tersebar di 4 berkas.
