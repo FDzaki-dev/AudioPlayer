@@ -1,6 +1,7 @@
 # FILE_MANIFEST.txt
 # Setara output 'git ls-files' — diperbarui tiap rilis untuk mempercepat diff sesi berikutnya.
 # Dibuat manual di Batch 16 (repo belum ada .git saat file ini dibuat pertama kali).
+# Batch 944: + app/src/main/res/drawable-nodpi/au_scene.webp.
 # Batch 930: + app/src/main/java/com/rudi/audioplayer/ui/theme/NavDeck.kt.
 # Batch 898: + app/src/main/java/com/rudi/audioplayer/widget/SynthwaveSkin.kt.
 # Batch 886: + app/src/main/java/com/rudi/audioplayer/widget/QuietLuxurySkin.kt.
@@ -509,6 +510,7 @@ app/src/main/res/drawable-nodpi/au_key.png
 app/src/main/res/drawable-nodpi/au_land.png
 app/src/main/res/drawable-nodpi/au_left.png
 app/src/main/res/drawable-nodpi/au_play.png
+app/src/main/res/drawable-nodpi/au_scene.webp
 app/src/main/res/drawable-nodpi/au_right.png
 app/src/main/res/drawable-nodpi/au_sky.png
 app/src/main/res/drawable-nodpi/au_snow.png

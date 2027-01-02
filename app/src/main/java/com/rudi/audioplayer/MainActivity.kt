@@ -6,7 +6,6 @@ import android.content.Intent
 import android.content.SharedPreferences
 import androidx.compose.runtime.snapshotFlow
 import androidx.activity.compose.BackHandler
-import androidx.compose.ui.graphics.CompositingStrategy
 import com.rudi.audioplayer.ui.TabFadeHost
 import com.rudi.audioplayer.ui.TabSwitchState
 import com.rudi.audioplayer.ui.rememberTabSwitchState
@@ -599,13 +598,11 @@ class MainActivity : FragmentActivity() {
                         // Batch 656 — latar kosmos tema Space: anak PERTAMA Box = tergambar di belakang semua layar
                         // (Scaffold dibuat transparan khusus Space di AppNavHost). Tema lain: 0 perubahan.
                         if (appThemeIdentity == ThemeIdentity.SPACE) SpaceCosmosBackdrop()
-                        // Aurora: warna dasar + gradien dirasterkan sekali ke satu lapisan cache, bukan digambar ulang di Surface.
+                        // Aurora: satu gambar opak yang sudah di-bake; tanpa warna dasar di bawahnya.
                         if (appThemeIdentity == ThemeIdentity.AURORA) {
                             Box(
                                 Modifier
                                     .fillMaxSize()
-                                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                                    .background(rootBackgroundColor)
                                     .auroraGlow()
                             )
                         }

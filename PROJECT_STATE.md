@@ -3,6 +3,11 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 944
+FEAT latar Aurora baked (mockup ACC) -> CI BELUM dijalankan -> NEXT: CI; HP: cek crop potret/landscape + keterbacaan teks.
+**Justifikasi >2 berkas kode (944):** latar lama tersebar di 4 berkas.
+[BREADCRUMBS] KEY_FILE: `ui/theme/TactileDepth.kt` (`auroraGlow`), `res/drawable-nodpi/au_scene.webp`.
+
 ## [RESUME POINT] Batch 943
 PERF overdraw (foto 12.09) -> CI BELUM dijalankan -> NEXT: CI; foto ulang. Kotak merah kecil di ikon/huruf = kuad glyph, dibiarkan.
 **Justifikasi >2 berkas kode (943):** komponen grup bersama perlu parameter.

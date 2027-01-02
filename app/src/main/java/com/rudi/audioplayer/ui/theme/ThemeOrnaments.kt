@@ -17,7 +17,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import kotlin.math.sin
-import kotlin.random.Random
 
 // Batch 781 — ORNAMEN LATAR lima identitas yang tadinya hampa (user: "Perbanyak ornamen di seluruh tema yang masih hampa", "Perkuat
 // masing-masing identitas tema"; urutan: Apple, Tactile, Calm Retro, Liquid Glass, Aurora). Tiap identitas = satu motif yang memang
@@ -95,7 +94,8 @@ fun hasOrnamentBackdrop(): Boolean {
 @Composable
 fun ThemeOrnamentBackdrop(identity: ThemeIdentity) {
     val kind = OrnamentTheme.of(identity)
-    if (kind == null) return
+    // Aurora memakai gambar baked penuh (`auroraGlow`): tak ada ornamen yang ditumpuk di atasnya.
+    if (kind == null || kind == OrnamentTheme.AURORA) return
     // Calm Retro + Aurora terkunci gelap (skema warna selalu gelap walau sistem terang), jadi tak mengikuti `LocalIsDarkTheme`.
     val dark = LocalIsDarkTheme.current || kind == OrnamentTheme.CALM_RETRO || kind == OrnamentTheme.AURORA
     val primary = MaterialTheme.colorScheme.primary
@@ -162,24 +162,11 @@ private class OrnamentArt(
     } else {
         null
     }
-    private val stars: List<Offset> = if (kind == OrnamentTheme.AURORA) {
-        val rnd = Random(7)
-        List(46) { Offset(rnd.nextFloat() * w, rnd.nextFloat() * h * 0.55f) }
-    } else {
-        emptyList()
-    }
-    private val brightStars: List<Offset> = if (kind == OrnamentTheme.AURORA) {
-        val rnd = Random(11)
-        List(9) { Offset(rnd.nextFloat() * w, rnd.nextFloat() * h * 0.42f) }
-    } else {
-        emptyList()
-    }
-
     fun DrawScope.drawOrnaments() {
         if (w <= 0f || h <= 0f) return
         when (kind) {
             OrnamentTheme.CALM_RETRO -> drawCalmRetro()
-            OrnamentTheme.AURORA -> drawAurora()
+            OrnamentTheme.AURORA -> Unit
             // Empat tema ini digambar oleh `ThemeScenes.kt`.
             OrnamentTheme.APPLE, OrnamentTheme.TACTILE, OrnamentTheme.LIQUID_GLASS, OrnamentTheme.NEUMORPHISM,
             OrnamentTheme.SYNTHWAVE -> Unit
@@ -238,35 +225,4 @@ private class OrnamentArt(
         }
     }
 
-    // ---------------------------------------------------------------------------------------------------------------------------
-    // AURORA — tirai pita + bintang + cakrawala
-    // ---------------------------------------------------------------------------------------------------------------------------
-    private fun DrawScope.drawAurora() {
-        drawStars()
-        // baris: y dasar (pecahan tinggi), amplitudo, tinggi tirai, alpha.
-        curtain(h * 0.10f, h * 0.050f, h * 0.29f, AuroraGreen, 0.14f)
-        curtain(h * 0.20f, h * 0.060f, h * 0.25f, AuroraTeal, 0.11f)
-        curtain(h * 0.30f, h * 0.050f, h * 0.22f, AuroraViolet, 0.10f)
-        curtain(h * 0.06f, h * 0.030f, h * 0.17f, AuroraMagenta, 0.07f)
-        for (i in 0 until 3) {
-            val top = h * (0.80f + 0.06f * i)
-            drawRect(color = AuroraTeal.copy(alpha = 0.02f), topLeft = Offset(0f, top), size = Size(w, h - top))
-        }
-    }
-
-    private fun DrawScope.curtain(y0: Float, amp: Float, curtainHeight: Float, color: Color, alpha: Float) {
-        val path = Path().apply {
-            moveTo(-0.05f * w, y0)
-            cubicTo(0.25f * w, y0 - amp, 0.55f * w, y0 + amp, 1.05f * w, y0 - amp * 0.4f)
-            lineTo(1.05f * w, y0 - amp * 0.4f + curtainHeight)
-            cubicTo(0.55f * w, y0 + amp + curtainHeight, 0.25f * w, y0 - amp + curtainHeight, -0.05f * w, y0 + curtainHeight)
-            close()
-        }
-        drawPath(path, color.copy(alpha = alpha * 0.55f))
-    }
-
-    private fun DrawScope.drawStars() {
-        drawPoints(stars, PointMode.Points, Color.White.copy(alpha = 0.40f), strokeWidth = 1.6f * dp, cap = StrokeCap.Round)
-        drawPoints(brightStars, PointMode.Points, Color.White.copy(alpha = 0.65f), strokeWidth = 3f * dp, cap = StrokeCap.Round)
-    }
 }

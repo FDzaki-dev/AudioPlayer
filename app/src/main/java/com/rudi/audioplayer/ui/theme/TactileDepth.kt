@@ -14,6 +14,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.paint
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.rudi.audioplayer.R
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
@@ -485,21 +491,13 @@ fun Modifier.calmGrain(): Modifier {
 //
 // BELUM dipasang ke root Surface (MainActivity.kt, protected/parsial) — itu fase berikutnya,
 // sesudah ThemeIdentity.AURORA + AuroraColors terdaftar (fase 2).
-/** Latar Aurora: gradien statis, brush dibangun sekali per ukuran. */
-fun Modifier.auroraGlow(): Modifier = drawWithCache {
-    val brush = auroraGlowBrush(0f)
-    onDrawBehind { drawRect(brush = brush) }
+/**
+ * Latar Aurora: satu gambar opak yang sudah di-bake (`au_scene.webp`, 1080x2400), tanpa animasi dan tanpa lapisan lain.
+ * Crop mengikuti rasio layar; `clipToBounds` menahan luberan di halaman pratinjau.
+ */
+fun Modifier.auroraGlow(): Modifier = composed {
+    clipToBounds().paint(painterResource(R.drawable.au_scene), sizeToIntrinsics = false, contentScale = ContentScale.Crop)
 }
-
-private fun auroraGlowBrush(phase: Float): Brush = Brush.linearGradient(
-    colorStops = arrayOf(
-        0.00f to Color.Transparent,
-        0.22f to lerp(AuroraGreen, AuroraTeal, phase).copy(alpha = AuroraGlowAlpha),
-        0.48f to lerp(AuroraTeal, AuroraViolet, phase).copy(alpha = AuroraGlowAlpha * 0.85f),
-        0.74f to lerp(AuroraViolet, AuroraMagenta, phase).copy(alpha = AuroraGlowAlpha * 0.6f),
-        1.00f to Color.Transparent
-    )
-)
 
 // ============================================================================
 // Batch 767 — PINTU MESIN KEDALAMAN BERSAMA (semua identitas). Gambar relief ada di `ReliefEngine.kt`
