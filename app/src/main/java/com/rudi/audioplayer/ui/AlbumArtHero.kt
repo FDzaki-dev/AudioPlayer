@@ -22,11 +22,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -47,8 +44,6 @@ import com.rudi.audioplayer.ui.theme.LocalIsDarkTheme
 import com.rudi.audioplayer.ui.theme.brutalSunkenFrame
 import com.rudi.audioplayer.ui.theme.isSynthwaveTheme
 import com.rudi.audioplayer.ui.theme.isUltramarineTheme
-import com.rudi.audioplayer.ui.theme.SkeuGilt
-import com.rudi.audioplayer.ui.theme.SkeuGiltDeep
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import com.rudi.audioplayer.ui.theme.Radius
@@ -57,7 +52,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.withTransform
 import com.rudi.audioplayer.ui.theme.neuRowTile
 import kotlin.math.max
 
@@ -218,36 +212,18 @@ internal fun AlbumArtHero(
         // (2) pelat naik 14 -> 16dp (skala bayangan mesin maks 2x) + cahaya pantul warna aksen di bingkai;
         // (3) art ditutup "kaca": kilau diagonal + catchlight tepi atas + vignette sudut (lengkung cembung);
         // (4) bayangan bibir bingkai pada art dipertebal (band 10 -> 14dp). Revert = `SONIX_v561.zip`.
-        Box(
-            modifier = Modifier
-                .size(artSize)
-                .drawBehind {
-                    // Klein: bayangan keras milik tile, tanpa elips lembut.
-                    if (isKlein) return@drawBehind
-                    val cx = size.width / 2f
-                    val cy = size.height + 10.dp.toPx()
-                    val r = size.width * 0.50f
-                    withTransform({ scale(1f, 0.13f, pivot = Offset(cx, cy)) }) {
-                        val shade = if (isDark) 0.30f else 0.14f
-                        drawCircle(Color.Black, radius = r, center = Offset(cx, cy), alpha = shade * 0.6f)
-                        drawCircle(Color.Black, radius = r * 0.68f, center = Offset(cx, cy), alpha = shade)
-                    }
-                }
-        )
+        val frameColor = accentColor.copy(alpha = if (isDark) 0.20f else 0.14f).compositeOver(MaterialTheme.colorScheme.surface)
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .size(artSize)
-                // Batch 764 — Klein ikut tile brutalis (pelat timbul potong, art cekung); tema lain kedalaman lama.
-                .neuRowTile(shape = heroShape, elevation = 16.dp)
-                // Cahaya pantul aksen pada bingkai (ter-clip ke bentuk pelat; art menutupi tengah).
+                // Batch 943 — non-Klein: bingkai = SATU cincin di luar sampul (dulu muka penuh + pita aksen di bawahnya).
+                .then(if (isKlein) Modifier.neuRowTile(shape = heroShape, elevation = 16.dp) else Modifier)
                 .clip(heroShape)
                 .drawWithCache {
                     val rim = heroShape.createOutline(size, layoutDirection, this)
-                    val band = Stroke(width = frameInset.toPx())
-                    onDrawBehind {
-                        if (!isKlein) drawOutline(rim, accentColor, alpha = if (isDark) 0.20f else 0.14f, style = band)
-                    }
+                    val band = Stroke(width = frameInset.toPx() * 2f)
+                    onDrawBehind { if (!isKlein) drawOutline(rim, frameColor, style = band) }
                 }
         ) {
             AlbumArt(
@@ -257,35 +233,6 @@ internal fun AlbumArtHero(
                     .clip(innerShape)
                     .then(if (isCalmRetroHero) Modifier.calmScanlines() else Modifier)
                     .then(if (isKlein) Modifier.brutalSunkenFrame(isDark) else Modifier)
-                    .drawWithCache {
-                        // Kaca dan bibir bingkai dipanggang sekali per ukuran: warna rata bertepi keras, tanpa gradien.
-                        val w = size.width
-                        val h = size.height
-                        val outline = innerShape.createOutline(size, layoutDirection, this)
-                        val step = 6.dp.toPx()
-                        val lip = 3.dp.toPx()
-                        val line = 1.5.dp.toPx()
-                        val fillet = Stroke(width = 2.5.dp.toPx())
-                        val dark = Color.Black.copy(alpha = if (isDark) 0.24f else 0.15f)
-                        val light = Color.White.copy(alpha = if (isDark) 0.14f else 0.30f)
-                        val darkDeep = Color.Black.copy(alpha = 1f - (1f - dark.alpha) * (1f - dark.alpha))
-                        onDrawWithContent {
-                            drawContent()
-                            if (isKlein) return@onDrawWithContent
-                            // Sumur cekung: dua undakan bayangan kiri-atas, satu bibir terang kanan-bawah.
-                            drawRect(darkDeep, size = Size(w, step))
-                            drawRect(dark, topLeft = Offset(0f, step), size = Size(w, step))
-                            drawRect(dark, topLeft = Offset(0f, step * 2f), size = Size(step, h - step * 2f))
-                            drawRect(dark, topLeft = Offset(step, step * 2f), size = Size(step, h - step * 2f))
-                            drawRect(light, topLeft = Offset(0f, h - lip), size = Size(w, lip))
-                            drawRect(light, topLeft = Offset(w - lip, 0f), size = Size(lip, h - lip))
-                            drawRect(Color.White.copy(alpha = 0.40f), topLeft = Offset(w * 0.16f, 0f), size = Size(w * 0.68f, line))
-                            if (isSkeu) {
-                                val gilt = if (isDark) SkeuGilt else SkeuGiltDeep
-                                drawOutline(outline, gilt, alpha = 0.70f, style = fillet)
-                            }
-                        }
-                    }
             )
         }
     }

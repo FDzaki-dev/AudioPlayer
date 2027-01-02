@@ -2,6 +2,10 @@
 
 [← README](README.md) · [PROJECT_STATE](PROJECT_STATE.md) · [Arsip <= 779](docs/archive/CHANGELOG_ARCHIVE_b001-779.md)
 
+## Batch 943 — sampul dan panel lembar
+- Bayangan lantai dan kaca/vignette sampul dibuang; bingkai jadi cincin; grup lembar Kontrol garis tepi saja.
+- NOT VERIFIED: kompilasi, tes, perangkat.
+
 ## Batch 942 — sisa merah Sedang Diputar
 - Halo sampul dan kilau diagonal dibuang; pita bayangan tak bertumpuk; isi tembus ubin lembar + dok aksi dihapus (garis tetap).
 - NOT VERIFIED: kompilasi, tes, perangkat.
@@ -61,9 +65,4 @@
 - Grid Album landscape adaptif (>= 150dp per kolom), bukan 2 kolom raksasa.
 - Rel: inset kembali berlaku (dibatalkan `consumeWindowInsets` induk di 927).
 - NOT VERIFIED: kompilasi, tes, perangkat.
-
-## Batch 928 — perbaikan tes + log gagal pindah ke Cek Kode
-- `LibraryRailTest` (CI run 887): kontrak `recentSongs = recentSongs` dikembalikan.
-- `SNX_gagal` diterbitkan "Cek Kode" (`workflow_run`), tidak lagi "Rilis APK".
-- NOT VERIFIED: tes, workflow baru.
 

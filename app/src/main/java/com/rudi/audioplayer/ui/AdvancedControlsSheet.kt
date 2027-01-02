@@ -148,7 +148,7 @@ internal fun AdvancedControlsSheet(
                         }
                     }
 
-                    SettingsGroup(title = "Putar & Audio") {
+                    SettingsGroup(title = "Putar & Audio", outlined = true) {
                         SettingsNavRow(
                             icon = Icons.Default.Repeat,
                             title = "Repeat A-B & Bookmark",
@@ -197,7 +197,7 @@ internal fun AdvancedControlsSheet(
                         }
                     }
 
-                    SettingsGroup(title = "Lagu") {
+                    SettingsGroup(title = "Lagu", outlined = true) {
                         SettingsNavRow(
                             icon = Icons.AutoMirrored.Filled.Article,
                             title = "Lirik",
@@ -217,7 +217,7 @@ internal fun AdvancedControlsSheet(
                         )
                     }
 
-                    SettingsGroup {
+                    SettingsGroup(outlined = true) {
                         SettingsNavRow(
                             icon = Icons.Default.Stop,
                             title = "Stop Pemutaran",

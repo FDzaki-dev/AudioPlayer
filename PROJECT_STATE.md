@@ -3,6 +3,10 @@
 [BRANDING_NAME: SONIX]
 [TERMUX_ROOT: audioplayer]
 
+## [RESUME POINT] Batch 943
+PERF overdraw (foto 12.09) -> CI BELUM dijalankan -> NEXT: CI; foto ulang. Kotak merah kecil di ikon/huruf = kuad glyph, dibiarkan.
+**Justifikasi >2 berkas kode (943):** komponen grup bersama perlu parameter.
+
 ## [RESUME POINT] Batch 942
 PERF overdraw (video 7.41: latar sudah hijau) -> CI BELUM dijalankan -> NEXT: CI; rekam ulang.
 **Justifikasi >2 berkas kode (942):** tiga sumber lapisan di tiga berkas.

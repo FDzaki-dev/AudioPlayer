@@ -171,8 +171,11 @@ internal fun SettingsGroup(
     title: String? = null,
     footer: String? = null,
     active: Boolean = false,
+    // Batch 943 — true = grup di atas lembar: garis tepi saja, tanpa muka penuh (hemat satu lapisan).
+    outlined: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val rim = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -182,7 +185,13 @@ internal fun SettingsGroup(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .neuRowTile(active = active),
+                .then(
+                    if (outlined) {
+                        Modifier.border(1.dp, rim, RoundedCornerShape(Radius.xl)).clip(RoundedCornerShape(Radius.xl))
+                    } else {
+                        Modifier.neuRowTile(active = active)
+                    }
+                ),
             content = content
         )
         if (footer != null) {
